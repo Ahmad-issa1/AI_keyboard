@@ -30,9 +30,7 @@ class IcuZoneNames(
         runCatching { android.icu.util.TimeZone.getCanonicalID(id) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: id
 
     override fun region(id: String): String? {
-        val tz = runCatching { android.icu.util.TimeZone.getRegion(id) }.getOrNull()
-        val code = ContestedRegions.regionCode(canonical(id), tz, viewerRegion)
-        return if (code.isNullOrEmpty() || code == "001") null else country(code)
+        return null
     }
 
     override fun country(code: String): String? =

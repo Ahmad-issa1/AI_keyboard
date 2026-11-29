@@ -1,15 +1,11 @@
 package com.wasimaster.wmkeyboard.core.handwriting
 
 import android.content.Context
-import android.os.SystemClock
-import com.wasimaster.wmkeyboard.core.input.composer.CjkConfig
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules
-import com.wasimaster.wmkeyboard.core.modules.NativeDelivery
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules.awaitInstalled
 import com.wasimaster.wmkeyboard.core.modules.ModuleGate
 import com.wasimaster.wmkeyboard.core.modules.ModuleState
 import com.wasimaster.wmkeyboard.core.modules.NotInBuild
-import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.core.script.LanguageDef
 import com.wasimaster.wmkeyboard.core.script.LanguageRegistry
 import com.wasimaster.wmkeyboard.core.script.ScriptId
@@ -173,13 +169,7 @@ object HandwritingModels {
      * components with the ML Kit context that is already running.
      */
     private fun runtime(): InkRuntime? {
-        loaded?.let { return it }
-        if (!FeatureModules.handwriting.installed) return null
-        // ML Kit loads its library by name; a delivered one goes in first.
-        if (!NativeDelivery.preload("digitalink")) return null
-        return runCancellable {
-            FeatureModules.load<InkRuntime>(InkModule.BRIDGE_CLASS, HandwritingModels::class.java.classLoader!!)
-        }.onSuccess { loaded = it }.getOrNull()
+        return null
     }
 
     /** Recogniser side of the same runtime; null while the module is missing. */
@@ -211,11 +201,7 @@ object HandwritingModels {
      * its first byte, so the readout names the library while it comes in.
      */
     internal suspend fun awaitLibrary(gate: ModuleGate, onProgress: (HandwritingDownloadProgress) -> Unit): Boolean {
-        val library = HandwritingDownloadPart.LIBRARY
-        onProgress(HandwritingDownloadProgress(totalBytes = gate.bytesToFetch, part = library, steps = 2))
-        return gate.awaitInstalled { bytes, total ->
-            onProgress(HandwritingDownloadProgress(bytes = bytes, totalBytes = total, part = library, steps = 2))
-        }
+        return false
     }
 
     /**
@@ -251,10 +237,7 @@ object HandwritingModels {
      * keyboard leaves it to [preferZinnia].
      */
     fun tagFor(language: LanguageDef, zinniaPicked: Boolean = preferZinnia): String? {
-        val mlKit = if (mlKitInBuild) mlKitTagFor(language) else null
-        val zinnia = ZinniaModels.tagFor(language, CjkConfig.traditionalOutput)
-            ?: return mlKit ?: InkOcrModels.tagFor(language)
-        return if (zinniaPicked || mlKit == null) zinnia else mlKit
+        return null
     }
 
     /**
@@ -264,25 +247,6 @@ object HandwritingModels {
      * script — that last step is what keeps Sanskrit on `sa-Deva-IN` rather
      * than the romanised `sa-Latn`.
      */
-    private fun mlKitTagFor(language: LanguageDef): String? {
-        val subtag = SUBTAG_ALIASES[language.id] ?: language.id
-        val candidates = allIdentifiers.filter { it.language == subtag }
-        if (candidates.isEmpty()) return null
-        val locale = language.localeTag.lowercase()
-        val region = locale.substringAfter('-', "")
-        val script = SCRIPT_CODES[language.script]
-        return candidates.firstOrNull { it.tag.lowercase() == locale }?.tag
-            ?: candidates.firstOrNull { it.tag.lowercase() == subtag }?.tag
-            ?: candidates.filter { it.script == script }
-                .minByOrNull { it.tag.length }?.tag
-            ?: candidates.firstOrNull {
-                it.script == null && it.region.orEmpty().lowercase() == region
-            }?.tag
-            // Never a model of another script: Sindhi in Arabic letters has no
-            // use for sd-Deva, and the ink recognisers may read it after all.
-            ?: candidates.filter { it.script == null }.minByOrNull { it.tag.length }?.tag
-    }
-
     /**
      * The recognition model tag for a language id; falls back to the id
      * itself, which [hasModel] then answers no for.
@@ -339,8 +303,7 @@ object HandwritingModels {
         tag == "en-US" || InkOcrModels.packFor(tag)?.cased == true
 
     private fun languageForTag(tag: String): LanguageDef? {
-        val subtag = tag.substringBefore('-')
-        return LanguageRegistry.all.firstOrNull { (SUBTAG_ALIASES[it.id] ?: it.id) == subtag }
+        return null
     }
 
     /**
@@ -387,17 +350,7 @@ object HandwritingModels {
      * recogniser's module is here, since there is nothing to ask.
      */
     suspend fun isDownloaded(tag: String): Boolean {
-        if (ZinniaModels.isTag(tag)) return ZinniaModels.isDownloaded(tag)
-        if (InkOcrModels.isTag(tag)) return InkOcrModels.isDownloaded(tag)
-        if (!hasModel(tag)) return false
-        val engine = runtime() ?: return false
-        engine.prepare()
-        // Bounded for the same reason the download below is: this Task comes
-        // out of the same machinery, and a status check that never answers
-        // strands the panel on its "checking" spinner.
-        return withTimeoutOrNull(STATUS_TIMEOUT_MS) {
-            runCancellable { engine.isDownloaded(tag) }.getOrDefault(false)
-        } ?: false
+        return false
     }
 
     /**
@@ -422,88 +375,7 @@ object HandwritingModels {
         tag: String,
         progress: (HandwritingDownloadProgress) -> Unit = {},
     ) {
-        // The model's readout says "step 2 of 2" when the library came first.
-        val libraryFirst = needsLibrary(tag)
-        val onProgress: (HandwritingDownloadProgress) -> Unit = { reading ->
-            progress(
-                if (libraryFirst && reading.part == HandwritingDownloadPart.MODEL) reading.copy(steps = 2) else reading,
-            )
-        }
-        if (ZinniaModels.isTag(tag)) return ZinniaModels.download(context, tag, onProgress)
-        if (InkOcrModels.isTag(tag)) return InkOcrModels.download(context, tag, onProgress)
-        require(hasModel(tag)) { "No model for $tag" }
-        // Packs imported from another device (#666) are served off disk, so
-        // that download needs neither the network nor the permission for it.
-        InkPackImports.attach(context)
-        if (withContext(Dispatchers.IO) { InkPackImports.covers(context, tag) }) {
-            InkPackImports.waiving { fetch(context, tag, onProgress) }
-            return
-        }
-        // Without the internet permission ML Kit's downloader refuses to
-        // start, and OkHttp's lookup throws a SecurityException (#292).
-        InternetPermission.check()
-        fetch(context, tag, onProgress)
-    }
-
-    private suspend fun fetch(
-        context: Context,
-        tag: String,
-        onProgress: (HandwritingDownloadProgress) -> Unit,
-    ) {
-        val moduleHere = FeatureModules.handwriting.installed || awaitLibrary(FeatureModules.handwriting, onProgress)
-        if (!moduleHere) throw IOException("The handwriting module did not arrive from Google Play")
-        val engine = runtime() ?: throw IOException("The handwriting module is not loadable yet")
-        engine.prepare()
-        val stores = modelStoreDirs(context)
-        val total = HandwritingModelSizes.installedBytes(context, tag)
-        // The readout moves on from the library to the model now, not at the
-        // model's first byte, which can be a while.
-        onProgress(HandwritingDownloadProgress(totalBytes = total))
-        // Everything already in there belongs to models downloaded before
-        // this one, so measure the growth rather than the total.
-        val baseline = bytesOnDisk(stores)
-        val task = engine.startDownload(tag)
-        val startedAt = SystemClock.elapsedRealtime()
-        var lastBytes = 0L
-        var lastGrewAt = startedAt
-        while (!task.isComplete) {
-            delay(PROGRESS_POLL_MS)
-            // The files being there is the fact that matters; the Task
-            // agreeing is a nicety we cannot wait on forever.
-            if (isDownloaded(tag)) return
-            val now = SystemClock.elapsedRealtime()
-            val bytes = (bytesOnDisk(stores) - baseline).coerceAtLeast(0L)
-            if (bytes > lastBytes) {
-                lastBytes = bytes
-                lastGrewAt = now
-            }
-            // Report the high-water mark, not the instant reading: a pack
-            // arrives as a zip and is then unpacked beside it, so the
-            // directory briefly holds both and shrinks again when the zip
-            // goes. A bar that ran backwards there would read as a fault.
-            val reported = if (total > 0L) lastBytes.coerceAtMost(total) else lastBytes
-            onProgress(
-                HandwritingDownloadProgress(
-                    bytes = reported,
-                    totalBytes = total,
-                    bytesPerSecond = lastBytes * MILLIS_PER_SECOND / (now - startedAt).coerceAtLeast(1L),
-                    stalledForMs = now - lastGrewAt,
-                ),
-            )
-            if (now - lastGrewAt > DOWNLOAD_GIVE_UP_MS) {
-                // Drop the half-written file group: left in place, the next
-                // attempt rejoins this stuck download instead of starting a
-                // new one, which is how one failure becomes a permanent one.
-                delete(tag)
-                throw IOException("Handwriting model $tag stopped downloading")
-            }
-        }
-        val failure = runCancellable { task.await() }.exceptionOrNull() ?: return
-        // Same clean-up, unless the model is actually here and only the
-        // update check failed — deleting a working model over a flaky
-        // network would be the worse bug.
-        if (!isDownloaded(tag)) delete(tag)
-        throw failure
+        // Disabled in custom slim build
     }
 
     /**
@@ -530,12 +402,7 @@ object HandwritingModels {
     }
 
     suspend fun delete(tag: String) {
-        if (ZinniaModels.isTag(tag)) return ZinniaModels.delete(tag)
-        if (InkOcrModels.isTag(tag)) return InkOcrModels.delete(tag)
-        if (!hasModel(tag)) return
-        val engine = runtime() ?: return
-        engine.prepare()
-        engine.delete(tag)
+        // Disabled in custom slim build
     }
 }
 
@@ -560,14 +427,6 @@ class HandwritingRecognizerCache {
     private var recognizer: InkRuntime.Recognizer? = null
     private var recognizerTag: String? = null
 
-    private fun recognizerFor(tag: String, open: () -> InkRuntime.Recognizer?): InkRuntime.Recognizer? {
-        if (recognizerTag == tag) return recognizer
-        close()
-        recognizer = open() ?: return null
-        recognizerTag = tag
-        return recognizer
-    }
-
     /**
      * Recognizes [strokes] as text. [preContext] is the text before the
      * cursor (last ~20 chars) and [writingAreaWidth]/[writingAreaHeight]
@@ -583,28 +442,10 @@ class HandwritingRecognizerCache {
         writingAreaHeight: Float,
         maxCandidates: Int = 4,
     ): List<String> {
-        if (strokes.isEmpty()) return emptyList()
-        // Bracketed so the elvis covers every branch, not only the last.
-        val recognizer = (
-            if (ZinniaModels.isTag(tag)) {
-                recognizerFor(tag) { ZinniaModels.recognizer(tag) }
-            } else if (InkOcrModels.isTag(tag)) {
-                recognizerFor(tag) { InkOcrModels.recognizer(tag) }?.also { (it as? InkOcrRecognizer)?.lexicon = lexicon }
-            } else {
-                val engine = HandwritingModels.runtimeForRecognition() ?: error("Handwriting runtime is not here")
-                HandwritingModels.prepare(engine)
-                recognizerFor(tag) { engine.recognizer(tag) }
-            }
-            ) ?: error("No recognizer for $tag")
-        return recognizer.recognize(strokes, preContext, writingAreaWidth, writingAreaHeight)
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(maxCandidates)
+        return emptyList()
     }
 
     fun close() {
-        recognizer?.close()
-        recognizer = null
-        recognizerTag = null
+        // Disabled in custom slim build
     }
 }

@@ -35,8 +35,7 @@ object ScreenDump {
 
     /** The screen's text lines, top to bottom; null when no shell door is open or the dump failed. */
     suspend fun read(context: Context): List<ScreenLine>? {
-        val result = ShellAccess.exec(context, COMMAND) ?: return null
-        return parse(result.output).takeIf { it.isNotEmpty() }
+        return null
     }
 
     // Built on first use: each compiled Regex holds native ICU sets for the
@@ -87,16 +86,6 @@ object ScreenDump {
      * this only has to be a good first guess.
      */
     fun messages(lines: List<ScreenLine>, screenWidth: Int, screenHeight: Int, max: Int = 12): List<Pair<Boolean, String>> {
-        val topBar = screenHeight / 10
-        return lines.asSequence()
-            .filter { !it.className.endsWith("EditText") }
-            .filter { it.top >= topBar }
-            .filter { it.text.length >= 2 && !CHROME.matches(it.text) }
-            .map { line ->
-                val fromMe = screenWidth > 0 && line.left > screenWidth / 5 && line.right > screenWidth * 4 / 5
-                fromMe to line.text
-            }
-            .toList()
-            .takeLast(max)
+        return emptyList()
     }
 }

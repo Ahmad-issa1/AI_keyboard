@@ -94,13 +94,7 @@ object ClockFormats {
 
     /** Hour and minute, 24 h or 12 h, in [zone]. */
     fun time(at: Long, zone: TimeZone, hour24: Boolean, locale: Locale = Locale.getDefault(), seconds: Boolean = false): String {
-        val skeleton = when {
-            hour24 && seconds -> "Hms"
-            hour24 -> "Hm"
-            seconds -> "hms"
-            else -> "hm"
-        }
-        return fmt(bestPattern(locale, skeleton), locale, zone).format(Date(at))
+        return ""
     }
 
     /** Hour and minute without the AM/PM, for a big readout that draws the marker itself. */
@@ -133,12 +127,7 @@ object ClockFormats {
         fmt("EEE", locale, zone).format(Date(at))
 
     fun iso(at: Long, zone: TimeZone): String {
-        val base = fmt("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT, zone).format(Date(at))
-        val off = zone.getOffset(at) / 60_000
-        if (off == 0) return base + "Z"
-        val sign = if (off > 0) '+' else '-'
-        val a = kotlin.math.abs(off)
-        return "$base$sign${(a / 60).toString().padStart(2, '0')}:${(a % 60).toString().padStart(2, '0')}"
+        return ""
     }
 
     /** The markup Discord turns into a time in each reader's own zone. */
@@ -158,18 +147,7 @@ object ClockFormats {
         relative: (Long) -> String,
         locale: Locale = Locale.getDefault(),
     ): String {
-        val date = { kind: Int -> DateFormat.getDateInstance(kind, locale).apply { timeZone = zone }.format(Date(at)) }
-        return when (style) {
-            DiscordStyle.SHORT_TIME -> time(at, zone, hour24, locale)
-            DiscordStyle.LONG_TIME -> time(at, zone, hour24, locale, seconds = true)
-            DiscordStyle.SHORT_DATE -> date(DateFormat.SHORT)
-            DiscordStyle.LONG_DATE -> date(DateFormat.LONG)
-            DiscordStyle.SHORT_DATE_TIME -> "${date(DateFormat.LONG)}, ${time(at, zone, hour24, locale)}"
-            DiscordStyle.LONG_DATE_TIME -> "${date(DateFormat.FULL)}, ${time(at, zone, hour24, locale)}"
-            DiscordStyle.RELATIVE -> relative(at)
-            DiscordStyle.NUMERIC -> "${date(DateFormat.SHORT)}, ${time(at, zone, hour24, locale)}"
-            DiscordStyle.NUMERIC_SECONDS -> "${date(DateFormat.SHORT)}, ${time(at, zone, hour24, locale, seconds = true)}"
-        }
+        return ""
     }
 
     /**
@@ -228,13 +206,7 @@ object ClockFormats {
         hour24: Boolean,
         locale: Locale = Locale.getDefault(),
     ): String {
-        if (places.isEmpty()) return ""
-        val firstDay = dayKey(at, places.first().second)
-        return places.joinToString(" = ") { (name, zone) ->
-            val t = time(at, zone, hour24, locale)
-            val day = if (dayKey(at, zone) != firstDay) " (${weekday(at, zone, locale)})" else ""
-            "$t $name$day"
-        }
+        return ""
     }
 
     /**
@@ -253,28 +225,17 @@ object ClockFormats {
 
     /** "+5:30", "−3", "±0" for an offset delta, with a real minus sign. */
     fun deltaLabel(minutes: Int): String {
-        if (minutes == 0) return "±0"
-        val sign = if (minutes > 0) "+" else "−"
-        val a = kotlin.math.abs(minutes)
-        return if (a % 60 == 0) "$sign${a / 60}" else "$sign${a / 60}:${(a % 60).toString().padStart(2, '0')}"
+        return ""
     }
 
     /** Stopwatch reading: "1:02:03.45", "02:03.45". */
     fun stopwatch(ms: Long, centis: Boolean = true): String {
-        val s = Span.of(ms)
-        val totalHours = s.days * 24 + s.hours
-        val cs = ((ms.coerceAtLeast(0) % 1000) / 10).toInt()
-        val mmss = "${two(s.minutes)}:${two(s.seconds)}"
-        val head = if (totalHours > 0) "$totalHours:$mmss" else mmss
-        return if (centis) "$head.${two(cs)}" else head
+        return ""
     }
 
     /** Timer reading: "1:02:03", "2:03", rounded up so it reads 0:00 only at the end. */
     fun countdown(ms: Long): String {
-        val up = ((ms.coerceAtLeast(0) + 999) / 1000) * 1000
-        val s = Span.of(up)
-        val totalHours = s.days * 24 + s.hours
-        return if (totalHours > 0) "$totalHours:${two(s.minutes)}:${two(s.seconds)}" else "${s.minutes}:${two(s.seconds)}"
+        return ""
     }
 
     private fun two(n: Int) = n.toString().padStart(2, '0')

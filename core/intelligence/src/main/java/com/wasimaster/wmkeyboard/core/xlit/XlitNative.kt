@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.xlit
 
-import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 
 /**
  * JNI surface of libwmxlit (`native/indicxlit-jni`): IndicXlit's beam search
@@ -17,18 +16,7 @@ internal object XlitNative {
     /** Loads both libraries once. False when either is missing, which callers take as "no readings". */
     @Synchronized
     fun load(): Boolean {
-        loaded?.let { return it }
-        val ok = try {
-            FeatureModules.loadLibrary("onnxruntime")
-            FeatureModules.loadLibrary("wmxlit")
-            true
-        } catch (_: Throwable) {
-            false
-        }
-        // A failure is not remembered: on Play the split may arrive later in
-        // this process's life.
-        if (ok) loaded = true
-        return ok
+        return false
     }
 
     @JvmStatic

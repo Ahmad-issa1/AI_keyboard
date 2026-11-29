@@ -1,25 +1,13 @@
 package com.wasimaster.wmkeyboard.core.voice.punctuation
 
 import com.wasimaster.wmkeyboard.core.download.FileDownloader
-import android.os.StatFs
 import com.wasimaster.wmkeyboard.common.R as CommonR
-import com.wasimaster.wmkeyboard.core.endpoints.GitForge
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceRepo
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
 import com.wasimaster.wmkeyboard.core.text.GemmaTokenizer
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtCatalog
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager.Status
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
-import com.wasimaster.wmkeyboard.core.voice.executorch.PinnedDownload
 import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative
-import com.wasimaster.wmkeyboard.voice.R
 import java.io.File
-import java.util.Locale
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,8 +88,7 @@ object DictationPunctuation {
 
     /** [languageId] (`en_GB`, `zh-TW`) as the base code [LANGUAGES] holds. */
     fun base(languageId: String): String {
-        val code = languageId.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
-        return ALIASES[code] ?: code
+        return ""
     }
 
     /** Whether the model punctuates [languageId]. */
@@ -131,9 +118,7 @@ object DictationPunctuation {
 
     /** The release asset for [part], or null when the data repository is not on GitHub. */
     fun url(part: Part): String? {
-        val repo = ServiceEndpoints.repo(ServiceRepo.DATA)
-        if (repo.forge != GitForge.GITHUB) return null
-        return "https://${repo.host}/${repo.owner}/${repo.repo}/releases/download/$RELEASE_TAG/${part.sha256}-${part.fileName}"
+        return null
     }
 
     /** Whether this build can run it at all, counting a runtime not fetched yet. */
@@ -171,28 +156,7 @@ object DictationPunctuation {
         languageIds: List<String>,
         choice: String = PunctuationChoice.AUTO,
     ): String {
-        val languages = languageIds.map(::base).ifEmpty { listOf("en") }
-        // A line break said aloud ("new line") is already in the text; each
-        // line is a passage of its own.
-        return text.split('\n').joinToString("\n") { line -> punctuateLine(filesDir, line, languages, choice) }
-    }
-
-    private fun punctuateLine(filesDir: File, line: String, languages: List<String>, choice: String): String {
-        val raw = PunctuationText.normalize(line)
-        if (raw.isEmpty()) return line
-        PunctuationCustomModels.forLanguages(filesDir, languages)?.let { model ->
-            onlinePunctuated(model.dir.path, model.graph, model.vocab, raw)?.let { return it }
-        }
-        val cased = if (choice != PunctuationChoice.MULTILINGUAL && languages.all { it == "en" }) englishCased(filesDir, raw) else null
-        val handle = if (choice != PunctuationChoice.ENGLISH && languages.all { it in LANGUAGES }) taggerFor(filesDir) else 0L
-        val tok = tokenizer
-        if (handle == 0L || tok == null) return cased ?: line
-        val encoded = PunctuationText.encode(raw, tok::encode, tok::piece)
-        val labels = PunctuationText.labels(encoded.ids) { SherpaNative.nativeTag(handle, it, it.size) }
-            ?: return cased ?: line
-        val marks = PunctuationText.marks(raw, encoded.ends, labels)
-        val names = cased?.let { PunctuationText.casedWords(raw, it) }.orEmpty()
-        return PunctuationText.render(raw, marks, languages, names)
+        return ""
     }
 
     /** Frees both models; the next phrase loads them again. On [SherpaNative.dispatcher] only. */
@@ -200,67 +164,11 @@ object DictationPunctuation {
     fun loadedModel(): File? = englishDir?.takeIf { isOpen && english != 0L }?.let(::File)
 
     fun release() {
-        if (tagger != 0L) SherpaNative.nativeTaggerFree(tagger)
-        if (english != 0L) SherpaNative.nativePunctuationFree(english)
-        tagger = 0L
-        tokenizer = null
-        english = 0L
-        englishDir = null
-        isOpen = false
-    }
-
-    private fun taggerFor(filesDir: File): Long {
-        // Deleted since it was loaded: the mapping would still read, but the
-        // user asked for it gone.
-        if (!isDownloaded(filesDir)) {
-            if (tagger != 0L) SherpaNative.nativeTaggerFree(tagger)
-            tagger = 0L
-            tokenizer = null
-            return 0L
-        }
-        if (tagger != 0L) return tagger
-        if (bridgeMissing || !SherpaNative.available) return 0L
-        val tok = runCatching { GemmaTokenizer.read(file(filesDir, Part.TOKENIZER)) }.getOrNull() ?: return 0L
-        val handle = try {
-            SherpaNative.nativeTagger(file(filesDir, Part.GRAPH).path, THREADS)
-        } catch (_: UnsatisfiedLinkError) {
-            bridgeMissing = true
-            0L
-        }
-        if (handle == 0L) return 0L
-        tokenizer = tok
-        tagger = handle
-        isOpen = true
-        return handle
+        // Disabled in custom slim build
     }
 
     /** [raw] through Sherpa's English model, when it is on the phone; null otherwise. */
-    private fun englishCased(filesDir: File, raw: String): String? {
-        val model = EtCatalog.sherpaPunctuation
-        if (!EtStore.isDownloaded(filesDir, model)) return null
-        return onlinePunctuated(
-            EtStore.dir(filesDir, model).path,
-            EtStore.file(filesDir, model, "model.int8.onnx"),
-            EtStore.file(filesDir, model, "bpe.vocab"),
-            raw,
-        )
-    }
-
     /** [raw] through the online punctuation model in [dir], loaded in place of whichever was. */
-    private fun onlinePunctuated(dir: String, graph: File, vocab: File, raw: String): String? {
-        if (!SherpaNative.available) return null
-        if (english == 0L || englishDir != dir) {
-            if (english != 0L) SherpaNative.nativePunctuationFree(english)
-            english = SherpaNative.nativePunctuation(graph.path, vocab.path)
-            englishDir = if (english != 0L) dir else null
-        }
-        if (english == 0L) return null
-        isOpen = true
-        return String(SherpaNative.nativePunctuate(english, raw.toByteArray(Charsets.UTF_8)), Charsets.UTF_8)
-            .trim()
-            .takeIf { it.isNotEmpty() }
-    }
-
     // ---- Downloading ------------------------------------------------------
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -274,50 +182,11 @@ object DictationPunctuation {
 
     /** Seeds [status] from disk; call when the screen appears. */
     fun refresh(filesDir: File) {
-        if (isBusy) return
-        val onDisk = bytesOnDisk(filesDir)
-        _status.value = when {
-            isDownloaded(filesDir) -> Status.Downloaded
-            onDisk > 0 -> Status.Paused(onDisk, BYTES)
-            else -> Status.NotDownloaded
-        }
+        // Disabled in custom slim build
     }
 
     fun download(filesDir: File) {
-        if (isBusy || isDownloaded(filesDir)) return
-        _status.value = Status.Downloading(bytesOnDisk(filesDir), BYTES)
-        job = scope.launch {
-            try {
-                val dir = rootDir(filesDir).apply { mkdirs() }
-                val needed = BYTES - bytesOnDisk(filesDir) + SPACE_MARGIN_BYTES
-                if (StatFs(dir.path).availableBytes < needed) {
-                    throw PinnedDownload.FailedException(
-                        R.string.core_voice_download_space_error,
-                        (needed / 1e6).roundToInt().toString(),
-                    )
-                }
-                var done = 0L
-                for (part in Part.entries) {
-                    val target = file(filesDir, part)
-                    if (target.length() != part.bytes) {
-                        val url = url(part) ?: throw PinnedDownload.FailedException(OfflineBuild.download(CommonR.string.common_error_network))
-                        PinnedDownload.fetch(url, target, part.bytes, part.sha256, "$DIR/${part.fileName}", NetSource.DOWNLOAD_WHISPER) {
-                            _status.value = Status.Downloading(done + it, BYTES)
-                        }
-                    }
-                    done += part.bytes
-                }
-                _status.value = Status.Downloaded
-            } catch (e: CancellationException) {
-                val onDisk = bytesOnDisk(filesDir)
-                _status.value = if (onDisk > 0) Status.Paused(onDisk, BYTES) else Status.NotDownloaded
-                throw e
-            } catch (e: PinnedDownload.FailedException) {
-                _status.value = Status.Failed(e.messageRes, e.messageArg)
-            } catch (_: Exception) {
-                _status.value = Status.Failed(OfflineBuild.download(CommonR.string.common_error_network))
-            }
-        }
+        // Disabled in custom slim build
     }
 
     fun cancel() {
@@ -329,15 +198,11 @@ object DictationPunctuation {
      * released, which the next memory trim or phrase does.
      */
     fun delete(filesDir: File) {
-        cancel()
-        rootDir(filesDir).listFiles { f -> !f.isDirectory }.orEmpty().forEach { it.delete() }
-        _status.value = Status.NotDownloaded
+        // Disabled in custom slim build
     }
 
     /** [delete], and the models the user imported, which live in the same folder. */
     fun deleteAll(filesDir: File) {
-        delete(filesDir)
-        rootDir(filesDir).deleteRecursively()
-        PunctuationCustomModels.load(filesDir, force = true)
+        // Disabled in custom slim build
     }
 }

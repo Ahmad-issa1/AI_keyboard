@@ -1,9 +1,7 @@
 package com.wasimaster.wmkeyboard.core.voice.whistle
 
 import com.wasimaster.wmkeyboard.core.download.FileDownloader
-import com.wasimaster.wmkeyboard.core.integrity.IntegrityChecks
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Where the one Whistle model lives: `filesDir/whistle/whistle.cact`, apart
@@ -30,24 +28,11 @@ object WhistleModelStore {
         (if (modelFile(filesDir).isFile) modelFile(filesDir).length() else 0L) + FileDownloader.bytesDone(partialFile(filesDir))
 
     fun hasValidChecksum(file: File): Boolean {
-        if (!file.isFile || file.length() != MODEL_BYTES) return false
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-            }
-        }
-        return IntegrityChecks.accept(
-            digest.digest().joinToString("") { "%02x".format(it) } == MODEL_SHA256,
-            MODEL_FILE_NAME,
-        )
+        return false
     }
 
     fun delete(filesDir: File) {
-        rootDir(filesDir).deleteRecursively()
+        // Disabled in custom slim build
     }
 
     /**
@@ -56,16 +41,6 @@ object WhistleModelStore {
      * pinned file.
      */
     fun install(filesDir: File, source: File): Boolean {
-        if (!hasValidChecksum(source)) return false
-        val target = modelFile(filesDir)
-        target.parentFile?.mkdirs()
-        val part = partialFile(filesDir)
-        return try {
-            source.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-            target.delete()
-            part.renameTo(target)
-        } finally {
-            part.delete()
-        }
+        return false
     }
 }

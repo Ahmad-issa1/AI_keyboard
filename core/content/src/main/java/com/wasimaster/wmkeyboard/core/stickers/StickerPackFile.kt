@@ -7,8 +7,6 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /** The outcome of reading a `.wmstickers` file. */
 sealed interface StickerImportResult {
@@ -38,31 +36,6 @@ sealed interface StickerImportResult {
     data object Failed : StickerImportResult
 }
 
-@Serializable
-private data class StickerEnvelope(
-    val format: String,
-    val version: Int,
-    val appVersion: Int = 0,
-    val appVersionName: String = "",
-    val pack: StickerPack,
-)
-
-/**
- * The envelope as *read*, which is a looser thing than the envelope as written.
- *
- * A pack exported by the app round-trips through [StickerEnvelope] exactly. A
- * pack written by hand — which the addon repository format explicitly invites —
- * gets the shape wrong in three predictable ways, none of which is a reason to
- * throw the images away:
- *
- * - `stickers[]` beside `pack` instead of inside it, because that reads more
- *   naturally than nesting a list under a metadata object;
- * - `file` instead of `fileName`, matching the key the ZIP calls it by;
- * - a path (`stickers/happy.png`) instead of a bare name, because that is what
- *   the entry is actually called in the archive.
- *
- * All three are accepted. Nothing here is used as a path — see [ReadSticker.source].
- */
 @Serializable
 private data class ReadEnvelope(
     val format: String = "",
@@ -164,11 +137,7 @@ object StickerPackFile {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
 
     fun fileName(pack: StickerPack): String {
-        val stem = pack.name.ifBlank { "stickers" }
-            .replace(Regex("[^\\p{L}\\p{N} _-]"), "")
-            .trim()
-            .ifBlank { "stickers" }
-        return "$stem.$FILE_EXTENSION"
+        return ""
     }
 
     /**
@@ -187,28 +156,7 @@ object StickerPackFile {
         appVersionName: String,
         fileFor: (CustomSticker) -> File?,
     ) {
-        ZipOutputStream(out.buffered()).use { zip ->
-            val present = pack.stickers.filter { fileFor(it)?.isFile == true }
-            zip.putNextEntry(ZipEntry(MANIFEST))
-            zip.write(
-                json.encodeToString(
-                    StickerEnvelope(
-                        format = FORMAT,
-                        version = VERSION,
-                        appVersion = appVersion,
-                        appVersionName = appVersionName,
-                        pack = pack.copy(stickers = present),
-                    )
-                ).toByteArray()
-            )
-            zip.closeEntry()
-            for (sticker in present) {
-                val file = fileFor(sticker) ?: continue
-                zip.putNextEntry(ZipEntry(STICKER_DIR + sticker.fileName))
-                file.inputStream().use { it.copyTo(zip) }
-                zip.closeEntry()
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -313,12 +261,6 @@ object StickerPackFile {
      * result is a staged file this importer wrote itself under a name it chose.
      */
     private fun Map<String, File>.lookUp(source: String): File? {
-        this[source]?.let { return it }
-        this[STICKER_DIR + source]?.let { return it }
-        val tail = source.substringAfterLast('/').substringAfterLast('\\')
-        if (tail.isEmpty() || tail == source) return null
-        return this[tail] ?: this[STICKER_DIR + tail] ?: entries
-            .firstOrNull { it.key.substringAfterLast('/') == tail }
-            ?.value
+        return null
     }
 }

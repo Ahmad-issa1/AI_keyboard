@@ -3,8 +3,9 @@
   "version": 1,
   "layout": {
     "id": "asset_gb_mak_makassarese",
-    "name": "Makassarese (Gboard)",
+    "name": "Makassarese Lontara (Gboard)",
     "langId": "mak",
+    "script": "BUGINESE",
     "version": 1,
     "layers": {
       "letters": {
@@ -544,16 +545,14 @@
               ]
             },
             {
-              "label": "<",
+              "label": "{",
               "longPress": [
-                "≤",
                 "("
               ]
             },
             {
-              "label": ">",
+              "label": "}",
               "longPress": [
-                "≥",
                 ")"
               ]
             },
@@ -589,16 +588,10 @@
               "label": "✓"
             },
             {
-              "label": "[",
-              "longPress": [
-                "{"
-              ]
+              "label": "["
             },
             {
-              "label": "]",
-              "longPress": [
-                "}"
-              ]
+              "label": "]"
             },
             {
               "label": "⌫",
@@ -617,10 +610,11 @@
               "width": 1.5
             },
             {
-              "label": ",",
+              "label": "<",
               "longPress": [
-                "!",
-                "?"
+                "≤",
+                "«",
+                "‹"
               ],
               "role": "Comma"
             },
@@ -638,14 +632,11 @@
               "width": 4
             },
             {
-              "label": ".",
+              "label": ">",
               "longPress": [
-                "…",
-                ",",
-                "?",
-                "!",
-                ":",
-                ";"
+                "≥",
+                "»",
+                "›"
               ],
               "role": "Period"
             },

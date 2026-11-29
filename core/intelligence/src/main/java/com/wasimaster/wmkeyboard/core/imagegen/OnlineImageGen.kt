@@ -1,12 +1,8 @@
 package com.wasimaster.wmkeyboard.core.imagegen
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.util.Base64
 import com.wasimaster.wmkeyboard.config.BuildConfig
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.providers.CredentialSpec
 import com.wasimaster.wmkeyboard.core.providers.ProviderTypes
 import com.wasimaster.wmkeyboard.core.settings.ResolvedProvider
 import com.wasimaster.wmkeyboard.core.tools.ToolHttp
@@ -186,44 +182,7 @@ object OnlineImageGen {
      * account. Nothing is drawn, so nothing is paid for. Throws on a refusal.
      */
     fun probe(row: ResolvedProvider) {
-        val key = row.apiKey
-        val bearer = mapOf("Authorization" to "Bearer $key")
-        fun get(url: String, headers: Map<String, String>, route: String) =
-            ToolHttp.get(url, 20_000, headers, source = NetSource.IMAGE_GEN, route = route)
-        when (row.typeId) {
-            ProviderTypes.POLLINATIONS.id -> get(
-                if (key.isBlank()) "$POLLINATIONS_FREE/models" else "$POLLINATIONS/image/models",
-                if (key.isBlank()) emptyMap() else bearer,
-                "/models",
-            )
-            ProviderTypes.AI_HORDE.id -> if (key.isBlank()) {
-                get("$HORDE/v2/status/heartbeat", hordeHeaders(""), "/v2/status/heartbeat")
-            } else {
-                get("$HORDE/v2/find_user", hordeHeaders(key), "/v2/find_user")
-            }
-            ProviderTypes.OPENAI_IMAGE.id -> get("$OPENAI/models", bearer, "/v1/models")
-            ProviderTypes.XAI_IMAGE.id -> get("$XAI/models", bearer, "/v1/models")
-            ProviderTypes.GEMINI_IMAGE.id -> get("$GEMINI/models?pageSize=1", mapOf("x-goog-api-key" to key), "/v1/models")
-            ProviderTypes.STABILITY.id -> get("$STABILITY/v1/user/balance", bearer, "/v1/user/balance")
-            ProviderTypes.BFL.id -> get("$BFL/v1/credits", mapOf("x-key" to key), "/v1/credits")
-            ProviderTypes.RECRAFT.id -> get("$RECRAFT/v1/users/me", bearer, "/v1/users/me")
-            ProviderTypes.REPLICATE.id -> get("$REPLICATE/v1/account", bearer, "/v1/account")
-            ProviderTypes.TOGETHER.id -> get("$TOGETHER/v1/models", bearer, "/v1/models")
-            ProviderTypes.HUGGING_FACE.id -> get("https://huggingface.co/api/whoami-v2", bearer, "/api/whoami-v2")
-            ProviderTypes.CLOUDFLARE_AI.id -> get(
-                "$CLOUDFLARE/accounts/${account(row)}/ai/models/search?per_page=1",
-                bearer,
-                "/accounts/{account}/ai/models/search",
-            )
-            ProviderTypes.AUTOMATIC1111.id -> get("${trimmed(row.url)}/sdapi/v1/sd-models", a1111Headers(key), "/sdapi/v1/sd-models")
-            ProviderTypes.COMFYUI.id -> get("${trimmed(row.url)}/system_stats", bearerOrNone(key), "/system_stats")
-            ProviderTypes.OPENAI_COMPATIBLE_IMAGE.id -> get(
-                compatibleBase(row.url) + "/models",
-                bearerOrNone(key),
-                "/models",
-            )
-            else -> throw IOException("nothing to test")
-        }
+        // Disabled in custom slim build
     }
 
     private suspend fun draw(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) = when (row.typeId) {
@@ -255,35 +214,7 @@ object OnlineImageGen {
      * route stops before the prompt.
      */
     private suspend fun pollinations(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val keyed = row.apiKey.isNotBlank()
-        val prompt = pathPart(r.prompt)
-        repeat(r.count) { i ->
-            currentCoroutineContext().ensureActive()
-            val query = buildList {
-                add("width=$SIZE")
-                add("height=$SIZE")
-                add("seed=${r.seed + i}")
-                if (row.model.isNotBlank()) add("model=${ToolHttp.encode(row.model)}")
-                if (r.safety) add("safe=true")
-                if (keyed) {
-                    // Only the GPT Image models take it; any other answers 400.
-                    if (row.model.startsWith("gptimage") || row.model.contains("gpt-image")) add("transparent=true")
-                } else {
-                    add("nologo=true")
-                    add("private=true")
-                    if (r.negative.isNotBlank()) add("negative_prompt=${ToolHttp.encode(r.negative)}")
-                }
-            }.joinToString("&")
-            val url = if (keyed) "$POLLINATIONS/image/$prompt?$query" else "$POLLINATIONS_FREE/prompt/$prompt?$query"
-            val got = ToolHttp.bytes(
-                url,
-                headers = if (keyed) mapOf("Authorization" to "Bearer ${row.apiKey}") else emptyMap(),
-                timeoutMs = TIMEOUT_MS,
-                source = NetSource.IMAGE_GEN,
-                route = if (keyed) "/image" else "/prompt",
-            )
-            sink.picture(Drawn.Bytes(got.body))
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -292,57 +223,7 @@ object OnlineImageGen {
      * the Horde takes one.
      */
     private suspend fun horde(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val headers = hordeHeaders(row.apiKey)
-        val body = buildJsonObject {
-            put("prompt", if (r.negative.isBlank()) r.prompt else "${r.prompt} ### ${r.negative}")
-            putJsonObject("params") {
-                put("width", HORDE_SIZE)
-                put("height", HORDE_SIZE)
-                put("n", r.count)
-                put("seed", r.seed.toString())
-                put("sampler_name", "k_euler_a")
-                put("cfg_scale", 7)
-                put("steps", 25)
-            }
-            put("nsfw", !r.safety)
-            put("censor_nsfw", r.safety)
-            put("r2", true)
-            put("shared", false)
-            if (row.model.isNotBlank()) putJsonArray("models") { add(JsonPrimitive(row.model)) }
-        }
-        val submitted = obj(
-            ToolHttp.postJson("$HORDE/v2/generate/async", body.toString(), TIMEOUT_MS, headers, NetSource.IMAGE_GEN, "/v2/generate/async"),
-        )
-        val id = submitted.string("id") ?: throw IOException(submitted.string("message") ?: "the Horde took no job")
-        val deadline = System.currentTimeMillis() + GIVE_UP_MS
-        try {
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val check = obj(ToolHttp.get("$HORDE/v2/generate/check/$id", 20_000, headers, source = NetSource.IMAGE_GEN, route = "/v2/generate/check"))
-                if (check.bool("faulted") == true) throw IOException("the Horde could not draw it")
-                if (check.bool("is_possible") == false) throw IOException("no Horde worker can draw this model now")
-                if (check.bool("done") == true) break
-                sink.waiting(check.int("queue_position") ?: 0, check.int("wait_time") ?: 0)
-                if (System.currentTimeMillis() > deadline) throw IOException("the Horde queue is too long right now")
-                delay(HORDE_POLL_MS)
-            }
-        } catch (e: Throwable) {
-            // Gives the place back rather than leaving volunteers drawing for nobody.
-            runCatching {
-                ToolHttp.exchange("$HORDE/v2/generate/status/$id", "DELETE", headers = headers, source = NetSource.IMAGE_GEN, route = "/v2/generate/status") {}
-            }
-            throw e
-        }
-        val status = obj(ToolHttp.get("$HORDE/v2/generate/status/$id", 30_000, headers, source = NetSource.IMAGE_GEN, route = "/v2/generate/status"))
-        for (g in status.array("generations")) {
-            val o = g as? JsonObject ?: continue
-            if (o.bool("censored") == true) {
-                sink.picture(Drawn.Blocked)
-                continue
-            }
-            val img = o.string("img") ?: continue
-            sink.picture(if (img.startsWith("http")) Drawn.Link(img) else Drawn.Bytes(Base64.decode(img, Base64.DEFAULT)))
-        }
+        // Disabled in custom slim build
     }
 
     private fun hordeHeaders(key: String) = mapOf(
@@ -353,40 +234,7 @@ object OnlineImageGen {
     // ---- OpenAI's shape: OpenAI, xAI, and anything compatible -----------
 
     private suspend fun openAiShaped(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink, url: String, official: Boolean) {
-        val model = model(row)
-        val gpt = model.startsWith("gpt-image") || model.startsWith("chatgpt-image")
-        val body = buildJsonObject {
-            if (model.isNotBlank()) put("model", model)
-            put("prompt", r.prompt)
-            put("n", r.count)
-            when {
-                gpt -> {
-                    put("size", "${SIZE}x$SIZE")
-                    put("output_format", "png")
-                    if (openAiTransparent(model)) put("background", "transparent")
-                }
-                // xAI takes neither a size nor a format, only how the picture comes back.
-                row.typeId == ProviderTypes.XAI_IMAGE.id -> put("response_format", "b64_json")
-                else -> {
-                    put("size", "${SIZE}x$SIZE")
-                    put("response_format", "b64_json")
-                }
-            }
-        }
-        val answer = obj(
-            ToolHttp.postJson(url, body.toString(), TIMEOUT_MS, bearerOrNone(row.apiKey), NetSource.IMAGE_GEN, route(url, official)),
-        )
-        val data = answer.array("data")
-        if (data.isEmpty()) throw IOException("the service sent no picture")
-        for (item in data) {
-            val o = item as? JsonObject ?: continue
-            val b64 = o.string("b64_json")
-            val link = o.string("url")
-            when {
-                b64 != null -> sink.picture(Drawn.Bytes(Base64.decode(b64, Base64.DEFAULT)))
-                link != null -> sink.picture(Drawn.Link(link))
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** GPT Image models that take a transparent background; the 2.x previews are left to draw on their own. */
@@ -397,39 +245,7 @@ object OnlineImageGen {
 
     /** One picture per call: the reply's parts carry it as inline data. */
     private suspend fun gemini(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val model = model(row)
-        repeat(r.count) {
-            currentCoroutineContext().ensureActive()
-            val body = buildJsonObject {
-                putJsonArray("contents") {
-                    add(buildJsonObject { putJsonArray("parts") { add(buildJsonObject { put("text", r.prompt) }) } })
-                }
-                putJsonObject("generationConfig") { putJsonObject("imageConfig") { put("aspectRatio", "1:1") } }
-            }
-            val answer = obj(
-                ToolHttp.postJson(
-                    "$GEMINI/models/${model}:generateContent",
-                    body.toString(),
-                    TIMEOUT_MS,
-                    mapOf("x-goog-api-key" to row.apiKey),
-                    NetSource.IMAGE_GEN,
-                    "/v1/models/{model}:generateContent",
-                ),
-            )
-            val candidate = answer.array("candidates").firstOrNull() as? JsonObject
-            val parts = (candidate?.get("content") as? JsonObject)?.array("parts").orEmpty()
-            val data = parts.firstNotNullOfOrNull { part ->
-                val o = part as? JsonObject
-                ((o?.get("inlineData") ?: o?.get("inline_data")) as? JsonObject)?.string("data")
-            }
-            when {
-                data != null -> sink.picture(Drawn.Bytes(Base64.decode(data, Base64.DEFAULT)))
-                // A refusal comes back as a reason, not an error.
-                candidate?.string("finishReason")?.let { it.contains("SAFETY") || it.contains("PROHIBITED") } == true ||
-                    (answer["promptFeedback"] as? JsonObject)?.string("blockReason") != null -> sink.picture(Drawn.Blocked)
-                else -> throw IOException("Gemini sent no picture")
-            }
-        }
+        // Disabled in custom slim build
     }
 
     // ---- Image companies ---------------------------------------------------
@@ -440,94 +256,16 @@ object OnlineImageGen {
      * goes to the `sd3` service by name.
      */
     private suspend fun stability(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val model = model(row)
-        val sd3 = model.startsWith("sd3")
-        val service = if (sd3) "sd3" else model
-        repeat(r.count) { i ->
-            currentCoroutineContext().ensureActive()
-            val fields = buildList {
-                add("prompt" to r.prompt)
-                add("aspect_ratio" to "1:1")
-                add("output_format" to "png")
-                add("seed" to ((r.seed + i) % STABILITY_SEEDS).toString())
-                if (r.negative.isNotBlank()) add("negative_prompt" to r.negative)
-                if (sd3 && model != "sd3") add("model" to model)
-            }
-            val got = ToolHttp.multipartBytes(
-                "$STABILITY/v2beta/stable-image/generate/$service",
-                fields,
-                headers = mapOf("Authorization" to "Bearer ${row.apiKey}", "Accept" to "image/*"),
-                wantHeaders = setOf("finish-reason"),
-                timeoutMs = TIMEOUT_MS,
-                source = NetSource.IMAGE_GEN,
-                route = "/v2beta/stable-image/generate/$service",
-            )
-            // A filtered picture comes back blurred, which is no sticker.
-            sink.picture(if (got.headers["finish-reason"] == "CONTENT_FILTERED") Drawn.Blocked else Drawn.Bytes(got.body))
-        }
+        // Disabled in custom slim build
     }
 
     /** Submit, poll the `polling_url` it gives, fetch the signed sample (valid ten minutes). */
     private suspend fun bfl(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val model = model(row)
-        val headers = mapOf("x-key" to row.apiKey, "Accept" to "application/json")
-        repeat(r.count) { i ->
-            currentCoroutineContext().ensureActive()
-            val body = buildJsonObject {
-                put("prompt", r.prompt)
-                put("width", SIZE)
-                put("height", SIZE)
-                put("seed", r.seed + i)
-                put("output_format", "png")
-                // 0 strictest, 6 least; 2 is the service's own default.
-                put("safety_tolerance", if (r.safety) 2 else 5)
-            }
-            val submitted = obj(ToolHttp.postJson("$BFL/v1/$model", body.toString(), TIMEOUT_MS, headers, NetSource.IMAGE_GEN, "/v1/{model}"))
-            val polling = submitted.string("polling_url") ?: "$BFL/v1/get_result?id=${submitted.string("id")}"
-            val deadline = System.currentTimeMillis() + GIVE_UP_MS
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val result = obj(ToolHttp.get(polling, 20_000, headers, source = NetSource.IMAGE_GEN, route = "/v1/get_result"))
-                when (val status = result.string("status")) {
-                    "Ready" -> {
-                        val sample = (result["result"] as? JsonObject)?.string("sample") ?: throw IOException("FLUX sent no picture")
-                        sink.picture(Drawn.Link(sample))
-                        break
-                    }
-                    "Request Moderated", "Content Moderated" -> {
-                        sink.picture(Drawn.Blocked)
-                        break
-                    }
-                    "Error", "Failed", "Task not found" -> throw IOException("FLUX: $status")
-                }
-                if (System.currentTimeMillis() > deadline) throw IOException("FLUX took too long")
-                delay(POLL_MS)
-            }
-        }
+        // Disabled in custom slim build
     }
 
     private suspend fun recraft(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val body = buildJsonObject {
-            put("prompt", r.prompt)
-            if (row.model.isNotBlank()) put("model", row.model)
-            put("n", r.count)
-            put("size", "${SIZE}x$SIZE")
-            put("response_format", "b64_json")
-            put("image_format", "png")
-            put("random_seed", r.seed % Int.MAX_VALUE)
-            if (r.negative.isNotBlank()) put("negative_prompt", r.negative)
-        }
-        val answer = obj(
-            ToolHttp.postJson(
-                "$RECRAFT/v1/images/generations", body.toString(), TIMEOUT_MS,
-                mapOf("Authorization" to "Bearer ${row.apiKey}"), NetSource.IMAGE_GEN, "/v1/images/generations",
-            ),
-        )
-        for (item in answer.array("data")) {
-            val o = item as? JsonObject ?: continue
-            o.string("b64_json")?.let { sink.picture(Drawn.Bytes(Base64.decode(it, Base64.DEFAULT))) }
-                ?: o.string("url")?.let { sink.picture(Drawn.Link(it)) }
-        }
+        // Disabled in custom slim build
     }
 
     // ---- Hosts of many models ---------------------------------------------
@@ -538,208 +276,33 @@ object OnlineImageGen {
      * need the key to be fetched.
      */
     private suspend fun replicate(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val model = model(row)
-        val auth = mapOf("Authorization" to "Bearer ${row.apiKey}")
-        val input = buildJsonObject {
-            put("prompt", r.prompt)
-            put("num_outputs", r.count)
-            put("aspect_ratio", "1:1")
-            put("output_format", "png")
-            put("seed", r.seed % Int.MAX_VALUE)
-            if (r.negative.isNotBlank()) put("negative_prompt", r.negative)
-            if (!r.safety) put("disable_safety_checker", true)
-        }
-        val versioned = model.contains(':')
-        val url = if (versioned) "$REPLICATE/v1/predictions" else "$REPLICATE/v1/models/$model/predictions"
-        val body = buildJsonObject {
-            if (versioned) put("version", model.substringAfter(':'))
-            put("input", input)
-        }
-        var prediction = obj(
-            ToolHttp.postJson(url, body.toString(), 70_000, auth + ("Prefer" to "wait=60"), NetSource.IMAGE_GEN, "/v1/predictions"),
-        )
-        val deadline = System.currentTimeMillis() + GIVE_UP_MS
-        while (prediction.string("status") in setOf<String?>("starting", "processing")) {
-            currentCoroutineContext().ensureActive()
-            if (System.currentTimeMillis() > deadline) throw IOException("Replicate took too long")
-            delay(POLL_MS)
-            val get = (prediction["urls"] as? JsonObject)?.string("get") ?: "$REPLICATE/v1/predictions/${prediction.string("id")}"
-            prediction = obj(ToolHttp.get(get, 30_000, auth, source = NetSource.IMAGE_GEN, route = "/v1/predictions/{id}"))
-        }
-        if (prediction.string("status") != "succeeded") {
-            val error = prediction.string("error").orEmpty()
-            if (error.contains("NSFW", ignoreCase = true)) {
-                sink.picture(Drawn.Blocked)
-                return
-            }
-            throw IOException(error.ifBlank { "Replicate: ${prediction.string("status")}" })
-        }
-        val links = when (val output = prediction["output"]) {
-            is JsonArray -> output.mapNotNull { (it as? JsonPrimitive)?.content }
-            is JsonPrimitive -> listOf(output.content)
-            else -> emptyList()
-        }
-        for (link in links) sink.picture(Drawn.Link(link, auth))
+        // Disabled in custom slim build
     }
 
     /** Synchronous `fal.run`, the pictures inline as data URIs. */
     private suspend fun fal(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val body = buildJsonObject {
-            put("prompt", r.prompt)
-            put("image_size", "square_hd")
-            put("num_images", r.count)
-            put("seed", r.seed % Int.MAX_VALUE)
-            put("enable_safety_checker", r.safety)
-            put("output_format", "png")
-            put("sync_mode", true)
-            if (r.negative.isNotBlank()) put("negative_prompt", r.negative)
-        }
-        val answer = obj(
-            ToolHttp.postJson(
-                "$FAL/${model(row)}", body.toString(), TIMEOUT_MS,
-                mapOf("Authorization" to "Key ${row.apiKey}"), NetSource.IMAGE_GEN, "/{model}",
-            ),
-        )
-        val flagged = answer.array("has_nsfw_concepts").map { (it as? JsonPrimitive)?.booleanOrNull == true }
-        answer.array("images").forEachIndexed { i, item ->
-            val link = (item as? JsonObject)?.string("url") ?: return@forEachIndexed
-            sink.picture(
-                when {
-                    flagged.getOrNull(i) == true -> Drawn.Blocked
-                    link.startsWith("data:") -> Drawn.Bytes(dataUri(link))
-                    else -> Drawn.Link(link)
-                },
-            )
-        }
+        // Disabled in custom slim build
     }
 
     private suspend fun together(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val model = model(row)
-        val body = buildJsonObject {
-            put("model", model)
-            put("prompt", r.prompt)
-            put("width", SIZE)
-            put("height", SIZE)
-            // Schnell is a four-step model; the rest keep the service's default.
-            if (model.contains("schnell", ignoreCase = true)) put("steps", 4)
-            put("n", r.count)
-            put("seed", r.seed % Int.MAX_VALUE)
-            put("response_format", "base64")
-            put("output_format", "png")
-            if (r.negative.isNotBlank()) put("negative_prompt", r.negative)
-            if (!r.safety) put("disable_safety_checker", true)
-        }
-        val answer = obj(
-            ToolHttp.postJson(
-                "$TOGETHER/v1/images/generations", body.toString(), TIMEOUT_MS,
-                mapOf("Authorization" to "Bearer ${row.apiKey}"), NetSource.IMAGE_GEN, "/v1/images/generations",
-            ),
-        )
-        for (item in answer.array("data")) {
-            val o = item as? JsonObject ?: continue
-            o.string("b64_json")?.let { sink.picture(Drawn.Bytes(Base64.decode(it, Base64.DEFAULT))) }
-                ?: o.string("url")?.let { sink.picture(Drawn.Link(it)) }
-        }
+        // Disabled in custom slim build
     }
 
     /** Hugging Face's own inference servers: the picture is the body. */
     private suspend fun huggingFace(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val model = model(row)
-        repeat(r.count) { i ->
-            currentCoroutineContext().ensureActive()
-            val body = buildJsonObject {
-                put("inputs", r.prompt)
-                putJsonObject("parameters") {
-                    put("width", SIZE)
-                    put("height", SIZE)
-                    put("seed", (r.seed + i) % Int.MAX_VALUE)
-                    if (r.negative.isNotBlank()) put("negative_prompt", r.negative)
-                }
-            }
-            val got = ToolHttp.bytes(
-                "$HUGGING_FACE/models/$model",
-                "POST",
-                body.toString().toByteArray(),
-                "application/json",
-                mapOf("Authorization" to "Bearer ${row.apiKey}", "Accept" to "image/png"),
-                timeoutMs = TIMEOUT_MS,
-                source = NetSource.IMAGE_GEN,
-                route = "/hf-inference/models/{model}",
-            )
-            sink.picture(Drawn.Bytes(imageOrError(got)))
-        }
+        // Disabled in custom slim build
     }
 
     /** Workers AI: FLUX answers JSON with the picture in base64, the SDXL models the picture itself. */
     private suspend fun cloudflare(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val model = model(row)
-        repeat(r.count) { i ->
-            currentCoroutineContext().ensureActive()
-            val body = buildJsonObject {
-                put("prompt", r.prompt)
-                if (model.contains("schnell")) put("steps", 4)
-                put("seed", (r.seed + i) % Int.MAX_VALUE)
-                if (!model.contains("flux")) {
-                    put("width", SIZE)
-                    put("height", SIZE)
-                    if (r.negative.isNotBlank()) put("negative_prompt", r.negative)
-                }
-            }
-            val got = ToolHttp.bytes(
-                "$CLOUDFLARE/accounts/${account(row)}/ai/run/$model",
-                "POST",
-                body.toString().toByteArray(),
-                "application/json",
-                mapOf("Authorization" to "Bearer ${row.apiKey}"),
-                timeoutMs = TIMEOUT_MS,
-                source = NetSource.IMAGE_GEN,
-                route = "/accounts/{account}/ai/run/{model}",
-            )
-            if (got.contentType.startsWith("image/")) {
-                sink.picture(Drawn.Bytes(got.body))
-            } else {
-                val answer = obj(String(got.body))
-                val image = (answer["result"] as? JsonObject)?.string("image") ?: answer.string("image")
-                    ?: throw IOException(ToolHttp.apiErrorText(String(got.body)) ?: "Workers AI sent no picture")
-                sink.picture(Drawn.Bytes(Base64.decode(image, Base64.DEFAULT)))
-            }
-        }
-    }
-
-    private fun account(row: ResolvedProvider): String {
-        val id = row.credential?.extra?.get(CredentialSpec.ACCOUNT)?.trim().orEmpty()
-        if (id.isBlank()) throw IOException("the Cloudflare account id is missing")
-        return id
+        // Disabled in custom slim build
     }
 
     // ---- Servers of your own -----------------------------------------------
 
     /** `/sdapi/v1/txt2img`, the pictures in base64. A model name switches the server's checkpoint for this call. */
     private suspend fun automatic1111(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val size = if (row.model.contains("xl", ignoreCase = true)) SIZE else SD15_SIZE
-        val body = buildJsonObject {
-            put("prompt", r.prompt)
-            put("negative_prompt", r.negative)
-            put("width", size)
-            put("height", size)
-            put("seed", r.seed % Int.MAX_VALUE)
-            put("batch_size", r.count)
-            put("n_iter", 1)
-            if (row.model.isNotBlank()) {
-                putJsonObject("override_settings") { put("sd_model_checkpoint", row.model) }
-                put("override_settings_restore_afterwards", true)
-            }
-        }
-        val answer = obj(
-            ToolHttp.postJson(
-                "${trimmed(row.url)}/sdapi/v1/txt2img", body.toString(), GIVE_UP_MS.toInt(),
-                a1111Headers(row.apiKey), NetSource.IMAGE_GEN, "/sdapi/v1/txt2img",
-            ),
-        )
-        for (item in answer.array("images").take(r.count)) {
-            val b64 = (item as? JsonPrimitive)?.content ?: continue
-            sink.picture(Drawn.Bytes(Base64.decode(b64.substringAfter("base64,"), Base64.DEFAULT)))
-        }
+        // Disabled in custom slim build
     }
 
     private fun a1111Headers(key: String): Map<String, String> = when {
@@ -755,59 +318,7 @@ object OnlineImageGen {
      * server lists.
      */
     private suspend fun comfy(row: ResolvedProvider, r: OnlineImageRequest, sink: Sink) {
-        val base = trimmed(row.url)
-        val headers = bearerOrNone(row.apiKey)
-        val checkpoint = row.model.ifBlank {
-            val info = obj(ToolHttp.get("$base/object_info/CheckpointLoaderSimple", 20_000, headers, source = NetSource.IMAGE_GEN, route = "/object_info"))
-            val spec = (((info["CheckpointLoaderSimple"] as? JsonObject)?.get("input") as? JsonObject)
-                ?.get("required") as? JsonObject)?.array("ckpt_name").orEmpty()
-            // Older servers list the names as the first item; newer ones say COMBO and list them as its options.
-            val names = (spec.firstOrNull() as? JsonArray)
-                ?: ((spec.getOrNull(1) as? JsonObject)?.get("options") as? JsonArray)
-            (names?.firstOrNull() as? JsonPrimitive)?.content ?: throw IOException("the server has no checkpoint")
-        }
-        val size = if (checkpoint.contains("xl", ignoreCase = true) || checkpoint.contains("flux", ignoreCase = true)) SIZE else SD15_SIZE
-        val graph = comfyGraph(checkpoint, r.prompt, r.negative, r.seed, size, r.count)
-        val queued = obj(
-            ToolHttp.postJson(
-                "$base/prompt",
-                buildJsonObject {
-                    put("prompt", graph)
-                    put("client_id", "wmkeyboard")
-                }.toString(),
-                30_000, headers, NetSource.IMAGE_GEN, "/prompt",
-            ),
-        )
-        val id = queued.string("prompt_id") ?: throw IOException(ToolHttp.apiErrorText(queued.toString()) ?: "ComfyUI took no job")
-        val deadline = System.currentTimeMillis() + GIVE_UP_MS
-        var outputs: JsonObject? = null
-        while (outputs == null) {
-            currentCoroutineContext().ensureActive()
-            val history = obj(ToolHttp.get("$base/history/$id", 20_000, headers, source = NetSource.IMAGE_GEN, route = "/history/{id}"))
-            val entry = history[id] as? JsonObject
-            if (entry != null) {
-                val status = entry["status"] as? JsonObject
-                if (status?.string("status_str") == "error") throw IOException("ComfyUI could not run the workflow")
-                val found = entry["outputs"] as? JsonObject
-                if (found != null && found.isNotEmpty()) {
-                    outputs = found
-                    continue
-                }
-            }
-            if (System.currentTimeMillis() > deadline) throw IOException("ComfyUI took too long")
-            delay(POLL_MS)
-        }
-        for (node in checkNotNull(outputs).values) {
-            for (image in (node as? JsonObject)?.array("images").orEmpty()) {
-                val o = image as? JsonObject ?: continue
-                val query = listOf(
-                    "filename=" + ToolHttp.encode(o.string("filename").orEmpty()),
-                    "subfolder=" + ToolHttp.encode(o.string("subfolder").orEmpty()),
-                    "type=" + ToolHttp.encode(o.string("type") ?: "output"),
-                ).joinToString("&")
-                sink.picture(Drawn.Link("$base/view?$query", headers))
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** The graph ComfyUI's own API example queues, with this request's values in it. */
@@ -878,14 +389,7 @@ object OnlineImageGen {
 
     /** An OpenAI-style base: the address up to the version, `/v1` added when it has none. */
     internal fun compatibleBase(url: String): String {
-        val base = trimmed(url).removeSuffix("/images/generations")
-        return if (Regex("/v\\d+[a-z]*(/|$)").containsMatchIn(URL(base).path + "/")) base else "$base/v1"
-    }
-
-    private fun trimmed(url: String): String {
-        val u = url.trim().trimEnd('/')
-        if (u.isEmpty()) throw IOException("no server address")
-        return if (u.startsWith("http://") || u.startsWith("https://")) u else "http://$u"
+        return ""
     }
 
     private fun bearerOrNone(key: String) = if (key.isBlank()) emptyMap() else mapOf("Authorization" to "Bearer $key")
@@ -898,44 +402,14 @@ object OnlineImageGen {
     private fun pathPart(text: String): String = ToolHttp.encode(text).replace("+", "%20")
 
     private fun fetch(link: Drawn.Link): ByteArray {
-        if (link.url.startsWith("data:")) return dataUri(link.url)
-        // The picture's host is the service's storage, not a host the user named; no route.
-        return imageOrError(ToolHttp.bytes(link.url, headers = link.headers, timeoutMs = 60_000, source = NetSource.IMAGE_GEN))
-    }
-
-    private fun imageOrError(got: ToolHttp.BytesResponse): ByteArray {
-        if (got.contentType.startsWith("application/json")) {
-            throw IOException(ToolHttp.apiErrorText(String(got.body)) ?: "the service sent no picture")
-        }
-        return got.body
+        return ByteArray(0)
     }
 
     private fun dataUri(uri: String): ByteArray = Base64.decode(uri.substringAfter(','), Base64.DEFAULT)
 
     /** Any format the phone reads, as a PNG at most [MAX_SIDE] a side; transparency survives. */
     private fun save(bytes: ByteArray, file: File) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0) throw IOException("the service sent something that is not a picture")
-        var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
-        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-            ?: throw IOException("the picture could not be read")
-        val longest = max(decoded.width, decoded.height)
-        val bitmap = if (longest > MAX_SIDE) {
-            val scale = MAX_SIDE.toFloat() / longest
-            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
-                .also { if (it !== decoded) decoded.recycle() }
-        } else {
-            decoded
-        }
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
-        if (!tmp.renameTo(file)) {
-            tmp.delete()
-            throw IOException("could not write ${file.name}")
-        }
+        // Disabled in custom slim build
     }
 
     private fun obj(text: String): JsonObject =

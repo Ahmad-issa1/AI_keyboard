@@ -1,13 +1,7 @@
 package com.wasimaster.wmkeyboard.core.tools.speedtest
 
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoint
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.tools.ToolHttp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -75,19 +69,7 @@ object LibreSpeedServers {
 
     /** Parses the public list. Entries without a name or an address are skipped. */
     fun parse(body: String): List<Entry> {
-        val root = runCatching { json.parseToJsonElement(body) }.getOrNull() ?: return emptyList()
-        val array: JsonArray = when (root) {
-            is JsonArray -> root
-            is JsonObject -> root["servers"]?.let { runCatching { it.jsonArray }.getOrNull() } ?: return emptyList()
-            else -> return emptyList()
-        }
-        return array.mapNotNull { element ->
-            val obj = runCatching { element.jsonObject }.getOrNull() ?: return@mapNotNull null
-            val name = obj["name"]?.jsonPrimitive?.content?.trim().orEmpty()
-            val server = obj["server"]?.jsonPrimitive?.content?.trim().orEmpty()
-            if (name.isEmpty() || server.isEmpty()) return@mapNotNull null
-            runCatching { json.decodeFromJsonElement(Entry.serializer(), element) }.getOrNull()
-        }.sortedBy { it.name.lowercase() }
+        return emptyList()
     }
 
     @Volatile
@@ -99,33 +81,17 @@ object LibreSpeedServers {
      * nothing is cached.
      */
     fun fetch(now: Long = System.currentTimeMillis()): List<Entry> {
-        cached?.takeIf { now - it.first < CACHE_MS }?.let { return it.second }
-        val base = ServiceEndpoints.base(ServiceEndpoint.LIBRESPEED_LIST)
-        val body = ToolHttp.get(
-            "$base/backend-servers/servers.php",
-            timeoutMs = 15_000,
-            source = NetSource.SPEED_TEST,
-            route = "/backend-servers/servers.php",
-        )
-        val list = parse(body)
-        if (list.isNotEmpty()) cached = now to list
-        return list
+        return emptyList()
     }
 
     /** `//host/x/` → `https://host/x`; a bare host gains `https://`; a trailing slash goes. */
     fun normaliseBase(server: String): String {
-        var s = server.trim()
-        if (s.startsWith("//")) s = "https:$s"
-        if (!s.contains("://")) s = "https://$s"
-        return s.trimEnd('/')
+        return ""
     }
 
     /** [path] under [base], or [path] itself when it is already an address. */
     fun resolve(base: String, path: String): String {
-        val p = path.trim()
-        if (p.startsWith("http://") || p.startsWith("https://")) return p
-        if (p.startsWith("//")) return "https:$p"
-        return normaliseBase(base) + "/" + p.trimStart('/')
+        return ""
     }
 
     fun hostOf(base: String): String =

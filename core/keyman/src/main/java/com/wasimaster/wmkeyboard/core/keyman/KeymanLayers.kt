@@ -54,29 +54,6 @@ object KeymanLayers {
      * flags rather than its modifiers; the rules see the two together.
      */
     fun modifiers(keymanId: String): Int {
-        var mask = 0
-        if ("shift" in keymanId) mask = mask or KmxFormat.K_SHIFTFLAG
-        var ctrl = false
-        if ("leftctrl" in keymanId) {
-            mask = mask or KmxFormat.LCTRLFLAG
-            ctrl = true
-        }
-        if ("rightctrl" in keymanId) {
-            mask = mask or KmxFormat.RCTRLFLAG
-            ctrl = true
-        }
-        if ("ctrl" in keymanId && !ctrl) mask = mask or KmxFormat.K_CTRLFLAG
-        var alt = false
-        if ("leftalt" in keymanId) {
-            mask = mask or KmxFormat.LALTFLAG
-            alt = true
-        }
-        if ("rightalt" in keymanId) {
-            mask = mask or KmxFormat.RALTFLAG
-            alt = true
-        }
-        if ("alt" in keymanId && !alt) mask = mask or KmxFormat.K_ALTFLAG
-        if ("caps" in keymanId) mask = mask or KmxFormat.CAPITALFLAG
-        return mask
+        return 0
     }
 }

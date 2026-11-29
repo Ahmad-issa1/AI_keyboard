@@ -66,16 +66,7 @@ object ZxingReader {
      * first finds nothing, so the scanner asks for it on every other frame.
      */
     fun readFrame(luma: ByteBuffer, width: Int, height: Int, rowStride: Int, invert: Boolean): ZxingCode? {
-        if (!available) return null
-        val formats = IntArray(MAX_SYMBOLS)
-        val texts = runCatching {
-            ZxingNative.nativeReadLuma(
-                luma, width, height, rowStride,
-                if (invert) ZxingNative.TRY_INVERT else 0,
-                MAX_SYMBOLS, formats,
-            )
-        }.getOrNull()
-        return first(texts, formats)
+        return null
     }
 
     /**
@@ -84,24 +75,6 @@ object ZxingReader {
      * times a second.
      */
     fun readPixels(argb: IntArray, width: Int, height: Int): ZxingCode? {
-        if (!available) return null
-        val formats = IntArray(MAX_SYMBOLS)
-        val texts = runCatching {
-            ZxingNative.nativeReadPixels(
-                argb, width, height,
-                ZxingNative.TRY_HARDER or ZxingNative.TRY_INVERT,
-                MAX_SYMBOLS, formats,
-            )
-        }.getOrNull()
-        return first(texts, formats)
-    }
-
-    private fun first(texts: Array<ByteArray>?, formats: IntArray): ZxingCode? {
-        texts ?: return null
-        for (i in texts.indices) {
-            val text = texts[i].toString(Charsets.UTF_8)
-            if (text.isNotEmpty()) return ZxingCode(text, formats.getOrElse(i) { 0 })
-        }
         return null
     }
 

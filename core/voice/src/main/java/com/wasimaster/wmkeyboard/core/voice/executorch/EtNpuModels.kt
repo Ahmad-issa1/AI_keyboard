@@ -35,10 +35,7 @@ object EtNpu {
 
     /** Asks for the library [model] needs, ahead of its first dictation. Idempotent. */
     fun request(model: EtModel) {
-        when (model.etNpu) {
-            QNN -> EtNative.requestQnn()
-            NEURON -> EtNative.requestNeuron()
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -50,15 +47,7 @@ object EtNpu {
      * main thread.
      */
     fun runsNow(filesDir: File, model: EtModel): Boolean {
-        if (failed(filesDir, model)) return false
-        val delegate = model.etNpu ?: return true
-        if (EtNative.delegate != delegate) {
-            request(model)
-            return false
-        }
-        // A runtime still on its way is not a failure, so it is checked
-        // here rather than left to throw where the programs open.
-        return delegate != QNN || EtNative.qnnRuntime() != null
+        return false
     }
 
     /**
@@ -78,10 +67,7 @@ object EtNpu {
 
     /** Remembers that [model] failed here, with why, so the CPU build is used from now on. */
     fun markFailed(filesDir: File, model: EtModel, error: Throwable) {
-        runCatching {
-            File(EtStore.dir(filesDir, model), VERDICT_FILE)
-                .writeText(stamp() + "\n" + error.javaClass.simpleName + ": " + error.message.orEmpty() + "\n")
-        }
+        // Disabled in custom slim build
     }
 
     /** The system build the verdict holds for: a system update brings new NPU drivers, so it is tried again. */

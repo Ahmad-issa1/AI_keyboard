@@ -9,7 +9,6 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -188,8 +187,7 @@ internal object LooseString : KSerializer<String> {
         PrimitiveSerialDescriptor("com.wasimaster.wmkeyboard.core.keyman.LooseString", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder): String {
-        val json = decoder as? JsonDecoder ?: return decoder.decodeString()
-        return json.decodeJsonElement().jsonPrimitive.content
+        return ""
     }
 
     override fun serialize(encoder: Encoder, value: String) = encoder.encodeString(value)
@@ -201,9 +199,7 @@ internal object LooseInt : KSerializer<Int> {
         PrimitiveSerialDescriptor("com.wasimaster.wmkeyboard.core.keyman.LooseInt", PrimitiveKind.INT)
 
     override fun deserialize(decoder: Decoder): Int {
-        val json = decoder as? JsonDecoder ?: return decoder.decodeInt()
-        val raw = json.decodeJsonElement().jsonPrimitive.content
-        return raw.toIntOrNull() ?: raw.toFloatOrNull()?.toInt() ?: 0
+        return 0
     }
 
     override fun serialize(encoder: Encoder, value: Int) = encoder.encodeInt(value)
@@ -215,8 +211,7 @@ internal object LooseFloat : KSerializer<Float> {
         PrimitiveSerialDescriptor("com.wasimaster.wmkeyboard.core.keyman.LooseFloat", PrimitiveKind.FLOAT)
 
     override fun deserialize(decoder: Decoder): Float {
-        val json = decoder as? JsonDecoder ?: return decoder.decodeFloat()
-        return json.decodeJsonElement().jsonPrimitive.content.toFloatOrNull() ?: 0f
+        return 0f
     }
 
     override fun serialize(encoder: Encoder, value: Float) = encoder.encodeFloat(value)

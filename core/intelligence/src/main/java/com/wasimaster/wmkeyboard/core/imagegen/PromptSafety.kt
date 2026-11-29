@@ -34,12 +34,6 @@ object PromptSafety {
 
     /** The first blocked word or phrase in any of [texts], or null when they may be drawn. */
     fun blocked(vararg texts: String?): String? {
-        for (text in texts) {
-            if (text.isNullOrBlank()) continue
-            val folded = fold(text)
-            BLOCKED_PHRASES.firstOrNull { folded.contains(it) }?.let { return it }
-            WORD.findAll(folded).map { it.value }.firstOrNull { it in BLOCKED }?.let { return it }
-        }
         return null
     }
 

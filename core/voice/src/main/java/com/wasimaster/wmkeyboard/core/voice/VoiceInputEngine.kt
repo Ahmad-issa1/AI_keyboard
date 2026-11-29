@@ -4,18 +4,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.speech.RecognitionService
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.ModelDownloadListener
-import android.speech.RecognitionListener
-import android.speech.RecognitionSupport
-import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import androidx.core.content.ContextCompat
 
 /**
  * Thin wrapper around the platform [SpeechRecognizer] for the voice input
@@ -204,21 +197,7 @@ class VoiceInputEngine(private val context: Context) {
         maskOffensive: Boolean = false,
         segmented: Boolean = false,
     ) {
-        cancel()
-        lastErrorCode = 0
-        val all = VoiceRoutes.plan(phone(allowOnDevice))
-        if (all.isEmpty()) {
-            // Nothing to ask but the default, which is not to be asked.
-            main.post { listener.onError(ErrorKind.LANGUAGE) }
-            return
-        }
-        // Every one of them deaf to this language leaves nothing, and then
-        // they are all asked again: the user may have put that right since.
-        val routes = all.filterNot { (it to languageTag) in deaf }.ifEmpty { all }
-        listen(
-            Request(languageTag, listener, formatting, bias, alsoListenFor, maskOffensive, segmented),
-            routes, 0, emptyList(),
-        )
+        // Disabled in custom slim build
     }
 
     /**
@@ -254,213 +233,11 @@ class VoiceInputEngine(private val context: Context) {
     }
 
     /** Tells the listener of the error [code], after everything is released. */
-    private fun report(listener: Listener, code: Int) {
-        lastErrorCode = code
-        listener.onError(errorKind(code))
-    }
-
     /**
      * Asks [routes]`[index]` for the phrase. [failed] are the recognizers
      * before it that could not start, kept so that the error told at the end
      * is the most useful one and not merely the last.
      */
-    private fun listen(ask: Request, routes: List<VoiceRoute>, index: Int, failed: List<VoiceRoutes.Failure>) {
-        val route = routes[index]
-        val hasNext = index < routes.lastIndex
-        val onDevice = route == VoiceRoute.OnDevice
-        val listener = ask.listener
-        val session = open(route)
-        recognizer = session
-        finishing = false
-        // A healthy recognizer reports a level many times a second, silence
-        // included, so an on-device session with neither a level nor a
-        // partial after this long has stalled and will only end in NO_SPEECH.
-        var heard = false
-        // The newest partial, which stands in for the result of a recognizer
-        // that never sends one.
-        var lastPartial = ""
-        // Phrases a segmented session has delivered (#1507). A session that
-        // has sent any ends without an error even when nothing is left over:
-        // its words are already in the field.
-        var segments = 0
-        // Every recognizer is trusted to end a session in onResults or
-        // onError. Transcribro (a Whisper recognition service people install
-        // where there is no Google) ends one on its own pause detection with
-        // onEndOfSpeech and then, at times, nothing more, which left the
-        // panel on its spinner for good (#664). A session that has stopped
-        // listening gets RESULT_MS to answer; after that it is cancelled and
-        // what was heard lands as the result, so continuous dictation goes on.
-        // Transcribro sends the phrase as a partial a moment after the pause
-        // and the result up to a dozen seconds later, or never, so a partial
-        // once listening has stopped shortens the wait to RESULT_AFTER_PARTIAL_MS.
-        val waitForResult: (Long) -> Unit = { delay ->
-            resultCheck?.let(main::removeCallbacks)
-            val check = Runnable {
-                if (recognizer === session) {
-                    cancel()
-                    when {
-                        lastPartial.isNotBlank() -> listener.onFinal(lastPartial)
-                        segments > 0 -> listener.onSegmentsEnd()
-                        else -> report(listener, VoiceRoutes.ERROR_NO_MATCH)
-                    }
-                }
-            }
-            resultCheck = check
-            main.postDelayed(check, delay)
-        }
-        awaitResult = { waitForResult(RESULT_MS) }
-
-        /** This recognizer is done with: the next takes the phrase. Only with [hasNext]. */
-        fun moveOn(code: Int) {
-            release(session)
-            listen(ask, routes, index + 1, failed + VoiceRoutes.Failure(route, code))
-        }
-        if (onDevice && hasNext) {
-            val check = Runnable {
-                if (recognizer === session && !heard) {
-                    deaf += route to ask.languageTag
-                    moveOn(VoiceRoutes.ERROR_NO_MATCH)
-                }
-            }
-            stallCheck = check
-            main.postDelayed(check, STALL_MS)
-        }
-        session.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) = listener.onListening()
-
-            override fun onBeginningOfSpeech() {}
-
-            override fun onRmsChanged(rmsdB: Float) {
-                heard = true
-                // Typical rmsdB swings about -2..10 dB; fold into 0..1.
-                listener.onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
-            }
-
-            override fun onBufferReceived(buffer: ByteArray?) {}
-
-            override fun onEndOfSpeech() {
-                if (recognizer === session && resultCheck == null) waitForResult(RESULT_MS)
-                listener.onEndOfSpeech()
-            }
-
-            override fun onError(error: Int) {
-                // Android reports some failures twice (no default set is one);
-                // the first report has already moved the phrase on.
-                if (recognizer !== session) return
-                val kind = errorKind(error)
-                // A segmented session that has delivered phrases and then
-                // timed out on silence has simply ended: what it heard is in.
-                if (segments > 0 && kind == ErrorKind.NO_SPEECH) {
-                    release(session)
-                    if (lastPartial.isNotBlank()) listener.onFinal(lastPartial) else listener.onSegmentsEnd()
-                    return
-                }
-                // Ended before the stall check ran: the same stall.
-                val stall = onDevice && !heard && kind == ErrorKind.NO_SPEECH
-                if (stall || kind == ErrorKind.LANGUAGE) deaf += route to ask.languageTag
-                // Before a single sound came through, most errors mean the
-                // recognizer never got going: it is not installed, no default
-                // is set, it is busy, it refuses the keyboard.
-                val neverStarted = !heard && VoiceRoutes.cannotStart(error)
-                // Stopped by the user, a failure is only remembered for the
-                // next phrase: nobody is waiting to be heard any more.
-                if (!finishing && hasNext && (stall || neverStarted || (onDevice && kind == ErrorKind.LANGUAGE))) {
-                    moveOn(error)
-                    return
-                }
-                release(session)
-                val failures = failed + VoiceRoutes.Failure(route, error)
-                // Every one refused to start: once more from the first, with
-                // the language alone, for recognizers that refuse extras.
-                if (neverStarted && !finishing && VoiceRoutes.retriesBare(failures, ask.bare)) {
-                    listen(ask.bare(), routes, 0, failures)
-                    return
-                }
-                // The last of several that could not start: say the most
-                // useful of their reasons.
-                val told = if (neverStarted) VoiceRoutes.toTell(failures).code else error
-                report(listener, told)
-            }
-
-            override fun onResults(results: Bundle?) {
-                if (recognizer !== session) return
-                val text = results
-                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()
-                    .orEmpty()
-                if (text.isBlank() && onDevice && !heard && !finishing && hasNext) {
-                    // An empty final from a recognizer that never heard a thing.
-                    deaf += route to ask.languageTag
-                    moveOn(VoiceRoutes.ERROR_NO_MATCH)
-                    return
-                }
-                release(session)
-                when {
-                    text.isNotBlank() -> listener.onFinal(text)
-                    // A segmented session closing with an empty result: its
-                    // phrases came as segments.
-                    segments > 0 -> listener.onSegmentsEnd()
-                    else -> report(listener, VoiceRoutes.ERROR_NO_MATCH)
-                }
-            }
-
-            override fun onSegmentResults(segmentResults: Bundle) {
-                if (recognizer !== session) return
-                val text = segmentResults
-                    .getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()
-                    .orEmpty()
-                heard = true
-                // The partials so far were this phrase's; the next ones start
-                // the next phrase, and must not stand in for its result.
-                lastPartial = ""
-                // Still going: a wait for the result started by an end of
-                // speech starts over from this phrase.
-                if (resultCheck != null) waitForResult(RESULT_MS)
-                if (text.isNotBlank()) {
-                    segments++
-                    listener.onSegment(text)
-                }
-            }
-
-            override fun onEndOfSegmentedSession() {
-                if (recognizer !== session) return
-                release(session)
-                when {
-                    lastPartial.isNotBlank() -> listener.onFinal(lastPartial)
-                    segments > 0 -> listener.onSegmentsEnd()
-                    else -> report(listener, VoiceRoutes.ERROR_NO_MATCH)
-                }
-            }
-
-            override fun onPartialResults(partialResults: Bundle?) {
-                val text = partialResults
-                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()
-                if (!text.isNullOrBlank()) {
-                    heard = true
-                    lastPartial = text
-                    // Words after the end of speech are the phrase the
-                    // recognizer settled on; its result should follow at once.
-                    if (recognizer === session && resultCheck != null) waitForResult(RESULT_AFTER_PARTIAL_MS)
-                    listener.onPartial(text)
-                }
-            }
-
-            override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
-        // The on-device recognizer is asked for the region it has the
-        // language installed under; every other route gets the tag as asked.
-        val tag = if (onDevice) onDeviceTags[ask.languageTag] ?: ask.languageTag else ask.languageTag
-        session.startListening(
-            if (ask.bare) {
-                bareRecognizerIntent(tag)
-            } else {
-                recognizerIntent(tag, ask.formatting, ask.bias, ask.alsoListenFor, ask.maskOffensive, ask.segmented)
-            },
-        )
-    }
-
     /** The request with nothing but what every recognizer knows: free-form, the language, partials. */
     private fun bareRecognizerIntent(languageTag: String): Intent =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -563,97 +340,12 @@ class VoiceInputEngine(private val context: Context) {
      * or for languages it can't serve at all.
      */
     fun checkOnDeviceModel(languageTag: String, onResult: (ModelCheckResult) -> Unit) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        ) {
-            onResult(ModelCheckResult.UNSUPPORTED)
-            return
-        }
-        val checker = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        checker.checkRecognitionSupport(
-            recognizerIntent(languageTag),
-            ContextCompat.getMainExecutor(context),
-            object : RecognitionSupportCallback {
-                override fun onSupportResult(recognitionSupport: RecognitionSupport) {
-                    checker.destroy()
-                    // Installed under another region only: ask for that
-                    // region from now on, and give the on-device recognizer
-                    // back a language it was written off for after being
-                    // asked for the region it did not have.
-                    val installed = recognitionSupport.installedOnDeviceLanguages.matchTag(languageTag)
-                    if (installed != null && !installed.equals(languageTag, ignoreCase = true)) {
-                        if (onDeviceTags.put(languageTag, installed) != installed) {
-                            deaf -= VoiceRoute.OnDevice to languageTag
-                        }
-                    } else {
-                        onDeviceTags -= languageTag
-                    }
-                    onResult(
-                        when {
-                            recognitionSupport.installedOnDeviceLanguages
-                                .containsTag(languageTag) -> ModelCheckResult.INSTALLED
-                            recognitionSupport.pendingOnDeviceLanguages
-                                .containsTag(languageTag) -> ModelCheckResult.PENDING
-                            recognitionSupport.supportedOnDeviceLanguages
-                                .containsTag(languageTag) -> ModelCheckResult.DOWNLOADABLE
-                            else -> ModelCheckResult.UNSUPPORTED
-                        },
-                    )
-                }
-
-                override fun onError(error: Int) {
-                    checker.destroy()
-                    onResult(ModelCheckResult.UNSUPPORTED)
-                }
-            },
-        )
+        // Disabled in custom slim build
     }
 
     /** Downloads [languageTag]'s on-device model via the system recognizer. */
     fun downloadModel(languageTag: String, callback: ModelDownloadCallback) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        ) {
-            callback.onError()
-            return
-        }
-        val downloader = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        val intent = recognizerIntent(languageTag)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            downloader.triggerModelDownload(
-                intent,
-                ContextCompat.getMainExecutor(context),
-                object : ModelDownloadListener {
-                    override fun onProgress(completedPercent: Int) =
-                        callback.onProgress(completedPercent)
-
-                    override fun onSuccess() {
-                        downloader.destroy()
-                        // The earlier network fallback for this language is
-                        // stale now — the next session goes on-device.
-                        deaf -= VoiceRoute.OnDevice to languageTag
-                        callback.onSuccess()
-                    }
-
-                    override fun onScheduled() {
-                        downloader.destroy()
-                        callback.onScheduled()
-                    }
-
-                    override fun onError(error: Int) {
-                        downloader.destroy()
-                        callback.onError()
-                    }
-                },
-            )
-        } else {
-            // API 33: fire-and-forget — the system downloads in the
-            // background and support re-checks pick up the result.
-            downloader.triggerModelDownload(intent)
-            downloader.destroy()
-            deaf -= VoiceRoute.OnDevice to languageTag
-            callback.onScheduled()
-        }
+        // Disabled in custom slim build
     }
 
     /** Locale-tag membership, tolerating region differences (bn ~ bn-BD). */
@@ -665,38 +357,17 @@ class VoiceInputEngine(private val context: Context) {
      * es-ES), else null.
      */
     private fun List<String>.matchTag(tag: String): String? {
-        firstOrNull { it.equals(tag, ignoreCase = true) }?.let { return it }
-        val language = tag.substringBefore('-')
-        return firstOrNull { it.substringBefore('-').equals(language, ignoreCase = true) }
+        return null
     }
 
     /** Stop capturing and let the recognizer deliver its final result. */
     fun finish() {
-        finishing = true
-        stallCheck?.let(main::removeCallbacks)
-        stallCheck = null
-        if (recognizer != null) awaitResult?.invoke()
-        recognizer?.stopListening()
+        // Disabled in custom slim build
     }
 
     /** Abandon the session: no more callbacks, mic released. */
     fun cancel() {
-        recognizer?.let {
-            it.cancel()
-            release(it)
-        }
-    }
-
-    private fun release(session: SpeechRecognizer) {
-        session.destroy()
-        if (recognizer === session) {
-            recognizer = null
-            stallCheck?.let(main::removeCallbacks)
-            stallCheck = null
-            resultCheck?.let(main::removeCallbacks)
-            resultCheck = null
-            awaitResult = null
-        }
+        // Disabled in custom slim build
     }
 
     private companion object {
@@ -761,15 +432,8 @@ data class VoiceBiasRequest(val words: List<String>, val deviceContext: Boolean)
  * sending its dictation to itself would go round in a circle.
  */
 fun recognitionServices(context: Context): List<Pair<ComponentName, String>> {
-    val pm = context.packageManager
-    return runCatching {
-        pm.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).mapNotNull { info ->
-            val si = info.serviceInfo ?: return@mapNotNull null
-            if (si.packageName == context.packageName) return@mapNotNull null
-            ComponentName(si.packageName, si.name) to info.loadLabel(pm).toString()
-        }
-    }.getOrDefault(emptyList()).distinctBy { it.first }
-}
+        return emptyList()
+    }
 
 /**
  * The recognition service Android has set as the default, when it lets the
@@ -787,9 +451,6 @@ fun defaultRecognitionService(context: Context): ComponentName? = runCatching {
  * ahead of the rest since it is the one most phones ship as the default.
  */
 fun otherRecognitionService(context: Context): ComponentName? {
-    val others = recognitionServices(context).map { it.first }
-    defaultRecognitionService(context)?.takeIf { it in others }?.let { return it }
-    return others.firstOrNull { it.packageName == GOOGLE_RECOGNIZER_PACKAGE } ?: others.firstOrNull()
-}
+        return null
+    }
 
-private const val GOOGLE_RECOGNIZER_PACKAGE = "com.google.android.googlequicksearchbox"

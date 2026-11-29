@@ -59,26 +59,12 @@ object RimeStore {
      * `LOCK` comes back by itself.
      */
     fun userLayer(filesDir: File): List<String> {
-        val root = root(filesDir)
-        val words = userDir(filesDir).walkTopDown().filter(File::isFile)
-            .map { it.relativeTo(root).invariantSeparatorsPath }
-            .filterNot { it.startsWith(BUILD_PREFIX) || it.endsWith("/LOCK") }
-        val manifests = ownersDir(filesDir).listFiles().orEmpty().filter { it.name.startsWith(IMPORT_PREFIX) }
-        val imported = manifests.flatMap { it.readLines().drop(1) }.filter(String::isNotBlank).map { "shared/$it" }
-        return (words + manifests.map { it.relativeTo(root).invariantSeparatorsPath } + imported).distinct().toList()
+        return emptyList()
     }
 
     /** Writes back one file of [userLayer]; anything else, or outside [root], is refused. */
     fun restoreUserLayer(filesDir: File, relative: String, bytes: ByteArray): Boolean {
-        val root = root(filesDir).canonicalFile
-        val target = File(root, relative).canonicalFile
-        // An older backup can hold part of the build cache, cut off at its budget.
-        val inLayer = !relative.startsWith(BUILD_PREFIX) &&
-            (relative.startsWith("user/") || relative.startsWith("shared/") || relative.startsWith("owners/$IMPORT_PREFIX"))
-        if (!inLayer || !target.startsWith(root)) return false
-        target.parentFile?.mkdirs()
-        target.writeBytes(bytes)
-        return true
+        return false
     }
 
     /** Names of the user's imported schema zips, as imported. */
@@ -95,21 +81,16 @@ object RimeStore {
      * is ready only while the recorded one still matches.
      */
     fun desiredToken(filesDir: File): String {
-        val parts = downloaded(filesDir).map { "${it.id}=${it.sha256}" } +
-            imports(filesDir).map { name -> "import:$name=${ownerFile(filesDir, IMPORT_PREFIX + name).readLines().firstOrNull()}" }
-        if (parts.isEmpty()) return ""
-        return sha256(parts.joinToString("\n").toByteArray())
+        return ""
     }
 
     /** The token and schema ids of the last deploy, or null when there was none. */
     fun deployed(filesDir: File): Pair<String, List<String>>? {
-        val lines = deployedFile(filesDir).takeIf(File::isFile)?.readLines() ?: return null
-        val token = lines.firstOrNull() ?: return null
-        return token to lines.drop(1).filter(String::isNotBlank)
+        return null
     }
 
     internal fun recordDeploy(filesDir: File, token: String, schemas: List<String>) {
-        writeAtomically(deployedFile(filesDir), (listOf(token) + schemas).joinToString("\n") + "\n")
+        // Disabled in custom slim build
     }
 
     internal fun clearDeploy(filesDir: File) {
@@ -123,21 +104,7 @@ object RimeStore {
      * they are left as they are.
      */
     internal fun syncShared(filesDir: File) {
-        val shared = sharedDir(filesDir).apply { mkdirs() }
-        val packs = downloaded(filesDir)
-        val wanted = packs.map { it.id }.toSet()
-        for (owner in ownersDir(filesDir).listFiles().orEmpty()) {
-            val name = owner.name.removeSuffix(".files")
-            if (!name.startsWith(IMPORT_PREFIX) && name !in wanted) removeOwner(filesDir, name)
-        }
-        for (pack in packs) {
-            val recorded = ownerFile(filesDir, pack.id).takeIf(File::isFile)?.readLines()?.firstOrNull()
-            if (recorded == pack.sha256) continue
-            removeOwner(filesDir, pack.id)
-            val zip = CjkDictStore.packFile(filesDir, pack)
-            val files = unpack(zip, shared, root = "", maxBytes = Long.MAX_VALUE, skip = RESERVED)
-            writeOwner(filesDir, pack.id, pack.sha256, files)
-        }
+        // Disabled in custom slim build
     }
 
     /** The result of [import]: the schema ids it brought, and files it left out. */
@@ -177,7 +144,7 @@ object RimeStore {
 
     /** Removes an imported zip's files. */
     fun removeImport(filesDir: File, name: String) {
-        removeOwner(filesDir, IMPORT_PREFIX + name)
+        // Disabled in custom slim build
     }
 
     /** The schema files to compile, top level of `shared/`, by name for a stable order. */
@@ -212,17 +179,12 @@ object RimeStore {
      * schema list, so librime lists the user's imports as well as the packs'.
      */
     internal fun writeSchemaList(filesDir: File, schemas: List<String>) {
-        val text = buildString {
-            append("# Written by WM Keyboard on every RIME deploy; edits are overwritten.\n")
-            append("patch:\n  schema_list:\n")
-            for (id in schemas) append("    - schema: ").append(id).append('\n')
-        }
-        writeAtomically(File(userDir(filesDir).apply { mkdirs() }, "default.custom.yaml"), text)
+        // Disabled in custom slim build
     }
 
     /** Wipes everything, user dictionaries included: what "delete all" means. */
     fun deleteAll(filesDir: File) {
-        root(filesDir).deleteRecursively()
+        // Disabled in custom slim build
     }
 
     /** Bytes on disk, for the storage screen. */
@@ -231,21 +193,12 @@ object RimeStore {
     private fun ownerFile(filesDir: File, owner: String) = File(ownersDir(filesDir), "$owner.files")
 
     private fun writeOwner(filesDir: File, owner: String, sha: String, files: List<String>) {
-        writeAtomically(ownerFile(filesDir, owner).apply { parentFile?.mkdirs() }, (listOf(sha) + files).joinToString("\n") + "\n")
+        // Disabled in custom slim build
     }
 
     /** Deletes an owner's files that no other owner also lists, then its manifest. */
     private fun removeOwner(filesDir: File, owner: String) {
-        val manifest = ownerFile(filesDir, owner)
-        if (!manifest.isFile) return
-        val mine = manifest.readLines().drop(1).filter(String::isNotBlank)
-        val others = ownersDir(filesDir).listFiles().orEmpty()
-            .filter { it != manifest }
-            .flatMap { it.readLines().drop(1) }
-            .toSet()
-        val shared = sharedDir(filesDir)
-        for (path in mine) if (path !in others) File(shared, path).delete()
-        manifest.delete()
+        // Disabled in custom slim build
     }
 
     /**
@@ -262,62 +215,13 @@ object RimeStore {
         skip: Set<String>,
         veto: (String) -> Boolean = { false },
     ): List<String> {
-        val written = ArrayList<String>()
-        val canonicalDest = dest.canonicalPath + File.separator
-        var total = 0L
-        ZipFile(zip).use { file ->
-            for (entry in file.entries()) {
-                if (entry.isDirectory) continue
-                val name = entry.name.replace('\\', '/')
-                if (root.isNotEmpty() && !name.startsWith("$root/")) continue
-                val path = if (root.isEmpty()) name else name.removePrefix("$root/")
-                if (path.isEmpty() || path.startsWith("licenses/") || path.contains("__MACOSX")) continue
-                if (path.substringAfterLast('/') in skip || path.substringAfterLast('/').startsWith(".")) continue
-                if (veto(path)) continue
-                val target = File(dest, path)
-                if (!target.canonicalPath.startsWith(canonicalDest)) throw IOException("zip entry outside the folder: $name")
-                target.parentFile?.mkdirs()
-                file.getInputStream(entry).use { input ->
-                    target.outputStream().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            total += read
-                            if (total > maxBytes) throw IOException("zip expands past ${maxBytes / (1024 * 1024)} MB")
-                            output.write(buffer, 0, read)
-                        }
-                    }
-                }
-                written += path
-            }
-        }
-        return written
-    }
-
-    private fun writeAtomically(file: File, text: String) {
-        file.parentFile?.mkdirs()
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            check(tmp.renameTo(file)) { "could not write ${file.name}" }
-        }
+        return emptyList()
     }
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return ""
     }
 }

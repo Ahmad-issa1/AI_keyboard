@@ -69,96 +69,11 @@ class ImageGenService : Service() {
     }
 
     private fun serve(message: Message) {
-        when (message.what) {
-            CANCEL -> running?.takeIf { it.first == message.arg1 }?.second?.set(true)
-            VERIFY -> {
-                val dir = File(message.data?.getString("dir").orEmpty())
-                val replyTo = message.replyTo
-                val id = message.arg1
-                workHandler.post {
-                    val error = try {
-                        val json = MnnBackend.find(dir, "wmimage.json")?.readText()
-                        val spec = json?.let { ModelSpec.parse(dir.name, it) }
-                        if (spec == null) "wmimage.json is not a format this version reads" else ImageGenImport.check(dir, spec)
-                    } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
-                        t.message ?: t.javaClass.simpleName
-                    }
-                    runCatching {
-                        replyTo?.send(Message.obtain(null, VERIFIED, id, 0).apply { data = Bundle().apply { putString("error", error) } })
-                    }
-                }
-            }
-            GENERATE -> {
-                // One picture run at a time: a new request ends the one before.
-                running?.second?.set(true)
-                val flag = AtomicBoolean(false)
-                val id = message.arg1
-                val replyTo = message.replyTo
-                val request = fromBundle(message.data)
-                running = id to flag
-                workHandler.removeCallbacks(release)
-                workHandler.post { run(id, request, flag, replyTo) }
-            }
-            UPSCALE -> {
-                running?.second?.set(true)
-                val flag = AtomicBoolean(false)
-                val id = message.arg1
-                val replyTo = message.replyTo
-                val request = upscaleFromBundle(message.data)
-                running = id to flag
-                workHandler.removeCallbacks(release)
-                workHandler.post { upscale(id, request, flag, replyTo) }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     private fun upscale(id: Int, request: UpscaleRequest, cancelled: AtomicBoolean, replyTo: Messenger?) {
-        fun send(event: ImageGenEvent) {
-            val (what, data) = encode(event)
-            runCatching { replyTo?.send(Message.obtain(null, what, id, 0).apply { this.data = data }) }
-        }
-        try {
-            val started = System.currentTimeMillis()
-            val upscaler = upscaler ?: UpscaleEngine(applicationContext).also { upscaler = it }
-            val done = !cancelled.get() && upscaler.run(request, cancelled) { tile, tiles ->
-                send(ImageGenEvent.Progress(0, tile, tiles, null))
-            }
-            if (done) send(ImageGenEvent.Image(0, File(request.output), 0L, System.currentTimeMillis() - started))
-            send(ImageGenEvent.Done)
-        } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
-            DebugLog.w(TAG, "upscale failed: ${t.javaClass.simpleName}: ${t.message}")
-            upscaler?.close()
-            upscaler = null
-            send(ImageGenEvent.Failed(t.message ?: t.javaClass.simpleName))
-        } finally {
-            if (running?.first == id) running = null
-            workHandler.removeCallbacks(release)
-            workHandler.postDelayed(release, IDLE_MS)
-        }
-    }
-
-    private fun run(id: Int, request: ImageGenRequest, cancelled: AtomicBoolean, replyTo: Messenger?) {
-        fun send(event: ImageGenEvent) {
-            val (what, data) = encode(event)
-            runCatching { replyTo?.send(Message.obtain(null, what, id, 0).apply { this.data = data }) }
-        }
-        try {
-            if (!cancelled.get()) {
-                val engine = engine ?: ImageGenEngine(applicationContext).also { engine = it }
-                engine.generate(request, cancelled) { send(it) }
-            }
-            send(ImageGenEvent.Done)
-        } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
-            DebugLog.w(TAG, "generation failed: ${t.javaClass.simpleName}: ${t.message}")
-            // A model that would not load, or ran out of memory, is let go whole.
-            engine?.close()
-            engine = null
-            send(ImageGenEvent.Failed(t.message ?: t.javaClass.simpleName))
-        } finally {
-            if (running?.first == id) running = null
-            workHandler.removeCallbacks(release)
-            workHandler.postDelayed(release, IDLE_MS)
-        }
+        // Disabled in custom slim build
     }
 
     private val release = Runnable {

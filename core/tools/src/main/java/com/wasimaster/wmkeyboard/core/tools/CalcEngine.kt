@@ -50,18 +50,49 @@ object CalcEngine {
     ) : Exception("Calculator error $messageRes $detail")
 
     /**
+     * A function the user wrote on the equation page (#1574): `f(x, y) = …`
+     * is its [params] and its [body]. Names in the body that are no
+     * parameter are looked up where the function is used.
+     */
+    class UserFunction(val params: List<String>, val body: String)
+
+    /**
+     * How much work an evaluation may do, in values read. Functions that use
+     * each other can ask for any amount of it in a few short lines, so the
+     * equation page hands one over, and what runs out fails as too complex.
+     * Shared by every evaluation it is passed to. [onCheck] is called every
+     * so often, for a caller that wants to stop early by throwing.
+     */
+    class Budget(private var left: Int, private val onCheck: () -> Unit = {}) {
+        /** What is left to spend. */
+        val remaining: Int get() = left.coerceAtLeast(0)
+
+        internal fun spend() {
+            if (--left < 0) throw CalcException(R.string.core_tools_calc_error_too_complex)
+            if ((left and CHECK_EVERY) == 0) onCheck()
+        }
+
+        private companion object {
+            const val CHECK_EVERY = 0x3FF
+        }
+    }
+
+    /**
      * Evaluates [expression]; throws [CalcException] with a short,
      * user-facing message when it can't. [degrees] applies to the trig
      * functions (inverse ones return in the same unit). A name in
      * [variables] stands for its value, matched case and all before the
      * built-in names, so a formula's `E` is its energy and not Euler's e.
+     * [functions] are the user's own, called with their values in brackets.
      */
     fun evaluate(
         expression: String,
         degrees: Boolean = true,
         variables: Map<String, Double> = emptyMap(),
+        functions: Map<String, UserFunction> = emptyMap(),
+        budget: Budget? = null,
     ): Double {
-        val parser = Parser(expression, degrees, variables, lenient = false)
+        val parser = Parser(expression, Scope(degrees, variables, functions, lenient = false, budget))
         val value = parser.parseExpression()
         parser.skipSpaces()
         if (!parser.atEnd) {
@@ -84,8 +115,10 @@ object CalcEngine {
         expression: String,
         degrees: Boolean,
         variables: Map<String, Double>,
+        functions: Map<String, UserFunction> = emptyMap(),
+        budget: Budget? = null,
     ): Double {
-        val parser = Parser(expression, degrees, variables, lenient = true)
+        val parser = Parser(expression, Scope(degrees, variables, functions, lenient = true, budget))
         val value = parser.parseExpression()
         parser.skipSpaces()
         if (!parser.atEnd) {
@@ -113,6 +146,32 @@ object CalcEngine {
         // point, so an unconditional trimEnd('0') would eat an integer's own
         // trailing zeros (100 -> "1").
         return if (rounded.contains('.')) rounded.trimEnd('0').trimEnd('.') else rounded
+    }
+
+    /** Every function the engine has, as [evaluate] spells them. */
+    val FUNCTION_NAMES: Set<String> = setOf(
+        "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+        "ln", "log", "lg", "sqrt", "cbrt", "abs", "exp", "floor", "ceil", "round",
+    )
+
+    /** Whether [name] is one of the engine's own functions or constants, in any capitals. */
+    fun isBuiltIn(name: String): Boolean {
+        val lower = name.lowercase()
+        return lower == "pi" || lower == "e" || lower == "π" || lower in FUNCTION_NAMES
+    }
+
+    /**
+     * Where the name that starts at [start] of [text] ends: its letters, or
+     * its letters with the digits and underscores after them (`x2`, `v_0`)
+     * where [known] has a name by that longer spelling. Nothing else reads a
+     * digit straight after a name as part of it: `sin30` is the sine of 30.
+     */
+    internal fun nameEnd(text: String, start: Int, known: (String) -> Boolean): Int {
+        var end = start
+        while (end < text.length && text[end].isLetter()) end++
+        var longer = end
+        while (longer < text.length && (text[longer].isLetterOrDigit() || text[longer] == '_')) longer++
+        return if (longer > end && known(text.substring(start, longer))) longer else end
     }
 
     /** The letters that stand for nPr and nCr. */
@@ -203,14 +262,37 @@ object CalcEngine {
         return sqrt(2 * Math.PI) * t.pow(y + 0.5) * exp(-t) * sum
     }
 
+    /** What stays the same through one evaluation, the functions it calls included. */
+    private class Scope(
+        val degrees: Boolean,
+        val variables: Map<String, Double>,
+        val functions: Map<String, UserFunction>,
+        /** See [valueAt]: no value is NaN, not a [CalcException]. */
+        val lenient: Boolean,
+        val budget: Budget?,
+    )
+
+    /**
+     * Brackets, signs and calls inside each other, at most. Far past any sum
+     * a person writes, and well short of the thread's stack, which a deeper
+     * one would overflow. It is also what stops a function that calls itself.
+     */
+    private const val MAX_DEPTH = 120
+
     private class Parser(
         private val text: String,
-        private val degrees: Boolean,
-        private val variables: Map<String, Double>,
-        /** See [valueAt]: no value is NaN, not a [CalcException]. */
-        private val lenient: Boolean,
+        private val scope: Scope,
+        /** The values a [UserFunction] was called with, while its body is read. */
+        private val locals: Map<String, Double> = emptyMap(),
+        private var depth: Int = 0,
     ) {
+        private val lenient get() = scope.lenient
         private var pos = 0
+
+        private fun valueOf(name: String): Double? = locals[name] ?: scope.variables[name]
+
+        private fun knows(name: String): Boolean =
+            name in locals || name in scope.variables || name in scope.functions
 
         /**
          * A sum with no value: thrown, or NaN in [lenient] mode. Typed as a
@@ -296,7 +378,9 @@ object CalcEngine {
                     // way a calculator keypad writes them. A letter that
                     // starts a longer name is never one of them, which keeps
                     // "2pi", "2cos(30)" and "3cbrt(8)" as multiplication.
-                    c in CHOOSE_OPS && text.getOrNull(pos + 1)?.isLetter() != true -> {
+                    // Nor is one that is a variable's own name.
+                    c in CHOOSE_OPS && text.getOrNull(pos + 1)?.isLetter() != true &&
+                        !knows(text.substring(pos, nameEnd(text, pos, ::knows))) -> {
                         pos++
                         val r = parseUnary()
                         value = when {
@@ -320,12 +404,16 @@ object CalcEngine {
 
         // unary := ('-' | '+')* power
         private fun parseUnary(): Double {
+            scope.budget?.spend()
+            if (++depth > MAX_DEPTH) throw CalcException(R.string.core_tools_calc_error_too_complex)
             val op = accept('-', '−', '+')
-            return when (op) {
+            val value = when (op) {
                 '-', '−' -> -parseUnary()
                 '+' -> parseUnary()
                 else -> parsePower()
             }
+            depth--
+            return value
         }
 
         // power := atom '!'* ('^' unary)? '%'?   (right-associative)
@@ -414,9 +502,10 @@ object CalcEngine {
         private fun parseNameOrFunction(): Double {
             if (peek() == 'π') { pos++; return Math.PI }
             val start = pos
-            while (pos < text.length && text[pos].isLetter()) pos++
+            pos = nameEnd(text, start, ::knows)
             val raw = text.substring(start, pos)
-            variables[raw]?.let { return it }
+            valueOf(raw)?.let { return it }
+            scope.functions[raw]?.let { return callUser(raw, it) }
             val name = raw.lowercase()
             when (name) {
                 "pi" -> return Math.PI
@@ -434,8 +523,8 @@ object CalcEngine {
                 // sin 30, √-style tight binding for a parenless argument.
                 parseUnary()
             }
-            val toRad = if (degrees) Math.PI / 180 else 1.0
-            val fromRad = if (degrees) 180 / Math.PI else 1.0
+            val toRad = if (scope.degrees) Math.PI / 180 else 1.0
+            val fromRad = if (scope.degrees) 180 / Math.PI else 1.0
             val result = when (name) {
                 "sin" -> sin(arg * toRad)
                 "cos" -> cos(arg * toRad)
@@ -462,6 +551,23 @@ object CalcEngine {
                 else -> throw CalcException(R.string.core_tools_calc_error_unknown_function, name)
             }
             return applyChecked(name, result)
+        }
+
+        /** `f(1, 2)`: the body worked out with those values as its parameters. */
+        private fun callUser(name: String, function: UserFunction): Double {
+            if (accept('(') == null) throw CalcException(R.string.core_tools_calc_error_call_brackets, name)
+            val values = HashMap<String, Double>()
+            for ((i, param) in function.params.withIndex()) {
+                if (i > 0 && accept(',') == null) throw CalcException(R.string.core_tools_calc_error_too_few_values, name)
+                values[param] = parseExpression()
+            }
+            if (accept(',') != null) throw CalcException(R.string.core_tools_calc_error_too_many_values, name)
+            if (accept(')') == null) throw CalcException(R.string.core_tools_calc_error_missing_bracket)
+            val body = Parser(function.body, scope, values, depth)
+            val value = body.parseExpression()
+            body.skipSpaces()
+            if (!body.atEnd) throw CalcException(R.string.core_tools_calc_error_unexpected, body.rest().take(8))
+            return value
         }
 
         private fun applyChecked(name: String, value: Double): Double {

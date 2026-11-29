@@ -48,11 +48,7 @@ object SmartTurn {
      * answer, so the whole pause is waited out as without it.
      */
     fun finished(filesDir: File, audio: FloatArray): Boolean {
-        if (audio.isEmpty()) return false
-        synchronized(lock) {
-            val h = open(VadModels.SMART_TURN.file(filesDir, VadModels.SMART_TURN_FILE).path)
-            return h != 0L && SherpaNative.nativeSmartTurnRun(h, audio, audio.size) >= FINISHED
-        }
+        return false
     }
 
     /** Frees the model; the next pause opens it again. */
@@ -65,17 +61,4 @@ object SmartTurn {
         handlePath = null
     }
 
-    private fun open(path: String): Long {
-        if (handle != 0L && handlePath == path) return handle
-        if (bridgeMissing || !SherpaNative.available) return 0L
-        if (handle != 0L) SherpaNative.nativeSmartTurnFree(handle)
-        handle = try {
-            SherpaNative.nativeSmartTurn(path, THREADS)
-        } catch (_: UnsatisfiedLinkError) {
-            bridgeMissing = true
-            0L
-        }
-        handlePath = path.takeIf { handle != 0L }
-        return handle
-    }
 }

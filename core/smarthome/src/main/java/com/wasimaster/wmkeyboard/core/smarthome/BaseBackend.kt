@@ -7,7 +7,6 @@ import com.wasimaster.wmkeyboard.core.homeassistant.HaRegistry
 import com.wasimaster.wmkeyboard.core.homeassistant.backend.HomeAccount
 import com.wasimaster.wmkeyboard.core.homeassistant.backend.HomeBackend
 import com.wasimaster.wmkeyboard.core.homeassistant.backend.HomeKind
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -20,7 +19,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /**
  * What the REST-shaped adapters share: the flows, the start/stop/refresh
@@ -68,41 +66,23 @@ abstract class BaseBackend(
     // ---- Lifecycle -----------------------------------------------------------
 
     override fun start() {
-        if (isRunning) return
-        if (!account.ready) return
-        runner = scope.launch { run() }
+        // Disabled in custom slim build
     }
 
     override fun stop() {
-        runner?.cancel()
-        runner = null
-        _phase.value = HaPhase.OFFLINE
+        // Disabled in custom slim build
     }
 
     override fun refresh() {
-        val running = isRunning
-        stop()
-        if (running) start()
+        // Disabled in custom slim build
     }
 
     override fun clear() {
-        _entities.value = emptyMap()
-        _registry.value = HaRegistry()
-        _instance.value = null
-        _error.value = null
+        // Disabled in custom slim build
     }
 
     override fun update(account: HomeAccount): Boolean {
-        val previous = this.account
-        this.account = account
-        val changed = !sameConnection(previous, account)
-        if (changed) {
-            val running = isRunning
-            stop()
-            clear()
-            if (running) start()
-        }
-        return changed
+        return false
     }
 
     /**
@@ -114,40 +94,6 @@ abstract class BaseBackend(
     protected open fun sameConnection(a: HomeAccount, b: HomeAccount): Boolean = a.url == b.url && a.apiKey == b.apiKey
 
     // ---- The loop ------------------------------------------------------------
-
-    private suspend fun run() {
-        var backoff = 0
-        // Its own job, not `runner`: on a multi-threaded scope the loop can start before
-        // launch returns and `runner` is set, and would end before its first try.
-        while (scope.isActive && currentCoroutineContext().isActive) {
-            _phase.value = HaPhase.CONNECTING
-            val outcome = try {
-                session()
-                _error.value = null
-                backoff = 0
-                Outcome.ENDED
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: HomeHttpException) {
-                _error.value = e.message
-                if (e.tokenRejected) Outcome.REJECTED else Outcome.FAILED
-            } catch (e: IOException) {
-                _error.value = e.message
-                Outcome.FAILED
-            } catch (e: IllegalStateException) {
-                // A reply the parser could not read: the server is there, the API is not what we expected.
-                _error.value = e.message
-                Outcome.FAILED
-            }
-            if (outcome == Outcome.REJECTED) {
-                _phase.value = HaPhase.TOKEN_REJECTED
-                return
-            }
-            _phase.value = HaPhase.UNREACHABLE
-            delay(BACKOFF_MS[backoff.coerceAtMost(BACKOFF_MS.lastIndex)])
-            backoff++
-        }
-    }
 
     private enum class Outcome { ENDED, FAILED, REJECTED }
 

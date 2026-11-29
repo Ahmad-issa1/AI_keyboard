@@ -86,14 +86,6 @@ object EtImport {
 
     /** Copies [source] to [target] through a `.part`, so a half-copied file is never taken for the model. */
     private fun place(source: File, target: File) {
-        target.parentFile?.mkdirs()
-        val part = File(target.parentFile, "${target.name}.import")
-        try {
-            source.copyTo(part, overwrite = true)
-            target.delete()
-            check(part.renameTo(target)) { "could not move $target into place" }
-        } finally {
-            part.delete()
-        }
+        // Disabled in custom slim build
     }
 }

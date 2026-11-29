@@ -57,9 +57,7 @@ object MeaningRank {
 
     /** The hits of [scored] (best first, as [VectorIndex.score] returns them) worth showing. */
     fun select(scored: List<Hit>, tuning: Tuning): List<Hit> {
-        if (scored.isEmpty()) return emptyList()
-        val bar = bar(scored.first().score, scored.size, tuning) { median(scored) }
-        return scored.asSequence().takeWhile { it.score >= bar }.take(tuning.limit).toList()
+        return emptyList()
     }
 
     /**
@@ -81,17 +79,10 @@ object MeaningRank {
      * indexed) is dropped by [exists].
      */
     fun <K> merge(keyword: List<K>, meaning: List<K>, exists: (K) -> Boolean = { true }): List<K> {
-        if (meaning.isEmpty()) return keyword
-        val seen = HashSet(keyword)
-        val out = ArrayList<K>(keyword.size + meaning.size)
-        out += keyword
-        for (key in meaning) if (exists(key) && seen.add(key)) out += key
-        return out
+        return emptyList()
     }
 
     private fun median(scored: List<Hit>): Float {
-        val sorted = scored.map { it.score }.sorted()
-        val middle = sorted.size / 2
-        return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2f
+        return 0f
     }
 }

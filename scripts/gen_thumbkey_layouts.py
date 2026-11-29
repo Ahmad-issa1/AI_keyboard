@@ -53,8 +53,24 @@ LAYOUTS = REPO / "app" / "src" / "main" / "assets" / "layouts"
 #
 # Thumb-Key file stem -> (output file stem, existing asset stem that langId and
 # composer are copied from). The main ThumbKey and MessagEase keyboard of every
-# language, newest version only, plus the multi-language ThumbKey files.
+# language, newest version only (Slovak aside, see below), plus the
+# multi-language ThumbKey files.
 # ENMessagEase regenerates en_flick in place (same id, same name).
+#
+# A layout has one language, and it picks the dictionary. A grid for two goes
+# to the one whose letters it adds, not to the first in Thumb-Key's file name:
+# English has its own grid, which needs none of them, and someone typing
+# Italian looks for theirs under Italian. Where the extra letters are for two
+# languages, one of them may have no grid of its own (Catalan), and then it is
+# that one. Otherwise it is the first (German, in ENDENL). Read what a grid
+# types: ENEE is titled Ewe and has Estonian's letters. EuropeThumbKey is for
+# no language in particular, so English keeps it. The output file stems stay
+# as they shipped. CAThumbKey says only that it is Canadian syllabics. Its
+# main finals are Western Cree's, and it has few of Inuktitut's finals and no
+# q or ng syllables.
+#
+# SKThumbKeyV3 is passed over for V2: it has no h and no accented letters, and
+# has v twice.
 # ---------------------------------------------------------------------------
 KEYBOARDS: dict[str, tuple[str, str]] = {
     "ARThumbKeyLevant": ("ar_levant_thumbkey", "ar_letters"),
@@ -62,43 +78,43 @@ KEYBOARDS: dict[str, tuple[str, str]] = {
     "BNThumbKeyAvro": ("bn_avro_thumbkey", "bn_avro_flick"),
     "BRFRThumbKeyV3": ("br_fr_thumbkey", "br_breton"),
     "BYThumbKey": ("be_thumbkey", "be_jcuken"),
-    "CAThumbKey": ("iu_thumbkey", "iu_syllabics"),
+    "CAThumbKey": ("iu_thumbkey", "gb_cr_cans_cree_syllabics"),
     "DAThumbKeyV3": ("da_thumbkey", "da_qwerty"),
     "DAThumbKeyMultiLingual": ("da_multilingual_thumbkey", "da_qwerty"),
     "DEENAEThumbKey": ("de_en_thumbkey", "de_swiss"),
     "DEMessagEase": ("de_messagease", "de_swiss"),
     "DEThumbKey": ("de_thumbkey", "de_swiss"),
     "DEThumbKeyMultiLingual": ("de_multilingual_thumbkey", "de_swiss"),
-    "ENCZThumbKey": ("en_cs_thumbkey", "en_flick"),
-    "ENDENLThumbKey": ("en_de_nl_thumbkey", "en_flick"),
-    "ENDEThumbKeyV2": ("en_de_thumbkey", "en_flick"),
-    "ENEEThumbKey": ("en_ee_thumbkey", "en_flick"),
-    "ENEOThumbKey": ("en_eo_thumbkey", "en_flick"),
-    "ENESCAThumbKey": ("en_es_ca_thumbkey", "en_flick"),
-    "ENHRMessagEase": ("en_hr_messagease", "en_flick"),
-    "ENITThumbKey": ("en_it_thumbkey", "en_flick"),
-    "ENLAThumbKey": ("en_la_thumbkey", "en_flick"),
-    "ENLVThumbKey": ("en_lv_thumbkey", "en_flick"),
-    "ENMIThumbKey": ("en_mi_thumbkey", "en_flick"),
+    "ENCZThumbKey": ("en_cs_thumbkey", "cs_qwertz"),
+    "ENDENLThumbKey": ("en_de_nl_thumbkey", "de_swiss"),
+    "ENDEThumbKeyV2": ("en_de_thumbkey", "de_swiss"),
+    "ENEEThumbKey": ("en_ee_thumbkey", "et_qwerty"),
+    "ENEOThumbKey": ("en_eo_thumbkey", "eo_esperanto"),
+    "ENESCAThumbKey": ("en_es_ca_thumbkey", "ca_catalan"),
+    "ENHRMessagEase": ("en_hr_messagease", "hr_qwertz"),
+    "ENITThumbKey": ("en_it_thumbkey", "it_qwerty"),
+    "ENLAThumbKey": ("en_la_thumbkey", "la_latin"),
+    "ENLVThumbKey": ("en_lv_thumbkey", "lv_qwerty"),
+    "ENMIThumbKey": ("en_mi_thumbkey", "mi_maori"),
     "ENMessagEase": ("en_flick", "en_flick"),
-    "ENNOThumbKey": ("en_nb_thumbkey", "en_flick"),
-    "ENPHMessagEase": ("en_tl_messagease", "en_flick"),
-    "ENPLThumbKey": ("en_pl_thumbkey", "en_flick"),
-    "ENROThumbKey": ("en_ro_thumbkey", "en_flick"),
-    "ENSKThumbKey": ("en_sk_thumbkey", "en_flick"),
+    "ENNOThumbKey": ("en_nb_thumbkey", "nb_qwerty"),
+    "ENPHMessagEase": ("en_tl_messagease", "tl_filipino"),
+    "ENPLThumbKey": ("en_pl_thumbkey", "pl_qwerty"),
+    "ENROThumbKey": ("en_ro_thumbkey", "ro_qwerty"),
+    "ENSKThumbKey": ("en_sk_thumbkey", "sk_qwertz"),
     "ENThumbKey": ("en_thumbkey", "en_flick"),
     "EOCyrillicThumbKey": ("eo_cyrillic_thumbkey", "eo_esperanto"),
     "EOENDEThumbKey": ("eo_en_de_thumbkey", "eo_esperanto"),
-    "ESCAMessagEase": ("es_ca_messagease", "es_latam"),
-    "ESCAThumbKey": ("es_ca_thumbkey", "es_latam"),
-    "ESEOThumbKey": ("es_eo_thumbkey", "es_latam"),
+    "ESCAMessagEase": ("es_ca_messagease", "ca_catalan"),
+    "ESCAThumbKey": ("es_ca_thumbkey", "ca_catalan"),
+    "ESEOThumbKey": ("es_eo_thumbkey", "eo_esperanto"),
     "ESMessagEase": ("es_messagease", "es_latam"),
     "ESThumbKey": ("es_thumbkey", "es_latam"),
     "EUESThumbKey": ("eu_es_thumbkey", "eu_basque"),
     "EUThumbKey": ("eu_thumbkey", "eu_basque"),
     "EuropeThumbKey": ("en_europe_thumbkey", "en_flick"),
     "FAThumbKey": ("fa_thumbkey", "fa_standard"),
-    "FIEEMessagEase": ("fi_et_messagease", "fi_qwerty"),
+    "FIEEMessagEase": ("fi_et_messagease", "et_qwerty"),
     "FIMessagEase": ("fi_messagease", "fi_qwerty"),
     "FIThumbKey": ("fi_thumbkey", "fi_qwerty"),
     "FRMessagEase": ("fr_messagease", "fr_swiss"),
@@ -130,7 +146,7 @@ KEYBOARDS: dict[str, tuple[str, str]] = {
     "PTThumbKey": ("pt_thumbkey", "pt_qwerty"),
     "RUMessagEase": ("ru_messagease", "ru_one_row"),
     "RUThumbKey": ("ru_thumbkey", "ru_one_row"),
-    "SKThumbKeyV3": ("sk_thumbkey", "sk_qwertz"),
+    "SKThumbKeyV2": ("sk_thumbkey", "sk_qwertz"),
     "SRLatnEnDeThumbKey": ("sr_latn_en_de_thumbkey", "sr_latin"),
     "SRLatnThumbKey": ("sr_latn_thumbkey", "sr_latin"),
     "SRThumbKey": ("sr_thumbkey", "sr_jcuken"),
@@ -143,6 +159,113 @@ KEYBOARDS: dict[str, tuple[str, str]] = {
     "UKBYRUThumbKey": ("uk_be_ru_thumbkey", "uk_jcuken"),
     "UKThumbKey": ("uk_thumbkey", "uk_jcuken"),
     "VNThumbKey": ("vi_thumbkey", "vi_vietnamese"),
+}
+
+# What each grid is called, by output file stem. Thumb-Key's own titles are all
+# lower case and some carry a version ("english deutsch thumb-key v2"). Ours
+# start with the language's name as LanguageRegistry writes it, which is what
+# the spacebar looks for so that it does not say the language twice
+# (`languageAndLayout`). The languages a grid has besides that one follow it.
+NAMES: dict[str, str] = {
+    "ar_levant_thumbkey": "العربية الشامية (Thumb-Key)",
+    "be_thumbkey": "Беларуская (Thumb-Key)",
+    "bn_avro_thumbkey": "Avro (Thumb-Key)",
+    "bn_thumbkey": "বাংলা (Thumb-Key)",
+    "br_fr_thumbkey": "Brezhoneg + Français (Thumb-Key)",
+    "cu_glagolitic_thumbkey": "Glagolitic (Thumb-Key)",
+    "da_multilingual_thumbkey": "Dansk multilingual (Thumb-Key)",
+    "da_thumbkey": "Dansk (Thumb-Key)",
+    "de_en_thumbkey": "Deutsch + English æ ø å (Thumb-Key)",
+    "de_messagease": "Deutsch (MessagEase)",
+    "de_multilingual_thumbkey": "Deutsch multilingual (Thumb-Key)",
+    "de_thumbkey": "Deutsch (Thumb-Key)",
+    "el_thumbkey": "Ελληνικά (Thumb-Key)",
+    "en_cs_thumbkey": "Čeština + English (Thumb-Key)",
+    "en_de_nl_thumbkey": "Deutsch + Nederlands + English (Thumb-Key)",
+    "en_de_thumbkey": "Deutsch + English (Thumb-Key)",
+    "en_ee_thumbkey": "Eesti + English (Thumb-Key)",
+    "en_eo_thumbkey": "Esperanto + English (Thumb-Key)",
+    "en_es_ca_thumbkey": "Català + Español + English (Thumb-Key)",
+    "en_europe_thumbkey": "English + European letters (Thumb-Key)",
+    "en_hr_messagease": "Hrvatski + English (MessagEase)",
+    "en_it_thumbkey": "Italiano + English (Thumb-Key)",
+    "en_la_thumbkey": "Latina + English (Thumb-Key)",
+    "en_lv_thumbkey": "Latviešu + English (Thumb-Key)",
+    "en_mi_thumbkey": "Māori + English (Thumb-Key)",
+    "en_nb_thumbkey": "Norsk + English (Thumb-Key)",
+    "en_pl_thumbkey": "Polski + English (Thumb-Key)",
+    "en_ro_thumbkey": "Română + English (Thumb-Key)",
+    "en_sk_thumbkey": "Slovenčina + English (Thumb-Key)",
+    "en_thumbkey": "English (Thumb-Key)",
+    "en_tl_messagease": "Filipino + English (MessagEase)",
+    "eo_cyrillic_thumbkey": "Esperanto Cyrillic (Thumb-Key)",
+    "eo_en_de_thumbkey": "Esperanto + English + Deutsch (Thumb-Key)",
+    "es_ca_messagease": "Català + Español (MessagEase)",
+    "es_ca_thumbkey": "Català + Español (Thumb-Key)",
+    "es_eo_thumbkey": "Esperanto + Español (Thumb-Key)",
+    "es_messagease": "Español (MessagEase)",
+    "es_thumbkey": "Español (Thumb-Key)",
+    "eu_es_thumbkey": "Euskara + Español (Thumb-Key)",
+    "eu_thumbkey": "Euskara (Thumb-Key)",
+    "fa_thumbkey": "فارسی (Thumb-Key)",
+    "fi_et_messagease": "Eesti + Suomi (MessagEase)",
+    "fi_messagease": "Suomi (MessagEase)",
+    "fi_thumbkey": "Suomi (Thumb-Key)",
+    "fr_messagease": "Français (MessagEase)",
+    "fr_thumbkey": "Français (Thumb-Key)",
+    "he_messagease": "עברית (MessagEase)",
+    "he_thumbkey": "עברית (Thumb-Key)",
+    "hi_thumbkey": "हिन्दी (Thumb-Key)",
+    "hr_thumbkey": "Hrvatski (Thumb-Key)",
+    "hu_thumbkey": "Magyar (Thumb-Key)",
+    "it_messagease": "Italiano (MessagEase)",
+    "it_thumbkey": "Italiano (Thumb-Key)",
+    "iu_thumbkey": "Canadian Aboriginal syllabics (Thumb-Key)",
+    "ja_hiragana_thumbkey": "日本語 Hiragana (Thumb-Key)",
+    "ja_kana_thumbkey": "日本語 Kana (Thumb-Key)",
+    "ja_katakana_thumbkey": "日本語 Katakana (Thumb-Key)",
+    "ka_thumbkey": "ქართული (Thumb-Key)",
+    "kk_thumbkey": "Қазақша (Thumb-Key)",
+    "kn_thumbkey": "ಕನ್ನಡ (Thumb-Key)",
+    "ko_thumbkey": "한국어 (Thumb-Key)",
+    "lt_thumbkey": "Lietuvių (Thumb-Key)",
+    "lv_ltg_thumbkey": "Latviešu + Latgaļu (Thumb-Key)",
+    "my_thumbkey": "မြန်မာ (Thumb-Key)",
+    "nb_thumbkey": "Norsk (Thumb-Key)",
+    "nl_thumbkey": "Nederlands (Thumb-Key)",
+    "pl_messagease": "Polski (MessagEase)",
+    "pl_thumbkey": "Polski (Thumb-Key)",
+    "pt_en_thumbkey": "Português + English (Thumb-Key)",
+    "pt_thumbkey": "Português (Thumb-Key)",
+    "ru_messagease": "Русский (MessagEase)",
+    "ru_thumbkey": "Русский (Thumb-Key)",
+    "sk_thumbkey": "Slovenčina (Thumb-Key)",
+    "sr_latn_en_de_thumbkey": "Srpski (latinica) + English + Deutsch (Thumb-Key)",
+    "sr_latn_thumbkey": "Srpski (latinica) (Thumb-Key)",
+    "sr_thumbkey": "Српски (Thumb-Key)",
+    "sv_messagease": "Svenska (MessagEase)",
+    "sv_scandinavian_messagease": "Scandinavian (MessagEase)",
+    "sv_thumbkey": "Svenska (Thumb-Key)",
+    "th_thumbkey": "ไทย (Thumb-Key)",
+    "tok_thumbkey": "toki pona (Thumb-Key)",
+    "tr_thumbkey": "Türkçe (Thumb-Key)",
+    "uk_be_ru_thumbkey": "Українська + Беларуская + Русский (Thumb-Key)",
+    "uk_thumbkey": "Українська (Thumb-Key)",
+    "vi_thumbkey": "Tiếng Việt (Thumb-Key)",
+}
+
+# The script of a grid's letters, by output file stem, where its language is
+# written in another and has no entry of its own for this one.
+SCRIPTS: dict[str, str] = {
+    "cu_glagolitic_thumbkey": "GLAGOLITIC",
+    "eo_cyrillic_thumbkey": "CYRILLIC",
+}
+
+# Accents on a grid's letters page that Thumb-Key types as they are, and that
+# its languages need on a letter, by output file stem. They become the marks
+# ComposeLastKey does. ESEO's are its only way to type ĉ ĝ ĥ ĵ ŝ and á é í ó ú.
+DEAD_ACCENTS: dict[str, dict[str, str]] = {
+    "es_eo_thumbkey": {"^": "\u0302", "\u00b4": "\u0301"},
 }
 
 # Words in a file name that mark a variant rather than a language's main grid.
@@ -941,6 +1064,15 @@ def convert_grid(grid, shifted, where, notes):
     return rows
 
 
+def combine_accents(rows, marks: dict[str, str]):
+    """Turns the swipes of [rows] that type an accent in [marks] into its mark."""
+    for key in (key for row in rows for key in row):
+        for swipes in (key.get("flick", {}), key.get("flickShift", {})):
+            for arm, text in swipes.items():
+                if isinstance(text, str):
+                    swipes[arm] = marks.get(text, text)
+
+
 def build(defn, out_stem, main_asset, notes):
     modes = defn["modes"]
     main_spec = json.loads((LAYOUTS / f"{main_asset}.wmlayout.json").read_text(encoding="utf-8"))["layout"]
@@ -950,12 +1082,15 @@ def build(defn, out_stem, main_asset, notes):
         layout["name"] = main_spec["name"]
     else:
         layout["id"] = f"asset_{out_stem}"
-        layout["name"] = defn["title"].strip()
+        layout["name"] = NAMES[out_stem]
     layout["langId"] = main_spec["langId"]
+    if out_stem in SCRIPTS:
+        layout["script"] = SCRIPTS[out_stem]
     if main_spec.get("composer"):
         layout["composer"] = main_spec["composer"]
     layout["version"] = 2
     letters = convert_grid(modes["main"], modes["shifted"], "main", notes)
+    combine_accents(letters, DEAD_ACCENTS.get(out_stem, {}))
     # A grid of Thumb-Key's with no space bar (the kana pad types its space
     # from a separate mode): a full-width one under it, which the keyboard's
     # layout repair would otherwise add itself.
@@ -1076,6 +1211,8 @@ def main():
         names = defs.get(stem, [])
         if len(names) != 1:
             sys.exit(f"{stem}: expected one KeyboardDefinition, found {names}")
+        if out_stem != "en_flick" and out_stem not in NAMES:
+            sys.exit(f"{stem}: {out_stem} has no name in NAMES")
         if not (LAYOUTS / f"{main_asset}.wmlayout.json").exists():
             sys.exit(f"{stem}: main asset {main_asset} not found")
         try:

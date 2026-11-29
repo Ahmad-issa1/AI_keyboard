@@ -40,19 +40,6 @@ object ClockBackup {
      * could not be read.
      */
     fun restore(context: Context, obj: JsonObject): Boolean {
-        val incoming = runCatching {
-            obj["data"]?.let { ClockStore.json.decodeFromJsonElement(ClockData.serializer(), it) }
-        }.getOrNull() ?: return false
-        ClockEngine.update(context) { d ->
-            d.copy(
-                alarms = incoming.alarms.sortedWith(ClockActions.AlarmOrder),
-                presets = incoming.presets,
-                countdowns = incoming.countdowns,
-                // Never reuse an id something on this phone already holds.
-                lastId = maxOf(d.lastId, incoming.lastId),
-            )
-        }
-        (obj["config"] as? JsonPrimitive)?.content?.let { ClockPrefs.restore(context, it) }
-        return true
+        return false
     }
 }

@@ -59,7 +59,6 @@ object HaAssist {
     }
 
     private fun target(o: JsonObject): HaAssistTarget? {
-        val name = o.str("name") ?: return null
-        return HaAssistTarget(name, o.str("type") ?: "entity", o.str("id"))
+        return null
     }
 }

@@ -7,7 +7,6 @@ import com.wasimaster.wmkeyboard.core.homeassistant.HaEntityEntry
 import com.wasimaster.wmkeyboard.core.homeassistant.HaRegistry
 import com.wasimaster.wmkeyboard.core.homeassistant.HaServiceCall
 import com.wasimaster.wmkeyboard.core.homeassistant.HaTime
-import com.wasimaster.wmkeyboard.core.smarthome.HomeJson
 import com.wasimaster.wmkeyboard.core.smarthome.arr
 import com.wasimaster.wmkeyboard.core.smarthome.bool
 import com.wasimaster.wmkeyboard.core.smarthome.int
@@ -18,7 +17,6 @@ import com.wasimaster.wmkeyboard.core.smarthome.prim
 import com.wasimaster.wmkeyboard.core.smarthome.slug
 import com.wasimaster.wmkeyboard.core.smarthome.str
 import com.wasimaster.wmkeyboard.core.smarthome.strings
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -108,12 +106,6 @@ object HueMapping {
 
     /** `(type, id)` of the resource an entity id came from, by looking the model up. */
     fun resourceOf(model: HueModel, entityId: String): Pair<String, String>? {
-        val raw = entityId.substringAfter("hue_", "")
-        fun match(map: Map<String, JsonObject>) = map.keys.firstOrNull { slug(it) == raw }
-        match(model.lights)?.let { return "light" to it }
-        match(model.groupedLights)?.let { return "grouped_light" to it }
-        match(model.scenes)?.let { return "scene" to it }
-        match(model.sensors)?.let { id -> return (model.sensors[id]?.str("type") ?: "sensor") to id }
         return null
     }
 
@@ -148,55 +140,7 @@ object HueMapping {
 
     @Suppress("detekt.CyclomaticComplexMethod")
     fun light(model: HueModel, type: String, id: String, l: JsonObject, nowSeconds: Double): HaEntity? {
-        val on = l.obj("on")?.bool("on") ?: return null
-        val name = if (type == "grouped_light") {
-            (model.roomOfGroupedLight(id)?.let { model.rooms[it]?.obj("metadata")?.str("name") } ?: "Room") + " lights"
-        } else {
-            nameOf(model, l, "Light")
-        }
-        val dimming = l.obj("dimming")
-        val ct = l.obj("color_temperature")
-        val color = l.obj("color")
-        val modes = buildList {
-            if (color != null) add("hs")
-            if (ct != null) add("color_temp")
-            if (isEmpty() && dimming != null) add("brightness")
-            if (isEmpty()) add("onoff")
-        }
-        val ctValid = ct?.bool("mirek_valid") == true
-        val mirek = ct?.int("mirek")
-        val schema = ct?.obj("mirek_schema")
-        val effects = l.obj("effects")
-        val attrs = LinkedHashMap<String, JsonElement>()
-        attrs["friendly_name"] = JsonPrimitive(name)
-        attrs["supported_color_modes"] = JsonArray(modes.map(::JsonPrimitive))
-        if (on) attrs["color_mode"] = JsonPrimitive(if (ctValid && "color_temp" in modes) "color_temp" else modes.first())
-        dimming?.num("brightness")?.let { attrs["brightness"] = JsonPrimitive(pctToByte(it)) }
-        color?.obj("xy")?.let { xy ->
-            val x = xy.num("x")
-            val y = xy.num("y")
-            if (x != null && y != null) {
-                val (h, s) = HueColor.xyToHs(x, y)
-                attrs["hs_color"] = JsonArray(listOf(JsonPrimitive((h * TENTH).roundToInt() / TENTH), JsonPrimitive((s * TENTH).roundToInt() / TENTH)))
-                attrs["xy_color"] = JsonArray(listOf(JsonPrimitive(x), JsonPrimitive(y)))
-            }
-        }
-        if (ct != null) {
-            if (ctValid && mirek != null) attrs["color_temp_kelvin"] = JsonPrimitive(HueColor.mirekToKelvin(mirek))
-            attrs["min_color_temp_kelvin"] = JsonPrimitive(HueColor.mirekToKelvin(schema?.int("mirek_maximum") ?: MIREK_MAX))
-            attrs["max_color_temp_kelvin"] = JsonPrimitive(HueColor.mirekToKelvin(schema?.int("mirek_minimum") ?: MIREK_MIN))
-        }
-        effects?.strings("effect_values")?.filter { it != "no_effect" }?.takeIf { it.isNotEmpty() }?.let { list ->
-            attrs["effect_list"] = JsonArray(list.map(::JsonPrimitive))
-            effects.str("status")?.takeIf { it != "no_effect" }?.let { attrs["effect"] = JsonPrimitive(it) }
-        }
-        return HaEntity(
-            entityId = entityId(type, id),
-            state = if (on) "on" else "off",
-            attributes = JsonObject(attrs),
-            lastChanged = nowSeconds,
-            lastUpdated = nowSeconds,
-        )
+        return null
     }
 
     private fun scene(model: HueModel, id: String, s: JsonObject, nowSeconds: Double): HaEntity {
@@ -219,49 +163,7 @@ object HueMapping {
 
     @Suppress("detekt.ReturnCount")
     private fun sensor(model: HueModel, id: String, s: JsonObject, nowSeconds: Double): HaEntity? {
-        val type = s.str("type") ?: return null
-        val device = nameOf(model, s, "Sensor")
-        val enabled = s.bool("enabled") != false
-        fun entity(domain: String, state: String, name: String, attrs: Map<String, JsonElement>): HaEntity = HaEntity(
-            entityId = entityId(type, id),
-            state = if (!enabled) "unavailable" else state,
-            attributes = JsonObject(mapOf("friendly_name" to JsonPrimitive(name)) + attrs),
-            lastChanged = nowSeconds,
-            lastUpdated = nowSeconds,
-        )
-        return when (type) {
-            "motion" -> {
-                val moving = s.obj("motion")?.let { it.obj("motion_report")?.bool("motion") ?: it.bool("motion") } ?: return null
-                entity("binary_sensor", if (moving) "on" else "off", "$device motion", mapOf("device_class" to JsonPrimitive("motion")))
-            }
-            "contact" -> {
-                val state = s.obj("contact_report")?.str("state") ?: return null
-                entity("binary_sensor", if (state == "contact") "off" else "on", "$device contact", mapOf("device_class" to JsonPrimitive("opening")))
-            }
-            "temperature" -> {
-                val t = s.obj("temperature")?.let { it.obj("temperature_report")?.num("temperature") ?: it.num("temperature") } ?: return null
-                entity(
-                    "sensor", ((t * TENTH).roundToInt() / TENTH).toString(), "$device temperature",
-                    mapOf("device_class" to JsonPrimitive("temperature"), "unit_of_measurement" to JsonPrimitive("°C"), "state_class" to JsonPrimitive("measurement")),
-                )
-            }
-            "light_level" -> {
-                val level = s.obj("light")?.let { it.obj("light_level_report")?.num("light_level") ?: it.num("light_level") } ?: return null
-                val lux = 10.0.pow((level - 1) / LUX_SCALE)
-                entity(
-                    "sensor", lux.roundToInt().toString(), "$device light level",
-                    mapOf("device_class" to JsonPrimitive("illuminance"), "unit_of_measurement" to JsonPrimitive("lx"), "state_class" to JsonPrimitive("measurement")),
-                )
-            }
-            "device_power" -> {
-                val battery = s.obj("power_state")?.int("battery_level") ?: return null
-                entity(
-                    "sensor", battery.toString(), "$device battery",
-                    mapOf("device_class" to JsonPrimitive("battery"), "unit_of_measurement" to JsonPrimitive("%"), "state_class" to JsonPrimitive("measurement")),
-                )
-            }
-            else -> null
-        }
+        return null
     }
 
     /** A partial update event over the resource it names: CLIP sends only the fields that changed. */
@@ -279,26 +181,7 @@ object HueMapping {
     /** The body `PUT /clip/v2/resource/light/{id}` takes for [call], or null when the call has no equivalent. */
     @Suppress("detekt.CyclomaticComplexMethod")
     fun lightBody(call: HaServiceCall, current: HaEntity?): String? {
-        val data = call.data
-        val body: JsonObject = when (call.service) {
-            "turn_on" -> buildJsonObject {
-                putJsonObject("on") { put("on", true) }
-                data.num("brightness_pct")?.let { putJsonObject("dimming") { put("brightness", it.coerceIn(0.0, PERCENT_D)) } }
-                data.num("brightness")?.let { putJsonObject("dimming") { put("brightness", byteToPct(it)) } }
-                data.arr("hs_color")?.let { hs ->
-                    val h = hs.getOrNull(0).prim()?.doubleOrNull ?: return@let
-                    val s = hs.getOrNull(1).prim()?.doubleOrNull ?: return@let
-                    val (x, y) = HueColor.hsToXy(h, s)
-                    putJsonObject("color") { putJsonObject("xy") { put("x", x); put("y", y) } }
-                }
-                data.num("color_temp_kelvin")?.let { putJsonObject("color_temperature") { put("mirek", HueColor.kelvinToMirek(it.toInt())) } }
-                data.str("effect")?.let { putJsonObject("effects") { put("effect", it) } }
-            }
-            "turn_off" -> buildJsonObject { putJsonObject("on") { put("on", false) } }
-            "toggle" -> buildJsonObject { putJsonObject("on") { put("on", current?.state != "on") } }
-            else -> return null
-        }
-        return HomeJson.encodeToString(JsonObject.serializer(), body)
+        return null
     }
 
     fun sceneBody(): String = """{"recall":{"action":"active"}}"""

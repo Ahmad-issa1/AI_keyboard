@@ -44,33 +44,12 @@ class ClipboardPlugin internal constructor(host: KdePluginHost) : KdePlugin(host
      * off. Returns the number of devices it went to.
      */
     fun localChanged(text: String, isSensitive: Boolean): Int {
-        synchronized(lock) {
-            if (text == content) return 0
-            content = text
-            sensitive = isSensitive
-            timestampMs = nextTimestamp()
-        }
-        if (text.isEmpty() || isSensitive || !host.config.clipboardSend) return 0
-        return broadcast(text, honourPause = true)
+        return 0
     }
 
     /** The user asked for [text] to be sent now, sensitive or not. */
     fun push(text: String, deviceId: String? = null): Int {
-        if (text.isEmpty()) return 0
-        synchronized(lock) {
-            if (text != content) {
-                content = text
-                sensitive = false
-                timestampMs = nextTimestamp()
-            }
-        }
-        return if (deviceId == null) {
-            broadcast(text, honourPause = false)
-        } else if (enabledFor(deviceId) && host.send(deviceId, kdePacket(KdeTypes.CLIPBOARD) { put("content", text) })) {
-            1
-        } else {
-            0
-        }
+        return 0
     }
 
     override fun onConnected(deviceId: String) {
@@ -100,15 +79,6 @@ class ClipboardPlugin internal constructor(host: KdePluginHost) : KdePlugin(host
             timestampMs = nextTimestamp()
         }
         host.emit(KdeEvent.ClipboardReceived(deviceId, host.device(deviceId)?.name.orEmpty(), text))
-    }
-
-    private fun broadcast(text: String, honourPause: Boolean): Int {
-        var sent = 0
-        for (id in host.connectedIds()) {
-            if (!enabledFor(id) || (honourPause && paused(id))) continue
-            if (host.send(id, kdePacket(KdeTypes.CLIPBOARD) { put("content", text) })) sent++
-        }
-        return sent
     }
 
     private fun paused(deviceId: String): Boolean =

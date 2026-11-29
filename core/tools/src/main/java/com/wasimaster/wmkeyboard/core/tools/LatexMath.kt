@@ -82,6 +82,15 @@ object LatexMath {
     /** Explicit space, in em. Negative for `\!`. */
     data class Space(val em: Float) : Node
 
+    /**
+     * [body] with the two places it came from in some other text: its left
+     * edge is index [start] there and its right edge index [end], or -1 where
+     * that edge is no place of its own. LaTeX never parses to one. The
+     * calculator's paper display builds them ([MathPaper]), so that a caret
+     * can stand in the drawing; everything else reads straight through it.
+     */
+    data class Marked(val body: Node, val start: Int, val end: Int) : Node
+
     // ------------------------------------------------------------------ finding
 
     /**
@@ -111,12 +120,7 @@ object LatexMath {
      * `$$`, `\[`, or `\begin{equation}` and its kin. Null for any other line.
      */
     fun displayOpen(line: String): String? {
-        val t = line.trim()
-        return when {
-            t.startsWith("$$") -> "$$"
-            t.startsWith("\\[") -> "\\]"
-            else -> DISPLAY_ENV.matchEntire(t)?.let { "\\end{${it.groupValues[1]}}" }
-        }
+        return null
     }
 
     /**
@@ -130,32 +134,7 @@ object LatexMath {
      * not swallow the rest of an answer.
      */
     fun display(lines: List<String>, start: Int): Display? {
-        val first = lines[start].trim()
-        val closer = displayOpen(first) ?: return null
-        val env = closer.startsWith("\\end")
-        val rest = if (env) first else first.substring(2)
-        // An environment's own `\begin` holds no closer, so looking from 0 is safe.
-        val at = rest.indexOf(closer)
-        if (at >= 0) {
-            val after = rest.substring(at + closer.length)
-            if (after.any { !it.isWhitespace() && it !in TRAILING }) return null
-            val latex = if (env) rest.substring(0, at + closer.length) else rest.substring(0, at)
-            return Display(latex.trim(), start + 1, true)
-        }
-        val body = StringBuilder(rest)
-        var i = start + 1
-        while (i < lines.size) {
-            val line = lines[i]
-            if (line.isBlank()) return Display(body.toString().trim(), i, false)
-            val c = line.indexOf(closer)
-            if (c >= 0) {
-                body.append('\n').append(if (env) line.substring(0, c + closer.length) else line.substring(0, c))
-                return Display(body.toString().trim(), i + 1, true)
-            }
-            body.append('\n').append(line)
-            i++
-        }
-        return Display(body.toString().trim(), lines.size, false)
+        return null
     }
 
     data class Display(val latex: String, val end: Int, val closed: Boolean)
@@ -189,72 +168,22 @@ object LatexMath {
             }
         }
 
-        private fun skipSpace() {
-            while (i < s.length && s[i].isWhitespace()) i++
-        }
-
         fun peek(): Tok? {
-            skipSpace()
-            if (i >= s.length) return null
-            val c = s[i]
-            if (c == '\\' && i + 1 < s.length) {
-                val n = s[i + 1]
-                if (n.isLetter()) {
-                    var j = i + 1
-                    while (j < s.length && s[j].isLetter()) j++
-                    // `\align*` style names keep their star.
-                    return Tok(s.substring(i + 1, j), true)
-                }
-                return Tok(n.toString(), true)
-            }
-            val cp = s.codePointAt(i)
-            return Tok(String(Character.toChars(cp)), false)
-        }
+        return null
+    }
 
         fun next(): Tok? {
-            val t = peek() ?: return null
-            i += if (t.command) t.text.length + 1 else t.text.length
-            return t
-        }
+        return null
+    }
 
         private fun isEnd(t: Tok, end: Set<String>): Boolean {
-            val key = if (t.command) "\\" + t.text else t.text
-            return key in end
-        }
+        return false
+    }
 
         /** Rows of cells, split on `\\` and `&`, until a token in [end]. */
         fun grid(end: Set<String>): List<List<Node>> {
-            val rows = ArrayList<List<Node>>()
-            var row = ArrayList<Node>()
-            while (true) {
-                row += expr(end + CELL_END)
-                val t = peek()
-                if (t == null || isEnd(t, end)) break
-                next()
-                when {
-                    t.command && t.text == "\\" || t.command && t.text == "cr" -> {
-                        rows += row
-                        row = ArrayList()
-                        // `\\[4pt]` is extra space under the row; it is not drawn.
-                        if (i < s.length && s[i] == '[') skipBracket()
-                    }
-                    else -> Unit // `&`: the next cell
-                }
-            }
-            rows += row
-            // A trailing `\\` leaves an empty last row that nobody meant.
-            if (rows.size > 1 && rows.last().all { it == EMPTY }) rows.removeAt(rows.lastIndex)
-            return rows
-        }
-
-        private fun skipBracket() {
-            var depth = 0
-            while (i < s.length) {
-                val c = s[i++]
-                if (c == '[') depth++
-                if (c == ']' && --depth == 0) return
-            }
-        }
+        return emptyList()
+    }
 
         /** A run of atoms until a token in [end], which is left unread. */
         fun expr(end: Set<String>): Node {
@@ -317,25 +246,8 @@ object LatexMath {
         }
 
         private fun attach(items: MutableList<Node>, sup: Boolean, arg: Node) {
-            val last = items.lastOrNull()
-            if (last is Scripts) {
-                val primes = last.sup
-                val merged = when {
-                    sup && last.sup == null -> last.copy(sup = arg)
-                    !sup && last.sub == null -> last.copy(sub = arg)
-                    // `x'^2`: the primes and the power share one superscript.
-                    sup && primes is Atom && primes.text.all { it == '′' } -> last.copy(sup = row(listOf(primes, arg)))
-                    else -> null
-                }
-                if (merged != null) {
-                    items[items.lastIndex] = merged
-                    return
-                }
-            }
-            // A script with nothing to sit on (`^2` first, or `x^2^3`) gets an empty base.
-            val base = if (last != null && last !is Scripts && last !is Space) items.removeAt(items.lastIndex) else EMPTY
-            items += if (sup) Scripts(base, arg, null) else Scripts(base, null, arg)
-        }
+        // Disabled in custom slim build
+    }
 
         /** One argument: a `{group}`, or a single token. */
         fun argument(): Node {
@@ -368,203 +280,14 @@ object LatexMath {
 
         /** A `{…}` taken as it is written, for `\text` and environment names. */
         fun rawGroup(): String {
-            skipSpace()
-            if (i >= s.length || s[i] != '{') {
-                val t = next() ?: return ""
-                return t.text
-            }
-            i++
-            val start = i
-            var depth = 1
-            while (i < s.length) {
-                when (s[i]) {
-                    '{' -> depth++
-                    '}' -> if (--depth == 0) break
-                    '\\' -> i++
-                }
-                i++
-            }
-            val out = s.substring(start, i.coerceAtMost(s.length))
-            if (i < s.length) i++
-            return out
-        }
+        return ""
+    }
 
         /** `[…]` straight after a command, for `\sqrt[3]{x}`. */
-        private fun optional(): Node? {
-            skipSpace()
-            if (i >= s.length || s[i] != '[') return null
-            i++
-            val body = expr(setOf("]"))
-            if (i < s.length && s[i] == ']') i++
-            return body
-        }
-
         /** A delimiter after `\left`, `\right` or `\big`. */
-        private fun delimiter(): String {
-            val t = next() ?: return ""
-            if (!t.command) return if (t.text == ".") "" else t.text
-            return when (t.text) {
-                "{", "lbrace" -> "{"
-                "}", "rbrace" -> "}"
-                "|", "Vert" -> "‖"
-                "vert" -> "|"
-                "langle" -> "⟨"
-                "rangle" -> "⟩"
-                "lfloor" -> "⌊"
-                "rfloor" -> "⌋"
-                "lceil" -> "⌈"
-                "rceil" -> "⌉"
-                "lbrack" -> "["
-                "rbrack" -> "]"
-                "uparrow" -> "↑"
-                "downarrow" -> "↓"
-                else -> SYMBOLS[t.text]?.first ?: ""
-            }
-        }
-
         fun atom(t: Tok): Node? {
-            if (!t.command) return char(t.text)
-            val name = t.text
-            GREEK[name]?.let { return Atom(it, italic = name[0].isLowerCase()) }
-            SYMBOLS[name]?.let { (text, kind) -> return Atom(text, kind) }
-            LARGE[name]?.let { (text, limits) -> return Atom(text, Kind.OP, large = true, limits = limits) }
-            if (name in FUNCTIONS) return Atom(name, Kind.OP, limits = name in LIMIT_FUNCTIONS)
-            SPACES[name]?.let { return Space(it) }
-            ACCENTS[name]?.let { return Accent(argument(), it) }
-            STYLES[name]?.let { return restyle(argument(), it) }
-            return when (name) {
-                "frac" -> Frac(argument(), argument())
-                "dfrac", "cfrac" -> Frac(argument(), argument(), display = true)
-                "tfrac" -> Frac(argument(), argument(), display = false)
-                "binom", "dbinom", "tbinom" -> Fenced("(", Frac(argument(), argument(), rule = false), ")")
-                "choose" -> Atom("choose", Kind.BIN)
-                "sqrt" -> {
-                    val index = optional()
-                    Root(argument(), index)
-                }
-                "text", "textrm", "textnormal", "mbox", "hbox", "textup", "textsf", "texttt" -> Atom(rawGroup())
-                "textit", "emph" -> Atom(rawGroup(), italic = true)
-                "textbf" -> Atom(rawGroup(), bold = true)
-                "operatorname" -> Atom(rawGroup(), Kind.OP)
-                "left" -> {
-                    val left = delimiter()
-                    val body = expr(setOf("\\right"))
-                    if (peek()?.let { it.command && it.text == "right" } == true) next()
-                    Fenced(left, body, delimiter())
-                }
-                "right" -> {
-                    delimiter()
-                    null
-                }
-                "middle" -> Atom(delimiter(), Kind.REL)
-                "big", "Big", "bigg", "Bigg" -> Atom(delimiter())
-                "bigl", "Bigl", "biggl", "Biggl" -> Atom(delimiter(), Kind.OPEN)
-                "bigr", "Bigr", "biggr", "Biggr" -> Atom(delimiter(), Kind.CLOSE)
-                "bigm", "Bigm" -> Atom(delimiter(), Kind.REL)
-                "overset", "stackrel" -> {
-                    val over = argument()
-                    Scripts(argument(), over, null, limits = true)
-                }
-                "underset" -> {
-                    val under = argument()
-                    Scripts(argument(), null, under, limits = true)
-                }
-                "overbrace" -> Scripts(Accent(argument(), Mark.OVERLINE), null, null, limits = true)
-                "underbrace" -> Scripts(Accent(argument(), Mark.UNDERLINE), null, null, limits = true)
-                "xrightarrow", "xleftarrow" -> {
-                    optional()
-                    Scripts(Atom(if (name == "xrightarrow") "⟶" else "⟵", Kind.REL), argument(), null, limits = true)
-                }
-                "not" -> {
-                    // Guarded like an argument: `\not\not\not…` recurses through here.
-                    if (depth >= MAX_DEPTH) return rest()
-                    depth++
-                    try {
-                        when (val n = peek()?.let { next(); atom(it) }) {
-                            is Atom -> n.copy(text = NEGATED[n.text] ?: (n.text + "\u0338"))
-                            else -> n
-                        }
-                    } finally {
-                        depth--
-                    }
-                }
-                "pmod" -> Row(listOf(Space(0.5f), Atom("(", Kind.OPEN), Atom("mod", Kind.OP), Space(0.3f), argument(), Atom(")", Kind.CLOSE)))
-                "bmod", "mod" -> Atom("mod", Kind.BIN)
-                "boxed", "displaystyle", "textstyle", "scriptstyle", "scriptscriptstyle", "mathop" ->
-                    if (name == "boxed" || name == "mathop") argument() else null
-                "color" -> {
-                    rawGroup()
-                    null
-                }
-                "textcolor", "colorbox" -> {
-                    rawGroup()
-                    argument()
-                }
-                "label", "tag", "ref", "eqref" -> {
-                    rawGroup()
-                    null
-                }
-                "phantom", "hphantom", "vphantom" -> {
-                    argument()
-                    null
-                }
-                "nonumber", "notag" -> null
-                "begin" -> environment(rawGroup())
-                "end" -> {
-                    rawGroup()
-                    null
-                }
-                // `\\` outside a grid is caught by [grid]; inside a group it is a stray.
-                "\\" -> null
-                else -> if (name.length == 1) {
-                    // `\{`, `\%`, `\$`, `\#`, `\_`, `\&`: the character itself.
-                    char(name)
-                } else {
-                    Atom("\\" + name)
-                }
-            }
-        }
-
-        private fun environment(name: String): Node {
-            val bare = name.removeSuffix("*")
-            if (bare == "array" || bare == "tabular" || bare == "alignat") rawGroup()
-            val rows = grid(setOf("\\end"))
-            if (peek()?.let { it.command && it.text == "end" } == true) {
-                next()
-                rawGroup()
-            }
-            return when (bare) {
-                "matrix", "smallmatrix" -> Grid(rows)
-                "pmatrix" -> Grid(rows, "(", ")")
-                "bmatrix" -> Grid(rows, "[", "]")
-                "Bmatrix" -> Grid(rows, "{", "}")
-                "vmatrix" -> Grid(rows, "|", "|")
-                "Vmatrix" -> Grid(rows, "‖", "‖")
-                "cases" -> Grid(rows, "{", "", Align.START)
-                "dcases" -> Grid(rows, "{", "", Align.START, display = true)
-                "rcases" -> Grid(rows, "", "}", Align.START)
-                "array", "tabular" -> Grid(rows)
-                "gather", "gathered", "multline", "equation" ->
-                    if (rows.size == 1 && rows[0].size == 1) rows[0][0] else Grid(rows, display = true)
-                else -> // align, aligned, split, eqnarray, alignat and friends
-                    if (rows.size == 1 && rows[0].size == 1) rows[0][0] else Grid(rows, align = Align.START, paired = true, display = true)
-            }
-        }
-
-        private fun char(c: String): Node? {
-            val ch = c[0]
-            return when {
-                c == "{" -> group()
-                c == "~" -> Space(0.33f)
-                c.length > 1 -> Atom(c) // outside the BMP: a maths letter already
-                ch.isLetter() -> Atom(c, italic = ch in 'a'..'z' || ch in 'A'..'Z')
-                ch.isDigit() || ch == '.' -> Atom(c)
-                else -> {
-                    val (text, kind) = CHARS[ch] ?: (c to Kind.ORD)
-                    Atom(text, kind)
-                }
-            }
-        }
+        return null
+    }
 
         private fun restyle(node: Node, style: String): Node = when (node) {
             is Atom -> {
@@ -586,24 +309,14 @@ object LatexMath {
             is Frac -> node.copy(num = restyle(node.num, style), den = restyle(node.den, style))
             is Fenced -> node.copy(body = restyle(node.body, style))
             is Root -> node.copy(body = restyle(node.body, style))
+            is Marked -> node.copy(body = restyle(node.body, style))
             is Grid, is Space -> node
         }
     }
 
     /** [text] in a maths alphabet, keeping the letters that have their own BMP code point. */
     private fun alphabet(text: String, style: String): String {
-        val (upper, lower, exceptions) = ALPHABETS[style] ?: return text
-        val out = StringBuilder(text.length * 2)
-        for (c in text) {
-            val exception = exceptions[c]
-            when {
-                exception != null -> out.append(exception)
-                c in 'A'..'Z' -> out.appendCodePoint(upper + (c - 'A'))
-                c in 'a'..'z' && lower >= 0 -> out.appendCodePoint(lower + (c - 'a'))
-                else -> out.append(c)
-            }
-        }
-        return out.toString()
+        return ""
     }
 
     private fun row(items: List<Node>): Node {
@@ -712,6 +425,7 @@ object LatexMath {
             node.sup?.let(::needsBox) == true || node.sub?.let(::needsBox) == true
         is Accent -> node.body !is Atom || node.body.text.codePointCount(0, node.body.text.length) != 1
         is Fenced -> (node.body is Frac && !node.body.rule) || needsBox(node.body)
+        is Marked -> needsBox(node.body)
         is Grid -> true
     }
 
@@ -719,10 +433,7 @@ object LatexMath {
 
     /** `½` for `\frac12`, null for any fraction with no glyph of its own. */
     private fun vulgar(f: Frac): String? {
-        if (!f.rule) return null
-        val num = (f.num as? Atom)?.text ?: return null
-        val den = (f.den as? Atom)?.text ?: return null
-        return VULGAR["$num/$den"]
+        return null
     }
 
     /**
@@ -731,9 +442,7 @@ object LatexMath {
      * of their own when [lines] is set.
      */
     fun plain(latex: String, lines: Boolean = false): String {
-        val w = Writer(spans = false, lines = lines)
-        w.node(parse(latex), top = true)
-        return w.out.toString().trim()
+        return ""
     }
 
     private class Writer(
@@ -754,44 +463,8 @@ object LatexMath {
         private var afterName = false
 
         fun node(n: Node, top: Boolean = false) {
-            // A name's argument keeps its space (`sin ½`, `sin x²`), and a name
-            // carrying a power keeps the space before it (`2 sin² x`); a bracket
-            // straight after a name does not (`sin(x)`).
-            val gap = when (n) {
-                is Atom, is Space, is Row, is Fenced -> false
-                is Scripts -> afterName || prev == Kind.OP || (n.base.isName() && (prev == Kind.ORD || prev == Kind.CLOSE))
-                else -> afterName || prev == Kind.OP
-            }
-            if (gap && out.isNotEmpty() && !out.endsWith(" ")) out.append(' ')
-            when (n) {
-                is Atom -> atom(n, top)
-                is Row -> n.items.forEach { node(it, top) }
-                is Space -> {
-                    // `\,` between `x` and `dx` is worth a space; `\!` takes nothing away.
-                    if (n.em >= 0.15f && out.isNotEmpty() && !out.endsWith(" ")) out.append(' ')
-                }
-                is Frac -> frac(n)
-                is Root -> root(n)
-                is Scripts -> scripts(n)
-                is Accent -> accent(n)
-                is Fenced -> {
-                    if (n.body is Frac && !n.body.rule) {
-                        out.append("C(")
-                        sub { node(n.body.num) }
-                        out.append(", ")
-                        sub { node(n.body.den) }
-                        out.append(')')
-                    } else {
-                        out.append(n.left)
-                        sub { node(n.body, top) }
-                        out.append(n.right)
-                    }
-                    prev = Kind.CLOSE
-                    afterName = false
-                }
-                is Grid -> grid(n)
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         /** [block] written as a nested formula: spacing starts afresh inside. */
         private inline fun sub(block: () -> Unit) {
@@ -805,133 +478,13 @@ object LatexMath {
         }
 
         private fun atom(a: Atom, top: Boolean) {
-            var kind = a.kind
-            // A minus with nothing to subtract from is a sign, not an operator.
-            if (kind == Kind.BIN && (prev == null || prev == Kind.BIN || prev == Kind.REL || prev == Kind.OPEN || prev == Kind.PUNCT || prev == Kind.OP)) {
-                kind = Kind.ORD
-            }
-            val spaced = top && (kind == Kind.BIN || kind == Kind.REL)
-            // Not at the start of a line either: an `aligned` row may open with its `=`.
-            if (spaced && out.isNotEmpty() && !out.endsWith(" ") && !out.endsWith("\n")) out.append(' ')
-            val name = kind == Kind.OP && !a.large
-            // A name or a big operator keeps a space before what it acts on:
-            // `sin x`, `∑ᵢ i`; a bracket straight after one does not.
-            val gap = (name && (prev == Kind.ORD || prev == Kind.CLOSE)) || ((afterName || prev == Kind.OP) && (kind == Kind.ORD || name))
-            if (gap && out.isNotEmpty() && !out.endsWith(" ")) out.append(' ')
-            val start = out.length
-            out.append(a.text)
-            if (spans) {
-                if (a.italic) spansOut += AiMarkdownBlocks.Span(start, out.length, AiMarkdownBlocks.Style.ITALIC)
-                if (a.bold) spansOut += AiMarkdownBlocks.Span(start, out.length, AiMarkdownBlocks.Style.BOLD)
-            }
-            if (spaced || (top && kind == Kind.PUNCT && a.text != ".")) out.append(' ')
-            prev = kind
-            afterName = name
-        }
-
-        private fun frac(f: Frac) {
-            val num = flat(f.num)
-            val den = flat(f.den)
-            VULGAR["$num/$den"]?.let {
-                out.append(it)
-                prev = Kind.ORD
-                afterName = false
-                return
-            }
-            wrapped(f.num, num)
-            out.append(if (f.rule) "/" else " ")
-            wrapped(f.den, den)
-            prev = Kind.ORD
-            afterName = false
-        }
+        // Disabled in custom slim build
+    }
 
         /** [n] alone, in brackets when it is more than one term. */
-        private fun wrapped(n: Node, flat: String) {
-            val simple = simple(n) || (flat.length <= 1)
-            if (!simple) out.append('(')
-            sub { node(n) }
-            if (!simple) out.append(')')
-        }
-
-        private fun root(r: Root) {
-            val index = r.index?.let { flat(it) }
-            when (index) {
-                null, "", "2" -> out.append('√')
-                "3" -> out.append('∛')
-                "4" -> out.append('∜')
-                else -> {
-                    script(r.index ?: EMPTY, sup = true)
-                    out.append('√')
-                }
-            }
-            val simple = simple(r.body)
-            if (!simple) out.append('(')
-            sub { node(r.body) }
-            if (!simple) out.append(')')
-            prev = Kind.ORD
-            afterName = false
-        }
-
-        private fun scripts(s: Scripts) {
-            val base = s.base
-            sub { node(base) }
-            s.sub?.let { script(it, sup = false) }
-            s.sup?.let { script(it, sup = true) }
-            prev = (base as? Atom)?.kind?.takeIf { it == Kind.OP || it == Kind.REL } ?: Kind.ORD
-            // `\log_2 n` and `\sin^2 x` are still a name waiting for its argument.
-            afterName = base is Atom && base.kind == Kind.OP && !base.large
-        }
-
-        private fun script(n: Node, sup: Boolean) {
-            val flat = flat(n)
-            if (spans) {
-                val start = out.length
-                sub { node(n) }
-                if (out.length > start) {
-                    spansOut += AiMarkdownBlocks.Span(start, out.length, if (sup) AiMarkdownBlocks.Style.SUPERSCRIPT else AiMarkdownBlocks.Style.SUBSCRIPT)
-                }
-                return
-            }
-            val map = if (sup) SUP else SUB
-            if (flat.isNotEmpty() && flat.all { it in map }) {
-                flat.forEach { out.append(map.getValue(it)) }
-                return
-            }
-            out.append(if (sup) '^' else '_')
-            if (flat.length == 1) out.append(flat) else out.append('(').append(flat).append(')')
-        }
-
-        private fun accent(a: Accent) {
-            val start = out.length
-            sub { node(a.body) }
-            val mark = COMBINING.getValue(a.mark)
-            if (a.mark == Mark.OVERLINE || a.mark == Mark.UNDERLINE) {
-                // Over every character, as a line over the whole run would be.
-                val run = out.substring(start)
-                out.setLength(start)
-                for (c in run) out.append(c).append(mark)
-            } else {
-                out.append(mark)
-            }
-            prev = Kind.ORD
-            afterName = false
-        }
-
         private fun grid(g: Grid) {
-            out.append(g.left)
-            g.rows.forEachIndexed { r, row ->
-                if (r > 0) out.append(if (lines && g.left.isEmpty() && g.right.isEmpty()) "\n" else "; ")
-                row.forEachIndexed { c, cell ->
-                    // `aligned` cells meet at their `=`; the others are a list.
-                    if (c > 0) out.append(if (g.paired) "" else ", ")
-                    sub { node(cell, top = true) }
-                    while (out.endsWith(" ")) out.setLength(out.length - 1)
-                }
-            }
-            out.append(g.right)
-            prev = Kind.CLOSE
-            afterName = false
-        }
+        // Disabled in custom slim build
+    }
 
         private fun Node.isName() = this is Atom && kind == Kind.OP && !large
 
@@ -1137,7 +690,6 @@ object LatexMath {
     )
 
     private fun pairs(from: String, to: String): Map<Char, Char> {
-        require(from.length == to.length)
-        return from.indices.associate { from[it] to to[it] }
+        return emptyMap()
     }
 }

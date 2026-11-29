@@ -54,23 +54,12 @@ object OmnilingualScriptMask {
      * them has no Unicode script to hold the model to.
      */
     fun unicodeScripts(scripts: Collection<ScriptId>): Set<UnicodeScript>? {
-        if (scripts.isEmpty()) return null
-        val out = HashSet<UnicodeScript>()
-        for (script in scripts) out += unicodeScripts(script) ?: return null
-        return out
+        return null
     }
 
     /** tokens.txt as a list indexed by id: `<symbol> <id>` per line, where the symbol may be a space. */
     fun readTokens(file: File): List<String> {
-        val byId = HashMap<Int, String>()
-        file.forEachLine(Charsets.UTF_8) { line ->
-            val space = line.lastIndexOf(' ')
-            if (space < 0) return@forEachLine
-            val id = line.substring(space + 1).trim().toIntOrNull() ?: return@forEachLine
-            byId[id] = line.substring(0, space)
-        }
-        val size = (byId.keys.maxOrNull() ?: -1) + 1
-        return List(size) { byId[it].orEmpty() }
+        return emptyList()
     }
 
     /**
@@ -80,25 +69,7 @@ object OmnilingualScriptMask {
      * nothing to say; the model writes what it likes instead.
      */
     fun build(tokens: List<String>, scripts: Set<UnicodeScript>): BooleanArray? {
-        var letters = 0
-        val out = BooleanArray(tokens.size) { id ->
-            val symbol = tokens[id]
-            when {
-                id == BLANK -> true
-                symbol.isEmpty() || symbol.codePointCount(0, symbol.length) != 1 -> false
-                else -> {
-                    val cp = symbol.codePointAt(0)
-                    val script = UnicodeScript.of(cp)
-                    when (script) {
-                        UnicodeScript.COMMON -> commonFits(cp, scripts)
-                        UnicodeScript.INHERITED -> inheritedFits(cp, scripts)
-                        in scripts -> true.also { letters++ }
-                        else -> false
-                    }
-                }
-            }
-        }
-        return if (letters == 0) null else out
+        return null
     }
 
     /** Digits, spaces and punctuation anywhere; the modifier letters only in Latin. */

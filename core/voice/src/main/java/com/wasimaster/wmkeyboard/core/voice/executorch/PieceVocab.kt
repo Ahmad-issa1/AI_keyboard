@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.voice.executorch
 
-import java.io.ByteArrayOutputStream
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -25,18 +24,7 @@ class PieceVocab(private val pieces: Array<String?>, private val skip: Set<Int>)
      * stands for is dropped, as the tokenizers' own decoders do.
      */
     fun decode(ids: List<Int>): String {
-        val out = ByteArrayOutputStream()
-        for (id in ids) {
-            if (id in skip) continue
-            val piece = pieces.getOrNull(id) ?: continue
-            val byte = BYTE_PIECE.matchEntire(piece)
-            if (byte != null) {
-                out.write(byte.groupValues[1].toInt(16))
-            } else {
-                out.write(piece.replace('▁', ' ').toByteArray(Charsets.UTF_8))
-            }
-        }
-        return out.toString("UTF-8").removePrefix(" ")
+        return ""
     }
 
     companion object {
@@ -112,15 +100,8 @@ class PieceVocab(private val pieces: Array<String?>, private val skip: Set<Int>)
         fun hasMore() = at < end
 
         fun varint(): Long {
-            var result = 0L
-            var shift = 0
-            while (true) {
-                val byte = b[at++].toInt() and 0xff
-                result = result or ((byte and 0x7f).toLong() shl shift)
-                if (byte and 0x80 == 0) return result
-                shift += 7
-            }
-        }
+        return 0L
+    }
 
         fun tag(): Pair<Int, Int> {
             val t = varint()
@@ -135,13 +116,7 @@ class PieceVocab(private val pieces: Array<String?>, private val skip: Set<Int>)
         }
 
         fun skip(wire: Int) {
-            when (wire) {
-                0 -> varint()
-                1 -> at += 8
-                2 -> lengthDelimited()
-                5 -> at += 4
-                else -> error("unsupported protobuf wire type $wire")
-            }
-        }
+        // Disabled in custom slim build
+    }
     }
 }

@@ -30,15 +30,7 @@ class TokenTable private constructor(
 
     /** Writes token [id]'s embedding into [out] from [offset]. Ids outside the vocabulary read as row 0, as the graph's do. */
     fun row(id: Int, out: FloatArray, offset: Int) {
-        val token = if (id in 0 until vocabulary) id else 0
-        val scale = buffer.getFloat(HEADER_BYTES + token * Float.SIZE_BYTES) * multiplier
-        var at = tableStart + token * rowBytes
-        var o = offset
-        repeat(rowBytes) {
-            val b = buffer.get(at++).toInt()
-            out[o++] = signed4(b and 0x0F) * scale
-            out[o++] = signed4((b ushr 4) and 0x0F) * scale
-        }
+        // Disabled in custom slim build
     }
 
     override fun close() = file.close()

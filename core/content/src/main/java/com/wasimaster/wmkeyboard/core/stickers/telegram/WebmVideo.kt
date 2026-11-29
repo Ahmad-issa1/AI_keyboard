@@ -33,16 +33,7 @@ class WebmVideo(
 
     /** How long each frame shows, in order, from the gap to the next one. */
     fun durationsMs(): IntArray {
-        val out = IntArray(frames.size)
-        for (i in frames.indices) {
-            val gap = if (i + 1 < frames.size) frames[i + 1].timeMs - frames[i].timeMs else 0L
-            out[i] = gap.toInt()
-        }
-        if (out.isNotEmpty()) {
-            val previous = if (out.size > 1) out[out.size - 2] else 0
-            out[out.size - 1] = lastFrameMs.takeIf { it > 0 } ?: previous
-        }
-        return out
+        return IntArray(0)
     }
 
     companion object {
@@ -94,98 +85,13 @@ class WebmVideo(
         /** The first video track of [bytes], or null when they are not a WebM this can read. */
         @Suppress("CyclomaticComplexMethod", "LongMethod")
         fun parse(bytes: ByteArray): WebmVideo? {
-            val reader = EbmlReader(bytes)
-            val first = reader.header() ?: return null
-            if (first.id != EBML) return null
-            reader.skip(first)
-
-            var scaleNs = DEFAULT_TIMECODE_SCALE_NS
-            var durationTicks = 0.0
-            val tracks = ArrayList<Track>()
-            var track: Track? = null
-            var clusterTime = 0L
-            val blocks = ArrayList<RawBlock>()
-            var group: RawBlock? = null
-            var addId = ALPHA_ADD_ID
-
-            while (!reader.exhausted) {
-                val element = reader.header() ?: break
-                if (element.id in MASTERS) {
-                    when (element.id) {
-                        TRACK_ENTRY -> track = Track().also { tracks += it }
-                        BLOCK_GROUP -> group = null
-                        BLOCK_MORE -> addId = ALPHA_ADD_ID
-                    }
-                    reader.enter(element)
-                    continue
-                }
-                if (!reader.fits(element)) break
-                when (element.id) {
-                    TIMECODE_SCALE -> scaleNs = reader.uint(element).takeIf { it > 0 } ?: scaleNs
-                    DURATION -> durationTicks = reader.float(element)
-                    TRACK_NUMBER -> track?.number = reader.uint(element)
-                    TRACK_TYPE -> track?.type = reader.uint(element)
-                    CODEC_ID -> track?.codec = reader.text(element)
-                    DEFAULT_DURATION -> track?.defaultDurationNs = reader.uint(element)
-                    PIXEL_WIDTH -> track?.width = reader.uint(element).toInt()
-                    PIXEL_HEIGHT -> track?.height = reader.uint(element).toInt()
-                    ALPHA_MODE -> track?.alphaMode = reader.uint(element)
-                    CLUSTER_TIMECODE -> clusterTime = reader.uint(element)
-                    SIMPLE_BLOCK -> block(bytes, reader.offset, element.size, clusterTime)?.let { blocks += it }
-                    BLOCK -> group = block(bytes, reader.offset, element.size, clusterTime)?.also { blocks += it }
-                    BLOCK_ADD_ID -> addId = reader.uint(element)
-                    BLOCK_ADDITIONAL -> if (addId == ALPHA_ADD_ID) group?.alpha = reader.slice(element)
-                }
-                reader.skip(element)
-                if (blocks.size > MAX_FRAMES) return null
-            }
-
-            val video = tracks.firstOrNull { it.type == TRACK_TYPE_VIDEO && it.width > 0 && it.height > 0 }
-                ?: return null
-            val frames = blocks.asSequence()
-                .filter { it.track == video.number }
-                .map { raw ->
-                    Frame(
-                        timeMs = raw.ticks * scaleNs / NS_PER_MS,
-                        data = bytes.copyOfRange(raw.from, raw.until),
-                        alpha = raw.alpha,
-                    )
-                }
-                // Container order is decode order, and for VP9 that is also
-                // display order: it has no frames shown out of turn.
-                .toList()
-            if (frames.isEmpty()) return null
-
-            val fromTrack = (video.defaultDurationNs / NS_PER_MS).toInt()
-            val fromFile = if (durationTicks > 0) {
-                ((durationTicks * scaleNs / NS_PER_MS).toLong() - frames.last().timeMs).toInt()
-            } else {
-                0
-            }
-            return WebmVideo(
-                width = video.width,
-                height = video.height,
-                codec = video.codec,
-                hasAlpha = video.alphaMode == 1L || frames.any { it.alpha != null },
-                frames = frames,
-                lastFrameMs = fromTrack.takeIf { it > 0 } ?: fromFile.coerceAtLeast(0),
-            )
-        }
+        return null
+    }
 
         /**
          * The block at [from], or null when it is laced: video is never laced,
          * and reading a laced block as one frame would hand the decoder junk.
          */
-        private fun block(bytes: ByteArray, from: Int, size: Long, clusterTime: Long): RawBlock? {
-            val end = from + size.toInt()
-            val track = EbmlReader(bytes, from, end).vint(keepMarker = false) ?: return null
-            val at = from + track.length
-            if (at + 3 > end) return null
-            val relative = ((bytes[at].toInt() shl 8) or (bytes[at + 1].toInt() and BYTE)).toShort().toLong()
-            val flags = bytes[at + 2].toInt() and BYTE
-            if (flags and LACING_BITS != 0) return null
-            return RawBlock(track.value, clusterTime + relative, at + 3, end)
-        }
     }
 
     private class Track {
@@ -227,10 +133,7 @@ internal class EbmlReader(
     val exhausted: Boolean get() = offset >= end
 
     fun header(): EbmlElement? {
-        val id = vint(keepMarker = true) ?: return null
-        val size = vint(keepMarker = false) ?: return null
-        val unknown = size.value == (1L shl (size.length * 7)) - 1
-        return EbmlElement(id.value, if (unknown) -1L else size.value, offset)
+        return null
     }
 
     /** Steps into [element], so its children come next. */
@@ -240,18 +143,14 @@ internal class EbmlReader(
 
     /** Steps past [element]'s body. */
     fun skip(element: EbmlElement) {
-        offset = if (element.unknownSize) end else (element.bodyAt + element.size).coerceAtMost(end.toLong()).toInt()
+        // Disabled in custom slim build
     }
 
     fun fits(element: EbmlElement): Boolean =
         !element.unknownSize && element.bodyAt + element.size <= end
 
     fun uint(element: EbmlElement): Long {
-        var value = 0L
-        for (i in 0 until element.size.toInt().coerceAtMost(Long.SIZE_BYTES)) {
-            value = (value shl Byte.SIZE_BITS) or (data[element.bodyAt + i].toLong() and BYTE_MASK)
-        }
-        return value
+        return 0L
     }
 
     fun float(element: EbmlElement): Double = when (element.size) {
@@ -271,15 +170,7 @@ internal class EbmlReader(
      * marker (that is how ids are written down); a size or track number drops it.
      */
     fun vint(keepMarker: Boolean): Vint? {
-        if (offset >= end) return null
-        val first = data[offset].toInt() and BYTE
-        if (first == 0) return null
-        val length = Integer.numberOfLeadingZeros(first) - (Int.SIZE_BITS - Byte.SIZE_BITS) + 1
-        if (length > MAX_VINT || offset + length > end) return null
-        var value = if (keepMarker) first.toLong() else (first and (BYTE shr length)).toLong()
-        for (i in 1 until length) value = (value shl Byte.SIZE_BITS) or (data[offset + i].toLong() and BYTE_MASK)
-        offset += length
-        return Vint(value, length)
+        return null
     }
 
     private companion object {

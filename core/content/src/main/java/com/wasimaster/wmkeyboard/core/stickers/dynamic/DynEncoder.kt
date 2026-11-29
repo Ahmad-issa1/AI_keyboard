@@ -1,21 +1,12 @@
 package com.wasimaster.wmkeyboard.core.stickers.dynamic
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.os.Build
-import android.os.SystemClock
-import android.util.Log
 import com.wasimaster.wmkeyboard.core.media.AnimatedWebpEncoder
 import com.wasimaster.wmkeyboard.core.media.AnimatedWebpWriter
 import com.wasimaster.wmkeyboard.core.media.GifEncoder
-import com.wasimaster.wmkeyboard.core.media.MediaMime
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
 import kotlin.math.exp
 import kotlin.math.pow
 
@@ -117,9 +108,7 @@ object DynEncoder {
 
     /** Marks [animatedEncoder] as the libwebp one, which can take the full rate. */
     fun useFullEncoder(factory: AnimatedEncoderFactory) {
-        animatedEncoder = factory
-        animatedFps = FULL_FPS
-        animatedMaxFrames = MAX_FRAMES_FULL
+        // Disabled in custom slim build
     }
 
     data class Output(val file: File, val mime: String, val animated: Boolean)
@@ -159,40 +148,7 @@ object DynEncoder {
         format: Format = Format.WEBP_STICKER,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): Output? {
-        if (animated && prepared.animated) {
-            val began = SystemClock.elapsedRealtime()
-            var reported = 0
-            val progress: (Float) -> Unit = { fraction ->
-                val done = (fraction.coerceIn(0f, 1f) * PROGRESS_TOTAL).toInt()
-                if (done > reported) {
-                    reported = done
-                    onProgress(done, PROGRESS_TOTAL)
-                }
-            }
-            if (format == Format.GIF) {
-                encodeGif(prepared, progress)?.let { bytes ->
-                    Log.i(TAG, "gif ${bytes.size} B in ${SystemClock.elapsedRealtime() - began} ms")
-                    val file = File(target.parentFile, target.nameWithoutExtension + ".gif")
-                    write(file, bytes)
-                    return Output(file, MediaMime.GIF, animated = true)
-                }
-            }
-            encodeAnimated(prepared, if (format == Format.GIF) Format.WEBP.budget else format.budget, progress)?.let { bytes ->
-                Log.i(TAG, "$format ${bytes.size} B in ${SystemClock.elapsedRealtime() - began} ms")
-                val file = File(target.parentFile, target.nameWithoutExtension + ".webp")
-                write(file, bytes)
-                return Output(file, MediaMime.WEBP, animated = true)
-            }
-        }
-        val frame = prepared.render(prepared.posterProgress, STICKER_SIZE)
-        try {
-            val bytes = webp(frame, STILL_BUDGET) ?: return null
-            val file = File(target.parentFile, target.nameWithoutExtension + ".webp")
-            write(file, bytes)
-            return Output(file, MediaMime.WEBP, animated = false)
-        } finally {
-            frame.recycle()
-        }
+        return null
     }
 
     /**
@@ -200,27 +156,7 @@ object DynEncoder {
      * frame at [size], PNG unless that is big, then JPEG.
      */
     fun image(prepared: DynRenderer.Prepared, target: File, size: Int = MEME_SIZE): Output? {
-        val frame = prepared.render(prepared.posterProgress, size)
-        try {
-            val png = ByteArrayOutputStream().also { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-            if (png.size <= PNG_LIMIT) {
-                val file = File(target.parentFile, target.nameWithoutExtension + ".png")
-                write(file, png)
-                return Output(file, MediaMime.PNG, animated = false)
-            }
-            val flat = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
-            android.graphics.Canvas(flat).apply {
-                drawColor(android.graphics.Color.WHITE)
-                drawBitmap(frame, 0f, 0f, null)
-            }
-            val jpeg = ByteArrayOutputStream().also { flat.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
-            flat.recycle()
-            val file = File(target.parentFile, target.nameWithoutExtension + ".jpg")
-            write(file, jpeg)
-            return Output(file, MediaMime.JPEG, animated = false)
-        } finally {
-            frame.recycle()
-        }
+        return null
     }
 
     /**
@@ -228,23 +164,9 @@ object DynEncoder {
      * under [file]'s name (the controller sends one again without remaking
      * it) is always a whole one.
      */
-    private fun write(file: File, bytes: ByteArray) {
-        val part = File(file.parentFile, file.name + ".part")
-        part.writeBytes(bytes)
-        if (!part.renameTo(file)) {
-            part.delete()
-            file.writeBytes(bytes)
-        }
-    }
-
     /** A still WebP of [bitmap] under [budget], stepping the quality down. */
     fun webp(bitmap: Bitmap, budget: Int): ByteArray? {
-        var last: ByteArray? = null
-        for (quality in STILL_LADDER) {
-            last = encodeWebp(bitmap, quality) ?: return last
-            if (last.size <= budget) return last
-        }
-        return last
+        return null
     }
 
     /**
@@ -260,97 +182,12 @@ object DynEncoder {
      * first step expected to fit. Each pass fills its own share of the
      * progress, so the bar keeps going forwards.
      */
-    private fun encodeAnimated(prepared: DynRenderer.Prepared, budget: Int, onProgress: (Float) -> Unit): ByteArray? {
-        val fps = animatedFps
-        val results = pass(prepared, fps, FIRST_PASS) { onProgress(it * FIRST_SHARE) }
-        results.firstOrNull { it != null && it.size <= budget }?.let { return it }
-        val smallest = FIRST_PASS.indices.filter { results[it] != null }.minByOrNull { results[it]!!.size } ?: return null
-        var best = results[smallest]!!
-        var measured = Step(fps / FIRST_PASS[smallest].every, FIRST_PASS[smallest].quality)
-        val steps = STEPS.filter { it.fps <= fps }
-        var start = FIRST_SHARE
-        for (attempt in 0 until LATER_PASSES) {
-            val frames = prepared.frameCount(measured.fps, animatedMaxFrames)
-            val next = steps.firstOrNull { step ->
-                step.fps <= measured.fps && step.quality <= measured.quality && step != measured &&
-                    estimate(best.size, measured, frames, step, prepared.frameCount(step.fps, animatedMaxFrames)) <= budget * SAFETY
-            } ?: steps.lastOrNull()?.takeIf { it != measured } ?: break
-            val end = if (attempt == LATER_PASSES - 1) 1f else start + (1f - start) * LATER_SHARE
-            val from = start
-            val bytes = pass(prepared, next.fps, listOf(Candidate(next.quality))) { onProgress(from + (end - from) * it) }.single() ?: break
-            if (bytes.size < best.size) best = bytes
-            if (bytes.size <= budget) return bytes
-            measured = next
-            start = end
-        }
-        return best.takeIf { it.size <= budget * 2 }
-    }
-
     /**
      * One drawing of [prepared]'s frames at [fps], fed to one encoder per
      * [candidates] entry, in parallel; each gets every [Candidate.every]th
      * frame, held for the frames it skips. The results in the same order,
      * null where one failed. [onProgress] goes 0 to 1 over the frames.
      */
-    private fun pass(
-        prepared: DynRenderer.Prepared,
-        fps: Float,
-        candidates: List<Candidate>,
-        onProgress: (Float) -> Unit,
-    ): List<ByteArray?> {
-        val sinks = candidates.map { runCatching { animatedEncoder.create(STICKER_SIZE, it.quality) }.getOrNull() }
-        val failed = BooleanArray(sinks.size) { sinks[it] == null }
-        val total = prepared.frameCount(fps, animatedMaxFrames).coerceAtLeast(1)
-        var index = 0
-        // Started on the still: a chat that shows an animated sticker's
-        // first frame before it plays (or instead of playing it) shows the
-        // finished sticker, not the empty frame before anything pops in.
-        // The loop itself is the same, only entered at another point.
-        // The frame is copied out for the encoders, so the next one is drawn
-        // while they work on this one; they are waited on only before the
-        // copy is overwritten, a frame later.
-        val began = SystemClock.elapsedRealtime()
-        val staged = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
-        val copy = Canvas(staged)
-        val replace = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
-        var pending: List<Future<*>> = emptyList()
-        val count = try {
-            prepared.forEachFrame(STICKER_SIZE, fps, animatedMaxFrames, startAt = prepared.posterProgress) { frame, durationMs ->
-                for (job in pending) job.get()
-                copy.drawBitmap(frame, 0f, 0f, replace)
-                val jobs = ArrayList<Future<*>>(sinks.size)
-                for (i in sinks.indices) {
-                    val sink = sinks[i] ?: continue
-                    if (failed[i]) continue
-                    if (index % candidates[i].every == 0) {
-                        // Each encoder copies the frame during its call.
-                        jobs += encoders.submit(Runnable { if (!sink.add(staged, durationMs)) failed[i] = true })
-                    } else if (!sink.hold(durationMs)) {
-                        failed[i] = true
-                    }
-                }
-                pending = jobs
-                index++
-                onProgress(index / total.toFloat())
-            }
-        } finally {
-            for (job in pending) runCatching { job.get() }
-            staged.recycle()
-        }
-        val out = sinks.mapIndexed { i, sink ->
-            val bytes = sink?.finish()
-            bytes.takeIf { !failed[i] && count >= 2 }
-        }
-        // One line a pass, for timing sends on a phone: what was tried, how
-        // long it took, and what each came to.
-        Log.i(
-            TAG,
-            "pass ${fps}fps $count frames in ${SystemClock.elapsedRealtime() - began} ms: " +
-                candidates.indices.joinToString { i -> "q${candidates[i].quality}/${candidates[i].every}=${out[i]?.size ?: "-"}" },
-        )
-        return out
-    }
-
     /** An animated GIF of [prepared] in one pass, or null when it cannot be made (no native encoder). */
     private fun encodeGif(prepared: DynRenderer.Prepared, onProgress: (Float) -> Unit): ByteArray? = runCatching {
         val out = ByteArrayOutputStream()
@@ -374,20 +211,11 @@ object DynEncoder {
      * their share (each stored change is bigger), and a WebP's size falls
      * about exponentially with its quality.
      */
-    private fun estimate(size: Int, measured: Step, frames: Int, next: Step, nextFrames: Int): Float {
-        val frameShare = (nextFrames.toFloat() / frames.coerceAtLeast(1)).pow(FRAME_EXPONENT)
-        val qualityShare = exp(QUALITY_SLOPE * (next.quality - measured.quality))
-        return size * frameShare * qualityShare
-    }
-
     /** A rate and quality an animated WebP is tried at, from the best down. */
     private data class Step(val fps: Float, val quality: Int)
 
     private fun encodeWebp(bitmap: Bitmap, quality: Int): ByteArray? {
-        @Suppress("DEPRECATION")
-        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
-        val out = ByteArrayOutputStream()
-        return if (bitmap.compress(format, quality, out)) out.toByteArray() else null
+        return null
     }
 
     /** libwebp's animation encoder: each frame stored as what changed since the one before. */
@@ -409,18 +237,13 @@ object DynEncoder {
         private var frames = 0
 
         override fun add(frame: Bitmap, durationMs: Int): Boolean {
-            if (!encoder.addFrame(frame, timestamp)) return false
-            timestamp += durationMs
-            frames++
-            return true
-        }
+        return false
+    }
 
         // A frame lasts until the next one's timestamp, so holding is moving the clock on.
         override fun hold(durationMs: Int): Boolean {
-            if (frames == 0) return false
-            timestamp += durationMs
-            return true
-        }
+        return false
+    }
 
         override fun finish(): ByteArray? = encoder.use { if (frames >= 2) it.finish(timestamp) else null }
     }
@@ -430,9 +253,8 @@ object DynEncoder {
         private val writer = AnimatedWebpWriter(size, size)
 
         override fun add(frame: Bitmap, durationMs: Int): Boolean {
-            val still = encodeWebp(frame, quality) ?: return false
-            return writer.addFrame(still, durationMs)
-        }
+        return false
+    }
 
         override fun finish(): ByteArray? = if (writer.frameCount >= 2) writer.build() else null
     }

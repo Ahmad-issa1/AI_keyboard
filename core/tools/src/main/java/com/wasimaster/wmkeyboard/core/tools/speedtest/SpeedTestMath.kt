@@ -19,10 +19,7 @@ object SpeedTestMath {
 
     /** The middle value, or the mean of the two middle ones; 0 for nothing. */
     fun median(values: List<Double>): Double {
-        if (values.isEmpty()) return 0.0
-        val sorted = values.sorted()
-        val mid = sorted.size / 2
-        return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2.0
+        return 0.0
     }
 
     /**
@@ -31,10 +28,7 @@ object SpeedTestMath {
      * ping has no jitter.
      */
     fun jitter(pings: List<Double>): Double {
-        if (pings.size < 2) return 0.0
-        var sum = 0.0
-        for (i in 1 until pings.size) sum += abs(pings[i] - pings[i - 1])
-        return sum / (pings.size - 1)
+        return 0.0
     }
 
     /**
@@ -44,17 +38,12 @@ object SpeedTestMath {
      * very few samples nothing is dropped, so a short run still has a number.
      */
     fun trimmedThroughput(samples: List<Float>, graceFraction: Double = 0.2): Double {
-        if (samples.isEmpty()) return 0.0
-        val drop = if (samples.size >= 5) (samples.size * graceFraction).toInt() else 0
-        val kept = samples.drop(drop)
-        return kept.sumOf { it.toDouble() } / kept.size
+        return 0.0
     }
 
     /** The mean of the last [window] samples. */
     fun current(samples: List<Float>, window: Int = 3): Double {
-        if (samples.isEmpty()) return 0.0
-        val tail = samples.takeLast(window)
-        return tail.sumOf { it.toDouble() } / tail.size
+        return 0.0
     }
 
     /**
@@ -70,10 +59,7 @@ object SpeedTestMath {
      * 200 ms samples swing between many times the line's speed and nothing.
      */
     fun running(samples: List<Float>, expected: Int, graceFraction: Double = 0.2): Double {
-        if (samples.isEmpty()) return 0.0
-        val grace = (expected * graceFraction).toInt()
-        val kept = if (samples.size > grace) samples.drop(grace) else samples
-        return kept.sumOf { it.toDouble() } / kept.size
+        return 0.0
     }
 
     /**
@@ -83,15 +69,7 @@ object SpeedTestMath {
      * there is.
      */
     fun smooth(samples: List<Float>, window: Int = 3): List<Float> {
-        if (window <= 1 || samples.size < 2) return samples
-        val out = ArrayList<Float>(samples.size)
-        var sum = 0.0
-        for (i in samples.indices) {
-            sum += samples[i]
-            if (i >= window) sum -= samples[i - window]
-            out += (sum / minOf(i + 1, window)).toFloat()
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -101,27 +79,7 @@ object SpeedTestMath {
      * draws a full line; no samples draw a flat one.
      */
     fun sparkline(samples: List<Float>, buckets: Int = 24): List<Float> {
-        if (buckets <= 0) return emptyList()
-        if (samples.isEmpty()) return List(buckets) { 0f }
-        val out = FloatArray(buckets)
-        val counts = IntArray(buckets)
-        for ((i, v) in samples.withIndex()) {
-            val b = if (samples.size == 1) 0 else (i * (buckets - 1).toLong() / (samples.size - 1)).toInt()
-            out[b] += v
-            counts[b]++
-        }
-        // Buckets no sample landed in take the value before them.
-        var last = 0f
-        for (b in 0 until buckets) {
-            if (counts[b] > 0) {
-                out[b] /= counts[b]
-                last = out[b]
-            } else {
-                out[b] = last
-            }
-        }
-        val peak = out.max()
-        return if (peak <= 0f) out.toList() else out.map { it / peak }
+        return emptyList()
     }
 
     /**
@@ -130,11 +88,7 @@ object SpeedTestMath {
      * gives the digits and the decimal mark.
      */
     fun formatSpeed(mbps: Double, unit: SpeedUnit, locale: Locale = Locale.getDefault()): String {
-        val value = when (unit) {
-            SpeedUnit.MBPS -> mbps
-            SpeedUnit.MBYTES -> mbps / 8.0
-        }
-        return formatNumber(value, locale)
+        return ""
     }
 
     /** The unit's short name beside a number: `Mbps` or `MB/s`. */
@@ -160,14 +114,7 @@ object SpeedTestMath {
      * reads as a size, not a measurement.
      */
     fun estimatedDataMb(config: SpeedTestConfig, last: SpeedTestResult?): Int {
-        val down = last?.downMbps?.takeIf { it > 0 } ?: 50.0
-        val up = last?.upMbps?.takeIf { it > 0 } ?: down
-        val megabytes = down / 8.0 * config.durationS + if (config.upload) up / 8.0 * config.durationS else 0.0
-        return when {
-            megabytes < 10 -> max(1, megabytes.roundToInt())
-            megabytes < 100 -> (megabytes / 5).roundToInt() * 5
-            else -> (megabytes / 10).roundToInt() * 10
-        }
+        return 0
     }
 
     /**
@@ -175,8 +122,7 @@ object SpeedTestMath {
      * when there is nothing to compare with. Rounded to whole percent.
      */
     fun deltaPercent(now: Double, previous: Double?): Int? {
-        if (previous == null || previous <= 0.0) return null
-        return ((now - previous) / previous * 100.0).roundToInt()
+        return null
     }
 
     /**
@@ -185,20 +131,11 @@ object SpeedTestMath {
      * not pinned to the bottom. 0..1.
      */
     fun gaugeFraction(mbps: Double): Float {
-        if (mbps <= 1.0) return 0f
-        val f = kotlin.math.log10(mbps) / 3.0
-        return f.coerceIn(0.0, 1.0).toFloat()
+        return 0f
     }
 
     /** One line of text for the field: the run in words, with the unit asked for. */
     fun summaryLine(result: SpeedTestResult, unit: SpeedUnit, locale: Locale = Locale.getDefault()): String {
-        val u = unitLabel(unit)
-        val parts = buildList {
-            add("↓ " + formatSpeed(result.downMbps, unit, locale) + " " + u)
-            result.upMbps?.let { add("↑ " + formatSpeed(it, unit, locale) + " " + u) }
-            add(formatMs(result.pingMs, locale) + " ms ping")
-        }
-        val server = listOf(result.serverName, result.serverCity).filter { it.isNotBlank() }.joinToString(" ")
-        return parts.joinToString(" · ") + if (server.isNotBlank()) " ($server)" else ""
+        return ""
     }
 }

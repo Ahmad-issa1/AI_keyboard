@@ -837,11 +837,19 @@ fun Modifier.frostGlass(
         FrostSurface.MENUS -> kb.menuShapeKind to kb.popupRadiusDp
         FrostSurface.BARS -> KeyShapeKind.SHARP to 0
     }
-    // A bar runs the full width with nothing beside it, so a rim drew a frame
-    // around the whole strip and a lens bent a wedge into its ends: bars keep
-    // the glass and the grain, frosted, without either.
-    val dressed = if (surface == FrostSurface.BARS) frost.copy(rim = 0f, liquid = false) else frost
-    return frostGlass(dressed, LocalFrostBackdrop.current, shape, sampleBackdrop, kind, radiusDp, kb.boardFill)
+    // With the picture on the keys only, a popup over them is not another
+    // piece of it, which would sit under its letters: it is a pane of the
+    // theme's own glass, rim and grain included, as it was before the picture.
+    val overCut = frost.cutout && (surface == FrostSurface.POPUPS || surface == FrostSurface.MENUS)
+    val dressed = when {
+        // A bar runs the full width with nothing beside it, so a rim drew a
+        // frame around the whole strip and a lens bent a wedge into its ends:
+        // bars keep the glass and the grain, frosted, without either.
+        surface == FrostSurface.BARS -> frost.copy(rim = 0f, liquid = false)
+        overCut -> frost.popupGlass ?: frost
+        else -> frost
+    }
+    return frostGlass(dressed, LocalFrostBackdrop.current, shape, sampleBackdrop && !overCut, kind, radiusDp, kb.boardFill)
 }
 
 private data class FrostGlassElement(
@@ -1113,15 +1121,16 @@ fun Modifier.popupBackdropBlur(backdrop: PopupBackdrop): Modifier = graphicsLaye
  *
  * Over a backdrop the popup is a pane like any key — it samples the same
  * glass ([frostGlass] finds its place through the screen) — so it takes the
- * letter-key fill and reads as one of them. With no backdrop, it is the
- * theme's popup colour over a board that softens under it
+ * letter-key fill and reads as one of them. With no backdrop, or with the
+ * picture on the keys only (whose key fill is see-through), it is the theme's
+ * popup colour over a board that softens under it
  * ([GlassPopupBackdrop]), or at least the fallback opacity where nothing
  * softens, so a translucent sheet never sits on sharp keys.
  */
 @Composable
 fun KbTheme.popupFill(surface: FrostSurface): Color {
     val frost = frost?.takeIf { it.has(surface) } ?: return popup
-    if (LocalFrostBackdrop.current.bitmap != null) return key
+    if (!frost.cutout && LocalFrostBackdrop.current.bitmap != null) return key
     if (popupBackdropBlurs(surface)) return popup
     return popup.copy(alpha = max(popup.alpha, frost.fallbackOpacity))
 }

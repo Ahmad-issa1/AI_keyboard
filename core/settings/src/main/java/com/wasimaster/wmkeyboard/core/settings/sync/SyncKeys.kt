@@ -24,10 +24,11 @@ object SyncKeys {
      */
     private val LOCAL_KEYS = setOf(
         // Where the keyboard sits and how it floats: per screen and per hand.
-        "floating_keyboard", "floating_keyboard_landscape", "floating_handle_position",
+        "floating_keyboard", "floating_keyboard_landscape", "floating_handle_position", "floating_dock_press",
         "floating_x", "floating_y", "floating_width", "floating_height_scale",
         "split_keyboard", "split_gap_percent", "split_only_large_screens", "split_spacebar",
-        "split_gap_see_through",
+        "split_gap_see_through", "split_left_width", "split_right_width",
+        "split_float_apart", "split_left_x", "split_left_y", "split_right_x", "split_right_y",
         "symbol_row_height", "toolbar_height", "toolbar_padding_top", "toolbar_padding_bottom",
         "key_popup_offset_x", "key_popup_offset_y", "key_popup_floating_height",
         "gesture_word_preview_offset_x", "gesture_word_preview_offset_y",
@@ -51,7 +52,7 @@ object SyncKeys {
         "privacy_shade_photo", "privacy_shade_photo_data",
         // Current state rather than a choice.
         "active_layout_id", "input_mode", "incognito", "privacy_shade_on", "data_saver_manual", "power_saving_manual",
-        "recent_layout_ids", "globe_recent_order", "symbol_recents", "unit_convert_last",
+        "recent_layout_ids", "globe_recent_order", "symbol_recents", "unit_convert_last", "calc_sheet",
         "photo_rotation_state", "auto_theme_shuffled_at", "auto_theme_shuffled_at_elapsed",
         "auto_theme_shuffle_light_id", "auto_theme_shuffle_dark_id", "advanced_open",
         "weather_lat", "weather_lon", "weather_place",

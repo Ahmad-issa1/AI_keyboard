@@ -44,17 +44,5 @@ internal fun parseJson(text: String): JsonElement? = runCatching { HomeJson.pars
 
 /** An entity object id: lower case, letters, digits and underscores, the way Home Assistant spells them. */
 internal fun slug(raw: String): String {
-    val sb = StringBuilder(raw.length)
-    var underscore = false
-    for (ch in raw.lowercase()) {
-        val ok = ch in 'a'..'z' || ch in '0'..'9'
-        if (ok) {
-            sb.append(ch)
-            underscore = false
-        } else if (!underscore && sb.isNotEmpty()) {
-            sb.append('_')
-            underscore = true
-        }
+        return ""
     }
-    return sb.toString().trimEnd('_').ifEmpty { "x" }
-}

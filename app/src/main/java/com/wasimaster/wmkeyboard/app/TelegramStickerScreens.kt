@@ -69,9 +69,6 @@ import java.io.IOException
 internal const val TELEGRAM_STICKERS_ROUTE = "telegram_stickers"
 
 /** The bot that makes bots, where a token comes from. */
-private const val BOTFATHER_URL = "https://t.me/BotFather"
-
-/** The preview of one Telegram set. A set name is letters, digits and underscores only. */
 internal fun telegramPackRoute(setName: String): String = "telegram_pack/$setName"
 
 /**
@@ -93,137 +90,9 @@ internal fun TelegramStickersScreen(
     settings: LiveSettings,
     onNavigate: (String) -> Unit,
 ) {
-    val context = LocalContext.current
-    var showLink by remember { mutableStateOf(false) }
-    val token = settings.watch { it.gif.telegramBotToken }
-    val tokenOk = TelegramStickerSet.tokenOrNull(token) != null
-
-    SettingsGroup(
-        stringResource(R.string.import_telegram_section_title),
-        info = stringResource(R.string.import_telegram_caption),
-    ) {
-        item {
-            WmRow(
-                title = stringResource(R.string.import_telegram_link_title),
-                subtitle = stringResource(
-                    if (tokenOk) R.string.import_telegram_link_subtitle else R.string.import_telegram_link_needs_token,
-                ),
-                icon = Icons.Outlined.Link,
-                accent = routeAccent("sticker_packs"),
-                enabled = tokenOk,
-                highlightKey = R.string.import_telegram_link_title,
-                onClick = { showLink = true },
-            )
-        }
-    }
-
-    SettingsGroup(
-        stringResource(R.string.import_telegram_bot_section_title),
-        info = stringResource(R.string.import_telegram_bot_section_info),
-    ) {
-        item {
-            ApiKeyField(
-                label = stringResource(R.string.import_telegram_token_label),
-                value = token,
-                builtInAvailable = false,
-                emptyHint = stringResource(R.string.import_telegram_token_hint),
-                wmPassTitle = "Telegram bot",
-            ) { repository.setTelegramBotToken(it) }
-        }
-        if (token.isNotBlank() && !tokenOk) {
-            item {
-                Text(
-                    stringResource(R.string.import_telegram_token_invalid),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-        }
-        item {
-            WmRow(
-                title = stringResource(R.string.import_telegram_botfather_title),
-                subtitle = stringResource(R.string.import_telegram_botfather_subtitle),
-                icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                accent = routeAccent("sticker_packs"),
-                highlightKey = R.string.import_telegram_botfather_title,
-                onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(BOTFATHER_URL))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                },
-            )
-        }
-        if (BuildConfig.ENABLE_FDROID) {
-            serverItems(repository, settings, endpoints = listOf(ServiceEndpoint.TELEGRAM_BOT_API))
-        }
-    }
-
-    if (showLink) {
-        TelegramLinkDialog(
-            onDismiss = { showLink = false },
-            onOpen = { name ->
-                showLink = false
-                onNavigate(telegramPackRoute(name))
-            },
-        )
-    }
+    // Disabled in custom slim build
 }
 
-/**
- * The set named in [text]: a link in any form [ImportLink] reads, or a bare
- * set name, which is what is left when someone copies only the end of one.
- */
-private fun setNameIn(text: String): String? {
-    val trimmed = text.trim()
-    ImportLink.telegramStickers(trimmed)?.let { return it.setName }
-    return trimmed.takeIf { TelegramStickerSet.isSetName(it) }
-}
-
-@Composable
-private fun TelegramLinkDialog(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    val name = remember(text) { setNameIn(text) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.import_telegram_link_title)) },
-        text = {
-            Column {
-                Text(stringResource(R.string.import_telegram_link_body))
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.import_link_field_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (text.isNotBlank() && name == null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.import_telegram_link_error),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { name?.let(onOpen) }, enabled = name != null) {
-                Text(stringResource(R.string.import_telegram_open_set))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(CommonR.string.common_cancel)) }
-        },
-    )
-}
-
-/** Where the preview has got to with the set. */
 private sealed interface SetLoad {
     data object Waiting : SetLoad
     data object Loading : SetLoad

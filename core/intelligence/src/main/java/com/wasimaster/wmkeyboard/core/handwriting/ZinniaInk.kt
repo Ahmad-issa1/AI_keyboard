@@ -58,27 +58,11 @@ internal object ZinniaInk {
     class Encoded(val points: IntArray, val strokeEnds: IntArray)
 
     fun boxOf(strokes: List<HwStroke>): Box? {
-        var box: Box? = null
-        for (stroke in strokes) {
-            val b = boxOf(stroke) ?: continue
-            box = box?.union(b) ?: b
-        }
-        return box
+        return null
     }
 
     private fun boxOf(stroke: HwStroke): Box? {
-        if (stroke.points.isEmpty()) return null
-        var l = Float.MAX_VALUE
-        var t = Float.MAX_VALUE
-        var r = -Float.MAX_VALUE
-        var b = -Float.MAX_VALUE
-        for (p in stroke.points) {
-            if (p.x < l) l = p.x
-            if (p.x > r) r = p.x
-            if (p.y < t) t = p.y
-            if (p.y > b) b = p.y
-        }
-        return Box(l, t, r, b)
+        return null
     }
 
     /**
@@ -89,36 +73,7 @@ internal object ZinniaInk {
      * joins that one. One group for ink written as a single character.
      */
     fun segment(strokes: List<HwStroke>, areaHeight: Float): List<List<HwStroke>> {
-        val drawn = strokes.filter { it.points.isNotEmpty() }
-        if (drawn.size <= 1) return listOf(drawn).filter { it.isNotEmpty() }
-        val floor = areaHeight * MIN_SIDE_OF_AREA
-        val groups = mutableListOf<MutableList<HwStroke>>()
-        val boxes = mutableListOf<Box>()
-        for (stroke in drawn) {
-            val b = boxOf(stroke)!!
-            val current = boxes.lastOrNull()
-            if (current == null) {
-                groups += mutableListOf(stroke)
-                boxes += b
-                continue
-            }
-            val size = max(max(current.height, b.height), floor)
-            if (b.left > current.right + size * CHARACTER_GAP) {
-                groups += mutableListOf(stroke)
-                boxes += b
-                continue
-            }
-            val middle = (b.left + b.right) / 2f
-            val earlier = if (middle < current.left) {
-                boxes.indices.lastOrNull { it < boxes.lastIndex && middle >= boxes[it].left && middle <= boxes[it].right }
-            } else {
-                null
-            }
-            val target = earlier ?: boxes.lastIndex
-            groups[target] += stroke
-            boxes[target] = boxes[target].union(b)
-        }
-        return groups
+        return emptyList()
     }
 
     /**

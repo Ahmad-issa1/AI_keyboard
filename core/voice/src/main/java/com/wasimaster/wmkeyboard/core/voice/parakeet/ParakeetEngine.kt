@@ -72,12 +72,7 @@ object ParakeetEngine {
 
     /** Opens [model] ahead of a clip. On [EtNative.dispatcher] only. Throws when it will not load. */
     fun warm(filesDir: File, model: EtModel) {
-        require(model.engine == EtEngine.PARAKEET)
-        val runs = runnable(filesDir, model)
-        if (runs.etNpu != null) return EtNpu.orCpuTwin(filesDir, runs, { ParakeetNpu.warm(filesDir, runs) }) { warm(filesDir, it) }
-        if (runs.npu != null) return QnnSpeech.warm(filesDir, runs)
-        open(filesDir, runs)
-        vocabFor(filesDir, runs)
+        // Disabled in custom slim build
     }
 
     /**
@@ -128,32 +123,7 @@ object ParakeetEngine {
 
     /** [pcm] (16 kHz mono, in [-1, 1]) as text. On [EtNative.dispatcher] only. */
     fun transcribe(filesDir: File, chosen: EtModel, pcm: FloatArray): String {
-        val model = runnable(filesDir, chosen)
-        if (model.etNpu != null) {
-            return EtNpu.orCpuTwin(
-                filesDir, model,
-                { ParakeetNpu.transcribe(filesDir, model, pcm, minOf(pcm.size, MAX_CLIP_SECONDS * 16_000)) },
-            ) { transcribe(filesDir, it, pcm) }
-        }
-        if (model.npu != null) return QnnSpeech.transcribe(filesDir, model, pcm, minOf(pcm.size, MAX_CLIP_SECONDS * 16_000))
-        val (program, head) = open(filesDir, model)
-        val blank = program.constant("blank_id")?.toInt() ?: DEFAULT_BLANK
-        val vocab = vocabFor(filesDir, model)
-        val max = maxSamples(program)
-        if (head == null || pcm.size <= max) return vocab.decode(decode(program, pcm, blank)).trim()
-        // Longer than the model takes, with Ultra's head to say where the
-        // pauses are (#1173): one part at a time, each cut at a pause.
-        val cut = cutter(program, head)
-        val parts = ArrayList<String>()
-        var from = 0
-        while (pcm.size - from > max) {
-            val window = pcm.copyOfRange(from, from + max)
-            val at = cut(window, max)?.takeIf { it in 1..max } ?: max
-            parts += vocab.decode(decode(program, window.copyOf(at), blank)).trim()
-            from += at
-        }
-        parts += vocab.decode(decode(program, pcm.copyOfRange(from, pcm.size), blank)).trim()
-        return parts.filter { it.isNotEmpty() }.joinToString(" ")
+        return ""
     }
 
     /**
@@ -247,14 +217,7 @@ object ParakeetEngine {
      * a test can drive it with a fake.
      */
     internal fun decode(runner: EtRunner, pcm: FloatArray, blank: Int): List<Int> {
-        val n = minOf(pcm.size, maxSamples(runner))
-        if (n == 0) return emptyList()
-        val audio = if (n == pcm.size) pcm else pcm.copyOf(n)
-        val proc = runner.run("preprocessor", listOf(Tensor(longArrayOf(n.toLong()), audio), Tensor.long(n.toLong())))
-        val mel = proc[0]
-        val melLength = proc[1].scalar
-        val enc = runner.run("encoder", listOf(mel, Tensor.long(melLength)))
-        return walk(runner, enc[0].floats, enc[1].scalar.toInt(), enc[0].shape.last().toInt(), blank)
+        return emptyList()
     }
 
     /**
@@ -263,46 +226,7 @@ object ParakeetEngine {
      * `joint`. Shared with [ParakeetNpu], whose encoder is another program.
      */
     internal fun walk(runner: EtRunner, frames: FloatArray, frameCount: Int, dim: Int, blank: Int): List<Int> {
-        val step = runner.shape("decoder_step") ?: error("program has no decoder_step")
-        var h = Tensor.zeros(step.inputs[1])
-        var c = Tensor.zeros(step.inputs[2])
-        // Primed with the blank token, as NeMo's TDT decoding starts.
-        var predicted = runner.run("decoder_step", listOf(Tensor.long(blank.toLong(), longArrayOf(1, 1)), h, c))
-        var g = predicted[0]
-        h = predicted[1]
-        c = predicted[2]
-
-        val out = ArrayList<Int>()
-        var t = 0
-        var symbolsOnFrame = 0
-        val frame = FloatArray(dim)
-        while (t < frameCount) {
-            System.arraycopy(frames, t * dim, frame, 0, dim)
-            val joint = runner.run("joint", listOf(Tensor(longArrayOf(1, 1, dim.toLong()), frame.copyOf()), g))
-            val token = joint[0].scalar.toInt()
-            val duration = DURATIONS.getOrElse(joint[1].scalar.toInt()) { 1 }
-            if (token == blank) {
-                t += maxOf(duration, 1)
-                symbolsOnFrame = 0
-                continue
-            }
-            out += token
-            predicted = runner.run("decoder_step", listOf(Tensor.long(token.toLong(), longArrayOf(1, 1)), h, c))
-            g = predicted[0]
-            h = predicted[1]
-            c = predicted[2]
-            t += duration
-            if (duration == 0) {
-                symbolsOnFrame++
-                if (symbolsOnFrame >= MAX_SYMBOLS_PER_FRAME) {
-                    t++
-                    symbolsOnFrame = 0
-                }
-            } else {
-                symbolsOnFrame = 0
-            }
-        }
-        return out
+        return emptyList()
     }
 
     internal fun vocabFor(filesDir: File, model: EtModel): PieceVocab {

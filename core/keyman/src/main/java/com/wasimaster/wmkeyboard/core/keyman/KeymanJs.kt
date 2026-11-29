@@ -88,39 +88,10 @@ object KeymanJs {
      * outside any comment. Scans once; the source is a few hundred kilobytes.
      */
     private fun findAssignment(js: String, token: String): Int? {
-        var i = 0
-        while (i < js.length) {
-            when {
-                js.startsWith("//", i) -> {
-                    val nl = js.indexOf('\n', i)
-                    i = if (nl == -1) js.length else nl + 1
-                }
-                js.startsWith("/*", i) -> {
-                    val close = js.indexOf("*/", i + 2)
-                    i = if (close == -1) js.length else close + 2
-                }
-                js[i] == '"' || js[i] == '\'' -> i = skipString(js, i)
-                js.startsWith(token, i) -> return i
-                else -> i++
-            }
-        }
         return null
     }
 
     /** Index just past the string literal opening at [start]. */
-    private fun skipString(js: String, start: Int): Int {
-        val quote = js[start]
-        var i = start + 1
-        while (i < js.length) {
-            when (js[i]) {
-                '\\' -> i += 2
-                quote -> return i + 1
-                else -> i++
-            }
-        }
-        return js.length
-    }
-
     /**
      * Index of the `}` closing the `{` at [open], ignoring braces inside string
      * literals. Returns null if the file ends first.
@@ -130,23 +101,6 @@ object KeymanJs {
      * truncate a key cap that happens to contain two solidi.
      */
     private fun matchBraces(js: String, open: Int): Int? {
-        var depth = 0
-        var i = open
-        while (i < js.length) {
-            when (js[i]) {
-                '"' -> {
-                    i = skipString(js, i)
-                    continue
-                }
-                '{' -> depth++
-                '}' -> {
-                    depth--
-                    if (depth == 0) return i
-                }
-                else -> Unit
-            }
-            i++
-        }
         return null
     }
 

@@ -63,10 +63,7 @@ enum class GgufQuant(val tag: String, val fileType: Int, val npu: Boolean, @Stri
          * `fp16` counts as F16, as some uploads spell it.
          */
         fun ofName(name: String): GgufQuant? {
-            val upper = name.uppercase().replace("FP16", "F16")
-            return entries.sortedByDescending { it.tag.length }.firstOrNull { quant ->
-                Regex("""(^|[-_.])${Regex.escape(quant.tag)}($|[-_.])""").containsMatchIn(upper)
-            }
-        }
+        return null
+    }
     }
 }

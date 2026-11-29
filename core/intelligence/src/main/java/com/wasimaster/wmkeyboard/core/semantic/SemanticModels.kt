@@ -1,8 +1,5 @@
 package com.wasimaster.wmkeyboard.core.semantic
 
-import com.wasimaster.wmkeyboard.core.endpoints.GitForge
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceRepo
 import java.io.File
 import com.wasimaster.wmkeyboard.core.modules.GoogleLibraries
 
@@ -98,9 +95,7 @@ object SemanticModels {
 
     /** The release asset for [part], or null when the data repository is not on GitHub. */
     fun url(part: Part): String? {
-        val repo = ServiceEndpoints.repo(ServiceRepo.DATA)
-        if (repo.forge != GitForge.GITHUB) return null
-        return "https://${repo.host}/${repo.owner}/${repo.repo}/releases/download/$RELEASE_TAG/${part.sha256}-${part.fileName}"
+        return null
     }
 
     /** The part a file named [name] is, by its published name or its release asset name, or null. */

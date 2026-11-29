@@ -2,7 +2,6 @@ package com.wasimaster.wmkeyboard.core.stickers
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Paint
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -50,14 +49,12 @@ object StickerOutline {
      * is the whole cost model, since each stamp is one full-canvas blit.
      */
     fun stampCount(radiusPx: Float): Int {
-        val needed = Math.ceil((2.0 * Math.PI * radiusPx / STEP_PX)).toInt()
-        return needed.coerceIn(MIN_STAMPS, MAX_STAMPS)
+        return 0
     }
 
     /** Draws [subject] into [canvas] with its border under it. */
     fun draw(canvas: Canvas, subject: Bitmap, spec: OutlineSpec) {
-        stamp(canvas, subject, spec)
-        canvas.drawBitmap(subject, 0f, 0f, null)
+        // Disabled in custom slim build
     }
 
     /**
@@ -67,30 +64,7 @@ object StickerOutline {
      * redraw the cheap layer without paying for the stamps every frame.
      */
     fun renderLayer(subject: Bitmap, spec: OutlineSpec): Bitmap? {
-        if (!spec.visible) return null
-        val layer = Bitmap.createBitmap(subject.width, subject.height, Bitmap.Config.ARGB_8888)
-        stamp(Canvas(layer), subject, spec)
-        return layer
-    }
-
-    private fun stamp(canvas: Canvas, subject: Bitmap, spec: OutlineSpec) {
-        if (!spec.visible) return
-        val alpha = subject.extractAlpha()
-        val paint = Paint().apply {
-            color = spec.color
-            isFilterBitmap = false
-        }
-        val stamps = stampCount(spec.widthPx)
-        for (index in 0 until stamps) {
-            val angle = 2.0 * Math.PI * index / stamps
-            canvas.drawBitmap(
-                alpha,
-                (cos(angle) * spec.widthPx).toFloat(),
-                (sin(angle) * spec.widthPx).toFloat(),
-                paint,
-            )
-        }
-        alpha.recycle()
+        return null
     }
 
     /** [subject] with its border, as a new bitmap of the same size. */

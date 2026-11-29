@@ -2,10 +2,7 @@ package com.wasimaster.wmkeyboard.core.voice
 
 import android.annotation.SuppressLint
 import android.media.AudioDeviceInfo
-import android.media.AudioFormat
 import android.media.AudioRecord
-import android.media.MediaRecorder
-import android.os.Process
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperMel
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -142,39 +139,7 @@ class WhisperRecorder(
 
     @SuppressLint("MissingPermission") // caller verifies RECORD_AUDIO
     fun start(): Boolean {
-        val minBuf = AudioRecord.getMinBufferSize(
-            WhisperMel.SAMPLE_RATE,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-        )
-        if (minBuf <= 0) return failed()
-        val r = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                WhisperMel.SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                minBuf * 4,
-            )
-        } catch (_: Throwable) {
-            return failed()
-        }
-        if (r.state != AudioRecord.STATE_INITIALIZED) {
-            runCatching { r.release() }
-            return failed()
-        }
-        if (preferredDevice != null) runCatching { r.setPreferredDevice(preferredDevice) }
-        record = r
-        count = 0
-        running = true
-        runCatching { r.startRecording() }.onFailure {
-            running = false
-            runCatching { r.release() }
-            record = null
-            return failed()
-        }
-        thread = Thread { readLoop(r) }.apply { start() }
-        return true
+        return false
     }
 
     /**
@@ -194,29 +159,13 @@ class WhisperRecorder(
      * it had is there for [stop].
      */
     fun resume(onLevel: (Float) -> Unit, onMaxReached: () -> Unit, onLost: () -> Unit, onSilence: () -> Unit) {
-        listener = Listener(onLevel, onMaxReached, onLost, onSilence)
-        held = false
+        // Disabled in custom slim build
     }
 
     /** A capture that never started: the denoiser it was handed is done with too. */
-    private fun failed(): Boolean {
-        denoise?.close()
-        return false
-    }
-
-    private fun readLoop(r: AudioRecord) {
-        try {
-            capture(r)
-        } finally {
-            denoise?.close()
-        }
-    }
-
     /** Starts the next clip at the front of the buffer. Under [lock]. */
     private fun newClip() {
-        count = 0
-        quiet = 0
-        heardSpeech = false
+        // Disabled in custom slim build
     }
 
     /**
@@ -225,74 +174,6 @@ class WhisperRecorder(
      * once capture has stopped and before anything hears that it ended, so
      * [stop] and the end-of-clip callbacks see the whole clip.
      */
-    private fun flushDenoiser() {
-        val tail = runCatching { denoise?.finish() }.getOrNull() ?: return
-        synchronized(lock) {
-            val room = min(tail.size, maxSamples - count)
-            if (room <= 0) return
-            tail.copyInto(buffer, count, 0, room)
-            count += room
-        }
-    }
-
-    private fun capture(r: AudioRecord) {
-        // A reader that loses the CPU to background work drops samples once
-        // the capture buffer overruns, and a gap in the audio is a wrong word.
-        runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
-        val chunk = ShortArray(1600) // ~100 ms
-        val raw = FloatArray(chunk.size)
-        // Silence stop (#500): armed by the first chunk loud enough to be
-        // speech, so the quiet before the user starts talking never ends the
-        // clip; then a run of quiet chunks of the asked length does.
-        val quietLimit = silenceStopMs.toLong() * WhisperMel.SAMPLE_RATE / 1000
-        while (running) {
-            val n = r.read(chunk, 0, chunk.size)
-            if (n < 0) {
-                // An error code, not a short read, and it does not clear by
-                // itself: asking again returns at once with the same answer,
-                // so carrying on would spin here until somebody called stop.
-                running = false
-                flushDenoiser()
-                if (!held) listener.onLost()
-                return
-            }
-            if (n == 0) continue
-            var rawSq = 0.0
-            for (i in 0 until n) {
-                val s = chunk[i] / 32768f
-                raw[i] = s
-                rawSq += (s * s).toDouble()
-            }
-            if (!held) listener.onLevel((sqrt(rawSq / n).toFloat() * 6f).coerceIn(0f, 1f))
-            // Denoised audio comes back in whole 10 ms blocks, a moment
-            // behind; a call can hand back nothing yet.
-            val clean = denoise?.process(raw, n) ?: raw
-            val got = if (denoise != null) clean.size else n
-            when (synchronized(lock) { take(clean, got, quietLimit) }) {
-                End.NONE -> Unit
-                End.FULL -> if (!carryOver) {
-                    running = false
-                    listener.onMaxReached()
-                    return
-                } else if (running) {
-                    listener.onMaxReached()
-                } else {
-                    return
-                }
-                End.SILENCE -> if (!carryOver) {
-                    running = false
-                    flushDenoiser()
-                    listener.onSilence()
-                    return
-                } else {
-                    listener.onSilence()
-                }
-            }
-        }
-        // Stopped from outside: [stop] waits for this before it copies the clip.
-        flushDenoiser()
-    }
-
     /**
      * Adds [got] samples of [clean] to the clip and says whether that ended
      * it. A clip that carries over is set aside here, in the same step, so the
@@ -300,47 +181,6 @@ class WhisperRecorder(
      * filling, which stops the capture, since nobody is there to take it yet.
      * Under [lock].
      */
-    private fun take(clean: FloatArray, got: Int, quietLimit: Long): End {
-        var sumSq = 0.0
-        val room = min(got, maxSamples - count)
-        for (i in 0 until room) {
-            val s = clean[i]
-            buffer[count + i] = s
-            sumSq += (s * s).toDouble()
-        }
-        count += room
-        var end = End.NONE
-        if (room > 0) {
-            val rms = sqrt(sumSq / room).toFloat()
-            if (rms >= SPEECH_RMS) {
-                heardSpeech = true
-                quiet = 0
-            } else if (heardSpeech) {
-                quiet += room
-                if (quietLimit > 0 && quiet >= quietLimit) {
-                    end = End.SILENCE
-                } else if (pauseCut && count >= pauseCutFrom && quiet >= PAUSE_CUT_SAMPLES) {
-                    // As good as full: the window would end within seconds,
-                    // and here it ends between two words.
-                    end = End.FULL
-                }
-            }
-        }
-        val full = count >= maxSamples
-        if (held) {
-            if (full) running = false
-            return if (full) End.FULL else End.NONE
-        }
-        if (full) end = End.FULL
-        if (end == End.NONE) return end
-        if (carryOver) {
-            ended = buffer.copyOf(count)
-            newClip()
-            held = true
-        }
-        return end
-    }
-
     private companion object {
         /**
          * The RMS a 100 ms chunk must reach to count as speech for the

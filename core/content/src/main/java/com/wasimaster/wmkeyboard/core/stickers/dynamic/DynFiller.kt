@@ -134,19 +134,7 @@ object DynFiller {
      * is drawn by the platform's text stack instead.
      */
     fun needsShaping(text: String): Boolean {
-        var i = 0
-        while (i < text.length) {
-            val cp = text.codePointAt(i)
-            i += Character.charCount(cp)
-            if (cp == ZWJ || cp == ZWNJ) return true
-            if (isComplex(cp)) return true
-            if (Character.getDirectionality(cp) == Character.DIRECTIONALITY_RIGHT_TO_LEFT ||
-                Character.getDirectionality(cp) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
-            ) {
-                return true
-            }
-        }
-        return StickerKeywords.clusters(text).any(DynText::isPictographic)
+        return false
     }
 
     /** [fixed]: the template's own words in a layer no slot takes, which keep their own font and colour. */
@@ -154,9 +142,7 @@ object DynFiller {
 
     /** [words] over [count] lines as evenly as can be, when no split meets the lines' rules. */
     private fun spread(words: List<String>, count: Int): List<String> {
-        if (words.size <= count) return words + List(count - words.size) { "" }
-        val per = ceil(words.size.toFloat() / count).toInt()
-        return words.chunked(per).map { it.joinToString(" ") }.let { if (it.size < count) it + List(count - it.size) { "" } else it }
+        return emptyList()
     }
 
     /**
@@ -168,19 +154,7 @@ object DynFiller {
      * box with no `vj` is left as Lottie lays it out, as its maker saw it.
      */
     private fun verticalShift(doc: LottieDoc.TextDoc, fitted: TextFit.Fitted, capHeight: Float): Float {
-        if (!doc.hasBox) return 0f
-        val boxH = doc.boxHeight ?: return 0f
-        val align = doc.verticalAlign?.coerceIn(0, 2) ?: return 0f
-        val lineHeight = doc.lineHeight * (fitted.size / doc.size.coerceAtLeast(1f))
-        val drawnH = (fitted.lines.size - 1) * lineHeight + capHeight
-        // Where Lottie puts the top of the capitals, from the top of the box.
-        val drawnTop = lineHeight - capHeight
-        val wantedTop = when (align) {
-            1 -> (boxH - drawnH) / 2f
-            2 -> boxH - drawnH
-            else -> 0f
-        }
-        return wantedTop - drawnTop
+        return 0f
     }
 
     private fun edited(doc: JsonObject, layer: FilledLayer, engine: Engine, fill: DynFill): JsonObject {
@@ -231,11 +205,7 @@ object DynFiller {
     }
 
     private fun colorOf(doc: LottieDoc.TextDoc, fill: DynFill): Long {
-        fill.textColor?.let { return it }
-        val c = doc.fill ?: return BLACK
-        fun byte(i: Int) = ((c.getOrNull(i) ?: 0f).coerceIn(0f, 1f) * BYTE_MAX).toLong()
-        val a = if (c.size > 3) byte(3) else BYTE_MASK
-        return (a shl ALPHA_SHIFT) or (byte(0) shl RED_SHIFT) or (byte(1) shl GREEN_SHIFT) or byte(2)
+        return 0L
     }
 
     private fun rgb(argb: Long): JsonArray = LottieDoc.nums(

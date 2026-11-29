@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_en_ro_thumbkey",
-    "name": "english română thumb-key",
-    "langId": "en",
+    "name": "Română + English (Thumb-Key)",
+    "langId": "ro",
     "version": 2,
     "layers": {
       "letters": {

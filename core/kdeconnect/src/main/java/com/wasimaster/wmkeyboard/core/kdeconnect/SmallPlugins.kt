@@ -29,10 +29,7 @@ class BatteryPlugin internal constructor(host: KdePluginHost) : KdePlugin(host) 
     @Volatile private var local: KdeBattery? = null
 
     fun setLocal(charge: Int, charging: Boolean, low: Boolean) {
-        val next = KdeBattery(charge.coerceIn(-1, 100), charging, low)
-        if (next == local) return
-        local = next
-        for (id in host.connectedIds()) send(id, next)
+        // Disabled in custom slim build
     }
 
     override fun onConnected(deviceId: String) {
@@ -55,15 +52,7 @@ class BatteryPlugin internal constructor(host: KdePluginHost) : KdePlugin(host) 
     }
 
     private fun send(deviceId: String, battery: KdeBattery) {
-        if (!host.config.batteryReport || !enabledFor(deviceId)) return
-        host.send(
-            deviceId,
-            kdePacket(KdeTypes.BATTERY) {
-                put("currentCharge", battery.charge)
-                put("isCharging", battery.charging)
-                put("thresholdEvent", if (battery.low) 1 else 0)
-            },
-        )
+        // Disabled in custom slim build
     }
 }
 
@@ -81,24 +70,7 @@ class CodesPlugin internal constructor(host: KdePluginHost) : KdePlugin(host) {
     override val key = KdePluginKeys.CODES
 
     fun send(code: String, sourceApp: String, postedAt: Long) {
-        if (!host.config.sendCodes || code.isBlank()) return
-        for (id in host.connectedIds()) {
-            if (!enabledFor(id)) continue
-            host.send(
-                id,
-                kdePacket(KdeTypes.NOTIFICATION) {
-                    put("id", "wmk-otp-$postedAt")
-                    put("appName", sourceApp)
-                    put("title", sourceApp)
-                    put("text", code)
-                    put("ticker", code)
-                    put("isClearable", true)
-                    put("silent", false)
-                    put("wmkOtp", code)
-                    put("wmkOtpTime", postedAt)
-                },
-            )
-        }
+        // Disabled in custom slim build
     }
 
     override fun onPacket(deviceId: String, packet: KdePacket) = Unit
@@ -181,12 +153,7 @@ class RunCommandPlugin internal constructor(host: KdePluginHost) : KdePlugin(hos
         host.send(deviceId, kdePacket(KdeTypes.RUNCOMMAND_REQUEST) { put("requestCommandList", true) })
 
     fun run(deviceId: String, key: String): Boolean {
-        val command = host.device(deviceId)?.commands?.list?.firstOrNull { it.key == key }
-        // Shown before the desktop confirms, so the press is visibly received.
-        host.update(deviceId) {
-            it.copy(commands = it.commands.copy(running = KdeCommandRun(id = -1, command = command?.name.orEmpty())))
-        }
-        return host.send(deviceId, kdePacket(KdeTypes.RUNCOMMAND_REQUEST) { put("key", key) })
+        return false
     }
 
     /** Opens the command editor on the PC's screen. */
@@ -197,7 +164,7 @@ class RunCommandPlugin internal constructor(host: KdePluginHost) : KdePlugin(hos
         host.send(deviceId, kdePacket(KdeTypes.RUNCOMMAND_REQUEST) { put("stop", true) })
 
     fun dismissOutput(deviceId: String) {
-        host.update(deviceId) { it.copy(commands = it.commands.copy(running = null)) }
+        // Disabled in custom slim build
     }
 
     override fun onConnected(deviceId: String) {
@@ -228,27 +195,7 @@ class RunCommandPlugin internal constructor(host: KdePluginHost) : KdePlugin(hos
     }
 
     private fun output(deviceId: String, packet: KdePacket) {
-        val id = packet.long("id") ?: 0
-        host.update(deviceId) { d ->
-            val current = d.commands.running
-            val run = when {
-                packet.bool("commandStarted") ->
-                    KdeCommandRun(id, packet.string("command") ?: current?.command.orEmpty())
-                current == null -> KdeCommandRun(id, "")
-                else -> current.copy(id = id)
-            }
-            val lines = (run.lines + packet.strings("stdout") + packet.strings("stderr")).takeLast(MAX_OUTPUT_LINES)
-            val finished = packet.bool("commandFinished")
-            d.copy(
-                commands = d.commands.copy(
-                    running = run.copy(
-                        lines = lines,
-                        finished = run.finished || finished,
-                        success = if (finished) packet.boolOrNull("success") ?: true else run.success,
-                    ),
-                ),
-            )
-        }
+        // Disabled in custom slim build
     }
 
     internal companion object {
@@ -279,15 +226,11 @@ class SystemVolumePlugin internal constructor(host: KdePluginHost) : KdePlugin(h
         host.send(deviceId, kdePacket(KdeTypes.SYSTEMVOLUME_REQUEST) { put("requestSinks", true) })
 
     fun setVolume(deviceId: String, sink: String, fraction: Float): Boolean {
-        val max = host.device(deviceId)?.volume?.sinks?.firstOrNull { it.name == sink }?.maxVolume ?: return false
-        val volume = (fraction.coerceIn(0f, 1f) * max).toInt()
-        host.update(deviceId) { it.withSink(sink) { s -> s.copy(volume = volume) } }
-        return host.send(deviceId, kdePacket(KdeTypes.SYSTEMVOLUME_REQUEST) { put("name", sink); put("volume", volume) })
+        return false
     }
 
     fun setMuted(deviceId: String, sink: String, muted: Boolean): Boolean {
-        host.update(deviceId) { it.withSink(sink) { s -> s.copy(muted = muted) } }
-        return host.send(deviceId, kdePacket(KdeTypes.SYSTEMVOLUME_REQUEST) { put("name", sink); put("muted", muted) })
+        return false
     }
 
     fun makeDefault(deviceId: String, sink: String): Boolean =

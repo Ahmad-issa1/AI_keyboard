@@ -31,20 +31,17 @@ interface SpeechDetector : AutoCloseable {
 internal class SherpaVadDetector(private var handle: Long) : SpeechDetector {
 
     override fun feed(samples: FloatArray, count: Int): Boolean {
-        if (handle == 0L || count <= 0) return false
-        return SherpaNative.nativeVadFeed(handle, samples, count)
+        return false
     }
 
     override fun phrase(): FloatArray? = if (handle == 0L) null else SherpaNative.nativeVadSegment(handle)
 
     override fun flush() {
-        if (handle != 0L) SherpaNative.nativeVadFlush(handle)
+        // Disabled in custom slim build
     }
 
     override fun close() {
-        val h = handle
-        handle = 0L
-        if (h != 0L) SherpaNative.nativeVadFree(h)
+        // Disabled in custom slim build
     }
 }
 
@@ -66,9 +63,7 @@ internal class FireRedFrames(private var handle: Long) : FrameSource {
     }
 
     override fun close() {
-        val h = handle
-        handle = 0L
-        if (h != 0L) SherpaNative.nativeFireRedFree(h)
+        // Disabled in custom slim build
     }
 
     private companion object {
@@ -148,17 +143,13 @@ internal class FrameDetector(
     private val phrases = ArrayDeque<FloatArray>()
 
     override fun feed(samples: FloatArray, count: Int): Boolean {
-        if (count <= 0) return speaking()
-        if (cuts) append(samples, count)
-        for (p in source.frames(samples, count)) step(p)
-        if (cuts) trim()
-        return speaking()
+        return false
     }
 
     override fun phrase(): FloatArray? = phrases.removeFirstOrNull()
 
     override fun flush() {
-        if (cuts && phraseStart >= 0) endPhrase(audioStart + audioSize)
+        // Disabled in custom slim build
     }
 
     override fun close() {
@@ -167,88 +158,7 @@ internal class FrameDetector(
 
     private fun speaking(): Boolean = state == State.SPEECH || state == State.POSSIBLE_SILENCE
 
-    private fun step(probability: Float) {
-        frame++
-        val slot = (smoothCount % SMOOTH)
-        if (smoothCount >= SMOOTH) smoothSum -= smooth[slot]
-        smooth[slot] = probability
-        smoothSum += probability
-        smoothCount++
-        val speech = smoothSum / minOf(smoothCount, SMOOTH) >= threshold
-        when (state) {
-            State.SILENCE -> if (speech) {
-                state = State.POSSIBLE_SPEECH
-                speechRun = 1
-            }
-            State.POSSIBLE_SPEECH -> if (speech) {
-                speechRun++
-                if (speechRun >= minSpeech) {
-                    state = State.SPEECH
-                    silenceRun = 0
-                    if (cuts) startPhrase((frame - speechRun - PAD).coerceAtLeast(0) * FRAME_SAMPLES)
-                }
-            } else {
-                state = State.SILENCE
-                speechRun = 0
-            }
-            State.SPEECH -> if (speech) {
-                silenceRun = 0
-            } else {
-                state = State.POSSIBLE_SILENCE
-                silenceRun = 1
-            }
-            State.POSSIBLE_SILENCE -> if (speech) {
-                state = State.SPEECH
-                silenceRun = 0
-            } else if (++silenceRun >= hang) {
-                state = State.SILENCE
-                speechRun = 0
-                if (cuts) endPhrase(frame * FRAME_SAMPLES)
-            }
-        }
-        if (cuts && phraseStart >= 0 && ++phraseFrames >= maxSpeech) {
-            // Too long without a pause the detector takes: cut here, go on.
-            val at = frame * FRAME_SAMPLES
-            endPhrase(at)
-            startPhrase(at)
-        }
-    }
-
-    private fun startPhrase(at: Long) {
-        phraseStart = maxOf(at, lastEnd, audioStart)
-        phraseFrames = 0
-    }
-
-    private fun endPhrase(at: Long) {
-        val start = phraseStart
-        phraseStart = -1
-        val end = minOf(at, audioStart + audioSize)
-        lastEnd = end
-        if (start < 0 || end <= start) return
-        val from = (start - audioStart).toInt()
-        phrases.addLast(audio.copyOfRange(from, from + (end - start).toInt()))
-    }
-
-    private fun append(samples: FloatArray, count: Int) {
-        if (audioSize + count > audio.size) audio = audio.copyOf(maxOf(audio.size * 2, audioSize + count, (FRAME_SAMPLES * 100).toInt()))
-        samples.copyInto(audio, audioSize, 0, count)
-        audioSize += count
-    }
-
     /** Drops the audio no phrase can still reach back into. */
-    private fun trim() {
-        val keepFrom = if (phraseStart >= 0) {
-            phraseStart
-        } else {
-            (audioStart + audioSize - (PAD + minSpeech + SMOOTH + LAG) * FRAME_SAMPLES).coerceAtLeast(audioStart)
-        }
-        val drop = (keepFrom - audioStart).toInt()
-        if (drop <= 0) return
-        audio.copyInto(audio, 0, drop, audioSize)
-        audioSize -= drop
-        audioStart = keepFrom
-    }
-
     companion object {
         /** One frame is 10 ms. */
         const val FRAME_SAMPLES = 160L

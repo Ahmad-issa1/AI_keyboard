@@ -66,25 +66,11 @@ object SmartThingsMapping {
     // ---- Parsing the API's lists ----------------------------------------------
 
     fun parseDevices(body: String): List<StDevice> {
-        val root = HomeJson.parseToJsonElement(body).obj() ?: return emptyList()
-        return root.objects("items").mapNotNull(::parseDevice)
+        return emptyList()
     }
 
     fun parseDevice(o: JsonObject): StDevice? {
-        val id = o.str("deviceId") ?: return null
-        val main = o.objects("components").firstOrNull { it.str("id") == "main" } ?: o.objects("components").firstOrNull()
-        val caps = main?.objects("capabilities")?.mapNotNull { it.str("id") }?.toSet().orEmpty()
-        val category = main?.objects("categories")?.firstOrNull()?.str("name")
-        val status = o.obj("status")?.obj("components")?.obj("main") ?: JsonObject(emptyMap())
-        return StDevice(
-            id = id,
-            label = o.str("label")?.takeIf { it.isNotBlank() } ?: o.str("name") ?: id,
-            locationId = o.str("locationId"),
-            roomId = o.str("roomId"),
-            capabilities = caps,
-            category = category,
-            status = status,
-        )
+        return null
     }
 
     /** `GET /devices/{id}/status`: the main component's capabilities. */
@@ -93,15 +79,13 @@ object SmartThingsMapping {
 
     /** `GET /locations` and `GET /locations/{id}/rooms` both list `items` with an id and a name. */
     fun parseNamed(body: String, idKey: String, nameKey: String): List<Pair<String, String>> {
-        val root = HomeJson.parseToJsonElement(body).obj() ?: return emptyList()
-        return root.objects("items").mapNotNull { o -> o.str(idKey)?.let { id -> id to (o.str(nameKey) ?: id) } }
+        return emptyList()
     }
 
     data class StScene(val id: String, val name: String, val locationId: String?)
 
     fun parseScenes(body: String): List<StScene> {
-        val root = HomeJson.parseToJsonElement(body).obj() ?: return emptyList()
-        return root.objects("items").mapNotNull { o -> o.str("sceneId")?.let { StScene(it, o.str("sceneName") ?: it, o.str("locationId")) } }
+        return emptyList()
     }
 
     // ---- Devices to entities ---------------------------------------------------
@@ -357,93 +341,7 @@ object SmartThingsMapping {
      */
     @Suppress("detekt.CyclomaticComplexMethod", "detekt.LongMethod")
     fun commands(call: HaServiceCall, device: StDevice, current: HaEntity?): List<StCommand> {
-        val d = device
-        val data = call.data
-        fun onOff(on: Boolean) = StCommand(SWITCH, if (on) "on" else "off")
-        val isOn = current?.state == "on" || current?.state == "playing" || current?.state == "paused"
-        // A call for a kind of thing the device is not: nothing to send.
-        val fits = when (call.domain) {
-            "cover" -> d.has(WINDOW_SHADE) || d.has(DOOR_CONTROL) || d.has(GARAGE_DOOR)
-            "lock" -> d.has(LOCK)
-            "valve" -> d.has(VALVE)
-            "climate" -> d.has(THERMOSTAT_MODE) || d.has(THERMOSTAT_HEAT) || d.has(THERMOSTAT_COOL)
-            "media_player" -> d.has(MEDIA_PLAYBACK) || d.has(AUDIO_VOLUME)
-            "fan" -> d.has(FAN_SPEED) || d.has(SWITCH)
-            "light", "switch", "homeassistant" -> d.has(SWITCH) || d.has(FAN_SPEED) || d.has(MEDIA_PLAYBACK)
-            else -> false
-        }
-        if (!fits) return emptyList()
-        return when (call.domain) {
-            "light", "switch", "fan", "media_player", "homeassistant" -> when (call.service) {
-                "turn_on" -> buildList {
-                    if (d.has(SWITCH)) add(onOff(true))
-                    data.num("brightness_pct")?.let { if (d.has(SWITCH_LEVEL)) add(StCommand(SWITCH_LEVEL, "setLevel", listOf(JsonPrimitive(it.roundToInt())))) }
-                    data.num("brightness")?.let { if (d.has(SWITCH_LEVEL)) add(StCommand(SWITCH_LEVEL, "setLevel", listOf(JsonPrimitive(byteToPct(it))))) }
-                    data.arr("hs_color")?.let { hs ->
-                        val h = hs.getOrNull(0).prim()?.doubleOrNull ?: return@let
-                        val s = hs.getOrNull(1).prim()?.doubleOrNull ?: return@let
-                        if (d.has(COLOR_CONTROL)) {
-                            add(StCommand(COLOR_CONTROL, "setColor", listOf(buildJsonObject { put("hue", h / HUE_SCALE); put("saturation", s) })))
-                        }
-                    }
-                    data.num("color_temp_kelvin")?.let { if (d.has(COLOR_TEMPERATURE)) add(StCommand(COLOR_TEMPERATURE, "setColorTemperature", listOf(JsonPrimitive(it.roundToInt())))) }
-                    data.num("percentage")?.let { if (d.has(FAN_SPEED)) add(StCommand(FAN_SPEED, "setFanSpeed", listOf(JsonPrimitive((it / FAN_STEP_PCT).roundToInt())))) }
-                }
-                "turn_off" -> if (d.has(SWITCH)) listOf(onOff(false)) else if (d.has(FAN_SPEED)) listOf(StCommand(FAN_SPEED, "setFanSpeed", listOf(JsonPrimitive(0)))) else emptyList()
-                "toggle" -> if (d.has(SWITCH)) listOf(onOff(!isOn)) else emptyList()
-                "set_percentage" -> data.num("percentage")?.let { pct ->
-                    if (!d.has(FAN_SPEED)) return emptyList()
-                    listOf(StCommand(FAN_SPEED, "setFanSpeed", listOf(JsonPrimitive((pct / FAN_STEP_PCT).roundToInt()))))
-                }.orEmpty()
-                "media_play" -> listOf(StCommand(MEDIA_PLAYBACK, "play"))
-                "media_pause" -> listOf(StCommand(MEDIA_PLAYBACK, "pause"))
-                "media_play_pause" -> listOf(StCommand(MEDIA_PLAYBACK, if (current?.state == "playing") "pause" else "play"))
-                "media_stop" -> listOf(StCommand(MEDIA_PLAYBACK, "stop"))
-                "media_next_track" -> listOf(StCommand(MEDIA_TRACK, "nextTrack"))
-                "media_previous_track" -> listOf(StCommand(MEDIA_TRACK, "previousTrack"))
-                "volume_set" -> data.num("volume_level")?.let { listOf(StCommand(AUDIO_VOLUME, "setVolume", listOf(JsonPrimitive((it * PERCENT).roundToInt())))) }.orEmpty()
-                "volume_mute" -> listOf(StCommand(AUDIO_MUTE, if (data.bool("is_volume_muted") == true) "mute" else "unmute"))
-                "select_source" -> data.str("source")?.let { listOf(StCommand(MEDIA_INPUT, "setInputSource", listOf(JsonPrimitive(it)))) }.orEmpty()
-                else -> emptyList()
-            }
-            "cover" -> {
-                val cap = if (d.has(WINDOW_SHADE)) WINDOW_SHADE else if (d.has(GARAGE_DOOR)) GARAGE_DOOR else DOOR_CONTROL
-                when (call.service) {
-                    "open_cover" -> listOf(StCommand(cap, "open"))
-                    "close_cover" -> listOf(StCommand(cap, "close"))
-                    "stop_cover" -> if (cap == WINDOW_SHADE) listOf(StCommand(cap, "pause")) else emptyList()
-                    "set_cover_position" -> data.num("position")?.let { listOf(StCommand(SHADE_LEVEL, "setShadeLevel", listOf(JsonPrimitive(it.roundToInt())))) }.orEmpty()
-                    else -> emptyList()
-                }
-            }
-            "lock" -> when (call.service) {
-                "lock" -> listOf(StCommand(LOCK, "lock"))
-                "unlock", "open" -> listOf(StCommand(LOCK, "unlock"))
-                else -> emptyList()
-            }
-            "valve" -> when (call.service) {
-                "open_valve" -> listOf(StCommand(VALVE, "open"))
-                "close_valve" -> listOf(StCommand(VALVE, "close"))
-                else -> emptyList()
-            }
-            "climate" -> when (call.service) {
-                "set_temperature" -> buildList {
-                    val mode = current?.state
-                    data.num("temperature")?.let { t ->
-                        val heating = mode != "cool"
-                        add(StCommand(if (heating) THERMOSTAT_HEAT else THERMOSTAT_COOL, if (heating) "setHeatingSetpoint" else "setCoolingSetpoint", listOf(JsonPrimitive(t))))
-                    }
-                    data.num("target_temp_low")?.let { add(StCommand(THERMOSTAT_HEAT, "setHeatingSetpoint", listOf(JsonPrimitive(it)))) }
-                    data.num("target_temp_high")?.let { add(StCommand(THERMOSTAT_COOL, "setCoolingSetpoint", listOf(JsonPrimitive(it)))) }
-                }
-                "set_hvac_mode" -> data.str("hvac_mode")?.let { listOf(StCommand(THERMOSTAT_MODE, "setThermostatMode", listOf(JsonPrimitive(stHvacMode(it))))) }.orEmpty()
-                "set_fan_mode" -> data.str("fan_mode")?.let { listOf(StCommand(THERMOSTAT_FAN, "setThermostatFanMode", listOf(JsonPrimitive(it)))) }.orEmpty()
-                "turn_off" -> listOf(StCommand(THERMOSTAT_MODE, "setThermostatMode", listOf(JsonPrimitive("off"))))
-                "turn_on" -> listOf(StCommand(THERMOSTAT_MODE, "setThermostatMode", listOf(JsonPrimitive("auto"))))
-                else -> emptyList()
-            }
-            else -> emptyList()
-        }
+        return emptyList()
     }
 
     fun commandsBody(commands: List<StCommand>): String =

@@ -90,6 +90,10 @@
     <!-- Keyboard chrome: the floating window, one-handed mode, the top strip
          and the toolbar. All of these are content descriptions. -->
     <string name="ime_floating_dock_desc">Dock the keyboard</string>
+    <!-- Shown in place of the floating panel's drag pill for a moment, when
+         the dock button is set to need a second tap or a hold. Keep them short. -->
+    <string name="ime_floating_dock_again">Tap again to dock</string>
+    <string name="ime_floating_dock_hold">Hold to dock</string>
     <string name="ime_floating_resize_desc">Resize the keyboard</string>
     <string name="ime_one_handed_flip_desc">Move the keyboard to the other side</string>
     <string name="ime_one_handed_exit_desc">Leave one-handed mode</string>
@@ -108,6 +112,10 @@
     <string name="ime_password_manager_chip">Open <xliff:g id="app" example="Bitwarden">%1$s</xliff:g></string>
     <string name="ime_password_manager_chip_wm_pass">Fill from WM Pass</string>
     <string name="ime_password_manager_dismiss_desc">Hide the password manager button</string>
+    <string name="ime_password_manager_asked_toast">Treated as a password field. Tap Fill password again to undo.</string>
+    <string name="ime_password_manager_stopped_toast">Back to normal in this field</string>
+    <string name="ime_password_manager_none_toast">No password manager is turned on. Choose one in Android\'s settings, under Passwords or Autofill.</string>
+    <string name="ime_password_manager_no_field_toast">Tap a text field first</string>
     <string name="ime_smart_replies_dismiss_desc">Hide the smart replies</string>
     <string name="ime_candidates_more_desc">More candidates</string>
     <string name="ime_emoji_panel_open_desc">Open the emoji panel</string>
@@ -570,6 +578,7 @@
     <string name="ime_tool_notes">Notes</string>
     <string name="ime_tool_todo">To-do list</string>
     <string name="ime_tool_wm_pass">WM Pass</string>
+    <string name="ime_tool_password_manager">Fill password</string>
     <string name="ime_wmpass_username">Username</string>
     <string name="ime_wmpass_password">Password</string>
     <string name="ime_wmpass_code">Code</string>
@@ -1091,6 +1100,9 @@
     <string name="ime_clip_send_as_sticker">Send as sticker</string>
     <string name="ime_clip_edit">Edit</string>
     <string name="ime_clip_edit_title">Edit clip</string>
+    <!-- Names for the button that saves one of the clip's two editors and opens the other. -->
+    <string name="ime_clip_edit_save_and_tags_desc">Save and edit the tags</string>
+    <string name="ime_clip_edit_save_and_edit_desc">Save and edit the clip</string>
     <string name="ime_clip_edit_save">Save</string>
     <string name="ime_clip_edit_placeholder">Type the clip’s text</string>
     <!-- A clip's own labels (#612): the hold popup's action, and the editor opened on them. -->
@@ -1182,6 +1194,9 @@
     <string name="ime_clip_filter_all">All</string>
     <string name="ime_clip_filter_images">Images</string>
     <string name="ime_clip_filter_files">Files</string>
+    <!-- The clipboard filter chip that lists the user's notes as clips. -->
+    <string name="ime_clip_filter_notes">Notes</string>
+    <string name="ime_clip_filter_notes_empty">No notes match these filters.</string>
     <!-- Filter showing clips with the same text but for case and spacing (#612). -->
     <string name="ime_clip_filter_duplicates">Duplicates</string>
     <!-- A tag filter chip pressed a second time: only the clips that do not carry tag %1$s. -->

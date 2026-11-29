@@ -128,6 +128,9 @@
     <string name="tooldetail_weather_auto_fetch_title">Fetch the forecast as you type</string>
     <string name="tooldetail_weather_auto_fetch_subtitle">Off, a weather chip waits for your tap before it goes online</string>
     <string name="tooldetail_weather_auto_fetch_info">This setting controls only the chip on the suggestion strip. The panel fetches the forecast when you open it. The F-Droid edition starts with this setting off.</string>
+    <string name="tooldetail_weather_moon_title">Show the moon</string>
+    <string name="tooldetail_weather_moon_subtitle">A line in the panel with the phase of the moon</string>
+    <string name="tooldetail_weather_moon_info">The keyboard works the phase out on your phone, the same way as the Moon phase tool. It follows that tool\'s Southern hemisphere and Arabic names settings, even with the tool off.</string>
     <string name="tooldetail_weather_info">The weather and the place search both use Open-Meteo, only when you use them. The keyboard makes no other network requests.</string>
 
     <!-- Calendar tool. -->
@@ -153,6 +156,33 @@
     <string name="tooldetail_calendar_swipe_view_info">Out of the box, a swipe left or right across the calendar moves to the next or previous month, or the next or previous day on the Day view, and the pill at the top picks the view. With this on, a swipe across the calendar moves to the view beside it instead, in the pill\'s order. The pill gives way to two arrows that step the date: a month on Month and Agenda, a day on Day. A swipe along the month\'s name at the top steps the date too.</string>
     <string name="tooldetail_calendar_agenda_middle_title">Agenda in the middle</string>
     <string name="tooldetail_calendar_agenda_middle_subtitle">Order the views Month, Agenda, Day</string>
+    <!-- Holidays in the calendar (#1589). -->
+    <string name="tooldetail_calendar_holidays_group">Holidays</string>
+    <string name="tooldetail_calendar_holidays_title">Show holidays</string>
+    <string name="tooldetail_calendar_holidays_subtitle">Mark the holidays of your country in Month, Day and Agenda</string>
+    <string name="tooldetail_calendar_holidays_info">A holiday has a small diamond over its day number, and its name in an outlined card with a party icon, so it never looks like one of your own events. Nothing is written to your calendar. The dates come with the app and need no connection or calendar access. They are for the whole country, without the holidays of single states or regions. Easter and the dates of the Islamic, Hebrew, Hindu, Buddhist and Chinese calendars are worked out in advance. Where you live they can fall a day earlier or later, for example after a moon sighting, so those say "May be a day off".</string>
+    <string name="tooldetail_calendar_holiday_country_title">Country</string>
+    <string name="tooldetail_calendar_holiday_country_subtitle">Whose holidays to show</string>
+    <!-- %1$s is a country. -->
+    <string name="tooldetail_calendar_holiday_country_phone">%1$s, from your phone\'s region</string>
+    <!-- %1$s is a country the app has no holidays for. -->
+    <string name="tooldetail_calendar_holiday_country_none">No holidays for %1$s. Pick another country</string>
+    <string name="tooldetail_calendar_holiday_country_unset">Pick a country</string>
+    <string name="tooldetail_calendar_holiday_country_region">Your phone\'s region</string>
+    <string name="tooldetail_calendar_holiday_country_search">Search countries</string>
+    <!-- %1$s is a country, %2$d a year: the last one with holidays. -->
+    <string name="tooldetail_calendar_holiday_country_until">%1$s, up to %2$d</string>
+    <string name="tooldetail_calendar_other_holidays_title">Religious and optional days</string>
+    <string name="tooldetail_calendar_other_holidays_subtitle">Also days that are not a public holiday for everyone</string>
+
+    <!-- Events of the past in the calendar (#1589). -->
+    <string name="tooldetail_calendar_otd_title">On this day</string>
+    <string name="tooldetail_calendar_otd_subtitle">A button on the selected day that lists what happened on it in other years</string>
+    <string name="tooldetail_calendar_otd_info">The events come from Wikipedia, and nothing is fetched until you press the button. Only the date and the language are sent. A day that you opened is kept on the phone for 30 days. Nothing new is fetched in incognito, and data saver asks first. The text is under CC BY-SA 4.0, with links to the page it is from and to the licence.</string>
+    <string name="tooldetail_calendar_otd_language_title">Language of the events</string>
+    <string name="tooldetail_calendar_otd_language_subtitle">Which Wikipedia to read. Only these have a list for each day</string>
+    <!-- %1$s is the language used: the phone's, or English where the phone's has no list. -->
+    <string name="tooldetail_calendar_otd_language_phone">Phone language (%1$s)</string>
     <string name="tooldetail_calendar_weather_title">Weather on events</string>
     <string name="tooldetail_calendar_weather_subtitle">The forecast for the time and place of each event, up to 16 days ahead</string>
     <string name="tooldetail_calendar_weather_info">An event card shows a weather icon and the temperature for its start, at the place of the event. If the event has no place, or the keyboard cannot find it, the card uses the location of the weather tool. Tap the icon to see the forecast for each hour of that day, with the chance of rain.\n\nThe keyboard sends the place of each event to the place search of Open-Meteo, and gets the forecast from Open-Meteo. It does not send the title or any other part of the event. It refreshes the forecast when it is older than the refresh time of the weather tool. While data saving is on or you are offline, the cards show only a forecast that the keyboard already has. This setting needs the weather tool to be turned on.</string>
@@ -322,7 +352,7 @@
     <string name="tooldetail_word_steps_group">Where a word ends</string>
     <string name="tooldetail_word_steps_title">Word steps</string>
     <string name="tooldetail_word_steps_subtitle">Where Word left and Word right stop, and what Select word takes</string>
-    <string name="tooldetail_word_steps_info">The same setting applies to Word left, Word right and Select word.\n\nPress Select word again to also select the word on each side. Press shift and then Select word to go back one step. If \"Shift changes the case of the selection\" is on, shift changes the case instead.</string>
+    <string name="tooldetail_word_steps_info">The same setting applies to Word left, Word right and Select word, in apps and in the keyboard\'s own boxes. Those boxes have no app to ask, so with \"As the app decides\" Word left and Word right stop at marks, and an address is one word. The delete keys have their own settings under Key press.\n\nPress Select word again to also select the word on each side. Press shift and then Select word to go back one step. If \"Shift changes the case of the selection\" is on, shift changes the case instead.</string>
     <string name="tooldetail_word_steps_app">As the app decides</string>
     <string name="tooldetail_word_steps_app_desc">The app moves the cursor as it does for Ctrl and an arrow key. Most apps treat \"wmkeyboard.pages.dev\" as one word.</string>
     <string name="tooldetail_word_steps_spaces">At spaces</string>
@@ -495,7 +525,7 @@
     <string name="tooldetail_power_adapt_info">The keyboard watches its own frames, how long its suggestions take, the phone\'s temperature and its free memory. When the phone is busy, it saves work you cannot see: moving themes draw fewer frames, and the suggestion strip, the smart punctuation key and glide previews wait a little longer for a burst of typing to end. When the phone is struggling, it also holds a moving theme still, stops the blur behind a glass theme, hides the word hints over the keys and cuts panel animations. Everything comes back by itself once the phone has been calm for a while. This works without power saving, and it does not change your settings.</string>
     <string name="tooldetail_power_drop_warm_models_title">Loaded models</string>
     <string name="tooldetail_power_drop_warm_models_subtitle">Unload them 15 seconds after the keyboard hides, not 2 minutes</string>
-    <string name="tooldetail_power_drop_warm_models_info">After the keyboard has been hidden for a while, it unloads the models that it loaded: the language model, voice typing, the translator, text scanning and the rest. This shortens that wait. A loaded model costs memory more than battery, and loading it again for the next field is the part that uses battery, so this is off unless memory is what you are short of. The Resources screen in About shows what is loaded now.</string>
+    <string name="tooldetail_power_drop_warm_models_info">After the keyboard has been hidden for a while, it unloads the models that it loaded: the language model, voice typing, the translator, text scanning and the rest. This shortens that wait, including the longer one you can pick for voice models under Voice typing. A loaded model costs memory more than battery, and loading it again for the next field is the part that uses battery, so this is off unless memory is what you are short of. The Resources screen in About shows what is loaded now.</string>
     <string name="tooldetail_power_dark_theme_title">Dark theme</string>
     <string name="tooldetail_power_dark_theme_subtitle">Show Pitch black, a plain dark theme, while power saving is on</string>
     <string name="tooldetail_power_dark_theme_info">Black keys on a black background use the least power on an OLED screen, and this theme has no image, blur or motion to draw. Your own theme and your light and dark pair are not changed. They come back when power saving stops. A Keyboard Mode that has its own theme keeps that theme. This setting is off by default and no bundle turns it on.</string>
@@ -616,6 +646,12 @@
     <string name="tooldetail_translate_downloaded_first_title">Downloaded languages first</string>
     <string name="tooldetail_translate_downloaded_first_subtitle">The language lists on the panel start with the languages on the device. With On device and Automatic.</string>
     <string name="tooldetail_translate_downloaded_first_info">The language lists on the Translate panel start with the languages whose models are on the device. It applies to the On device and Automatic engines. This setting is on by default.</string>
+    <string name="tooldetail_translate_type_into_field_title">Type the translation into the text field</string>
+    <string name="tooldetail_translate_type_into_field_subtitle">The translation goes in as you type, with no Insert to press</string>
+    <string name="tooldetail_translate_type_into_field_info">As you type in the Translate panel, its translation is typed into the text field at the cursor and rewritten there each time it changes. Empty the box, and the translation leaves the field too. Close the panel, and it stays. When you send the message from the app, the box empties for the next one.\n\nText the panel opens on, such as a selection, is only shown, with the Insert and Replace buttons, until you empty the box. The buttons also come back if you move the cursor or change the text in the field. With Translate only when asked on, the translation goes in when you tap Translate. It is never typed into a password field, and the floating box keeps its Insert button. This setting is off by default.</string>
+    <string name="tooldetail_translate_small_panel_title">Small panel while typing</string>
+    <string name="tooldetail_translate_small_panel_subtitle">Takes less of the screen while you type in the Translate panel</string>
+    <string name="tooldetail_translate_small_panel_info">While you type in the Translate panel with the phone upright, the languages move up beside the back button and the box is two lines tall. Together with Type the translation into the text field, the panel is only the languages and the box. Dictionary suggestions and the engine button are left out while the panel is small. Press Back to put the keys away, and the whole panel comes back. This setting is off by default.</string>
     <string name="tooldetail_translate_clear_on_insert_title">Clear after inserting</string>
     <string name="tooldetail_translate_clear_on_insert_subtitle">Insert empties the box and its translation, so you can type the next message straight away</string>
     <string name="tooldetail_translate_clear_on_insert_info">When you press Insert, the box and its translation are emptied, so you can type the next message at once. With this off, the text stays until you clear it. This setting is off by default.</string>
@@ -713,6 +749,14 @@
     <!-- One line under each option in the "After you send one" picker. -->
     <string name="tooldetail_sticker_suggest_trigger_delete_desc">The sticker replaces the title, keyword or emoji that you typed</string>
     <string name="tooldetail_sticker_suggest_trigger_keep_desc">The sticker is sent and your text stays in the field</string>
+    <string name="tooldetail_sticker_suggest_delay_title">Wait before they appear</string>
+    <string name="tooldetail_sticker_suggest_delay_subtitle">How long you stop typing before stickers come up</string>
+    <string name="tooldetail_sticker_suggest_delay_info">On Automatic, stickers come up right away after a space or an emoji. In the middle of a word they wait until you pause for about half a second. Choose a time, and they always come up that long after you stop typing. Stickers already on screen still go away as soon as your text stops matching. Emoji mixes and dynamic stickers wait for the same time. Stickers for an emoji you pick in the emoji panel do not wait.</string>
+    <string name="tooldetail_sticker_suggest_delay_auto">Automatic</string>
+    <string name="tooldetail_sticker_suggest_delay_ms">%1$d ms</string>
+    <string name="tooldetail_sticker_suggest_steady_title">Keep the tray\'s height</string>
+    <string name="tooldetail_sticker_suggest_steady_subtitle">The tray\'s space stays while it is empty, so nothing else moves when stickers come up</string>
+    <string name="tooldetail_sticker_suggest_steady_info">Without this, the keyboard grows when stickers come up and shrinks when they go. The app moves each time. With it on, the tray\'s space stays, so only the tray changes. The keyboard is one row taller in every field that can receive stickers.</string>
     <string name="tooldetail_sticker_suggest_magnify_title">Hold to see them bigger</string>
     <string name="tooldetail_sticker_suggest_magnify_subtitle">Hold a sticker in the tray to see it large, and slide to see the others</string>
     <string name="tooldetail_sticker_suggest_magnify_info">Hold a sticker in the tray to see it large. Slide your finger to see the others in the same way. This setting is on by default.</string>
@@ -952,7 +996,7 @@
     <string name="tooldetail_wiki_markdown_info">Links from the Wikipedia tool are typed in Markdown, as [Title](address), instead of the plain address. Use this in apps that format Markdown. This setting is off by default.</string>
     <!-- [Title](url) is Markdown syntax and must stay as it is. -->
     <string name="tooldetail_wiki_markdown_subtitle">Insert links as [Title](url) instead of the plain address</string>
-    <string name="tooldetail_wiki_info">The searches and the article text come from the free APIs of wikipedia.org, only while you use the tool.</string>
+    <string name="tooldetail_wiki_info">The searches and the article text come from the free APIs of wikipedia.org, only while you use the tool, or from your own offline files. A search in the offline files uses no connection.</string>
 
     <!-- Special symbols tool. -->
     <string name="tooldetail_symbols_recents_group">Recents</string>
@@ -975,6 +1019,9 @@
     <string name="tooldetail_calc_phone_layout_title">Phone layout</string>
     <string name="tooldetail_calc_phone_layout_subtitle">1 2 3 on the top row, like a dialer and the numpad. Off puts 7 8 9 on top, like a desk calculator</string>
     <string name="tooldetail_calc_phone_layout_info">Puts 1 2 3 on the top row of the calculator, like a phone\'s dialer. With this off, 7 8 9 are on top, like a desk calculator. This setting is off by default.</string>
+    <string name="tooldetail_calc_paper_title">Write sums as on paper</string>
+    <string name="tooldetail_calc_paper_subtitle">The Scientific and Equations tabs stack fractions, raise powers and draw roots under a bar</string>
+    <string name="tooldetail_calc_paper_info">The Scientific and Equations tabs show a sum and its answer as you write them on paper: i² and not i^2, a fraction with its bar, a root with its line over it. You can still press anywhere in the sum to move the cursor there. An answer that is a simple fraction, root or multiple of π is also shown without decimals. This setting is off by default.</string>
     <string name="tooldetail_calc_precision_title">Result precision</string>
     <string name="tooldetail_calc_precision_subtitle">Maximum number of decimal places. The unit converter uses it too</string>
     <string name="tooldetail_calc_precision_info">The most decimal places a result shows. The unit converter uses the same number. The default is 8.</string>
@@ -1028,6 +1075,17 @@
     <string name="tooldetail_crypto_add_info">Any ticker that your coin source quotes works. A ticker the source does not carry simply never converts.</string>
     <!-- %1$s is the ticker. -->
     <string name="tooldetail_crypto_remove_desc">Remove %1$s</string>
+    <!-- Rates copied in a browser and pasted (#1590). -->
+    <string name="tooldetail_rates_paste_group">Pasted rates</string>
+    <string name="tooldetail_rates_paste_info">Get the links lists pages that your browser can open, so the keyboard does not go online. Open one, select all of it, copy it, come back and press Paste. The keyboard reads the clipboard only when you press Paste, and takes the page out of its clipboard history again. Pasted rates stay until you paste newer ones or delete them. Rates that the keyboard downloads on the same day or later are used instead.</string>
+    <string name="tooldetail_rates_paste_title">Paste rates</string>
+    <string name="tooldetail_rates_paste_subtitle">Convert with rates that you copied from a page in your browser</string>
+    <string name="tooldetail_rates_links_action">Get the links</string>
+    <string name="tooldetail_rates_links_title">Rates pages</string>
+    <string name="tooldetail_rates_links_body">Open one of these in your browser, select all of the page and copy it. Then come back and press Paste. The first one lists the most currencies, and coins too.</string>
+    <string name="tooldetail_rates_paste_action">Paste</string>
+    <string name="tooldetail_rates_delete_title">Delete the pasted rates</string>
+    <string name="tooldetail_rates_delete_action">Delete</string>
     <string name="tooldetail_currency_source_title">Currency rates from</string>
     <string name="tooldetail_currency_source_subtitle">Where the fiat exchange rates are fetched</string>
     <string name="tooldetail_crypto_source_title">Coin prices from</string>
@@ -1350,6 +1408,18 @@
     <string name="tooldetail_notes_tap_inserts_title">Tap a note to insert it</string>
     <string name="tooldetail_notes_tap_inserts_subtitle">A tap types the note into the field instead of opening it</string>
     <string name="tooldetail_notes_tap_inserts_info">Off, tapping a note in the list opens it to read, and its Insert button types it into the field. On, a tap types it straight in, the same as Insert. To open a note then, hold it to show its buttons and tap it again. A locked note still asks to be unlocked first.</string>
+    <string name="tooldetail_notes_open_editor_title">Open notes in the editor</string>
+    <string name="tooldetail_notes_open_editor_subtitle">A note opened in the keyboard\'s panel opens ready to write in, with no reading view first</string>
+    <string name="tooldetail_notes_open_editor_info">Off, a note opens in the reading view, and Edit opens the editor. On, the note opens in the editor straight away, at its top, and Done and Cancel go back to the list. With Note editor set to Rich text, the editor already shows a note as it reads. Insert, Copy and Share are on a note\'s buttons when you hold it in the list. A locked note, one in the trash and one too long for the editor still open to read. The default is off.</string>
+    <string name="tooldetail_notes_fold_title">Fold sections</string>
+    <string name="tooldetail_notes_fold_subtitle">An arrow beside a heading hides what is under it</string>
+    <string name="tooldetail_notes_fold_info">A heading with text under it gets an arrow in the rich text editor and the reading view. Press it to hide everything up to the next heading of the same size or larger, and press it again to show it. A folded section opens when the cursor gets into it. The note\'s text never changes. This phone remembers what you folded, and it isn\'t in backups, sync or exports. The Markdown editor shows the note as plain text, so it has no arrows. The default is on.</string>
+    <string name="tooldetail_notes_sticky_title">Keep the heading in view</string>
+    <string name="tooldetail_notes_sticky_subtitle">A heading stays at the top while what is under it scrolls</string>
+    <string name="tooldetail_notes_sticky_off_label">Off</string>
+    <string name="tooldetail_notes_sticky_lists_label">Over lists</string>
+    <string name="tooldetail_notes_sticky_all_label">Always</string>
+    <string name="tooldetail_notes_sticky_info">When you scroll past a heading, it stays in a bar at the top until the next heading comes up. Press the bar to go back to the heading. Over lists shows the bar only while you scroll a list. It works in the rich text editor and the reading view, in the keyboard and in the app. The default is Off, because the bar takes one line of the keyboard\'s editor.</string>
     <string name="tooldetail_notes_keep_toolbar_info">Off, the Notes panel takes the whole keyboard and the toolbar steps aside, which gives the notes the most room. On, the toolbar stays above the panel while you read and write notes, and the panel is one row shorter. The back button in the panel\'s header still goes back one step: out of the note you are editing, then to the list.</string>
     <string name="tooldetail_notes_assist_group">On-device assistant</string>
     <string name="tooldetail_notes_assist_title">Notes assistant</string>

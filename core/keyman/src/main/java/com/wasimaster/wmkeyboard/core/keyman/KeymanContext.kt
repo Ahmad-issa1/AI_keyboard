@@ -36,15 +36,7 @@ class KeymanContext {
 
     /** Visible text only, markers removed. What the field would show. */
     fun visible(): String {
-        if (!hasMarkers()) return buf.toString()
-        val out = StringBuilder(buf.length)
-        var i = 0
-        while (i < buf.length) {
-            val next = KmxString.next(buf.toString(), i)
-            if (!isDeadkeyAt(i)) out.append(buf, i, next.coerceAtMost(buf.length))
-            i = next
-        }
-        return out.toString()
+        return ""
     }
 
     /** True when the context holds any character, as opposed to only deadkeys or nothing. */
@@ -71,20 +63,12 @@ class KeymanContext {
 
     /** Puts back what [snapshot] took. */
     fun restore(snapshot: String) {
-        buf.setLength(0)
-        buf.append(snapshot)
+        // Disabled in custom slim build
     }
 
     /** Replaces the buffer with the tail of [before], dropping every deadkey. */
     fun reset(before: CharSequence) {
-        buf.setLength(0)
-        val from = (before.length - KeymanLimits.MAX_CONTEXT_UNITS).coerceAtLeast(0)
-        var start = from
-        // A window that begins on a low surrogate would put half a character at
-        // the front of the context, where it can match nothing and confuses any
-        // length taken from it.
-        if (start > 0 && start < before.length && Character.isLowSurrogate(before[start])) start++
-        buf.append(before, start, before.length)
+        // Disabled in custom slim build
     }
 
     fun append(text: CharSequence) {
@@ -94,10 +78,7 @@ class KeymanContext {
 
     /** [id] is the deadkey's number as the file stores it: biased by one, so never 0. */
     fun appendDeadkey(id: Int) {
-        buf.append(KmxFormat.UC_SENTINEL.toChar())
-        buf.append(KmxFormat.CODE_DEADKEY.toChar())
-        buf.append(id.toChar())
-        trim()
+        // Disabled in custom slim build
     }
 
     /**
@@ -106,17 +87,7 @@ class KeymanContext {
      * with it, which is 0 for a deadkey.
      */
     fun deleteLastElement(): Int {
-        if (buf.isEmpty()) return 0
-        if (endsWithDeadkey) {
-            buf.setLength(buf.length - DEADKEY_UNITS)
-            return 0
-        }
-        val units = if (buf.length >= 2 &&
-            Character.isLowSurrogate(buf[buf.length - 1]) &&
-            Character.isHighSurrogate(buf[buf.length - 2])
-        ) 2 else 1
-        buf.setLength(buf.length - units)
-        return units
+        return 0
     }
 
     /**
@@ -125,15 +96,7 @@ class KeymanContext {
      * visible text removed, 0 when there was no character to remove.
      */
     fun deleteLastVisibleElement(): Int {
-        var end = buf.length
-        while (end >= DEADKEY_UNITS && isDeadkeyAt(end - DEADKEY_UNITS)) end -= DEADKEY_UNITS
-        if (end == 0) return 0
-        val units = if (end >= 2 &&
-            Character.isLowSurrogate(buf[end - 1]) &&
-            Character.isHighSurrogate(buf[end - 2])
-        ) 2 else 1
-        buf.delete(end - units, end)
-        return units
+        return 0
     }
 
     /**
@@ -142,25 +105,7 @@ class KeymanContext {
      * hand to `deleteSurroundingText`.
      */
     fun visibleUnitsForElements(elements: Int): Int {
-        var remaining = elements
-        var at = buf.length
-        var units = 0
-        while (remaining > 0 && at > 0) {
-            if (at >= DEADKEY_UNITS && isDeadkeyAt(at - DEADKEY_UNITS)) {
-                at -= DEADKEY_UNITS
-            } else if (at >= 2 &&
-                Character.isLowSurrogate(buf[at - 1]) &&
-                Character.isHighSurrogate(buf[at - 2])
-            ) {
-                at -= 2
-                units += 2
-            } else {
-                at -= 1
-                units += 1
-            }
-            remaining--
-        }
-        return units
+        return 0
     }
 
     /**
@@ -185,11 +130,6 @@ class KeymanContext {
         }
     }
 
-    private fun hasMarkers(): Boolean {
-        for (i in buf.indices) if (buf[i].code == KmxFormat.UC_SENTINEL) return true
-        return false
-    }
-
     private fun isDeadkeyAt(i: Int): Boolean =
         i >= 0 && i + 2 < buf.length + 1 && i + 1 < buf.length &&
             buf[i].code == KmxFormat.UC_SENTINEL &&
@@ -197,10 +137,7 @@ class KeymanContext {
 
     /** Drops whole logical elements off the front until the window fits. */
     private fun trim() {
-        while (buf.length > KeymanLimits.MAX_CONTEXT_UNITS) {
-            val next = KmxString.next(buf.toString(), 0)
-            buf.delete(0, next.coerceAtLeast(1).coerceAtMost(buf.length))
-        }
+        // Disabled in custom slim build
     }
 
     override fun toString(): String = "KeymanContext(${buf.length}u, visible=${visible().length})"
@@ -209,11 +146,8 @@ class KeymanContext {
         const val DEADKEY_UNITS = 3
 
         fun endsWith(haystack: CharSequence, needle: CharSequence): Boolean {
-            if (needle.length > haystack.length) return false
-            val offset = haystack.length - needle.length
-            for (i in needle.indices) if (haystack[offset + i] != needle[i]) return false
-            return true
-        }
+        return false
+    }
     }
 }
 

@@ -108,12 +108,19 @@ data class FrostSpec(
      */
     val cutout: Boolean = false,
     /**
-     * The board, letter-key and function-key colours as they were before
-     * [withPictureOnKeys] turned [cutout] on, so turning it off puts them back
+     * What [withPictureOnKeys] changed when it turned [cutout] on, the colours
+     * and the theme's own glass, so turning it off puts them back
      * (#1394, #1395). Null on a theme that never had the picture on its keys,
      * or one from a build before this was kept.
      */
     val beforeCutout: CutoutColors? = null,
+    /**
+     * What picking a background image changed, so removing it puts it back
+     * (#1631). Nothing to do with glass: it is here because [ThemeSpec] has no
+     * room for another field of its own. A theme with no glass carries a
+     * switched-off [FrostSpec] for as long as it has the image.
+     */
+    val beforeImage: BeforeImage? = null,
 ) {
     val glassStyle: FrostStyle
         get() = FrostStyle.entries.firstOrNull { it.name.equals(style, ignoreCase = true) } ?: FrostStyle.FROSTED
@@ -261,7 +268,7 @@ enum class FrostPreset(
     ),
 }
 
-/** The surfaces [withPictureOnKeys] cuts the picture into: every key, nothing else. */
+/** The surfaces [withPictureOnKeys] cuts the picture into: every key. */
 val PICTURE_ON_KEYS_SURFACES: List<String> = listOf(
     FrostSurface.KEYS,
     FrostSurface.MODIFIER_KEYS,
@@ -269,28 +276,91 @@ val PICTURE_ON_KEYS_SURFACES: List<String> = listOf(
     FrostSurface.SPACE_BAR,
 ).map { it.name }
 
+/**
+ * The surfaces that stay glass while the picture is on the keys, if they were
+ * before: they open over the keys, so they soften the board and never show a
+ * piece of the picture themselves.
+ */
+private val POPUP_SURFACES: List<String> = listOf(FrostSurface.POPUPS, FrostSurface.MENUS).map { it.name }
+
 /** Whether the theme shows its background image only on the keys; see [FrostSpec.cutout]. */
 val ThemeSpec.pictureOnKeys: Boolean
     get() = frost?.let { it.enabled && it.cutout } == true
 
-/** The colours [withPictureOnKeys] changes, kept to give back; see [FrostSpec.beforeCutout]. */
+/** What [withPictureOnKeys] changes, kept to give back; see [FrostSpec.beforeCutout]. */
 @Serializable
 data class CutoutColors(
     val board: Long,
     val key: Long,
     val modifierKey: Long,
+    /** The letter keys' gradient, which would be painted over their pieces. */
+    val keyGradient: GradientSpec? = null,
+    /** The theme's glass, or null for a theme that had none, or one cut by a build that kept only the colours. */
+    val glass: FrostSpec? = null,
 )
+
+/**
+ * The opacities, 0..255, that picking a background image changed. Only the
+ * opacities, because the colours themselves stay the user's: a theme
+ * recoloured while it had the image keeps its new colours when it goes.
+ */
+@Serializable
+data class BeforeImage(
+    /** How opaque the board was. */
+    val boardAlpha: Int,
+    /** What the opaque letter keys were lowered to; null if they were left alone. */
+    val keyAlpha: Int? = null,
+    /** The same for the function keys. */
+    val modifierKeyAlpha: Int? = null,
+)
+
+/**
+ * This glass with everything [withPictureOnKeys] set on it back at its
+ * default, and off. For a theme that had no glass, or whose own glass an
+ * older build did not keep: left as the picture set it, it was glass on the
+ * four kinds of key and nothing else, so switching Glass on again never
+ * brought the popups' glass or their blur back (#1631).
+ */
+private fun FrostSpec.withoutPictureDressing(): FrostSpec {
+    val default = FrostSpec()
+    return copy(
+        enabled = false,
+        cutout = false,
+        beforeCutout = null,
+        surfaces = default.surfaces,
+        backdrop = default.backdrop,
+        backdropBlur = default.backdropBlur,
+        saturation = default.saturation,
+        brightness = default.brightness,
+        rim = default.rim,
+        grain = default.grain,
+        blurBoard = default.blurBoard,
+    )
+}
+
+/**
+ * The glass popups and menus wear while the picture is on the keys: the
+ * theme's own, rather than the bare pane the keys need, which took the rim
+ * and grain off every popup (#1631). Null for a theme that had none, and once
+ * the user gives the keys a rim or grain, which the popups then wear too.
+ */
+val FrostSpec.popupGlass: FrostSpec?
+    get() = beforeCutout?.glass?.takeIf { cutout && it.enabled && rim <= 0f && grain <= 0f }
 
 /**
  * The theme with its background image spread across the keys ([on]) or back
  * on the board. On, the glass samples the image on the four key surfaces
  * only, at the image's own blur and with no colour change, rim or grain; the
  * letter and modifier fills go fully see-through so the picture shows as it
- * is (the Enter key keeps its colour, lower it to put the picture there too);
- * and the board colour goes opaque, since it is now the colour of the gaps.
- * The colours it changes are kept in [FrostSpec.beforeCutout].
+ * is (the Enter key keeps its colour, lower it to put the picture there too),
+ * and the key gradient goes, which dimmed the letters' pieces and left
+ * Shift's and Backspace's bright; and the board colour goes opaque, since it
+ * is now the colour of the gaps. Popups and menus that were glass stay it,
+ * with their own rim and grain ([popupGlass]).
+ * What it changes is kept in [FrostSpec.beforeCutout].
  *
- * Off clears the flag, turns the glass off and puts those colours back, so
+ * Off clears the flag and puts the colours and the theme's own glass back
+ * (no glass where it had none), so
  * the picture shows on the board again exactly as it did before (#1394,
  * #1395): the board used to stay opaque and hide it. A theme turned on by a
  * build that kept nothing gets the board's opacity back as picking a picture
@@ -305,13 +375,20 @@ fun ThemeSpec.withPictureOnKeys(on: Boolean): ThemeSpec {
         // Kept only on the way in: a second "on" must not overwrite the
         // colours from before the first with the see-through ones.
         val before = current.beforeCutout?.takeIf { current.cutout }
-            ?: CutoutColors(boardBackground, keyBackground, modifierKeyBackground)
+            ?: CutoutColors(
+                board = boardBackground,
+                key = keyBackground,
+                modifierKey = modifierKeyBackground,
+                keyGradient = keyGradient,
+                glass = frost?.copy(cutout = false, beforeCutout = null, beforeImage = null),
+            )
+        val popups = if (frost?.enabled == true) POPUP_SURFACES.filter { it in current.surfaces } else emptyList()
         copy(
             frost = current.copy(
                 enabled = true,
                 cutout = true,
                 windowBlur = false,
-                surfaces = PICTURE_ON_KEYS_SURFACES,
+                surfaces = PICTURE_ON_KEYS_SURFACES + popups,
                 backdrop = FrostBackdropSource.IMAGE.name,
                 style = FrostStyle.FROSTED.name,
                 // The image's own blur slider reaches the keys (#1395).
@@ -325,15 +402,20 @@ fun ThemeSpec.withPictureOnKeys(on: Boolean): ThemeSpec {
             ),
             keyBackground = keyBackground.clear(),
             modifierKeyBackground = modifierKeyBackground.clear(),
+            keyGradient = null,
             boardBackground = boardBackground.opaque(),
         )
     } else {
         val before = current.beforeCutout
         val hasImage = backgroundImage != null || backgroundImageLandscape != null
         copy(
-            frost = current.copy(enabled = false, cutout = false, beforeCutout = null),
+            // The image can still be there, or be replaced meanwhile, so what
+            // picking it changed is not part of the glass given back.
+            frost = before?.glass?.copy(beforeImage = current.beforeImage) ?: current.withoutPictureDressing(),
             keyBackground = before?.key ?: keyBackground.restored(),
             modifierKeyBackground = before?.modifierKey ?: modifierKeyBackground.restored(),
+            // One picked while the picture was on the keys stays.
+            keyGradient = keyGradient ?: before?.keyGradient,
             boardBackground = before?.board ?: if (hasImage) boardBackground.clear() else boardBackground,
         )
     }
@@ -366,8 +448,14 @@ fun ThemeSpec.withImageBlur(blur: Float): ThemeSpec {
  *
  * The window-blur fields are kept as they are: whether the app behind shows
  * through is a separate decision from how the glass looks.
+ *
+ * A preset takes the picture off the keys, the way the switch does, so the
+ * board, the keys and the glass surfaces are the theme's own again before
+ * they are dressed. Only the flag used to go: the board stayed opaque over
+ * the picture, and the popups stayed off the glass (#1631).
  */
 fun ThemeSpec.dressedForGlass(preset: FrostPreset): ThemeSpec {
+    if (frost?.cutout == true) return withPictureOnKeys(false).dressedForGlass(preset)
     val current = frost ?: FrostSpec()
     fun Long.atMost(alpha: Int): Long =
         if (((this ushr 24) and 0xFFL) > alpha) (this and 0x00FFFFFFL) or (alpha.toLong() shl 24) else this
@@ -383,6 +471,7 @@ fun ThemeSpec.dressedForGlass(preset: FrostPreset): ThemeSpec {
             wallpaperBand = current.wallpaperBand,
             blurBoard = current.blurBoard,
             accentBoard = current.accentBoard,
+            beforeImage = current.beforeImage,
         ),
         keyBackground = keyBackground.atMost(preset.keyAlpha),
         modifierKeyBackground = modifierKeyBackground.atMost(preset.modifierAlpha),

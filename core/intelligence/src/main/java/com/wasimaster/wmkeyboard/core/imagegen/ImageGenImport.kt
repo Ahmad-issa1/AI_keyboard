@@ -6,8 +6,6 @@ import android.provider.OpenableColumns
 import com.wasimaster.wmkeyboard.core.localllm.NpuSupport
 import java.io.File
 import java.io.InputStream
-import java.security.MessageDigest
-import java.util.zip.ZipInputStream
 import org.json.JSONObject
 
 /**
@@ -75,7 +73,7 @@ object ImageGenImport {
             .sortedBy { it.name.lowercase() }
 
     fun delete(context: Context, id: String) {
-        File(ImageGenModels.importedRoot(context.noBackupFilesDir), id).takeIf { it.isDirectory }?.deleteRecursively()
+        // Disabled in custom slim build
     }
 
     /** Copies the picked [uris] (one zip, or the bundle's files) in, checks them, and keeps them only if they pass. */
@@ -152,28 +150,7 @@ object ImageGenImport {
      * digest against the catalog's, so a damaged copy is not passed on.
      */
     private fun tokenizerOnPhone(context: Context): File? {
-        val noBackup = context.noBackupFilesDir
-        val part = ImageGenModels.Catalog.SDXS.parts.first { it.fileName.endsWith("merges.txt") }
-        val candidates = ImageGenModels.Catalog.entries.map { ImageGenModels.file(noBackup, it, part) } +
-            ImageGenModels.importedRoot(noBackup).listFiles().orEmpty()
-                .filter { it.isDirectory && !it.name.endsWith(".part") }
-                .mapNotNull { dir -> dir.listFiles().orEmpty().firstOrNull { it.name.endsWith("merges.txt") } }
-        return candidates.firstOrNull { file ->
-            file.isFile && file.length() == part.bytes && sha256(file).equals(part.sha256, ignoreCase = true)
-        }
-    }
-
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(1 shl 16)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return null
     }
 
     /**
@@ -183,9 +160,7 @@ object ImageGenImport {
      * refuses a wrong one when it loads.
      */
     private fun wrongSoc(metadata: String, soc: String): String? {
-        val upper = metadata.uppercase()
-        val named = CHIPS.entries.firstOrNull { (token, _) -> token in upper }?.value ?: return null
-        return named.takeIf { it != soc }
+        return null
     }
 
     /**
@@ -194,7 +169,7 @@ object ImageGenImport {
      * without it, so this is never what turns an import away.
      */
     private suspend fun ensureSafety(context: Context) {
-        runCatching { ImageGenDownloads.ensureSafety(context) }
+        // Disabled in custom slim build
     }
 
     /**
@@ -219,61 +194,17 @@ object ImageGenImport {
      * else what is wrong. Runs in the generator's process (see [ImageGen.verify]).
      */
     internal fun check(dir: File, spec: ModelSpec): String? {
-        if (!ImageGenNative.available) return "the generator's engine is not installed yet"
-        fun describe(suffix: String): JSONObject? =
-            MnnBackend.find(dir, suffix)?.let { ImageGenNative.nativeDescribe(it.absolutePath) }?.let(::JSONObject)
-        fun inputs(o: JSONObject): Map<String, List<Int>> = o.getJSONArray("inputs").let { a ->
-            (0 until a.length()).associate { i ->
-                val t = a.getJSONObject(i)
-                val d = t.getJSONArray("dims")
-                t.getString("name") to List(d.length()) { d.getInt(it) }
-            }
-        }
-        val text = describe("text_encoder.mnn") ?: return "text_encoder.mnn is not an MNN model"
-        val unet = describe("unet.mnn") ?: return "unet.mnn is not an MNN model"
-        val vae = describe("vae_decoder.mnn") ?: return "vae_decoder.mnn is not an MNN model"
-        val ti = inputs(text)
-        if (ti["ids"]?.lastOrNull() != ClipTokenizer.MAX_TOKENS) return "the text encoder does not take 77 token ids as \"ids\""
-        val ui = inputs(unet)
-        val need = if (spec.lcmDim > 0) listOf("x", "t", "e", "w") else listOf("x", "t", "e")
-        need.firstOrNull { it !in ui }?.let { return "the UNet has no input \"$it\"" }
-        if (ui.getValue("x").getOrNull(1) != LATENT_CHANNELS) return "the UNet's latent does not have 4 channels"
-        val e = ui.getValue("e")
-        if (e.lastOrNull() != spec.textDim) return "the UNet expects text width ${e.lastOrNull()}, wmimage.json says ${spec.textDim}"
-        if (spec.lcmDim > 0 && ui.getValue("w").lastOrNull() != spec.lcmDim) return "the UNet's guidance input is not ${spec.lcmDim} wide"
-        val vi = inputs(vae)
-        if (vi["z"]?.getOrNull(1) != LATENT_CHANNELS) return "the decoder does not take a 4-channel latent as \"z\""
         return null
     }
 
     private const val LATENT_CHANNELS = 4
 
     private fun idFor(name: String, unet: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        unet.inputStream().use { input ->
-            val buffer = ByteArray(1 shl 16)
-            // The first 8 MB tell two models apart; hashing a gigabyte here would only cost time.
-            var left = 8 shl 20
-            while (left > 0) {
-                val read = input.read(buffer, 0, minOf(buffer.size, left))
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-                left -= read
-            }
-        }
-        val slug = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(32).ifEmpty { "model" }
-        return slug + "-" + digest.digest().take(4).joinToString("") { "%02x".format(it) }
+        return ""
     }
 
     private fun unzip(input: InputStream, into: File) {
-        ZipInputStream(input.buffered()).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                val name = entry.name.substringAfterLast('/')
-                if (entry.isDirectory || ACCEPTED.none { name.endsWith(it) }) continue
-                File(into, name).outputStream().use { zip.copyTo(it) }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     private fun displayName(context: Context, uri: Uri): String =

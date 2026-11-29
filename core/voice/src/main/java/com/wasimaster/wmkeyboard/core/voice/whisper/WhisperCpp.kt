@@ -3,7 +3,6 @@ package com.wasimaster.wmkeyboard.core.voice.whisper
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 import com.wasimaster.wmkeyboard.core.modules.GatedLibrary
 import com.wasimaster.wmkeyboard.core.modules.ModuleState
-import com.wasimaster.wmkeyboard.voice.R
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlinx.coroutines.flow.StateFlow
@@ -75,8 +74,7 @@ object WhisperCpp {
      * core's flags, not the first: big.LITTLE parts mix generations.
      */
     private fun load(): Boolean {
-        if (hasArmV82Features() && runCatching { FeatureModules.loadLibrary("wmwhispercpp_v82") }.isSuccess) return true
-        return runCatching { FeatureModules.loadLibrary("wmwhispercpp") }.isSuccess
+        return false
     }
 
     internal fun hasArmV82Features(): Boolean = runCatching {
@@ -97,12 +95,7 @@ object WhisperCpp {
      * Blocking; call off the main thread. Throws [WhisperException].
      */
     fun warm(modelFile: File, gpu: Boolean = false) {
-        lock.lock()
-        try {
-            openLocked(modelFile, gpu)
-        } finally {
-            lock.unlock()
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -129,33 +122,7 @@ object WhisperCpp {
         gpu: Boolean = false,
         suppressSymbols: Boolean = false,
     ): Result? {
-        lock.lock()
-        try {
-            val codes = languages.toTypedArray()
-            var h = openLocked(modelFile, gpu)
-            suppress(h, suppressSymbols)
-            if (openGpu) {
-                try {
-                    val bytes = WhisperCppGpu.attempt(WhisperCppGpu.modelKey(modelFile)) {
-                        WhisperCppGpu.transcribe(h, pcm, codes, translate, prompt, beamSize, threads)
-                    }
-                    return bytes?.let(::result)
-                } catch (_: IllegalStateException) {
-                    // The GPU failed on this clip and is not asked again for
-                    // this model: the CPU builds take it, and the next ones.
-                    h = openLocked(modelFile, gpu)
-                    suppress(h, suppressSymbols)
-                }
-            }
-            val bytes = try {
-                nativeTranscribe(h, pcm, codes, translate, prompt, beamSize, threads)
-            } catch (e: IllegalStateException) {
-                throw WhisperException(R.string.core_voice_whisper_transcribe_error, cause = e)
-            } ?: return null
-            return result(bytes)
-        } finally {
-            lock.unlock()
-        }
+        return null
     }
 
     /** The handle the suppressed tokens were last set on, and whether any were. */
@@ -171,43 +138,13 @@ object WhisperCpp {
      * no such call, and then only the filter on the finished text acts.
      * Under [lock].
      */
-    private fun suppress(h: Long, on: Boolean) {
-        if (h == suppressedHandle && on == suppressedOn) return
-        val gpu = openGpu
-        runCatching {
-            val ids = if (on) {
-                val path = openPath.orEmpty()
-                symbolTokens?.takeIf { it.first == path }?.second
-                    ?: WhisperSymbolTokens.ids(if (gpu) WhisperCppGpu.vocab(h) else nativeVocab(h))
-                        .also { symbolTokens = path to it }
-            } else {
-                IntArray(0)
-            }
-            if (gpu) WhisperCppGpu.setSuppressed(h, ids) else nativeSetSuppressed(h, ids)
-        }
-        suppressedHandle = h
-        suppressedOn = on
-    }
-
-    private fun result(bytes: ByteArray): Result {
-        val out = String(bytes, Charsets.UTF_8)
-        val language = out.substringBefore('\n').ifEmpty { null }
-        return Result(out.substringAfter('\n').trim(), language)
-    }
-
     /**
      * What the running transcription has decoded so far, empty when none is
      * running or nothing is decoded yet. A preview: words can still change.
      * Safe from any thread while [transcribe] runs.
      */
     fun partial(): String {
-        val bytes = synchronized(handleLock) {
-            val h = handle
-            if (h == 0L) return ""
-            if (openGpu) WhisperCppGpu.partial(h) else nativePartial(h)
-        }
-        // A byte-level token can end half way through a character.
-        return String(bytes, Charsets.UTF_8).trimEnd('\uFFFD').trim()
+        return ""
     }
 
     /** Stops the running transcription at its next step; it returns null. Any thread. */
@@ -222,42 +159,7 @@ object WhisperCpp {
 
     /** Closes the open model. Skipped while a transcription holds it, so trim-memory never waits. */
     fun release() {
-        if (!lock.tryLock()) return
-        try {
-            closeLocked()
-        } finally {
-            lock.unlock()
-        }
-    }
-
-    private fun openLocked(modelFile: File, gpu: Boolean): Long {
-        if (!available) {
-            // Play, before the split is here: the same error the LiteRT
-            // graphs give while their interpreter is on its way.
-            if (!moduleReady) throw WhisperException(R.string.core_voice_whisper_module_downloading)
-            error("whisper.cpp is not available in this build")
-        }
-        val path = modelFile.canonicalPath
-        val key = if (gpu) WhisperCppGpu.modelKey(modelFile) else ""
-        val onGpu = gpu && WhisperCppGpu.ready(key)
-        if (handle != 0L && openPath == path && openGpu == onGpu) return handle
-        closeLocked()
-        if (onGpu) {
-            // Null when the driver or the memory said no on the way in: a
-            // model too big for what the GPU may take comes back as no handle,
-            // and one whose backend would not start comes back on the CPU.
-            val h = runCatching { WhisperCppGpu.attempt(key) { WhisperCppGpu.open(path, true) } }.getOrDefault(0L)
-            if (h != 0L && WhisperCppGpu.onGpu(h)) {
-                setOpen(h, path, gpu = true)
-                return h
-            }
-            if (h != 0L) WhisperCppGpu.close(h)
-            WhisperCppGpu.fail(key)
-        }
-        val h = nativeOpen(path)
-        if (h == 0L) throw WhisperException(R.string.core_voice_whisper_model_load_error)
-        setOpen(h, path, gpu = false)
-        return h
+        // Disabled in custom slim build
     }
 
     private fun setOpen(h: Long, path: String, gpu: Boolean) = synchronized(handleLock) {

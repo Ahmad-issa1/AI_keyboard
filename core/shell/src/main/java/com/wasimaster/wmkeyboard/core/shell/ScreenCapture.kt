@@ -1,9 +1,6 @@
 package com.wasimaster.wmkeyboard.core.shell
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -32,25 +29,6 @@ object ScreenCapture {
      * open or the capture failed.
      */
     suspend fun capture(context: Context, cropBottomPx: Int? = null): File? {
-        val bytes = ShellAccess.execBytes(context, "screencap -p") ?: return null
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val dir = File(context.cacheDir, DIR).apply { mkdirs() }
-                val now = System.currentTimeMillis()
-                dir.listFiles()?.filter { now - it.lastModified() > STALE_MS }?.forEach { it.delete() }
-                val file = File(dir, "screen-$now.png")
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
-                val cut = cropBottomPx?.takeIf { it in 1 until bitmap.height }
-                if (cut == null) {
-                    file.writeBytes(bytes)
-                } else {
-                    val cropped = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, cut)
-                    file.outputStream().use { cropped.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    if (cropped !== bitmap) cropped.recycle()
-                }
-                bitmap.recycle()
-                file
-            }.getOrNull()
-        }
+        return null
     }
 }

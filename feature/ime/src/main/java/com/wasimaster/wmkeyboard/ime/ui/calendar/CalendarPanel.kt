@@ -15,6 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,6 +125,7 @@ import com.wasimaster.wmkeyboard.ime.calendar.CalendarUi
 import com.wasimaster.wmkeyboard.ime.calendar.CalendarUndo
 import com.wasimaster.wmkeyboard.ime.calendar.CalendarView
 import com.wasimaster.wmkeyboard.ime.calendar.EventWeatherChip
+import com.wasimaster.wmkeyboard.ime.calendar.HolidayMark
 import com.wasimaster.wmkeyboard.ime.calendar.weatherKey
 import com.wasimaster.wmkeyboard.ime.calendar.ScopePrompt
 import com.wasimaster.wmkeyboard.ime.ui.FullBleedTool
@@ -188,10 +191,11 @@ internal fun CalendarPanel(
         ui.view == CalendarView.COMPOSE -> Face.COMPOSE
         ui.view == CalendarView.DETAIL -> Face.DETAIL
         ui.view == CalendarView.INVITE -> Face.INVITE
+        ui.view == CalendarView.ON_THIS_DAY -> Face.ON_THIS_DAY
         else -> local.face
     }
-    // The month and agenda faces publish the ring's targets; anywhere else
-    // they are published empty, so a count left from the grid never steers it.
+    // The faces with rows of their own publish the ring's targets; anywhere
+    // else they are published empty, so a count left from the grid never steers it.
     if (typing != null || face == Face.COMPOSE || face == Face.DETAIL || face == Face.INVITE) {
         PanelFocusTarget(panel = PanelMode.CALENDAR, region = FocusRegion.ACTIONS, count = 0, columns = 3) {}
         PanelFocusTarget(panel = PanelMode.CALENDAR, region = FocusRegion.RESULTS, count = 0, columns = 7) {}
@@ -211,6 +215,7 @@ internal fun CalendarPanel(
                 face == Face.COMPOSE -> ComposeHeader(ui, act)
                 face == Face.DETAIL -> DetailHeader(ui, act)
                 face == Face.INVITE -> InviteHeader(act)
+                face == Face.ON_THIS_DAY -> OnThisDayHeader(ui.onThisDay, act)
                 else -> MonthHeader(state, ui, local, act)
             }
         },
@@ -247,6 +252,7 @@ internal fun CalendarPanel(
                                 Face.DETAIL -> ui.detail?.let { EventSheet(it, ui, animate, act) }
                                 Face.COMPOSE -> ui.draft?.let { CalendarComposer(it, ui, act) }
                                 Face.INVITE -> ui.invite?.let { InviteFace(it, ui, animate, act) }
+                                Face.ON_THIS_DAY -> ui.onThisDay?.let { OnThisDayFace(state, it, act) }
                             }
                         }
                     }
@@ -273,7 +279,7 @@ internal fun CalendarPanel(
 }
 
 /** What the panel shows: the controller's view, split where the panel adds a face of its own. */
-private enum class Face { MONTH, DAY, AGENDA, DETAIL, COMPOSE, INVITE }
+private enum class Face { MONTH, DAY, AGENDA, DETAIL, COMPOSE, INVITE, ON_THIS_DAY }
 
 /**
  * The faces the header's pill picks between, in its order: Month, Day,
@@ -665,7 +671,7 @@ private fun MonthFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean, 
                 .weight(1f)
                 .calendarSwipe { act(CalendarAction.Month(it)) },
         )
-        DaySummary(ui, altCalendars, hijriAdjust)
+        DaySummary(ui, altCalendars, hijriAdjust, onThisDayAction(state, act))
         DayCards(ui, animate, act, Modifier.fillMaxWidth())
     }
 }
@@ -773,6 +779,7 @@ private fun MonthCells(
                                 dots = if (!busy) emptyList() else if (isSelected) selectedDots else listOf(kb.accent),
                                 focused = current && day == focusedDay,
                                 altDay = cellCalendar?.let { AltCalendars.dayLabel(it, year, month, day, hijriAdjust) },
+                                holidays = ui.holidaysOn(EventDate(year, month, day)),
                                 animate = animate,
                                 onClick = { act(CalendarAction.SelectDay(EventDate(year, month, day))) },
                                 onLongClick = { act(CalendarAction.NewEvent(EventDate(year, month, day))) },
@@ -840,6 +847,7 @@ private fun RowScope.DayCell(
     dots: List<Color>,
     focused: Boolean,
     altDay: String?,
+    holidays: List<HolidayMark>,
     animate: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -849,6 +857,7 @@ private fun RowScope.DayCell(
     val source = remember { MutableInteractionSource() }
     val accent = kb.accent
     val inset = DISC_INSET
+    val publicHoliday = holidays.any { it.public }
     Box(
         modifier = Modifier
             .weight(1f)
@@ -860,7 +869,9 @@ private fun RowScope.DayCell(
                     val r = (size.minDimension - inset.toPx()) / 2f
                     drawCircle(accent, r, center, style = Stroke(1.5.dp.toPx()))
                 }
+                if (holidays.isNotEmpty()) drawHolidayMark(publicHoliday, accent, (size.minDimension - inset.toPx()) / 2f)
             }
+            .semantics { if (holidays.isNotEmpty()) stateDescription = holidays.joinToString { it.name } }
             .combinedClickable(
                 interactionSource = source,
                 indication = null,
@@ -914,9 +925,18 @@ private fun RowScope.DayCell(
     }
 }
 
-/** The selected day in words: its date and how far off on one line, the alternate calendars under. */
+/**
+ * The selected day in words: its date and how far off on one line, the
+ * alternate calendars under. [onThisDay] puts its button at the end (#1589),
+ * on every day alike, so the grid above keeps its height from one to the next.
+ */
 @Composable
-internal fun DaySummary(ui: CalendarUi, altCalendars: List<AltCalendar>, hijriAdjust: Int) {
+internal fun DaySummary(
+    ui: CalendarUi,
+    altCalendars: List<AltCalendar>,
+    hijriAdjust: Int,
+    onThisDay: (() -> Unit)? = null,
+) {
     val kb = LocalKbTheme.current
     val selected = ui.selected
     val dateText = remember(selected) { CalendarText.longDate(selected) }
@@ -927,22 +947,26 @@ internal fun DaySummary(ui: CalendarUi, altCalendars: List<AltCalendar>, hijriAd
             .filter { it.isNotEmpty() }
             .joinToString(" · ")
     }
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            "$dateText · $relativeText",
-            color = kb.modifierKeyText,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (altText.isNotEmpty()) {
-            Text(altText, color = kb.secondaryText, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f)) {
+            Text(
+                "$dateText · $relativeText",
+                color = kb.modifierKeyText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (altText.isNotEmpty()) {
+                Text(altText, color = kb.secondaryText, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
+        if (onThisDay != null) OnThisDayPill(onThisDay, Modifier.padding(start = 6.dp))
     }
 }
 
@@ -968,31 +992,55 @@ private fun relativeDayText(today: EventDate, date: EventDate): String {
 @Composable
 private fun DayCards(ui: CalendarUi, animate: Boolean, act: (CalendarAction) -> Unit, modifier: Modifier = Modifier) {
     val kb = LocalKbTheme.current
+    // One card for all the day's holidays (#1589), ahead of its events. It
+    // needs no calendar access, so it shows beside the prompt for that too.
+    val holidays = ui.holidaysOn(ui.selected)
     Box(modifier.height(CARD_ROW_HEIGHT), contentAlignment = Alignment.CenterStart) {
         if (!ui.canRead) {
-            Banner(stringResource(R.string.ime_calendar_permission_info), stringResource(R.string.ime_calendar_allow_action)) {
-                act(CalendarAction.AskRead)
+            if (holidays.isEmpty()) {
+                Banner(stringResource(R.string.ime_calendar_permission_info), stringResource(R.string.ime_calendar_allow_action)) {
+                    act(CalendarAction.AskRead)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    HolidayCard(holidays, Modifier.weight(1f).height(CARD_HEIGHT))
+                    Spacer(Modifier.width(6.dp))
+                    PillButton(stringResource(R.string.ime_calendar_allow_action), height = 28.dp) { act(CalendarAction.AskRead) }
+                }
             }
             return@Box
         }
         val list = ui.dayEvents
         when {
-            list == null -> Unit
+            list == null && holidays.isEmpty() -> Unit
+            list == null -> HolidayCard(holidays, Modifier.width(CARD_WIDTH).height(CARD_HEIGHT))
             // A free day shows its weather every few hours, to plan it by (#1368).
             list.isEmpty() && ui.dayForecast != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (holidays.isNotEmpty()) {
+                    // The header's + still starts an event; the two need the pill's room.
+                    HolidayCard(holidays, Modifier.weight(1f).height(CARD_HEIGHT))
+                    Spacer(Modifier.width(6.dp))
+                }
                 DayForecastStrip(ui.dayForecast, ui.hour24, Modifier.weight(1f)) { act(CalendarAction.OpenDayWeather) }
-                Spacer(Modifier.width(6.dp))
-                PillButton(stringResource(R.string.ime_calendar_new_event), icon = Icons.Outlined.Add, height = 28.dp) {
-                    act(CalendarAction.NewEvent())
+                if (holidays.isEmpty()) {
+                    Spacer(Modifier.width(6.dp))
+                    PillButton(stringResource(R.string.ime_calendar_new_event), icon = Icons.Outlined.Add, height = 28.dp) {
+                        act(CalendarAction.NewEvent())
+                    }
                 }
             }
             list.isEmpty() -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.ime_calendar_no_events_empty),
-                    color = kb.secondaryText,
-                    fontSize = 12.sp,
-                    modifier = Modifier.weight(1f),
-                )
+                if (holidays.isEmpty()) {
+                    Text(
+                        stringResource(R.string.ime_calendar_no_events_empty),
+                        color = kb.secondaryText,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    HolidayCard(holidays, Modifier.weight(1f).height(CARD_HEIGHT))
+                    Spacer(Modifier.width(6.dp))
+                }
                 PillButton(stringResource(R.string.ime_calendar_new_event), icon = Icons.Outlined.Add, height = 28.dp) {
                     act(CalendarAction.NewEvent())
                 }
@@ -1002,6 +1050,9 @@ private fun DayCards(ui: CalendarUi, animate: Boolean, act: (CalendarAction) -> 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(end = 4.dp),
             ) {
+                if (holidays.isNotEmpty()) {
+                    item { HolidayCard(holidays, Modifier.width(CARD_WIDTH).height(CARD_HEIGHT)) }
+                }
                 // No key: EVENT_ID repeats across the instances of a recurring
                 // event, and duplicate keys are a crash rather than a glitch.
                 itemsIndexed(list) { i, event ->
@@ -1097,6 +1148,11 @@ internal fun EventCard(
 /**
  * A day with nothing on, every few hours (#1368): "6 AM ☀️ 18°  9 AM ⛅ 21° …"
  * at the Weather tool's place. A tap opens the Weather panel on the day.
+ *
+ * A plain row that scrolls, not a LazyRow: the agenda asks each day for its
+ * intrinsic height, to run the rail down beside it, and a lazy list throws
+ * when it is asked. Opening the agenda on a free day took the keyboard down
+ * with it (#1599). There are only ever a few hours to draw.
  */
 @Composable
 internal fun DayForecastStrip(
@@ -1109,18 +1165,19 @@ internal fun DayForecastStrip(
     val feedback = LocalKeyPressFeedback.current
     val zone = remember { java.util.TimeZone.getDefault() }
     val description = stringResource(R.string.ime_calendar_day_forecast_desc, com.wasimaster.wmkeyboard.ime.ui.forecastPlaceLabel(forecast.place))
-    LazyRow(
+    Row(
         modifier = modifier
             .clip(kb.cardShape())
             .semantics { contentDescription = description }
             .clickable {
                 feedback()
                 onClick()
-            },
+            }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
     ) {
-        itemsIndexed(forecast.hours) { _, hour ->
+        forecast.hours.forEach { hour ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     CalendarText.time(com.wasimaster.wmkeyboard.core.tools.calendar.EventTimes.minuteOfDay(hour.timeMillis, zone), hour24),
@@ -1334,11 +1391,18 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
     val list = ui.dayEvents
     val seen = remember { mutableStateMapOf<EventDate, List<DeviceCalendarEvent>>() }
     LaunchedEffect(ui.selected, list) { if (list != null) seen[ui.selected] = list }
-    val days = remember(ui.busyDays, ui.selected, year, month, today) {
+    // The month's holidays (#1589) have a row each too. They are all there is
+    // to list until calendar access is given.
+    val days = remember(ui.busyDays, ui.selected, ui.holidays, ui.canRead, year, month, today) {
         buildList {
-            ui.busyDays.forEach { add(EventDate(year, month, it)) }
-            if (ui.selected.year == year && ui.selected.month == month) add(ui.selected)
-            if (today.year == year && today.month == month) add(today)
+            (1..CalendarSystems.gregorianMonthLength(year, month))
+                .map { EventDate(year, month, it) }
+                .filterTo(this) { it in ui.holidays }
+            if (ui.canRead) {
+                ui.busyDays.forEach { add(EventDate(year, month, it)) }
+                if (ui.selected.year == year && ui.selected.month == month) add(ui.selected)
+                if (today.year == year && today.month == month) add(today)
+            }
         }.distinct().sorted()
     }
     PanelFocusTarget(panel = PanelMode.CALENDAR, region = FocusRegion.ACTIONS, count = 3, columns = 3) { index ->
@@ -1352,6 +1416,7 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
         days.getOrNull(index)?.let { act(CalendarAction.SelectDay(it)) }
     }
     val focusedRow = state.focusedIndex(FocusRegion.RESULTS)
+    val onThisDay = onThisDayAction(state, act)
 
     Box(
         Modifier
@@ -1359,7 +1424,7 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
             .calendarSwipe { act(CalendarAction.Month(it)) },
     ) {
         when {
-            !ui.canRead -> EmptyState(
+            !ui.canRead && days.isEmpty() -> EmptyState(
                 Icons.Outlined.Event,
                 stringResource(R.string.ime_calendar_agenda_allow_title),
                 stringResource(R.string.ime_calendar_permission_info),
@@ -1381,9 +1446,19 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 4.dp, end = 10.dp, top = 2.dp, bottom = 44.dp),
             ) {
+                if (!ui.canRead) {
+                    item {
+                        Banner(
+                            stringResource(R.string.ime_calendar_permission_info),
+                            stringResource(R.string.ime_calendar_allow_action),
+                        ) { act(CalendarAction.AskRead) }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
                 itemsIndexed(days, key = { _, d -> d.jdn }) { g, day ->
                     val open = day == ui.selected
                     val events = if (open) list else seen[day]
+                    val holidays = ui.holidaysOn(day)
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -1414,7 +1489,11 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
                                 .focusRing(focusedRow == g, kb.cardShape()),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            holidays.forEach { mark -> HolidayLine(mark) { act(CalendarAction.SelectDay(day)) } }
                             when {
+                                !ui.canRead -> Unit
+                                // Listed for its holiday alone: there is nothing to open.
+                                events == null && !open && holidays.isNotEmpty() && day.day !in ui.busyDays -> Unit
                                 events == null && open -> Spacer(Modifier.height(CARD_HEIGHT))
                                 events == null -> PeekCard(day, ui.today, animate) { act(CalendarAction.SelectDay(day)) }
                                 events.isEmpty() -> Row(
@@ -1454,6 +1533,7 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
                                     ) { act(CalendarAction.OpenEvent(e)) }
                                 }
                             }
+                            if (open && onThisDay != null) OnThisDayPill(onThisDay)
                         }
                     }
                 }

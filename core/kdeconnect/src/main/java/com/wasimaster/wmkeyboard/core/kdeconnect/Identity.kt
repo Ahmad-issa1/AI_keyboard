@@ -59,23 +59,8 @@ data class KdeDeviceInfo(
          * with nothing left after sanitising, or a protocol we do not speak.
          */
         fun fromPacket(packet: KdePacket): KdeDeviceInfo? {
-            if (packet.type != KdeTypes.IDENTITY) return null
-            val id = packet.string("deviceId") ?: return null
-            if (!KdeDeviceIds.isValid(id)) return null
-            val name = KdeDeviceNames.sanitize(packet.string("deviceName").orEmpty())
-            if (name.isEmpty()) return null
-            val version = packet.int("protocolVersion") ?: return null
-            if (version < KDE_PROTOCOL_MIN) return null
-            return KdeDeviceInfo(
-                id = id,
-                name = name,
-                type = KdeDeviceType.fromWire(packet.string("deviceType")),
-                // A newer peer is spoken to in our dialect; it knows how.
-                protocolVersion = version.coerceAtMost(KDE_PROTOCOL_VERSION),
-                incoming = packet.strings("incomingCapabilities").toSet(),
-                outgoing = packet.strings("outgoingCapabilities").toSet(),
-            )
-        }
+        return null
+    }
     }
 }
 
@@ -109,21 +94,11 @@ object KdeDeviceNames {
      * else [base] cut to make room. Brackets are forbidden, hence the hyphen.
      */
     fun branded(base: String, tag: String = TAG, shortTag: String = SHORT_TAG): String {
-        val name = sanitize(base)
-        if (name.isEmpty()) return tag
-        for (t in listOf(tag, shortTag)) {
-            val full = "$name$SEPARATOR$t"
-            if (full.length <= MAX_LENGTH) return full
-        }
-        return cut(name, MAX_LENGTH - SEPARATOR.length - shortTag.length) + SEPARATOR + shortTag
+        return ""
     }
 
     private fun cut(text: String, max: Int): String {
-        if (text.length <= max) return text
-        // Never cut a surrogate pair in half.
-        var end = max
-        if (Character.isHighSurrogate(text[end - 1])) end--
-        return text.substring(0, end).trim()
+        return ""
     }
 
     const val TAG = "WM Keyboard"

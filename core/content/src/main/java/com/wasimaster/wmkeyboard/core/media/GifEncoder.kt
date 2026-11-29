@@ -35,24 +35,12 @@ class GifEncoder(private val out: OutputStream, private val width: Int, private 
 
     /** Adds one frame of `width * height` ARGB pixels, shown for [durationMs]. */
     fun addFrame(argb: IntArray, durationMs: Int) {
-        require(argb.size == width * height) { "frame of ${argb.size} pixels on a $width x $height canvas" }
-        check(!finished) { "already finished" }
-        if (!started) writeHeader()
-        out.write(GifNative.frame(argb, width, height, durationMs))
+        // Disabled in custom slim build
     }
 
     /** Writes the trailer. A file with no frames is still a valid, empty GIF. */
     fun finish() {
-        if (finished) return
-        if (!started) writeHeader()
-        out.write(TRAILER)
-        out.flush()
-        finished = true
-    }
-
-    private fun writeHeader() {
-        started = true
-        out.write(GifNative.header(width, height))
+        // Disabled in custom slim build
     }
 
     private companion object {

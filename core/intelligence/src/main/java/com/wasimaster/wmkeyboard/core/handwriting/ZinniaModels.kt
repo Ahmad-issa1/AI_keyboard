@@ -1,21 +1,10 @@
 package com.wasimaster.wmkeyboard.core.handwriting
 
 import android.content.Context
-import com.wasimaster.wmkeyboard.core.input.composer.CjkDictDownloadManager
-import com.wasimaster.wmkeyboard.core.input.composer.CjkDictDownloadManager.DownloadStatus
 import com.wasimaster.wmkeyboard.core.input.composer.CjkDictPack
-import com.wasimaster.wmkeyboard.core.input.composer.CjkDictStore
 import com.wasimaster.wmkeyboard.core.input.zinnia.ZinniaData
-import com.wasimaster.wmkeyboard.core.modules.FeatureModules
-import com.wasimaster.wmkeyboard.core.modules.ModuleState
-import com.wasimaster.wmkeyboard.core.modules.NativeConsent
-import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.core.script.LanguageDef
-import com.wasimaster.wmkeyboard.intelligence.R
 import java.io.File
-import java.io.IOException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -99,16 +88,9 @@ object ZinniaModels {
     /** Where the model is published, for the offline import's list of links. */
     fun packUrl(tag: String): String? = packFor(tag)?.takeIf { it.available }?.url
 
-    private fun modelFile(tag: String): File? {
-        val dir = filesDir ?: return null
-        val pack = packFor(tag) ?: return null
-        return ZinniaData.file(dir, pack)
-    }
-
     /** The library is loadable and [tag]'s model is on disk. */
     suspend fun isDownloaded(tag: String): Boolean {
-        if (packFor(tag) == null || !FeatureModules.zinnia.installed) return false
-        return withContext(Dispatchers.IO) { modelFile(tag) != null }
+        return false
     }
 
     /**
@@ -119,61 +101,16 @@ object ZinniaModels {
      * [IOException] on any other failure.
      */
     suspend fun download(context: Context, tag: String, onProgress: (HandwritingDownloadProgress) -> Unit) {
-        val pack = packFor(tag) ?: throw IOException("No zinnia model for $tag")
-        val gate = FeatureModules.zinnia
-        if (!gate.installed) {
-            // No InternetPermission.check() here: the offline build's gate
-            // fails at once with the import it needs, which says more.
-            val here = HandwritingModels.awaitLibrary(gate, onProgress)
-            if (!here) {
-                val state = gate.state.value
-                if (state is ModuleState.Missing && state.consent != null) {
-                    val message = if (state.consent == NativeConsent.IMPORT) {
-                        R.string.core_intel_handwriting_zinnia_import_needed
-                    } else {
-                        R.string.core_intel_handwriting_zinnia_consent_needed
-                    }
-                    throw HandwritingDownloadException(context.getString(message))
-                }
-                throw IOException("The zinnia library did not arrive")
-            }
-        }
-        val dir = context.filesDir
-        if (CjkDictStore.isDownloaded(dir, pack)) return
-        InternetPermission.check()
-        CjkDictDownloadManager.startAll(dir, listOf(pack))
-        try {
-            val settled = CjkDictDownloadManager.states.first { states ->
-                when (val status = states[pack.id]) {
-                    is DownloadStatus.Downloading -> {
-                        onProgress(HandwritingDownloadProgress(bytes = status.bytes, totalBytes = status.total.coerceAtLeast(0L)))
-                        false
-                    }
-                    DownloadStatus.Downloaded, is DownloadStatus.Failed -> true
-                    // Paused is what a cancel elsewhere leaves behind.
-                    is DownloadStatus.Paused -> true
-                    DownloadStatus.NotDownloaded, null -> false
-                }
-            }[pack.id]
-            if (settled != DownloadStatus.Downloaded) throw IOException("The $tag model did not download: $settled")
-        } catch (e: CancellationException) {
-            // The panel's button doubles as cancel: stop the fetch it started,
-            // leaving the partial file for the next attempt to resume.
-            CjkDictDownloadManager.cancel(pack)
-            throw e
-        }
+        // Disabled in custom slim build
     }
 
     /** Removes [tag]'s model; the library stays, shared by the other two. */
     fun delete(tag: String) {
-        val dir = filesDir ?: return
-        val pack = packFor(tag) ?: return
-        CjkDictDownloadManager.delete(dir, pack)
+        // Disabled in custom slim build
     }
 
     /** A recogniser over [tag]'s model; null while the library or the model is missing. */
     internal fun recognizer(tag: String): ZinniaRecognizer? {
-        val file = modelFile(tag) ?: return null
-        return ZinniaRecognizer.open(file)
+        return null
     }
 }

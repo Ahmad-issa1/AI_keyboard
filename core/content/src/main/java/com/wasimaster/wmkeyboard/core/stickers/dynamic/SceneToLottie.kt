@@ -196,25 +196,7 @@ object SceneToLottie {
      * than blends; at [TEXT_STEP] frames apart it reads as motion.
      */
     private fun textDocKeyframes(el: SceneElement, base: JsonObject, ctx: Ctx): List<JsonObject> {
-        val rainbow = el.animations.firstOrNull { it.preset == AnimPreset.RAINBOW }
-        val typewriter = el.animations.firstOrNull { it.preset == AnimPreset.TYPEWRITER }
-        if ((rainbow == null && typewriter == null) || ctx.frames <= 1) return listOf(docKey(base, 0))
-        val out = ArrayList<JsonObject>()
-        var frame = 0
-        while (frame < ctx.frames) {
-            var doc = base
-            if (rainbow != null) {
-                val hue = cycle(frame, rainbow) * FULL_TURN
-                doc = withKey(doc, "fc", rgb(hsv(hue, RAINBOW_SAT, RAINBOW_VAL)))
-            }
-            if (typewriter != null) {
-                val shown = once(frame, typewriter).coerceIn(0f, 1f)
-                doc = withKey(doc, "wr", JsonPrimitive(shown))
-            }
-            out += docKey(doc, frame)
-            frame += TEXT_STEP
-        }
-        return out
+        return emptyList()
     }
 
     private fun docKey(doc: JsonObject, frame: Int) = buildJsonObject {
@@ -425,14 +407,7 @@ object SceneToLottie {
 
     /** Frames to sample at: every [SAMPLE_STEP], plus the last. */
     private fun sampleFrames(frames: Int): List<Int> {
-        val out = ArrayList<Int>()
-        var f = 0
-        while (f < frames - 1) {
-            out += f
-            f += SAMPLE_STEP
-        }
-        out += frames - 1
-        return out.distinct()
+        return emptyList()
     }
 
     /**
@@ -477,149 +452,35 @@ object SceneToLottie {
 
     /** Position 0..1 in the current repeat, or [once] when the motion does not loop. */
     private fun cycle(frame: Int, anim: SceneAnimation): Float {
-        if (!anim.loop) return once(frame, anim)
-        val local = frame - anim.delay
-        if (local < 0) return 0f
-        val period = anim.duration.coerceAtLeast(1)
-        return (local % period).toFloat() / period
+        return 0f
     }
 
     private fun beat(u: Float, at: Float): Float {
-        val d = (u - at) / HEARTBEAT_WIDTH
-        return if (d < 0f || d > 1f) 0f else sin(PI.toFloat() * d)
+        return 0f
     }
 
     private fun easeOutCubic(u: Float) = 1f - (1f - u).pow(3)
     private fun easeInCubic(u: Float) = u * u * u
     private fun easeOutBack(u: Float): Float {
-        val c1 = BACK_OVERSHOOT
-        val c3 = c1 + 1f
-        return 1f + c3 * (u - 1f).pow(3) + c1 * (u - 1f).pow(2)
+        return 0f
     }
 
     private fun easeOutBounce(t: Float): Float {
-        val n1 = BOUNCE_N1
-        val d1 = BOUNCE_D1
-        return when {
-            t < 1f / d1 -> n1 * t * t
-            t < 2f / d1 -> (t - 1.5f / d1).let { n1 * it * it + 0.75f }
-            t < 2.5f / d1 -> (t - 2.25f / d1).let { n1 * it * it + 0.9375f }
-            else -> (t - 2.625f / d1).let { n1 * it * it + 0.984375f }
-        }
+        return 0f
     }
 
     // ---- shapes --------------------------------------------------------
 
     private fun shapeItems(el: SceneElement, ctx: Ctx): List<JsonObject> {
-        val w = el.w * ctx.width
-        val h = el.h * ctx.height
-        val r = min(w, h) / 2f
-        // Fill first: Lottie draws a group's first paint on top, so the
-        // outline sits under the fill and shows its full width outside it.
-        val paint = { listOfNotNull(fillItem(el, w, h), strokeItem(el)) }
-        val parts: List<JsonObject> = when (el.shape ?: ShapeKind.RECT) {
-            ShapeKind.RECT -> listOf(rect(0f, 0f, w, h, el.corner)) + paint()
-            ShapeKind.ELLIPSE -> listOf(ellipse(0f, 0f, w, h)) + paint()
-            ShapeKind.STAR -> listOf(star(el.points.coerceIn(3, MAX_POINTS), r, r * el.innerRatio, el.corner)) + paint()
-            ShapeKind.SPARKLE -> listOf(star(4, r, r * SPARKLE_INNER, 0f)) + paint()
-            ShapeKind.BURST -> listOf(star(el.points.coerceIn(6, MAX_POINTS * 2), r, r * BURST_INNER, 0f)) + paint()
-            ShapeKind.TRIANGLE -> listOf(polygon(3, r)) + paint()
-            ShapeKind.HEART -> listOf(path(heart(w, h))) + paint()
-            ShapeKind.DROP -> listOf(path(drop(w, h))) + paint()
-            ShapeKind.LIGHTNING -> listOf(path(polyline(LIGHTNING, w, h))) + paint()
-            ShapeKind.BANNER -> listOf(path(polyline(BANNER, w, h))) + paint()
-            ShapeKind.CLOUD -> CLOUD.map { (cx, cy, cw, ch) -> ellipse(cx * w, cy * h, cw * w, ch * h) } +
-                rect(0f, h * CLOUD_BASE_Y, w * CLOUD_BASE_W, h * CLOUD_BASE_H, h * CLOUD_BASE_H / 2f) + paint()
-            ShapeKind.BUBBLE -> listOf(
-                rect(0f, -h * BUBBLE_TAIL / 2f, w, h * (1f - BUBBLE_TAIL), min(w, h) * BUBBLE_CORNER),
-                path(polyline(BUBBLE_TAIL_POINTS, w, h)),
-            ) + paint()
-            ShapeKind.LINE -> listOf(rect(0f, 0f, w, max(h, 2f), max(h, 2f) / 2f)) + paint()
-            ShapeKind.RING -> listOf(ellipse(0f, 0f, w, h), ringStroke(el, r))
-            ShapeKind.RAYS -> {
-                val copies = el.points.coerceIn(3, MAX_POINTS * 2)
-                listOf(rect(0f, -r * RAY_CENTER, r * RAY_WIDTH, r * RAY_LENGTH, r * RAY_WIDTH / 2f)) + paint() +
-                    repeater(copies, FULL_TURN / copies, 0f, 0f)
-            }
-            ShapeKind.DOTS -> {
-                val copies = el.points.coerceIn(2, MAX_POINTS * 2)
-                val d = min(h, w / copies)
-                val step = if (copies > 1) (w - d) / (copies - 1) else 0f
-                listOf(ellipse(-w / 2f + d / 2f, 0f, d, d)) + paint() + repeater(copies, 0f, step, 0f)
-            }
-            ShapeKind.CONFETTI -> return confetti(el, w, h)
-            ShapeKind.RAINBOW -> return rainbow(el, w, h)
-        }
-        return listOf(group(parts, el.id))
+        return emptyList()
     }
 
     private fun artItems(el: SceneElement, art: Art, ctx: Ctx): List<JsonObject> {
-        val w = el.w * ctx.width
-        val h = el.h * ctx.height
-        val scale = min(w / art.width.coerceAtLeast(1f), h / art.height.coerceAtLeast(1f)) * FULL
-        val items = art.shapes.mapNotNull { it as? JsonObject } +
-            transformItem(anchorX = art.width / 2f, anchorY = art.height / 2f, scale = scale)
-        return listOf(buildJsonObject {
-            put("ty", "gr")
-            put("nm", el.art ?: el.id)
-            put("it", JsonArray(items))
-        })
-    }
-
-    private fun confetti(el: SceneElement, w: Float, h: Float): List<JsonObject> {
-        val colors = el.palette.ifEmpty { CONFETTI_COLORS }
-        val count = (el.points * CONFETTI_PER_POINT).coerceIn(CONFETTI_MIN, CONFETTI_MAX)
-        // A fixed sequence, so the same scene always scatters the same way.
-        var seed = el.id.hashCode().toLong() and SEED_MASK
-        fun next(): Float {
-            seed = (seed * LCG_A + LCG_C) and SEED_MASK
-            return (seed ushr LCG_SHIFT).toFloat() / LCG_RANGE
-        }
-        return (0 until count).map { i ->
-            val pw = w * CONFETTI_SIZE * (CONFETTI_MIN_SCALE + next())
-            val ph = pw * CONFETTI_ASPECT
-            val px = (next() - 0.5f) * w
-            val py = (next() - 0.5f) * h
-            val color = colors[i % colors.size]
-            val piece = el.copy(fill = color, fill2 = null, stroke = null)
-            buildJsonObject {
-                put("ty", "gr")
-                put("nm", "confetti_$i")
-                put("it", JsonArray(listOf(
-                    rect(0f, 0f, pw, ph, ph / 2f),
-                    fillItem(piece, pw, ph),
-                    transformItem(positionX = px, positionY = py, rotation = next() * FULL_TURN),
-                )))
-            }
-        }
+        return emptyList()
     }
 
     private fun rainbow(el: SceneElement, w: Float, h: Float): List<JsonObject> {
-        val colors = el.palette.ifEmpty { RAINBOW_COLORS }
-        val outer = min(w / 2f, h)
-        val band = outer / (colors.size + 2)
-        val centerY = h / 2f - band / 2f
-        return colors.mapIndexed { i, color ->
-            val radius = outer - band / 2f - i * band
-            buildJsonObject {
-                put("ty", "gr")
-                put("nm", "band_$i")
-                put("it", JsonArray(listOf(
-                    ellipse(0f, centerY, radius * 2f, radius * 2f),
-                    buildJsonObject {
-                        // The top half: an ellipse path starts at twelve o'clock,
-                        // so a quarter turn back starts it at nine.
-                        put("ty", "tm")
-                        put("s", static(JsonPrimitive(0)))
-                        put("e", static(JsonPrimitive(HALF_PERCENT)))
-                        put("o", static(JsonPrimitive(-QUARTER_TURN)))
-                        put("m", 1)
-                    },
-                    strokeOf(color, band),
-                    transformItem(),
-                )))
-            }
-        }
+        return emptyList()
     }
 
     // ---- shape items ---------------------------------------------------
@@ -716,11 +577,6 @@ object SceneToLottie {
         put("o", JsonArray(p.o.map { LottieDoc.nums(round(it[0]), round(it[1])) }))
         put("v", JsonArray(p.v.map { LottieDoc.nums(round(it[0]), round(it[1])) }))
         put("c", p.closed)
-    }
-
-    private fun polyline(points: List<Pair<Float, Float>>, w: Float, h: Float): Path {
-        val zero = points.map { floatArrayOf(0f, 0f) }
-        return Path(points.map { (x, y) -> floatArrayOf(x * w, y * h) }, zero, zero)
     }
 
     private fun heart(w: Float, h: Float) = Path(
@@ -821,12 +677,6 @@ object SceneToLottie {
         }
     }
 
-    private fun strokeItem(el: SceneElement): JsonObject? {
-        val color = el.stroke ?: return null
-        if (el.strokeWidth <= 0f) return null
-        return strokeOf(color, el.strokeWidth)
-    }
-
     private fun ringStroke(el: SceneElement, r: Float) =
         strokeOf(el.fill, el.strokeWidth.takeIf { it > 0f } ?: (r * RING_WIDTH))
 
@@ -906,20 +756,7 @@ object SceneToLottie {
     private fun rgba(argb: Long): JsonArray = JsonArray(channels(argb).map { JsonPrimitive(round3(it)) } + JsonPrimitive(1))
 
     private fun hsv(hueDegrees: Float, s: Float, v: Float): Long {
-        val h = ((hueDegrees % FULL_TURN) + FULL_TURN) % FULL_TURN / SIXTY
-        val c = v * s
-        val x = c * (1f - abs(h % 2f - 1f))
-        val m = v - c
-        val (r, g, b) = when (h.toInt()) {
-            0 -> Triple(c, x, 0f)
-            1 -> Triple(x, c, 0f)
-            2 -> Triple(0f, c, x)
-            3 -> Triple(0f, x, c)
-            4 -> Triple(x, 0f, c)
-            else -> Triple(c, 0f, x)
-        }
-        fun byte(f: Float) = ((f + m) * BYTE_MAX).toLong().coerceIn(0, BYTE_MASK)
-        return (BYTE_MASK shl ALPHA_SHIFT) or (byte(r) shl RED_SHIFT) or (byte(g) shl GREEN_SHIFT) or byte(b)
+        return 0L
     }
 
     private fun withKey(obj: JsonObject, key: String, value: JsonElement) = JsonObject(LinkedHashMap(obj).also { it[key] = value })

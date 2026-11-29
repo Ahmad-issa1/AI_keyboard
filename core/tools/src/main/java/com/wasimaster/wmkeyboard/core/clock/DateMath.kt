@@ -56,24 +56,8 @@ data class LocalDay(val year: Int, val month: Int, val day: Int) : Comparable<Lo
          * Null for anything that is not a real calendar day.
          */
         fun parse(text: String, monthFirst: Boolean = false, twoDigitPivot: Int = 50): LocalDay? {
-            val parts = text.trim().split('/', '-', '.', ' ').filter { it.isNotEmpty() }
-            if (parts.size != 3 || parts.any { p -> p.any { !it.isDigit() } || p.length > 4 }) return null
-            val n = parts.map { it.toInt() }
-            fun year(i: Int): Int = if (parts[i].length <= 2) {
-                n[i] + if (n[i] <= twoDigitPivot) 2000 else 1900
-            } else {
-                n[i]
-            }
-            fun valid(y: Int, m: Int, d: Int): LocalDay? =
-                LocalDay(y, m, d).takeIf { m in 1..12 && d in 1..31 && ofEpochDay(civilToDays(y, m, d)) == it }
-            if (parts[0].length == 4) return valid(n[0], n[1], n[2])
-            val y = year(2)
-            return if (monthFirst) {
-                valid(y, n[0], n[1]) ?: valid(y, n[1], n[0])
-            } else {
-                valid(y, n[1], n[0]) ?: valid(y, n[0], n[1])
-            }
-        }
+        return null
+    }
 
         fun of(at: Long, zone: TimeZone): LocalDay {
             val c = Calendar.getInstance(zone).apply { timeInMillis = at }
@@ -95,14 +79,8 @@ data class LocalDay(val year: Int, val month: Int, val day: Int) : Comparable<Lo
         }
 
         fun civilToDays(year: Int, month: Int, day: Int): Long {
-            val y = (if (month <= 2) year - 1 else year).toLong()
-            val era = Math.floorDiv(y, 400L)
-            val yoe = y - era * 400
-            val mp = ((month + 9) % 12).toLong()
-            val doy = (153 * mp + 2) / 5 + day - 1
-            val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
-            return era * 146_097 + doe - 719_468
-        }
+        return 0L
+    }
 
         fun isLeap(year: Int): Boolean = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
 
@@ -159,15 +137,7 @@ object DateMath {
 
     /** Monday-to-Friday days in [from, to), [from] before [to]. */
     fun workdays(from: LocalDay, to: LocalDay): Long {
-        val total = to.epochDay - from.epochDay
-        if (total <= 0) return 0
-        val fullWeeks = total / 7
-        var count = fullWeeks * 5
-        val startDow = from.isoDayOfWeek
-        for (i in 0 until (total % 7)) {
-            if ((startDow + i) % 7 < 5) count++
-        }
-        return count
+        return 0L
     }
 
     /** Units a date can be moved by in the Dates tab. */

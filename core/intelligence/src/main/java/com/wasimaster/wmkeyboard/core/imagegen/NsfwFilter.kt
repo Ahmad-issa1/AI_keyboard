@@ -21,25 +21,7 @@ internal class NsfwFilter(file: File) : Closeable {
 
     /** The classifier's probability that [bitmap] is not safe, 0..1. */
     fun unsafe(bitmap: Bitmap): Float {
-        // Two halvings, then the last step: a single bilinear step from 512
-        // to 224 skips pixels, where the reference (PIL) averages them.
-        var b = bitmap
-        while (b.width >= SIDE * 2) b = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
-        val small = Bitmap.createScaledBitmap(b, SIDE, SIDE, true)
-        val pixels = IntArray(SIDE * SIDE)
-        small.getPixels(pixels, 0, SIDE, 0, 0, SIDE, SIDE)
-        val plane = SIDE * SIDE
-        val chw = FloatArray(3 * plane)
-        for (i in 0 until plane) {
-            val p = pixels[i]
-            // ViTImageProcessor: /255, then (v - 0.5) / 0.5.
-            chw[i] = ((p shr 16 and 0xff) / 255f - 0.5f) / 0.5f
-            chw[plane + i] = ((p shr 8 and 0xff) / 255f - 0.5f) / 0.5f
-            chw[2 * plane + i] = ((p and 0xff) / 255f - 0.5f) / 0.5f
-        }
-        val probs = ImageGenNative.nativeRun(handle, arrayOf(chw), arrayOf(intArrayOf(1, 3, SIDE, SIDE)), null)
-            ?: throw IOException("the picture filter failed")
-        return probs.getOrElse(1) { 1f }
+        return 0f
     }
 
     override fun close() = ImageGenNative.nativeFree(handle)

@@ -79,37 +79,7 @@ internal class InkOcrDecoder(
         previousWord: String?,
         limit: Int,
     ): List<String> {
-        require(classes == charset.size) { "$classes classes for a list of ${charset.size}" }
-        val logp = logProbabilities(probs, steps, classes)
-        val best = IntArray(steps) { t -> argmax(logp, t, classes) }
-        val spans = wordSpans(best)
-        if (spans.isEmpty()) return emptyList()
-
-        // Words in the order they sit on the strip, left to right.
-        val visual = spans.map { (from, to) -> collapse(best, from, to) }
-        val plain = ordered(visual.map(::logical))
-        var previous = previousWord
-        // Weighed in reading order, so each word's context is the one before it.
-        val readingOrder = if (rightToLeft) spans.indices.reversed() else spans.indices
-        val byPosition = arrayOfNulls<List<String>>(spans.size)
-        for (i in readingOrder) {
-            val (from, to) = spans[i]
-            val options = weigh(logp, classes, from, to, logical(visual[i]), lexicon, previous)
-            byPosition[i] = options
-            previous = options.first()
-        }
-        val choices = byPosition.map { it!! }
-        val words = ordered(choices.map { it.first() })
-        val line = words.joinToString(" ")
-        // The last word written is the one the strip offers others for,
-        // as zinnia's reader does with its last character.
-        val lastAt = if (rightToLeft) 0 else choices.lastIndex
-        val head = words.dropLast(1).joinToString(" ")
-        val others = choices[lastAt].drop(1).map { if (head.isEmpty()) it else "$head $it" }
-        return (listOf(line) + others + plain.joinToString(" "))
-            .filter { it.isNotBlank() }
-            .distinct()
-            .take(limit)
+        return emptyList()
     }
 
     /** Words listed left to right on the strip, in the order they are read. */
@@ -119,28 +89,6 @@ internal class InkOcrDecoder(
      * [reading]'s spellings, likeliest first: the lexicon's words and the
      * plain reading itself, each scored over steps [from] to [to].
      */
-    private suspend fun weigh(
-        logp: FloatArray, classes: Int, from: Int, to: Int,
-        reading: String, lexicon: InkLexicon?, previous: String?,
-    ): List<String> {
-        val candidates = lexicon?.let { runCatching { it.candidates(reading, previous, CANDIDATES) }.getOrNull() }
-        if (candidates.isNullOrEmpty()) return listOf(reading)
-        val scores = HashMap<String, Double>()
-        candidates.forEachIndexed { rank, word ->
-            for (spelling in spellingsOf(word)) {
-                val labels = labels(visualOf(spelling)) ?: continue
-                val score = ctc(logp, classes, from, to, labels) - RANK_WEIGHT * ln(1.0 + rank)
-                scores.merge(spelling, score, ::maxOf)
-            }
-        }
-        labels(visualOf(reading))?.let { labels ->
-            val score = ctc(logp, classes, from, to, labels) - UNKNOWN_PENALTY
-            scores.merge(reading, score, ::maxOf)
-        }
-        if (scores.isEmpty()) return listOf(reading)
-        return scores.entries.sortedByDescending { it.value }.map { it.key }.take(WORD_OPTIONS)
-    }
-
     private fun spellingsOf(word: String): Set<String> =
         if (!cased || word.isEmpty()) {
             setOf(word)
@@ -150,82 +98,15 @@ internal class InkOcrDecoder(
 
     /** The class indices that spell [text], longest listed piece first; null when some part is not listed. */
     fun labels(text: String): IntArray? {
-        if (text.isEmpty()) return null
-        val out = ArrayList<Int>(text.length)
-        var at = 0
-        while (at < text.length) {
-            var found = -1
-            var length = minOf(longest, text.length - at)
-            while (length > 0) {
-                val i = index[text.substring(at, at + length)]
-                if (i != null && i != space) {
-                    found = i
-                    break
-                }
-                length--
-            }
-            if (found < 0) return null
-            out += found
-            at += length
-        }
-        return out.toIntArray()
+        return null
     }
 
     /** The plain reading of steps [from] to [to]: runs read once, blanks dropped. */
-    private fun collapse(best: IntArray, from: Int, to: Int): String {
-        val text = StringBuilder()
-        var previous = 0
-        for (t in from until to) {
-            val c = best[t]
-            if (c != 0 && c != previous && c != space) text.append(charset[c])
-            previous = c
-        }
-        return text.toString()
-    }
-
     /**
      * The words on the strip as step ranges: runs of steps between the
      * spaces the recogniser read, each holding at least one character.
      */
-    private fun wordSpans(best: IntArray): List<Pair<Int, Int>> {
-        val spans = ArrayList<Pair<Int, Int>>()
-        var start = 0
-        var inked = false
-        for (t in 0..best.size) {
-            if (t == best.size || best[t] == space) {
-                if (inked) spans += start to t
-                start = t + 1
-                inked = false
-            } else if (best[t] != 0) {
-                inked = true
-            }
-        }
-        return spans
-    }
-
     /** Natural logs of [probs], with each Latin look-alike's probability moved onto its letter. */
-    private fun logProbabilities(probs: FloatArray, steps: Int, classes: Int): FloatArray {
-        val out = probs.copyOf(steps * classes)
-        if (foldPairs.isNotEmpty()) {
-            for (t in 0 until steps) {
-                val row = t * classes
-                for ((from, to) in foldPairs) {
-                    out[row + to] += out[row + from]
-                    out[row + from] = 0f
-                }
-            }
-        }
-        for (i in out.indices) out[i] = ln(max(out[i], FLOOR))
-        return out
-    }
-
-    private fun argmax(logp: FloatArray, t: Int, classes: Int): Int {
-        val row = t * classes
-        var best = 0
-        for (k in 1 until classes) if (logp[row + k] > logp[row + best]) best = k
-        return best
-    }
-
     /**
      * log P([labels] | steps [from] to [to]), CTC's forward pass: every way
      * of spreading the labels over the steps, a label held for several steps
@@ -233,27 +114,7 @@ internal class InkOcrDecoder(
      * repeat.
      */
     fun ctc(logp: FloatArray, classes: Int, from: Int, to: Int, labels: IntArray): Double {
-        val steps = to - from
-        if (steps <= 0) return Double.NEGATIVE_INFINITY
-        val s = labels.size * 2 + 1
-        fun symbol(i: Int) = if (i % 2 == 0) 0 else labels[i / 2]
-        var alpha = DoubleArray(s) { Double.NEGATIVE_INFINITY }
-        var next = DoubleArray(s)
-        alpha[0] = logp[from * classes].toDouble()
-        if (s > 1) alpha[1] = logp[from * classes + symbol(1)].toDouble()
-        for (t in 1 until steps) {
-            val row = (from + t) * classes
-            for (i in 0 until s) {
-                var v = alpha[i]
-                if (i >= 1) v = logAdd(v, alpha[i - 1])
-                if (i >= 2 && symbol(i) != 0 && symbol(i) != symbol(i - 2)) v = logAdd(v, alpha[i - 2])
-                next[i] = v + logp[row + symbol(i)]
-            }
-            val swap = alpha
-            alpha = next
-            next = swap
-        }
-        return if (s > 1) logAdd(alpha[s - 1], alpha[s - 2]) else alpha[0]
+        return 0.0
     }
 
     /** A word as it reads, from the order it sits on the strip in. */
@@ -268,25 +129,7 @@ internal class InkOcrDecoder(
      * the marks that go with them stays in its own order. Its own inverse.
      */
     private fun turn(text: String): String {
-        val pieces = ArrayList<String>()
-        val run = StringBuilder()
-        var i = 0
-        while (i < text.length) {
-            val cp = text.codePointAt(i)
-            val n = Character.charCount(cp)
-            if (keepsOrder(cp)) {
-                run.appendCodePoint(cp)
-            } else {
-                if (run.isNotEmpty()) {
-                    pieces += run.toString()
-                    run.setLength(0)
-                }
-                pieces += text.substring(i, i + n)
-            }
-            i += n
-        }
-        if (run.isNotEmpty()) pieces += run.toString()
-        return pieces.asReversed().joinToString("")
+        return ""
     }
 
     private fun keepsOrder(cp: Int): Boolean =
@@ -315,11 +158,5 @@ internal class InkOcrDecoder(
         // The marks PaddleOCR keeps with a run of Latin or digits when it turns an Arabic line.
         private const val LTR_MARKS = " :*./%+-"
 
-        private fun logAdd(a: Double, b: Double): Double {
-            if (a == Double.NEGATIVE_INFINITY) return b
-            if (b == Double.NEGATIVE_INFINITY) return a
-            val hi = max(a, b)
-            return hi + ln(1.0 + exp(-kotlin.math.abs(a - b)))
-        }
     }
 }

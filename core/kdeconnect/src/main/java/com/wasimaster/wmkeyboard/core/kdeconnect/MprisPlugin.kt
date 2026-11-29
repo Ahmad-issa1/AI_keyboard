@@ -1,9 +1,6 @@
 package com.wasimaster.wmkeyboard.core.kdeconnect
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
-import java.io.ByteArrayOutputStream
 
 /**
  * The PC's media players, driven from the phone (`kdeconnect.mpris` in,
@@ -51,31 +48,25 @@ class MprisRemotePlugin internal constructor(
     fun art(url: String): ByteArray? = synchronized(artLock) { art[url] }
 
     fun refresh(deviceId: String) {
-        host.send(deviceId, request { put("requestPlayerList", true) })
+        // Disabled in custom slim build
     }
 
     fun select(deviceId: String, player: String) {
-        host.update(deviceId) { d -> if (player in d.mpris.players) d.copy(mpris = d.mpris.copy(selected = player)) else d }
-        requestStatus(deviceId, player)
+        // Disabled in custom slim build
     }
 
     fun action(deviceId: String, player: String, action: KdeMediaAction): Boolean =
         host.send(deviceId, request { put("player", player); put("action", action.wire) })
 
     fun seekTo(deviceId: String, player: String, positionMs: Long): Boolean {
-        val target = positionMs.coerceAtLeast(0)
-        // Shown at once: the desktop answers with the real position shortly.
-        host.update(deviceId) { d -> d.withPlayer(player) { it.copy(positionMs = target, positionAtMs = host.now()) } }
-        return host.send(deviceId, request { put("player", player); put("SetPosition", target) })
+        return false
     }
 
     fun seekBy(deviceId: String, player: String, deltaMs: Long): Boolean =
         host.send(deviceId, request { put("player", player); put("Seek", deltaMs * 1000) })
 
     fun setVolume(deviceId: String, player: String, percent: Int): Boolean {
-        val volume = percent.coerceIn(0, 100)
-        host.update(deviceId) { d -> d.withPlayer(player) { it.copy(volume = volume) } }
-        return host.send(deviceId, request { put("player", player); put("setVolume", volume) })
+        return false
     }
 
     fun setLoop(deviceId: String, player: String, loop: KdeLoop): Boolean =
@@ -162,47 +153,15 @@ class MprisRemotePlugin internal constructor(
     }
 
     private fun requestStatus(deviceId: String, player: String) {
-        host.send(deviceId, request { put("player", player); put("requestNowPlaying", true); put("requestVolume", true) })
+        // Disabled in custom slim build
     }
 
     private fun wantArt(deviceId: String, player: String, url: String) {
-        if (url.isEmpty()) return
-        synchronized(artLock) {
-            if (url in art || !artRequested.add(url)) return
-            if (artRequested.size > 64) artRequested.clear()
-        }
-        val scheme = url.substringBefore(':', "").lowercase()
-        when (scheme) {
-            "http", "https" -> {
-                val fetch = fetchArt ?: return
-                host.launch {
-                    val bytes = runCatching { fetch(url) }.getOrNull()
-                    if (bytes != null && bytes.isNotEmpty()) storeArt(deviceId, url, bytes)
-                }
-            }
-            // Local to the PC: only it can read the file, and it sends the
-            // bytes only for the exact URL it last announced.
-            "file", "kdeconnect" -> if (host.device(deviceId)?.mpris?.supportsArtTransfer == true) {
-                host.send(deviceId, request { put("player", player); put("albumArtUrl", url) })
-            }
-        }
+        // Disabled in custom slim build
     }
 
     private fun receiveArt(deviceId: String, packet: KdePacket) {
-        val url = packet.string("albumArtUrl") ?: return
-        if (!packet.hasPayload) return
-        if (packet.payloadSize > MAX_ART_BYTES) return
-        host.launch {
-            val buffer = ByteArrayOutputStream()
-            if (host.download(deviceId, packet, buffer, cancelled = { buffer.size() > MAX_ART_BYTES }, onProgress = {})) {
-                storeArt(deviceId, url, buffer.toByteArray())
-            }
-        }
-    }
-
-    private fun storeArt(deviceId: String, url: String, bytes: ByteArray) {
-        synchronized(artLock) { art[url] = bytes }
-        host.update(deviceId) { d -> d.copy(mpris = d.mpris.copy(artRevision = d.mpris.artRevision + 1)) }
+        // Disabled in custom slim build
     }
 
     private inline fun request(build: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) =
@@ -235,14 +194,7 @@ class MprisHostPlugin internal constructor(host: KdePluginHost) : KdePlugin(host
     @Volatile private var media: KdePhoneMedia? = null
 
     fun setMedia(next: KdePhoneMedia?) {
-        val previous = media
-        if (previous == next) return
-        media = next
-        for (id in host.connectedIds()) {
-            if (!active(id)) continue
-            if (previous?.player != next?.player) sendPlayerList(id)
-            if (next != null) sendStatus(id, next)
-        }
+        // Disabled in custom slim build
     }
 
     override fun onConnected(deviceId: String) {
@@ -271,36 +223,10 @@ class MprisHostPlugin internal constructor(host: KdePluginHost) : KdePlugin(host
     private fun active(deviceId: String) = host.config.exposeMedia && enabledFor(deviceId)
 
     private fun sendPlayerList(deviceId: String) {
-        val players = listOfNotNull(media?.player)
-        host.send(
-            deviceId,
-            kdePacket(KdeTypes.MPRIS) {
-                put("playerList", JsonArray(players.map(::JsonPrimitive)))
-                put("supportAlbumArtPayload", false)
-            },
-        )
+        // Disabled in custom slim build
     }
 
     private fun sendStatus(deviceId: String, m: KdePhoneMedia) {
-        host.send(
-            deviceId,
-            kdePacket(KdeTypes.MPRIS) {
-                put("player", m.player)
-                put("title", m.title)
-                put("artist", m.artist)
-                put("album", m.album)
-                // Deprecated, and still the only thing older GSConnect reads.
-                put("nowPlaying", listOf(m.artist, m.title).filter { it.isNotEmpty() }.joinToString(" - "))
-                put("isPlaying", m.playing)
-                put("pos", m.positionMs)
-                put("length", m.lengthMs)
-                put("volume", m.volume)
-                put("canPlay", true)
-                put("canPause", true)
-                put("canGoNext", m.canNext)
-                put("canGoPrevious", m.canPrevious)
-                put("canSeek", m.canSeek)
-            },
-        )
+        // Disabled in custom slim build
     }
 }

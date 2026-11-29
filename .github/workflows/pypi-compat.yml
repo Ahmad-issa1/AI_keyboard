@@ -8,13 +8,7 @@ name: PyPI compatibility
 # pull request when anything moved.
 
 on:
-  schedule:
-    - cron: '17 4 * * 1'
   workflow_dispatch:
-    inputs:
-      top:
-        description: How many of the most downloaded projects
-        default: '500'
 
 concurrency:
   group: pypi-compat

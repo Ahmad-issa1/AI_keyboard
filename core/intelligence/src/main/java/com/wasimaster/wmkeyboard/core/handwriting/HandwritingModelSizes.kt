@@ -1,10 +1,7 @@
 package com.wasimaster.wmkeyboard.core.handwriting
 
 import android.content.Context
-import android.util.JsonReader
-import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 import com.wasimaster.wmkeyboard.core.util.runCancellable
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
@@ -61,18 +58,7 @@ object HandwritingModelSizes {
      * remaining work is the safe direction for a progress bar.
      */
     suspend fun installedBytes(context: Context, tag: String): Long {
-        // zinnia's models are single files whose sizes the pack list pins,
-        // and PaddleOCR's two files are pinned the same way.
-        if (ZinniaModels.isTag(tag)) return ZinniaModels.installedBytes(tag)
-        if (InkOcrModels.isTag(tag)) return InkOcrModels.installedBytes(tag)
-        synchronized(cache) { cache[tag] }?.let { return it }
-        val bytes = withContext(Dispatchers.IO) {
-            runCancellable { packs(context, tag).sumOf { it.installedSize } }.getOrDefault(0L)
-        }
-        // On Play the two assets arrive with the recogniser's module, so an
-        // unknown size before it is here is not an answer worth remembering.
-        if (bytes > 0L || FeatureModules.handwriting.installed) synchronized(cache) { cache[tag] = bytes }
-        return bytes
+        return 0L
     }
 
     /**
@@ -81,94 +67,21 @@ object HandwritingModelSizes {
      * here yet (Play, before the module). Blocking: call it off the main thread.
      */
     internal fun packs(context: Context, tag: String): List<InkPack> {
-        val names = packMapping(context)[tag] ?: return emptyList()
-        val manifest = manifest(context)
-        return names.mapNotNull { manifest[it] }
+        return emptyList()
     }
 
     /** Every pack ML Kit can fetch, by name. Blocking. */
     internal fun manifest(context: Context): Map<String, InkPack> {
-        manifestCache?.let { return it }
-        val packs = LinkedHashMap<String, InkPack>()
-        context.assets.open(MANIFEST_ASSET).use { stream ->
-            JsonReader(stream.reader()).use { json ->
-                json.beginObject()
-                while (json.hasNext()) {
-                    if (json.nextName() != "packs") {
-                        json.skipValue()
-                        continue
-                    }
-                    json.beginArray()
-                    while (json.hasNext()) {
-                        readPack(json)?.let { packs[it.name] = it }
-                    }
-                    json.endArray()
-                }
-                json.endObject()
-            }
-        }
-        return packs.also { manifestCache = it }
+        return emptyMap()
     }
 
     /** Every tag the mapping lists, with the pack names it needs. Blocking. */
     internal fun packMapping(context: Context): Map<String, Set<String>> {
-        mappingCache?.let { return it }
-        val data = context.assets.open(PACK_MAPPING_ASSET).use { it.readBytes() }
-        val mapping = HashMap<String, Set<String>>()
-        val cursor = ProtoCursor(data)
-        while (!cursor.exhausted) {
-            val entry = cursor.nextLengthDelimited() ?: break
-            if (entry.field != ENTRY_FIELD) continue
-            readEntry(data, entry)?.let { (tag, packs) -> mapping[tag] = packs }
-        }
-        return mapping.also { mappingCache = it }
+        return emptyMap()
     }
 
     /** One entry's tag and packs, or null when it names no tag. */
-    private fun readEntry(data: ByteArray, entry: Span): Pair<String, Set<String>>? {
-        val cursor = ProtoCursor(data, entry.from, entry.until)
-        val packs = mutableSetOf<String>()
-        var tag: String? = null
-        while (!cursor.exhausted) {
-            val field = cursor.nextLengthDelimited() ?: return null
-            val value = String(data, field.from, field.until - field.from, Charsets.UTF_8)
-            when (field.field) {
-                TAG_FIELD -> tag = value
-                in PACK_FIELDS -> packs += value
-            }
-        }
-        return tag?.let { it to packs }
-    }
-
     /** One pack object, or null when it lacks what a fetch needs. */
-    private fun readPack(json: JsonReader): InkPack? {
-        var name: String? = null
-        var url: String? = null
-        var compressed = 0L
-        var size = 0L
-        var sha1: String? = null
-        json.beginObject()
-        while (json.hasNext()) {
-            when (json.nextName()) {
-                "name" -> name = json.nextString()
-                "download_urls" -> {
-                    json.beginArray()
-                    while (json.hasNext()) {
-                        val next = json.nextString()
-                        if (url == null) url = next
-                    }
-                    json.endArray()
-                }
-                "compressed_size" -> compressed = json.nextLong()
-                "size" -> size = json.nextLong()
-                "sha1_checksum" -> sha1 = json.nextString()
-                else -> json.skipValue()
-            }
-        }
-        json.endObject()
-        return if (name != null && url != null && sha1 != null) InkPack(name, url, compressed, size, sha1) else null
-    }
-
     /** A length-delimited field: its number and where its bytes sit. */
     private data class Span(val field: Int, val from: Int, val until: Int)
 
@@ -185,28 +98,8 @@ object HandwritingModelSizes {
         val exhausted: Boolean get() = offset >= end
 
         fun nextLengthDelimited(): Span? {
-            val key = varint() ?: return null
-            if (key and WIRE_BITS != WIRE_LENGTH_DELIMITED) return null
-            val length = (varint() ?: return null).toInt()
-            if (length < 0 || offset + length > end) return null
-            val span = Span((key shr FIELD_SHIFT).toInt(), offset, offset + length)
-            offset += length
-            return span
-        }
-
-        private fun varint(): Long? {
-            var result = 0L
-            var shift = 0
-            while (offset < end && shift <= MAX_SHIFT) {
-                // Masked, not just widened: a byte over 0x7F is negative as a
-                // Kotlin Byte and sign-extends into every high bit.
-                val byte = data[offset++].toLong() and BYTE_MASK
-                result = result or ((byte and PAYLOAD_MASK) shl shift)
-                if (byte and CONTINUATION_MASK == 0L) return result
-                shift += VARINT_BITS
-            }
-            return null
-        }
+        return null
+    }
 
         private companion object {
             const val WIRE_BITS = 7L
