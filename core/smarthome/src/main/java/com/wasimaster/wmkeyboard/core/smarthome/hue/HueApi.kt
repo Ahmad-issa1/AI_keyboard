@@ -22,10 +22,8 @@ data class HueBridgeInfo(val id: String, val name: String, val apiVersion: Strin
     companion object {
         /** `GET /api/0/config`: no key needed. */
         fun parse(body: String, host: String): HueBridgeInfo? {
-            val o = parseJson(body).obj() ?: return null
-            val id = o.str("bridgeid") ?: return null
-            return HueBridgeInfo(id.lowercase(), o.str("name") ?: "Hue bridge", o.str("apiversion"), host)
-        }
+        return null
+    }
     }
 }
 
@@ -35,13 +33,7 @@ data class HueBridgeInfo(val id: String, val name: String, val apiVersion: Strin
  */
 object HueUrl {
     fun base(address: String): String? {
-        val s = address.trim().trimEnd('/')
-        if (s.isEmpty()) return null
-        return when {
-            s.startsWith("https://", ignoreCase = true) || s.startsWith("http://", ignoreCase = true) -> s
-            s.contains("://") -> null
-            else -> "https://$s"
-        }
+        return null
     }
 
     fun host(address: String): String = base(address)?.substringAfter("://")?.substringBefore('/')?.substringBefore(':').orEmpty()
@@ -91,35 +83,25 @@ class HueApi(private val http: HomeHttp, private val baseUrl: () -> String, priv
 
     /** `GET /clip/v2/resource/{type}`: the `data` array, or a thrown status. The bridge's `errors` ride in the same reply. */
     suspend fun resources(type: String): List<JsonObject> {
-        val body = http.get("$base/clip/v2/resource/$type", headers()).require()
-        val o = parseJson(body).obj() ?: throw IllegalStateException("not a CLIP reply")
-        return o.objects("data")
+        return emptyList()
     }
 
     suspend fun put(type: String, id: String, json: String) {
-        val reply = http.putJson("$base/clip/v2/resource/$type/$id", json, headers())
-        if (!reply.ok) throw HomeHttpException(reply.status, reply.body)
-        val errors = parseJson(reply.body).obj()?.arr("errors")
-        if (errors != null && errors.isNotEmpty()) {
-            throw HaCommandException("bridge", errors.firstOrNull()?.obj()?.str("description") ?: "refused")
-        }
+        // Disabled in custom slim build
     }
 
     suspend fun bridge(): JsonObject? = resources("bridge").firstOrNull()
 
     /** The event stream, until the bridge closes it. */
     suspend fun listen(onEvent: (JsonObject) -> Unit) {
-        http.listen("$base/eventstream/clip/v2", mapOf("hue-application-key" to appKey())) { ev ->
-            parseJson(ev.data).arr()?.forEach { e -> e.obj()?.let(onEvent) }
-        }
+        // Disabled in custom slim build
     }
 
     companion object {
         /** The open config endpoint, for discovery and before pairing. */
         suspend fun info(http: HomeHttp, base: String): HueBridgeInfo? {
-            val body = http.get("$base/api/0/config", mapOf("Accept" to "application/json")).require()
-            return HueBridgeInfo.parse(body, HueUrl.host(base))
-        }
+        return null
+    }
 
         /**
          * Pairing: with the bridge's button pressed in the last thirty
@@ -128,13 +110,8 @@ class HueApi(private val http: HomeHttp, private val baseUrl: () -> String, priv
          * anything else.
          */
         suspend fun pair(http: HomeHttp, base: String, deviceType: String = DEVICE_TYPE): String? {
-            val body = http.postJson("$base/api", """{"devicetype":"$deviceType","generateclientkey":true}""", mapOf("Accept" to "application/json")).require()
-            val first = parseJson(body).arr()?.firstOrNull().obj() ?: throw IllegalStateException("not a pairing reply")
-            first.obj("success")?.str("username")?.let { return it }
-            val error = first.obj("error")
-            if (error?.str("type") == LINK_BUTTON_NOT_PRESSED) return null
-            throw HomeHttpException(HomeHttpException.FORBIDDEN, error?.str("description") ?: body)
-        }
+        return null
+    }
 
         const val DEVICE_TYPE = "wmkeyboard#phone"
         private const val LINK_BUTTON_NOT_PRESSED = "101"

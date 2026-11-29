@@ -37,8 +37,7 @@ object SmartThingsAuth {
 
     /** A fresh `state`: a nonce and the credential the sign-in is for. */
     fun newState(credentialId: String, random: SecureRandom = SecureRandom()): String {
-        val bytes = ByteArray(NONCE_BYTES).also { random.nextBytes(it) }
-        return bytes.joinToString("") { "%02x".format(it) } + STATE_SEPARATOR + credentialId
+        return ""
     }
 
     fun nonceOf(state: String): String = state.substringBefore(STATE_SEPARATOR)
@@ -57,16 +56,7 @@ object SmartThingsAuth {
 
     /** The `wmkeyboard://st-auth?code=…&state=…` link the doorway hands back, or null for any other link. */
     fun parseCallback(link: String?): Callback? {
-        val l = link?.trim() ?: return null
-        if (!l.startsWith("$REDIRECT_URI?") && !l.startsWith("$REDIRECT_URI/?")) return null
-        val params = l.substringAfter('?').split('&').mapNotNull { pair ->
-            val k = pair.substringBefore('=')
-            val v = pair.substringAfter('=', "")
-            if (k.isEmpty()) null else decode(k) to decode(v)
-        }.toMap()
-        val code = params["code"]?.takeIf { it.isNotEmpty() } ?: return null
-        val state = params["state"] ?: return null
-        return Callback(code, state)
+        return null
     }
 
     /** Trades the code for tokens. */

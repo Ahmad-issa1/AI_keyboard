@@ -54,9 +54,7 @@ object HaAuth {
      * home to finish and which address to trade the code at.
      */
     fun newState(base: HaUrl, credentialId: String, random: SecureRandom = SecureRandom()): String {
-        val bytes = ByteArray(NONCE_BYTES).also { random.nextBytes(it) }
-        val nonce = bytes.joinToString("") { "%02x".format(it) }
-        return nonce + STATE_SEPARATOR + credentialId + STATE_SEPARATOR + base.base
+        return ""
     }
 
     fun nonceOf(state: String): String = state.substringBefore(STATE_SEPARATOR)
@@ -76,17 +74,7 @@ object HaAuth {
 
     /** The `wmkeyboard://ha-auth?code=…&state=…` link the browser hands back, or null for any other link. */
     fun parseCallback(link: String?): Callback? {
-        val l = link?.trim() ?: return null
-        if (!l.startsWith("$REDIRECT_URI?") && !l.startsWith("$REDIRECT_URI/?")) return null
-        val query = l.substringAfter('?')
-        val params = query.split('&').mapNotNull { pair ->
-            val k = pair.substringBefore('=')
-            val v = pair.substringAfter('=', "")
-            if (k.isEmpty()) null else decode(k) to decode(v)
-        }.toMap()
-        val code = params["code"]?.takeIf { it.isNotEmpty() } ?: return null
-        val state = params["state"] ?: return null
-        return Callback(code, state)
+        return null
     }
 
     /** Trades the authorization code for tokens. Blocking. */
@@ -110,9 +98,7 @@ object HaAuth {
 
     /** Signing out: the refresh token is revoked on the server, so the pair is dead even if a backup kept it. */
     fun revoke(http: HaHttp, base: HaUrl, tokens: HaTokens): Boolean {
-        val refresh = tokens.refreshToken ?: return false
-        val r = http.postForm(base.auth("token"), mapOf("action" to "revoke", "token" to refresh))
-        return r.ok
+        return false
     }
 
     private fun tokensOf(r: HaHttpResponse, nowMs: Long, previousRefresh: String?): HaTokens {

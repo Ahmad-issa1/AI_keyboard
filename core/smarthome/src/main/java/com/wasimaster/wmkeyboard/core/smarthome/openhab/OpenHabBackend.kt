@@ -35,9 +35,7 @@ class OpenHabBackend(
     private val items = ConcurrentHashMap<String, OhItem>()
 
     private fun base(): String {
-        val s = account.url.trim().trimEnd('/')
-        if (s.isEmpty()) throw IOException("no server address")
-        return if (s.contains("://")) s else "http://$s"
+        return ""
     }
 
     private fun headers(): Map<String, String> = HomeHttp.bearer(account.apiKey) + ("Accept" to "application/json")
@@ -46,56 +44,15 @@ class OpenHabBackend(
     private class Reload : IOException("items changed")
 
     override suspend fun session() {
-        while (true) {
-            loadAll()
-            live(HaPhase.LIVE)
-            try {
-                listen()
-                return
-            } catch (_: Reload) {
-                // Round again: the list is stale.
-            }
-        }
-    }
-
-    private suspend fun listen() {
-        http.listen("${base()}/rest/events?topics=openhab/items/*/statechanged,openhab/items/*/added,openhab/items/*/removed", headers()) { ev ->
-            val o = parseJson(ev.data).obj() ?: return@listen
-            val topic = o.str("topic") ?: return@listen
-            val payload = o.str("payload") ?: return@listen
-            when {
-                topic.endsWith("/statechanged") -> OpenHabMapping.stateOfEvent(topic, payload)?.let { (name, value) ->
-                    val item = items[name] ?: return@let
-                    val next = item.copy(state = value)
-                    items[name] = next
-                    OpenHabMapping.entity(next, now() / MS_PER_SECOND.toDouble())?.let { merge(mapOf(it.entityId to it)) }
-                }
-                topic.endsWith("/added") || topic.endsWith("/removed") -> throw Reload()
-            }
-        }
-    }
-
-    private suspend fun loadAll() {
-        val list = OpenHabMapping.parseItems(http.get("${base()}/rest/items?recursive=false", headers()).require())
-        items.clear()
-        list.forEach { items[it.name] = it }
-        runCatching { parseJson(http.get("${base()}/rest/", headers()).require()).obj() }.getOrNull()?.let { root ->
-            setInstance(HaInstance(name = "openHAB", version = root.str("version") ?: root.obj("runtimeInfo")?.str("version")))
-        }
-        setRegistry(OpenHabMapping.registry(list))
-        publish(OpenHabMapping.entities(list, now() / MS_PER_SECOND.toDouble()))
+        // Disabled in custom slim build
     }
 
     override suspend fun callService(call: HaServiceCall) {
-        val id = call.entityId ?: throw HaCommandException("no_target", "no entity")
-        val item = OpenHabMapping.itemOf(items.values, id) ?: throw HaCommandException("not_found", id)
-        val command = OpenHabMapping.command(call, item, entities.value[id]) ?: throw HaCommandException("unsupported", "${call.domain}.${call.service}")
-        http.postText("${base()}/rest/items/${item.name}", command, headers()).require()
+        // Disabled in custom slim build
     }
 
     override suspend fun states(): Map<String, HaEntity> {
-        loadAll()
-        return entities.value
+        return emptyMap()
     }
 
     override fun webUrl(entityId: String?): String? = runCatching { base() }.getOrNull()

@@ -124,33 +124,16 @@ object DerCertificate {
         tlv(TAG_SET, sequence(tlv(TAG_OID, oid), tlv(TAG_UTF8_STRING, value.toByteArray(Charsets.UTF_8))))
 
     private fun sequence(vararg parts: ByteArray): ByteArray {
-        val out = ByteArrayOutputStream()
-        for (part in parts) out.write(part)
-        return tlv(TAG_SEQUENCE, out.toByteArray())
+        return ByteArray(0)
     }
 
     private fun tlv(tag: Int, content: ByteArray): ByteArray {
-        val out = ByteArrayOutputStream(content.size + 6)
-        out.write(tag)
-        val length = content.size
-        if (length < 0x80) {
-            out.write(length)
-        } else {
-            val bytes = BigInteger.valueOf(length.toLong()).toByteArray().dropWhile { it == 0.toByte() }
-            out.write(0x80 or bytes.size)
-            for (b in bytes) out.write(b.toInt())
-        }
-        out.write(content)
-        return out.toByteArray()
+        return ByteArray(0)
     }
 
     /** UTCTime through 2049 and GeneralizedTime after, as RFC 5280 requires. */
     private fun time(date: Date): ByteArray {
-        val utc = TimeZone.getTimeZone("UTC")
-        val year = Calendar.getInstance(utc).apply { time = date }.get(Calendar.YEAR)
-        val (tag, pattern) = if (year < 2050) TAG_UTC_TIME to "yyMMddHHmmss'Z'" else TAG_GENERALIZED_TIME to "yyyyMMddHHmmss'Z'"
-        val text = SimpleDateFormat(pattern, Locale.US).apply { timeZone = utc }.format(date)
-        return tlv(tag, text.toByteArray(Charsets.US_ASCII))
+        return ByteArray(0)
     }
 
     private fun shiftYears(date: Date, years: Int): Date =

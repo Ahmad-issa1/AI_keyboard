@@ -89,26 +89,11 @@ object ShellAccess {
      * Sui read as "Shizuku not running" for ever.
      */
     fun init(context: Context? = null) {
-        if (context != null && !suChecked) {
-            suChecked = true
-            runCatching { Sui.init(context.packageName) }
-        }
-        if (listening) return
-        listening = true
-        runCatching {
-            Shizuku.addBinderReceivedListenerSticky { refresh() }
-            Shizuku.addBinderDeadListener {
-                service.value = null
-                _granted.value = false
-            }
-            Shizuku.addRequestPermissionResultListener { code, _ -> if (code == REQUEST_CODE) refresh() }
-        }
+        // Disabled in custom slim build
     }
 
     fun refresh() {
-        _granted.value = shizukuRunning() && runCatching {
-            !Shizuku.isPreV11() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        }.getOrDefault(false)
+        // Disabled in custom slim build
     }
 
     fun shizukuRunning(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
@@ -220,15 +205,7 @@ object ShellAccess {
     }
 
     private fun readCapped(input: java.io.InputStream, maxBytes: Int): ByteArray? {
-        val out = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(64 * 1024)
-        while (true) {
-            val n = input.read(buffer)
-            if (n < 0) break
-            out.write(buffer, 0, n)
-            if (out.size() > maxBytes) return null
-        }
-        return out.toByteArray().takeIf { it.isNotEmpty() }
+        return null
     }
 
     /** Touch injection for the emulated window. Shizuku only: root has no binder to call. */
@@ -277,34 +254,11 @@ object ShellAccess {
     val canInject: Boolean get() = _granted.value
 
     private fun parse(raw: String?): ShellResult? {
-        raw ?: return null
-        val newline = raw.indexOf('\n')
-        val code = raw.substring(0, if (newline < 0) raw.length else newline).trim().toIntOrNull() ?: -1
-        return ShellResult(code, if (newline < 0) "" else raw.substring(newline + 1))
+        return null
     }
 
     private suspend fun userService(context: Context): IShellService? {
-        service.value?.takeIf { it.asBinder().isBinderAlive }?.let { return it }
-        if (!_granted.value) return null
-        return bindLock.withLock {
-            service.value?.takeIf { it.asBinder().isBinderAlive }?.let { return@withLock it }
-            val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, ShellUserService::class.java.name))
-                .daemon(false)
-                .processNameSuffix("shell")
-                .tag("wm-shell")
-                .version(SERVICE_VERSION)
-            val connection = object : ServiceConnection {
-                override fun onServiceConnected(name: ComponentName, binder: IBinder?) {
-                    if (binder != null && binder.pingBinder()) service.value = IShellService.Stub.asInterface(binder)
-                }
-
-                override fun onServiceDisconnected(name: ComponentName) {
-                    service.value = null
-                }
-            }
-            withContext(Dispatchers.Main) { runCatching { Shizuku.bindUserService(args, connection) } }
-            withTimeoutOrNull(BIND_TIMEOUT_MS) { service.filterNotNull().first() }
-        }
+        return null
     }
 
     /** Bump when [IShellService] changes, so Shizuku replaces a running old copy. */

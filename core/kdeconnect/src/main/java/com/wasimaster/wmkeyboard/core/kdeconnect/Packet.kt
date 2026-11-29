@@ -99,21 +99,8 @@ data class KdePacket(
          * malformed line from the network is an event, not an exception.
          */
         fun parse(line: String): KdePacket? {
-            val text = line.trim()
-            if (text.isEmpty()) return null
-            val root = runCatching { WireJson.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: return null
-            val type = (root["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-            val body = root["body"] as? JsonObject ?: EMPTY_BODY
-            val sizeElement = root["payloadSize"] as? JsonPrimitive
-            val size = sizeElement?.let { it.longOrNull ?: it.content.toLongOrNull() } ?: 0L
-            val port = if (size != 0L) {
-                val info = root["payloadTransferInfo"] as? JsonObject
-                (info?.get("port") as? JsonPrimitive)?.let { it.longOrNull ?: it.content.toLongOrNull() }?.toInt() ?: 0
-            } else {
-                0
-            }
-            return KdePacket(type, body, size, port)
-        }
+        return null
+    }
     }
 }
 

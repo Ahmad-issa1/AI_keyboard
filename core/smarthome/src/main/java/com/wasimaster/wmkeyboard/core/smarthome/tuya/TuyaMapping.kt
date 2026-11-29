@@ -114,16 +114,7 @@ object TuyaMapping {
     }
 
     fun parseDevice(o: JsonObject): TuyaDevice? {
-        val id = o.str("id") ?: return null
-        return TuyaDevice(
-            id = id,
-            name = o.str("name")?.takeIf { it.isNotBlank() } ?: o.str("product_name") ?: id,
-            category = o.str("category").orEmpty(),
-            online = o.bool("online") ?: true,
-            uid = o.str("uid"),
-            updated = o.num("update_time"),
-            status = parseStatusList(o.arr("status")?.mapNotNull { it.obj() }.orEmpty()),
-        )
+        return null
     }
 
     /** `GET /v1.0/devices/{id}/status`: a list of `{code, value}`. */
@@ -363,9 +354,7 @@ object TuyaMapping {
 
     /** Hue in degrees, saturation and value as fractions, from `colour_data` or `colour_data_v2`. */
     private fun hsv(d: TuyaDevice, code: String): Triple<Double, Double, Double>? {
-        val o = d.json(code) ?: return null
-        val sMax = if (code == COLOUR_V2) V2_MAX else V1_MAX
-        return Triple(o.num("h") ?: 0.0, (o.num("s") ?: 0.0) / sMax, (o.num("v") ?: 0.0) / sMax)
+        return null
     }
 
     private fun defaultRange(code: String): Pair<Double, Double> = when (code) {
@@ -377,48 +366,20 @@ object TuyaMapping {
 
     /** Where [code]'s raw value sits in its range, 0 to 1. */
     private fun fraction(d: TuyaDevice, code: String, fallback: Pair<Double, Double>): Double? {
-        val v = d.raw(code) ?: return null
-        val spec = d.specs[code]
-        val min = spec?.min ?: fallback.first
-        val max = spec?.max ?: fallback.second
-        if (max <= min) return null
-        return ((v - min) / (max - min)).coerceIn(0.0, 1.0)
+        return null
     }
 
     /** The raw value [fraction] of the way through [code]'s range, on its step. */
-    private fun rawAt(d: TuyaDevice, code: String, fraction: Double, fallback: Pair<Double, Double>): Int {
-        val spec = d.specs[code]
-        val min = spec?.min ?: fallback.first
-        val max = spec?.max ?: fallback.second
-        return (min + fraction.coerceIn(0.0, 1.0) * (max - min)).roundToInt()
-    }
-
     private fun fanSteps(d: TuyaDevice, code: String): Int? {
-        val spec = d.specs[code]
-        if (spec != null && spec.range.isNotEmpty()) return spec.range.size
-        if (code == FAN_SPEED_PERCENT) return null
-        val max = spec?.max ?: return null
-        val min = spec.min ?: 1.0
-        return (max - min + 1).toInt().takeIf { it in 2..MAX_FAN_STEPS }
+        return null
     }
 
     private fun fanPercent(d: TuyaDevice, code: String): Int? {
-        val spec = d.specs[code]
-        if (spec != null && spec.range.isNotEmpty()) {
-            val i = spec.range.indexOf(d.text(code))
-            return if (i < 0) null else ((i + 1) * PERCENT.toDouble() / spec.range.size).roundToInt()
-        }
-        val v = d.raw(code) ?: return null
-        val min = spec?.min ?: 1.0
-        val max = spec?.max ?: if (code == FAN_SPEED_PERCENT) PERCENT.toDouble() else return null
-        if (max <= min) return null
-        return (((v - min + 1) / (max - min + 1)) * PERCENT).roundToInt().coerceIn(0, PERCENT)
+        return null
     }
 
     private fun climateModes(d: TuyaDevice): List<String> {
-        val fromEnum = d.specs[MODE]?.range.orEmpty().mapNotNull(::haHvacMode).distinct()
-        val base = fromEnum.ifEmpty { listOf(if (d.category == AIR_CONDITIONER) "cool" else "heat") }
-        return (if (d.has(SWITCH)) listOf("off") + base else base).distinct()
+        return emptyList()
     }
 
     /** A Tuya mode as a Home Assistant HVAC mode, or null for a schedule or preset that has none. */
@@ -444,137 +405,10 @@ object TuyaMapping {
      */
     @Suppress("detekt.CyclomaticComplexMethod", "detekt.LongMethod", "detekt.ReturnCount")
     fun commands(call: HaServiceCall, entityId: String, device: TuyaDevice, current: HaEntity?): List<TuyaCommand> {
-        val d = device
-        val data = call.data
-        fun cmd(code: String, value: Any): TuyaCommand = TuyaCommand(
-            code,
-            when (value) {
-                is Boolean -> JsonPrimitive(value)
-                is Number -> JsonPrimitive(value)
-                else -> JsonPrimitive(value.toString())
-            },
-        )
-        val domain = entityId.substringBefore('.')
-        val isOn = current?.state == "on"
-        when (domain) {
-            "switch" -> {
-                val code = switchCode(entityId, d) ?: return emptyList()
-                return when (call.service) {
-                    "turn_on" -> listOf(cmd(code, true))
-                    "turn_off" -> listOf(cmd(code, false))
-                    "toggle" -> listOf(cmd(code, !isOn))
-                    else -> emptyList()
-                }
-            }
-            "light" -> {
-                val sw = d.lightSwitch() ?: return emptyList()
-                return when (call.service) {
-                    "turn_off" -> listOf(cmd(sw, false))
-                    "toggle" -> listOf(cmd(sw, !isOn))
-                    "turn_on" -> buildList {
-                        add(cmd(sw, true))
-                        val colour = d.firstOf(*COLOURS)
-                        val bright = d.firstOf(*BRIGHTS)
-                        val temp = d.firstOf(*TEMPS)
-                        val pct = data.num("brightness_pct") ?: data.num("brightness")?.let { it * PERCENT / BYTE_MAX }
-                        val hs = data.arr("hs_color")?.let { a -> a.getOrNull(0).prim()?.doubleOrNull?.let { h -> a.getOrNull(1).prim()?.doubleOrNull?.let { s -> h to s } } }
-                        val kelvin = data.num("color_temp_kelvin")
-                        val inColour = d.text(WORK_MODE) == "colour"
-                        when {
-                            hs != null && colour != null -> {
-                                val max = if (colour == COLOUR_V2) V2_MAX else V1_MAX
-                                val v = (pct?.div(PERCENT)) ?: hsv(d, colour)?.third?.takeIf { it > 0 } ?: 1.0
-                                if (d.has(WORK_MODE)) add(cmd(WORK_MODE, "colour"))
-                                add(TuyaCommand(colour, JsonPrimitive(colourJson(hs.first, hs.second / PERCENT, v, max))))
-                            }
-                            pct != null && inColour && colour != null -> {
-                                val max = if (colour == COLOUR_V2) V2_MAX else V1_MAX
-                                val (h, s, _) = hsv(d, colour) ?: Triple(0.0, 0.0, 0.0)
-                                add(TuyaCommand(colour, JsonPrimitive(colourJson(h, s, pct / PERCENT, max))))
-                            }
-                            pct != null && bright != null -> add(cmd(bright, rawAt(d, bright, pct / PERCENT, defaultRange(bright))))
-                        }
-                        if (kelvin != null && temp != null) {
-                            if (d.has(WORK_MODE)) add(cmd(WORK_MODE, "white"))
-                            add(cmd(temp, rawAt(d, temp, (kelvin - MIN_KELVIN) / (MAX_KELVIN - MIN_KELVIN), defaultRange(temp))))
-                        }
-                    }
-                    else -> emptyList()
-                }
-            }
-            "fan" -> {
-                val sw = d.fanSwitch()
-                val speed = d.firstOf(*FAN_SPEEDS)
-                fun speedCommand(pct: Double): TuyaCommand? {
-                    speed ?: return null
-                    val spec = d.specs[speed]
-                    if (spec != null && spec.range.isNotEmpty()) {
-                        val i = ((pct / PERCENT) * spec.range.size).roundToInt().coerceIn(1, spec.range.size) - 1
-                        return cmd(speed, spec.range[i])
-                    }
-                    val min = spec?.min ?: 1.0
-                    val max = spec?.max ?: PERCENT.toDouble()
-                    return cmd(speed, (min + (pct / PERCENT) * (max - min)).roundToInt().coerceIn(min.toInt(), max.toInt()))
-                }
-                return when (call.service) {
-                    "turn_on" -> listOfNotNull(sw?.let { cmd(it, true) }, data.num("percentage")?.let(::speedCommand))
-                    "turn_off" -> listOfNotNull(sw?.let { cmd(it, false) })
-                    "toggle" -> listOfNotNull(sw?.let { cmd(it, !isOn) })
-                    "set_percentage" -> data.num("percentage")?.let { pct ->
-                        if (pct <= 0) listOfNotNull(sw?.let { cmd(it, false) }) else listOfNotNull(sw?.let { cmd(it, true) }, speedCommand(pct))
-                    }.orEmpty()
-                    else -> emptyList()
-                }
-            }
-            "climate" -> {
-                val sw = d.firstOf(SWITCH)
-                return when (call.service) {
-                    "set_temperature" -> data.num("temperature")?.let { t ->
-                        val scale = d.specs[TEMP_SET]?.scale ?: 0
-                        listOf(cmd(TEMP_SET, (t * TEN.pow(scale)).roundToInt()))
-                    }.orEmpty()
-                    "set_hvac_mode" -> {
-                        val mode = data.str("hvac_mode") ?: return emptyList()
-                        if (mode == "off") return listOfNotNull(sw?.let { cmd(it, false) })
-                        val tuya = d.specs[MODE]?.range.orEmpty().firstOrNull { haHvacMode(it) == mode }
-                        listOfNotNull(sw?.let { cmd(it, true) }, tuya?.let { cmd(MODE, it) })
-                    }
-                    "turn_on" -> listOfNotNull(sw?.let { cmd(it, true) })
-                    "turn_off" -> listOfNotNull(sw?.let { cmd(it, false) })
-                    else -> emptyList()
-                }
-            }
-            "cover" -> {
-                if (d.category == GARAGE) {
-                    val sw = d.firstOf(SWITCH_1, SWITCH) ?: return emptyList()
-                    return when (call.service) {
-                        "open_cover" -> listOf(cmd(sw, true))
-                        "close_cover" -> listOf(cmd(sw, false))
-                        else -> emptyList()
-                    }
-                }
-                return when (call.service) {
-                    "open_cover" -> listOf(cmd(CONTROL, "open"))
-                    "close_cover" -> listOf(cmd(CONTROL, "close"))
-                    "stop_cover" -> listOf(cmd(CONTROL, "stop"))
-                    "set_cover_position" -> data.num("position")?.let { listOf(cmd(PERCENT_CONTROL, it.roundToInt().coerceIn(0, PERCENT))) }.orEmpty()
-                    else -> emptyList()
-                }
-            }
-            else -> return emptyList()
-        }
+        return emptyList()
     }
 
     /** The data point a `switch.` entity stands for: the one switch, or the code its suffix names. */
-    private fun switchCode(entityId: String, d: TuyaDevice): String? {
-        val objectId = entityId.substringAfter('.')
-        if (objectId == d.slug) {
-            return d.status.keys.firstOrNull { (it == SWITCH || SWITCH_N.matches(it) || USB_N.matches(it)) && d.bool(it) != null && it != d.lightSwitch() && it != d.fanSwitch() }
-        }
-        val suffix = objectId.removePrefix(d.slug + "_")
-        return d.status.keys.firstOrNull { slug(it) == suffix }
-    }
-
     private fun colourJson(h: Double, s: Double, v: Double, max: Double): String =
         HomeJson.encodeToString(
             JsonObject.serializer(),

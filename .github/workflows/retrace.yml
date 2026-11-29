@@ -14,10 +14,7 @@ name: Retrace
 # turns a bug report into code execution on a runner holding a write token.
 
 on:
-  issues:
-    types: [opened, edited]
-  issue_comment:
-    types: [created]
+  workflow_dispatch:
 
 permissions:
   contents: read

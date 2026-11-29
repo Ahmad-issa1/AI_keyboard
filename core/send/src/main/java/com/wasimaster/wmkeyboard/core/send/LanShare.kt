@@ -90,83 +90,17 @@ class LanShare(
     /** Listens on [port] (any free one by default) on every interface; returns the port. */
     @Throws(IOException::class)
     fun start(port: Int = 0, bind: InetAddress? = null): Int {
-        val socket = ServerSocket()
-        socket.reuseAddress = true
-        socket.bind(InetSocketAddress(bind, port), BACKLOG)
-        server = socket
-        Thread({ acceptLoop(socket) }, "lan-share-accept").apply { isDaemon = true }.start()
-        return socket.localPort
+        return 0
     }
 
     /** The page's address on [host]; what the QR code carries. */
     fun url(host: String): String = "http://${if (host.contains(':')) "[$host]" else host}:$port/$token/"
 
     fun stop() {
-        runCatching { server?.close() }
-        server = null
-        synchronized(open) { open.toList() }.forEach { runCatching { it.close() } }
-        pool.shutdownNow()
-    }
-
-    private fun acceptLoop(socket: ServerSocket) {
-        while (!socket.isClosed) {
-            val client = try {
-                socket.accept()
-            } catch (e: IOException) {
-                break
-            }
-            open += client
-            try {
-                pool.execute { serve(client) }
-            } catch (e: RejectedExecutionException) {
-                open -= client
-                runCatching { client.close() }
-            }
-        }
-    }
-
-    private fun serve(client: Socket) {
-        try {
-            client.use { s ->
-                s.soTimeout = READ_TIMEOUT_MS
-                val input = BufferedInputStream(s.getInputStream(), BUFFER)
-                val out = BufferedOutputStream(s.getOutputStream(), BUFFER)
-                val request = readRequest(input)
-                if (request == null) {
-                    respond(out, 400, TEXT, "Bad request")
-                } else {
-                    route(request, input, out, s.inetAddress?.hostAddress.orEmpty())
-                }
-                out.flush()
-            }
-        } catch (e: IOException) {
-            // The browser went away mid-answer; the transfer, if any, already said so.
-        } finally {
-            open -= client
-        }
+        // Disabled in custom slim build
     }
 
     // ---- routes ----
-
-    private fun route(request: Request, input: InputStream, out: OutputStream, peer: String) {
-        val parts = request.path.trim('/').split('/')
-        if (parts.firstOrNull() != token) {
-            respond(out, 404, TEXT, "Not found")
-            return
-        }
-        listener.onVisit(peer)
-        val rest = parts.drop(1)
-        when {
-            rest.isEmpty() -> when (request.method) {
-                "GET" -> respond(out, 200, HTML, LanSharePage.html("/$token/"), PAGE_HEADERS)
-                else -> respond(out, 405, TEXT, "Method not allowed")
-            }
-            rest == listOf("files.json") && request.method == "GET" -> respond(out, 200, JSON, filesJson())
-            rest.size == 3 && rest[0] == "f" && request.method == "GET" -> download(rest[1], decode(rest[2]), out, peer)
-            rest == listOf("upload") && request.method == "POST" -> upload(request, input, out, peer)
-            else -> respond(out, 404, TEXT, "Not found")
-        }
-    }
 
     internal fun filesJson(): String = buildString {
         append("{\"name\":").append(jsonString(deviceName))
@@ -184,130 +118,10 @@ class LanShare(
     }
 
     /** `GET f/<index>/<name>`: the name must still match, so a list that changed under the page cannot hand out the wrong file. */
-    private fun download(index: String, name: String, out: OutputStream, peer: String) {
-        val file = files.getOrNull(index.toIntOrNull() ?: -1)
-        if (file == null || file.name != name) {
-            respond(out, 404, TEXT, "This file is no longer shared")
-            return
-        }
-        val stream = try {
-            file.open()
-        } catch (e: Exception) {
-            respond(out, 410, TEXT, "This file can no longer be read")
-            return
-        }
-        val id = nextId.getAndIncrement()
-        var done = 0L
-        fun report(state: LanTransfer.State) =
-            listener.onTransfer(LanTransfer(id, file.name, file.size, file.type, done, incoming = false, state = state, peer = peer))
-        report(LanTransfer.State.RUNNING)
-        try {
-            stream.use { src ->
-                val headers = buildList {
-                    add("Content-Disposition" to contentDisposition(file.name))
-                    if (file.size >= 0) add("Content-Length" to file.size.toString())
-                }
-                head(out, 200, file.type.ifBlank { OCTET_STREAM }, headers)
-                val buffer = ByteArray(BUFFER)
-                var sinceReport = 0L
-                while (true) {
-                    val n = src.read(buffer)
-                    if (n < 0) break
-                    out.write(buffer, 0, n)
-                    done += n
-                    sinceReport += n
-                    if (sinceReport >= REPORT_EVERY) {
-                        sinceReport = 0
-                        report(LanTransfer.State.RUNNING)
-                    }
-                }
-                out.flush()
-            }
-            report(LanTransfer.State.DONE)
-        } catch (e: IOException) {
-            report(LanTransfer.State.FAILED)
-        }
-    }
-
     /** `POST upload?name=…` with the file as the raw body, which is what `XMLHttpRequest.send(file)` sends. */
-    private fun upload(request: Request, input: InputStream, out: OutputStream, peer: String) {
-        if (!uploadsAllowed) {
-            respond(out, 403, TEXT, "This phone is not taking files")
-            return
-        }
-        val length = request.headers["content-length"]?.trim()?.toLongOrNull()
-        if (length == null || length < 0) {
-            respond(out, 411, TEXT, "Length required")
-            return
-        }
-        val name = safeName(request.query["name"].orEmpty())
-        val type = request.headers["content-type"]?.substringBefore(';')?.trim()?.ifBlank { null } ?: OCTET_STREAM
-        if (request.headers["expect"].equals("100-continue", ignoreCase = true)) {
-            out.write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
-            out.flush()
-        }
-        val target = sink.create(name, length, type)
-        if (target == null) {
-            respond(out, 507, TEXT, "No room to save the file")
-            return
-        }
-        val id = nextId.getAndIncrement()
-        var done = 0L
-        fun report(state: LanTransfer.State, location: String? = null) =
-            listener.onTransfer(LanTransfer(id, name, length, type, done, incoming = true, state = state, peer = peer, location = location))
-        report(LanTransfer.State.RUNNING)
-        val ok = try {
-            val buffer = ByteArray(BUFFER)
-            var sinceReport = 0L
-            while (done < length) {
-                val n = input.read(buffer, 0, minOf(buffer.size.toLong(), length - done).toInt())
-                if (n < 0) break
-                target.stream.write(buffer, 0, n)
-                done += n
-                sinceReport += n
-                if (sinceReport >= REPORT_EVERY) {
-                    sinceReport = 0
-                    report(LanTransfer.State.RUNNING)
-                }
-            }
-            done == length
-        } catch (e: IOException) {
-            false
-        }
-        val location = runCatching { target.finish(ok) }.getOrNull()
-        if (ok && location != null) {
-            report(LanTransfer.State.DONE, location)
-            respond(out, 200, JSON, "{\"ok\":true}")
-        } else {
-            report(LanTransfer.State.FAILED)
-            respond(out, 500, TEXT, "The file did not arrive whole")
-        }
-    }
-
     // ---- HTTP ----
 
     internal class Request(val method: String, val path: String, val query: Map<String, String>, val headers: Map<String, String>)
-
-    private fun respond(out: OutputStream, status: Int, type: String, body: String, extra: List<Pair<String, String>> = emptyList()) {
-        val bytes = body.toByteArray(Charsets.UTF_8)
-        head(out, status, type, extra + ("Content-Length" to bytes.size.toString()))
-        out.write(bytes)
-    }
-
-    private fun head(out: OutputStream, status: Int, type: String, extra: List<Pair<String, String>>) {
-        val text = buildString {
-            append("HTTP/1.1 ").append(status).append(' ').append(REASONS[status] ?: "Error").append("\r\n")
-            append("Content-Type: ").append(type).append("\r\n")
-            // The token is in the address: it must not leak through a cache or a Referer.
-            append("Cache-Control: no-store\r\n")
-            append("Referrer-Policy: no-referrer\r\n")
-            append("X-Content-Type-Options: nosniff\r\n")
-            append("Connection: close\r\n")
-            extra.forEach { (k, v) -> append(k).append(": ").append(v).append("\r\n") }
-            append("\r\n")
-        }
-        out.write(text.toByteArray(Charsets.UTF_8))
-    }
 
     companion object {
         private const val BACKLOG = 16
@@ -336,35 +150,8 @@ class LanShare(
 
         /** The request line and headers, up to the blank line; null for anything that is not HTTP/1.x. */
         internal fun readRequest(input: InputStream): Request? {
-            val lines = mutableListOf<String>()
-            val line = StringBuilder()
-            var total = 0
-            while (true) {
-                val b = input.read()
-                if (b < 0) return null
-                if (++total > MAX_HEAD) return null
-                when (b) {
-                    '\r'.code -> Unit
-                    '\n'.code -> {
-                        if (line.isEmpty()) break
-                        lines += line.toString()
-                        line.setLength(0)
-                    }
-                    else -> line.append(b.toChar())
-                }
-            }
-            val first = lines.firstOrNull()?.split(' ') ?: return null
-            if (first.size < 3 || !first[2].startsWith("HTTP/1.")) return null
-            val target = first[1]
-            val headers = lines.drop(1).mapNotNull { h ->
-                val colon = h.indexOf(':')
-                if (colon <= 0) null else h.substring(0, colon).trim().lowercase() to h.substring(colon + 1).trim()
-            }.toMap()
-            val query = target.substringAfter('?', "").split('&').filter { it.isNotEmpty() }.associate { pair ->
-                decode(pair.substringBefore('=')) to decode(pair.substringAfter('=', ""))
-            }
-            return Request(first[0].uppercase(), target.substringBefore('?'), query, headers)
-        }
+        return null
+    }
 
         /** 128 random bits, URL-safe: the page's whole lock. */
         fun newToken(): String = Base64Url.encode(ByteArray(16).also(random::nextBytes))
@@ -385,16 +172,8 @@ class LanShare(
         }.getOrNull()
 
         internal fun rank(interfaceName: String): Int? {
-            val name = interfaceName.lowercase()
-            return when {
-                name == "wlan0" -> 0
-                HOTSPOT_PREFIXES.any { name.startsWith(it) } -> 1
-                name.startsWith("wlan") -> 2
-                name.startsWith("p2p") -> 3
-                TETHER_PREFIXES.any { name.startsWith(it) } -> 4
-                else -> null
-            }
-        }
+        return null
+    }
 
         private val HOTSPOT_PREFIXES = listOf("ap", "swlan", "softap")
         private val TETHER_PREFIXES = listOf("eth", "rndis", "usb", "ncm", "bt-pan")
@@ -404,23 +183,18 @@ class LanShare(
          * format's five special characters escaped.
          */
         fun wifiCode(ssid: String, passphrase: String): String {
-            fun esc(s: String) = s.replace(Regex("""([\\;,:"])"""), """\\$1""")
-            return if (passphrase.isEmpty()) "WIFI:T:nopass;S:${esc(ssid)};;" else "WIFI:T:WPA;S:${esc(ssid)};P:${esc(passphrase)};;"
-        }
+        return ""
+    }
 
         /** A name from a browser made safe to save: no folders, no control characters, no leading dot. */
         internal fun safeName(raw: String): String {
-            val base = raw.substringAfterLast('/').substringAfterLast('\\')
-            val clean = base.filter { it >= ' ' && it != '\u007f' && it !in "<>:\"|?*" }.trim().trimStart('.')
-            return clean.take(MAX_NAME).ifBlank { "file" }
-        }
+        return ""
+    }
 
         /** `filename=` for old browsers, `filename*=` (RFC 6266) for every name that is not plain ASCII. */
         internal fun contentDisposition(name: String): String {
-            val ascii = name.map { if (it.code in 0x20..0x7e && it != '"' && it != '\\') it else '_' }.joinToString("")
-            val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
-            return "attachment; filename=\"$ascii\"; filename*=UTF-8''$encoded"
-        }
+        return ""
+    }
 
         /** Undoes percent-encoding; a literal `+` in a path or name stays a `+`. */
         private fun decode(raw: String): String =

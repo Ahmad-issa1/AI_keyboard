@@ -58,18 +58,11 @@ class SendStore(private val dir: File) {
     fun clearReceived() = synchronized(lock) { write(receivedFile, emptyList(), SendReceived.serializer()) }
 
     private fun <T> read(file: File, serializer: kotlinx.serialization.KSerializer<T>): List<T> {
-        if (!file.isFile) return emptyList()
-        return runCatching { json.decodeFromString(ListSerializer(serializer), file.readText()) }.getOrDefault(emptyList())
+        return emptyList()
     }
 
     private fun <T> write(file: File, items: List<T>, serializer: kotlinx.serialization.KSerializer<T>) {
-        dir.mkdirs()
-        val tmp = File(dir, file.name + ".tmp")
-        tmp.writeText(json.encodeToString(ListSerializer(serializer), items))
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            tmp.renameTo(file)
-        }
+        // Disabled in custom slim build
     }
 
     companion object {

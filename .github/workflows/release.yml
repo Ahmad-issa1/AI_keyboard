@@ -12,14 +12,7 @@ name: Release
 # announcements one. It still needs its own wmkb.versionCode, one above the
 # last release, so it installs over it; the stable release takes the next.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Build everything but do not publish a GitHub release'
-        type: boolean
-        default: true
 
 permissions:
   contents: write

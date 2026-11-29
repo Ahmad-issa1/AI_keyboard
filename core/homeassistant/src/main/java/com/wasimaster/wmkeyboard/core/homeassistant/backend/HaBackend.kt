@@ -39,23 +39,12 @@ object HaConnection {
 
     /** The addresses to try, in order. */
     fun candidates(account: HomeAccount): List<HaUrl> {
-        val internal = HaUrl.parse(account.url)
-        val external = account.extra(HomeKeys.EXTERNAL_URL)?.let(HaUrl::parse)
-        val preferInternal = account.extra(HomeKeys.PREFER_INTERNAL) != "false"
-        val ordered = if (preferInternal) listOfNotNull(internal, external) else listOfNotNull(external, internal)
-        return ordered.distinct()
+        return emptyList()
     }
 
     /** The tokens the credential holds, or null when nothing is signed in. */
     fun tokens(account: HomeAccount): HaTokens? {
-        if (account.apiKey.isNotBlank()) return HaTokens.longLived(account.apiKey)
-        val access = account.extra(HomeKeys.ACCESS_TOKEN) ?: return null
-        return HaTokens(
-            accessToken = access,
-            refreshToken = account.extra(HomeKeys.REFRESH_TOKEN),
-            expiresAtMs = account.extra(HomeKeys.EXPIRES_AT)?.toLongOrNull() ?: Long.MAX_VALUE,
-            longLived = false,
-        )
+        return null
     }
 
     /** The `extra` entries a fresh sign-in writes, over whatever the credential had. */
@@ -148,98 +137,23 @@ class HaBackend(
     // ---- Lifecycle -----------------------------------------------------------
 
     override fun start() {
-        if (socket != null) return
-        if (tokens == null || HaConnection.candidates(account).isEmpty()) return
-        val made = HaSocket(
-            transport = transport,
-            scope = scope,
-            url = { activeUrl() },
-            token = { freshAccessToken() },
-            home = key,
-            events = object : HaSocket.Events {
-                override fun onAuthenticated(version: String?) {
-                    _error.value = null
-                    afterAuth()
-                }
-
-                override fun onDropped(cause: Throwable?) {
-                    _error.value = cause?.message
-                }
-            },
-        )
-        socket = made
-        socketJobs = listOf(
-            scope.launch {
-                made.phase.collect { phase ->
-                    // An address that does not answer gives way to the other one for the next try.
-                    if (phase == HaPhase.UNREACHABLE && made.connectedUrl == null && HaConnection.candidates(account).size > 1) urlIndex++
-                    when (phase) {
-                        HaPhase.LIVE, HaPhase.TOKEN_REJECTED, HaPhase.OFFLINE -> {
-                            restJob?.cancel()
-                            restJob = null
-                            restAnswers = false
-                        }
-                        HaPhase.UNREACHABLE -> if (restJob?.isActive != true) restJob = scope.launch { pollRest() }
-                        else -> Unit
-                    }
-                    // While the socket retries, a server that answers over REST is amber, not red.
-                    _phase.value = if (restAnswers && phase in RETRYING) HaPhase.REST_FALLBACK else phase
-                }
-            },
-            scope.launch {
-                made.entities.collect { map -> if (map.isNotEmpty()) _entities.value = map }
-            },
-            scope.launch { made.changes.collect { _changes.tryEmit(it) } },
-        )
-        made.start()
+        // Disabled in custom slim build
     }
 
     override fun stop() {
-        val current = socket ?: return
-        socketJobs.forEach { it.cancel() }
-        socketJobs = emptyList()
-        afterAuthJob?.cancel()
-        restJob?.cancel()
-        restJob = null
-        restAnswers = false
-        socket = null
-        current.stop()
-        _phase.value = HaPhase.OFFLINE
+        // Disabled in custom slim build
     }
 
     override fun refresh() {
-        val running = socket != null
-        urlIndex = 0
-        stop()
-        if (running) start()
+        // Disabled in custom slim build
     }
 
     override fun clear() {
-        socket?.clear()
-        _entities.value = emptyMap()
-        _registry.value = HaRegistry()
-        _instance.value = null
-        _agents.value = emptyList()
-        _error.value = null
+        // Disabled in custom slim build
     }
 
     override fun update(account: HomeAccount): Boolean {
-        val previous = this.account
-        this.account = account
-        // Against the tokens in use, not the ones stored before: a refresh this
-        // backend made comes back through the settings, and must not restart it.
-        val changed = HaConnection.candidates(previous) != HaConnection.candidates(account) ||
-            previous.extra(HomeKeys.INSTANCE_ID) != account.extra(HomeKeys.INSTANCE_ID) ||
-            HaConnection.tokens(account) != tokens
-        if (changed) {
-            tokens = HaConnection.tokens(account)
-            urlIndex = 0
-            val running = socket != null
-            stop()
-            clear()
-            if (running) start()
-        }
-        return changed
+        return false
     }
 
     /**
@@ -247,38 +161,15 @@ class HaBackend(
      * failing: a proxy or a tunnel that passes HTTP but not WebSockets still
      * gets a panel. Ends when the socket comes up.
      */
-    private suspend fun pollRest() {
-        while (socket?.isLive != true) {
-            restAnswers = try {
-                val map = runInterruptible(Dispatchers.IO) { rest.states() }.associate { it.entityId to it.copy(home = key) }
-                if (map.isNotEmpty()) {
-                    val before = _entities.value
-                    _entities.value = map
-                    val changed = map.filter { (id, e) -> before[id] != e }.keys + before.keys.filter { it !in map }
-                    if (changed.isNotEmpty()) _changes.tryEmit(changed.toSet())
-                }
-                true
-            } catch (_: IOException) {
-                false
-            }
-            if (restAnswers && socket?.isLive != true) _phase.value = HaPhase.REST_FALLBACK
-            delay(REST_POLL_MS)
-        }
-    }
-
     // ---- Addresses and tokens -----------------------------------------------
 
     private fun activeUrl(): HaUrl? {
-        socket?.connectedUrl?.let { return it }
-        val list = HaConnection.candidates(account)
-        if (list.isEmpty()) return null
-        return list[urlIndex % list.size]
+        return null
     }
 
     /** The address the web links use, preferring the one that answers. */
     override fun webUrl(entityId: String?): String? {
-        val base = activeUrl() ?: return null
-        return if (entityId != null) "${base.base}/history?entity_id=$entityId" else base.base
+        return null
     }
 
     /**
@@ -286,65 +177,15 @@ class HaBackend(
      * stored one is about to expire. A refresh that fails with a 400 or 401
      * means the sign-in is dead; the socket then stops with TOKEN_REJECTED.
      */
-    private suspend fun freshAccessToken(): String? {
-        val current = tokens ?: return null
-        if (!current.expiresWithin(now())) return current.accessToken
-        val base = activeUrl() ?: return current.accessToken
-        return try {
-            val refreshed = runInterruptible(Dispatchers.IO) { HaAuth.refresh(http, base, current, now()) }
-            tokens = refreshed
-            onTokens(refreshed)
-            refreshed.accessToken
-        } catch (e: HaHttpException) {
-            if (e.status == BAD_REQUEST || e.tokenRejected) null else current.accessToken
-        } catch (_: IOException) {
-            // The server is off, not the token: try the old one and let the socket report the drop.
-            current.accessToken
-        }
-    }
-
     /** Once the socket is live: the registry, the instance, the agents. */
-    private fun afterAuth() {
-        afterAuthJob?.cancel()
-        afterAuthJob = scope.launch {
-            val s = socket ?: return@launch
-            runCatching { s.registry() }.getOrNull()?.let { _registry.value = it }
-            runCatching { s.config() }.getOrNull()?.let { _instance.value = it }
-            _agents.value = runCatching { s.agents() }.getOrDefault(emptyList())
-        }
-    }
-
     // ---- Commands ------------------------------------------------------------
 
     override suspend fun callService(call: HaServiceCall) {
-        val s = socket
-        if (s != null && s.isLive) {
-            try {
-                s.callService(call)
-                return
-            } catch (_: HaNotConnectedException) {
-                // Fell over between the check and the send; REST below.
-            }
-        }
-        runInterruptible(Dispatchers.IO) { rest.callService(call) }
-        // Over REST nothing streams the result back: read it, so the tile is not left claiming.
-        if (restJob?.isActive == true) scope.launch { runCatching { states() } }
+        // Disabled in custom slim build
     }
 
     override suspend fun states(): Map<String, HaEntity> {
-        val s = socket
-        val list = if (s != null && s.isLive) {
-            try {
-                s.states()
-            } catch (_: HaNotConnectedException) {
-                runInterruptible(Dispatchers.IO) { rest.states() }
-            }
-        } else {
-            runInterruptible(Dispatchers.IO) { rest.states() }
-        }
-        val map = list.associate { it.entityId to it.copy(home = key) }
-        if (map.isNotEmpty()) _entities.value = map
-        return map
+        return emptyMap()
     }
 
     override suspend fun assist(text: String, language: String?, conversationId: String?): HaAssistReply {

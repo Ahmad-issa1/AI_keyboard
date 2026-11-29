@@ -157,12 +157,7 @@ class KdeConnectEngine(
     fun hasPairedDevices(): Boolean = trust.all().isNotEmpty()
 
     fun configure(next: KdeEngineConfig) {
-        val previous = config
-        config = next.copy(deviceName = KdeDeviceNames.sanitize(next.deviceName).ifEmpty { KdeEngineConfig().deviceName })
-        if (!running) return
-        _state.update { it.copy(selfName = config.deviceName) }
-        if (previous.remoteTyping != next.remoteTyping) mousepad.setKeyboardReady(keyboardShown)
-        if (previous.deviceName != config.deviceName || previous.hosts != next.hosts) announce()
+        // Disabled in custom slim build
     }
 
     /**
@@ -171,69 +166,12 @@ class KdeConnectEngine(
      */
     @Synchronized
     fun start(): Boolean {
-        if (running) return true
-        val loaded = KdeIdentityStore(dir).loadOrCreate(java.util.Date(now()))
-        // A new certificate is a new device as far as every peer is concerned.
-        if (loaded.created) trust.clear()
-        val me = loaded.identity
-        val secure = KdeTls(me, tlsProtocols)
-        identity = me
-        tls = secure
-        payloads = PayloadTransfer(secure, ports, traffic, binder = { socketBinder })
-        val lan = LanTransport(
-            scope = scope,
-            self = ::selfInfo,
-            tls = secure,
-            trust = trust,
-            ports = ports,
-            allowLoopback = allowLoopback,
-            now = now,
-            log = log,
-            binder = { socketBinder },
-            wantsDial = ::wantsDial,
-            onLink = ::onLink,
-        )
-        if (!lan.start()) return false
-        transport = lan
-        running = true
-        synchronized(lock) {
-            for (device in trust.all()) recordFor(device.id, device.toInfo(), paired = true)
-        }
-        _state.value = KdeState(
-            running = true,
-            selfId = me.deviceId,
-            selfName = config.deviceName,
-            selfFingerprint = DerCertificate.fingerprint(me.certificate),
-            listening = lan.listening,
-            devices = trust.all().map { it.toDevice() },
-        )
-        runCatching {
-            mdns?.start(me.deviceId, config.deviceName, config.deviceType.wire, KDE_PROTOCOL_VERSION, lan.tcpPort) { found ->
-                if (running) lan.dial(found.address, found.port, found.deviceId, found.protocolVersion)
-            }
-        }
-        startAnnouncer()
-        return true
+        return false
     }
 
     @Synchronized
     fun stop() {
-        if (!running) return
-        running = false
-        announcer?.cancel()
-        announcer = null
-        runCatching { mdns?.stop() }
-        transport?.stop()
-        transport = null
-        val open = synchronized(lock) {
-            val links = records.values.mapNotNull { it.link }
-            records.values.forEach { it.timer?.cancel() }
-            records.clear()
-            wanted.clear()
-            links
-        }
-        open.forEach { it.close() }
-        _state.value = KdeState()
+        // Disabled in custom slim build
     }
 
     /** [stop], and the coroutines with it. The engine is unusable afterwards. */
@@ -248,43 +186,22 @@ class KdeConnectEngine(
      * and announcements go out every few seconds.
      */
     fun setDiscovering(on: Boolean) {
-        if (discovering == on) return
-        discovering = on
-        if (!running) return
-        if (on) {
-            announce()
-            startAnnouncer()
-        } else {
-            val strangers = synchronized(lock) {
-                records.values.filter { it.pairing.state == KdePairState.NOT_PAIRED }.mapNotNull { it.link }
-            }
-            strangers.forEach { it.close() }
-        }
+        // Disabled in custom slim build
     }
 
     /** Announce now: the keyboard just came up, the network changed, the user pressed Refresh. */
     fun announce() {
-        transport?.announce(config.hosts)
+        // Disabled in custom slim build
     }
 
     /** [announce], when the last thing heard from a paired device is old enough to doubt the link. */
     fun probe(staleAfterMs: Long = STALE_LINK_MS) {
-        if (!running) return
-        val t = now()
-        val doubtful = synchronized(lock) {
-            records.values.any { r ->
-                r.pairing.state == KdePairState.PAIRED && (r.link?.let { t - it.lastReceivedMs > staleAfterMs } ?: true)
-            }
-        }
-        if (doubtful) announce()
+        // Disabled in custom slim build
     }
 
     /** Announce to one host directly — "add a device by address". */
     fun announceTo(host: String, port: Int = ports.udpTarget) {
-        val lan = transport ?: return
-        scope.launch {
-            runCatching { lan.announceTo(InetSocketAddress(InetAddress.getByName(host.trim()), port)) }
-        }
+        // Disabled in custom slim build
     }
 
     /** Where our announcements are heard and where we accept connections. For tests and diagnostics. */
@@ -304,33 +221,7 @@ class KdeConnectEngine(
      * discovery on, as any pairing needs; the caller turns it off again.
      */
     fun pairByCode(code: KdePairCode): Boolean {
-        val lan = transport ?: return false
-        if (!running) return false
-        pendingCode = code
-        setDiscovering(true)
-        scope.launch {
-            runCatching { lan.dial(InetAddress.getByName(code.host), code.port, code.deviceId, KDE_PROTOCOL_VERSION) }
-                .onFailure { log("pair by code: ${it.brief()}") }
-        }
-        return true
-    }
-
-    private fun requestPairWithToken(deviceId: String, token: String) {
-        val record = synchronized(lock) { records[deviceId] } ?: return
-        val effects = synchronized(record.pairing) { record.pairing.request(now()) }.map { effect ->
-            if (effect is KdePairing.Effect.Send && effect.packet.type == KdeTypes.PAIR) {
-                KdePairing.Effect.Send(
-                    effect.packet.copy(
-                        body = kotlinx.serialization.json.JsonObject(
-                            effect.packet.body + ("wmkToken" to kotlinx.serialization.json.JsonPrimitive(token)),
-                        ),
-                    ),
-                )
-            } else {
-                effect
-            }
-        }
-        runEffects(deviceId, record, effects)
+        return false
     }
 
     /** The token a pairing code of ours carries, and when it stops being good. */
@@ -347,11 +238,7 @@ class KdeConnectEngine(
      * with a wrong or stale token is treated as any other and prompts.
      */
     fun issuePairToken(ttlMs: Long = DEFAULT_PAIR_TOKEN_TTL_MS): String {
-        val bytes = ByteArray(PAIR_TOKEN_BYTES)
-        SecureRandom().nextBytes(bytes)
-        val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
-        pairToken = PairToken(token, now() + ttlMs)
-        return token
+        return ""
     }
 
     /** True exactly once per issued token: the token is spent whether or not pairing then completes. */
@@ -372,13 +259,7 @@ class KdeConnectEngine(
     }
 
     fun requestPair(deviceId: String) {
-        val record = synchronized(lock) { records[deviceId] }
-        if (record?.link?.isOpen != true) {
-            update(deviceId) { it.copy(pairFailure = KdePairFailure.NOT_REACHABLE) }
-            _events.tryEmit(KdeEvent.PairFailed(deviceId, KdePairFailure.NOT_REACHABLE))
-            return
-        }
-        apply(deviceId, record) { it.request(now()) }
+        // Disabled in custom slim build
     }
 
     fun acceptPair(deviceId: String) = withRecord(deviceId) { r -> apply(deviceId, r) { it.accept() } }
@@ -387,38 +268,23 @@ class KdeConnectEngine(
     fun cancelPair(deviceId: String) = withRecord(deviceId) { r -> apply(deviceId, r) { it.cancel() } }
 
     fun unpair(deviceId: String) {
-        val record = synchronized(lock) { records[deviceId] }
-        if (record == null) {
-            trust.remove(deviceId)
-            _state.update { s -> s.copy(devices = s.devices.filter { it.id != deviceId }) }
-            return
-        }
-        apply(deviceId, record) { it.unpair(reachable = record.link?.isOpen == true) }
+        // Disabled in custom slim build
     }
 
     /** Dial a paired device by hand. Only meaningful with auto-connect off. */
     fun connect(deviceId: String) {
-        synchronized(lock) { wanted += deviceId }
-        announce()
+        // Disabled in custom slim build
     }
 
     fun setPluginEnabled(deviceId: String, pluginKey: String, enabled: Boolean) {
-        trust.update(deviceId) { d -> d.copy(disabled = if (enabled) d.disabled - pluginKey else d.disabled + pluginKey) }
-        val disabled = trust.get(deviceId)?.disabled ?: return
-        update(deviceId) { it.copy(disabled = disabled) }
-        if (pluginKey == KdePluginKeys.REMOTE_TYPING) {
-            // Re-announce the keyboard's state under the new rule.
-            mousepad.setKeyboardReady(false)
-            mousepad.setKeyboardReady(keyboardShown)
-        }
+        // Disabled in custom slim build
     }
 
     @Volatile private var keyboardShown = false
 
     /** The keyboard is on screen over a field, or it is not: what PC typing is gated on. */
     fun setKeyboardShown(shown: Boolean) {
-        keyboardShown = shown
-        mousepad.setKeyboardReady(shown)
+        // Disabled in custom slim build
     }
 
     // ---- links ----
@@ -432,144 +298,6 @@ class KdeConnectEngine(
         outgoing = capabilities.outgoing,
     )
 
-    private fun wantsDial(deviceId: String): Boolean {
-        if (!running) return false
-        synchronized(lock) {
-            val record = records[deviceId]
-            // Two copies of one announcement (one per interface) are one event.
-            if (record?.link?.isOpen == true && now() - record.linkedAtMs < DUPLICATE_WINDOW_MS) return false
-            return if (trust.isTrusted(deviceId)) config.autoConnect || deviceId in wanted else discovering
-        }
-    }
-
-    private fun onLink(info: KdeDeviceInfo, certificate: X509Certificate, socket: SSLSocket) {
-        if (!running) {
-            runCatching { socket.close() }
-            return
-        }
-        val paired = trust.isTrusted(info.id)
-        var replaced: KdeLink? = null
-        val link: KdeLink = synchronized(lock) {
-            if (!paired) {
-                val strangers = records.values.count { it.pairing.state != KdePairState.PAIRED && it.link?.isOpen == true }
-                if (!discovering || strangers >= MAX_UNPAIRED_LINKS) {
-                    runCatching { socket.close() }
-                    return
-                }
-            }
-            val record = recordFor(info.id, info, paired)
-            val existing = record.link
-            // A second socket for a device we already hold must be the same
-            // device. TLS pinned it if paired; this covers the unpaired case.
-            if (existing != null && existing.isOpen && !existing.certificate.encoded.contentEquals(certificate.encoded)) {
-                runCatching { socket.close() }
-                return
-            }
-            replaced = existing
-            val created = KdeLink(info, certificate, socket, scope, now, ::onPacket, ::onLinkClosed, traffic)
-            record.info = info
-            record.link = created
-            record.linkedAtMs = now()
-            created
-        }
-        replaced?.close()
-        val address = link.address.hostAddress.orEmpty()
-        if (paired) {
-            trust.update(info.id) {
-                it.copy(
-                    name = info.name,
-                    type = info.type.wire,
-                    lastAddress = address,
-                    lastSeenMs = now(),
-                    protocolVersion = maxOf(it.protocolVersion, info.protocolVersion),
-                )
-            }
-        }
-        val fingerprint = DerCertificate.fingerprint(certificate)
-        _state.update { s ->
-            val fresh = KdeDevice(info.id, info.name, info.type)
-            val base = s.devices.firstOrNull { it.id == info.id } ?: fresh
-            val next = base.copy(
-                name = info.name,
-                type = info.type,
-                paired = paired,
-                reachable = true,
-                pairState = if (paired) KdePairState.PAIRED else base.pairState,
-                address = address,
-                fingerprint = fingerprint,
-                accepts = info.incoming,
-                sends = info.outgoing,
-                disabled = trust.get(info.id)?.disabled.orEmpty(),
-            )
-            s.copy(devices = (s.devices.filter { it.id != info.id } + next).sortedForDisplay())
-        }
-        link.start()
-        if (paired) plugins.forEach { p -> runCatching { p.onConnected(info.id) } }
-        // The computer a scanned code named: pair, carrying its token, if it
-        // is the very certificate the code vouched for.
-        val code = pendingCode
-        if (!paired && code != null && code.deviceId == info.id) {
-            pendingCode = null
-            if (KdePairCode.sameFingerprint(code.fingerprint, fingerprint)) {
-                requestPairWithToken(info.id, code.token)
-            } else {
-                log("pair by code: ${info.id} is not the computer the code named")
-                update(info.id) { it.copy(pairFailure = KdePairFailure.REJECTED) }
-                _events.tryEmit(KdeEvent.PairFailed(info.id, KdePairFailure.REJECTED))
-            }
-        }
-    }
-
-    private fun onLinkClosed(link: KdeLink) {
-        val id = link.info.id
-        val record: Record = synchronized(lock) {
-            val found = records[id]
-            // An old connection must not take its replacement down with it.
-            if (found == null || found.link !== link) return
-            found.link = null
-            found
-        }
-        val wasPaired = record.pairing.state == KdePairState.PAIRED
-        runEffects(id, record, record.pairing.onDisconnected())
-        if (wasPaired) {
-            plugins.forEach { p -> runCatching { p.onDisconnected(id) } }
-            update(id) { it.copy(reachable = false, battery = null) }
-        } else {
-            synchronized(lock) { records.remove(id)?.timer?.cancel() }
-            _state.update { s -> s.copy(devices = s.devices.filter { it.id != id }) }
-        }
-    }
-
-    private fun onPacket(link: KdeLink, packet: KdePacket) {
-        val id = link.info.id
-        val record = synchronized(lock) { records[id] } ?: return
-        if (packet.type == KdeTypes.PAIR) {
-            val token = packet.string("wmkToken")
-            val effects = synchronized(record.pairing) {
-                val stepped = record.pairing.onPacket(packet, now())
-                // A request carrying the live token was sent by whoever
-                // scanned our code: answer it the way the user's Accept
-                // would, instead of asking. Anything else runs as usual.
-                if (token != null && stepped.any { it is KdePairing.Effect.AskUser } && consumePairToken(token)) {
-                    stepped.filter { it !is KdePairing.Effect.AskUser } + record.pairing.accept()
-                } else {
-                    stepped
-                }
-            }
-            runEffects(id, record, effects)
-            return
-        }
-        if (packet.type == KdeTypes.IDENTITY) return
-        if (record.pairing.state != KdePairState.PAIRED) {
-            // Both reference clients answer a stray packet from an unpaired
-            // device this way: it is how a device that was unpaired while out
-            // of reach finds out.
-            link.send(kdePacket(KdeTypes.PAIR) { put("pair", false) })
-            return
-        }
-        byIncoming[packet.type]?.forEach { p -> runCatching { p.onPacket(id, packet) } }
-    }
-
     // ---- pairing effects ----
 
     private inline fun apply(deviceId: String, record: Record, step: (KdePairing) -> List<KdePairing.Effect>) {
@@ -578,87 +306,7 @@ class KdeConnectEngine(
     }
 
     private fun runEffects(deviceId: String, record: Record, effects: List<KdePairing.Effect>) {
-        for (effect in effects) {
-            when (effect) {
-                is KdePairing.Effect.Send -> record.link?.send(effect.packet)
-                is KdePairing.Effect.StartTimer -> {
-                    record.timer?.cancel()
-                    record.timer = scope.launch {
-                        delay(effect.millis)
-                        apply(deviceId, record) { it.onTimeout() }
-                    }
-                    update(deviceId) { it.copy(pairDeadlineMs = now() + effect.millis) }
-                }
-                KdePairing.Effect.StopTimer -> {
-                    record.timer?.cancel()
-                    record.timer = null
-                }
-                KdePairing.Effect.Trust -> {
-                    val link = record.link ?: continue
-                    trust.put(
-                        KdeTrustedDevice(
-                            id = deviceId,
-                            name = link.info.name,
-                            type = link.info.type.wire,
-                            certificate = KdeTrustStore.encode(link.certificate),
-                            protocolVersion = link.info.protocolVersion,
-                            lastAddress = link.address.hostAddress.orEmpty(),
-                            lastSeenMs = now(),
-                        ),
-                    )
-                    // One update, so no observer ever sees "paired" with the
-                    // pairing code still on screen.
-                    update(deviceId) {
-                        it.copy(
-                            paired = true,
-                            pairState = KdePairState.PAIRED,
-                            verificationKey = null,
-                            pairDeadlineMs = 0,
-                            pairFailure = null,
-                        )
-                    }
-                    _events.tryEmit(KdeEvent.Paired(deviceId, link.info.name))
-                    plugins.forEach { p -> runCatching { p.onConnected(deviceId) } }
-                }
-                KdePairing.Effect.Distrust -> {
-                    trust.remove(deviceId)
-                    plugins.forEach { p -> runCatching { p.onDisconnected(deviceId) } }
-                    update(deviceId) { it.copy(paired = false, pairState = record.pairing.state) }
-                    _events.tryEmit(KdeEvent.Unpaired(deviceId))
-                    // No longer ours to hold a socket to, unless the user is
-                    // browsing. After the unpair packet queued above is out.
-                    if (!discovering) record.link?.closeAfterSending()
-                    if (record.link == null) {
-                        synchronized(lock) { records.remove(deviceId) }
-                        _state.update { s -> s.copy(devices = s.devices.filter { it.id != deviceId }) }
-                    }
-                }
-                is KdePairing.Effect.Failed -> {
-                    update(deviceId) { it.copy(pairFailure = effect.reason) }
-                    _events.tryEmit(KdeEvent.PairFailed(deviceId, effect.reason))
-                }
-                KdePairing.Effect.AskUser -> {
-                    val key = verificationKey(record).orEmpty()
-                    _events.tryEmit(KdeEvent.PairRequested(deviceId, record.info.name, key))
-                }
-            }
-        }
-        val pairing = record.pairing
-        update(deviceId) {
-            it.copy(
-                pairState = pairing.state,
-                verificationKey = if (pairing.inProgress) verificationKey(record) else null,
-                pairDeadlineMs = if (pairing.inProgress) it.pairDeadlineMs else 0,
-                pairFailure = if (pairing.inProgress) null else it.pairFailure,
-            )
-        }
-    }
-
-    private fun verificationKey(record: Record): String? {
-        val mine = identity?.certificate ?: return null
-        val theirs = record.link?.certificate ?: return null
-        val stamp = if (record.info.protocolVersion >= 8) record.pairing.timestampSeconds ?: return null else null
-        return KdeVerificationKey.of(mine, theirs, stamp)
+        // Disabled in custom slim build
     }
 
     // ---- bookkeeping ----
@@ -673,36 +321,7 @@ class KdeConnectEngine(
     }
 
     private fun update(deviceId: String, change: (KdeDevice) -> KdeDevice) {
-        _state.update { s ->
-            var touched = false
-            val devices = s.devices.map {
-                if (it.id == deviceId) {
-                    val next = change(it)
-                    if (next != it) touched = true
-                    next
-                } else {
-                    it
-                }
-            }
-            if (touched) s.copy(devices = devices) else s
-        }
-    }
-
-    private fun startAnnouncer() {
-        announcer?.cancel()
-        announcer = scope.launch {
-            var round = 0
-            while (isActive && running) {
-                val lonely = discovering || synchronized(lock) {
-                    records.values.any { it.pairing.state == KdePairState.PAIRED && it.link?.isOpen != true }
-                }
-                if (lonely) announce()
-                // Eager at first — a keyboard is on screen for seconds, not
-                // hours — then a heartbeat that costs one datagram.
-                delay(if (round < ANNOUNCE_RAMP_MS.size) ANNOUNCE_RAMP_MS[round] else if (discovering) 5_000L else 20_000L)
-                round++
-            }
-        }
+        // Disabled in custom slim build
     }
 
     private fun KdeTrustedDevice.toInfo() =
@@ -728,12 +347,8 @@ class KdeConnectEngine(
         override fun now(): Long = this@KdeConnectEngine.now()
 
         override fun send(deviceId: String, packet: KdePacket): Boolean {
-            val record = synchronized(lock) { records[deviceId] } ?: return false
-            if (record.pairing.state != KdePairState.PAIRED) return false
-            val link = record.link ?: return false
-            if (packet.type !in link.info.incoming) return false
-            return link.send(packet)
-        }
+        return false
+    }
 
         override fun device(deviceId: String): KdeDevice? = _state.value.device(deviceId)
         override fun update(deviceId: String, change: (KdeDevice) -> KdeDevice) = this@KdeConnectEngine.update(deviceId, change)
@@ -753,21 +368,8 @@ class KdeConnectEngine(
             cancelled: () -> Boolean,
             onProgress: (Long) -> Unit,
         ): Boolean {
-            val record = synchronized(lock) { records[deviceId] } ?: return false
-            val link = record.link?.takeIf { record.pairing.state == KdePairState.PAIRED } ?: return false
-            val transfer = payloads ?: return false
-            val server = transfer.listen() ?: return false
-            // 0 means "no payload" on the wire, so an empty file says -1 and
-            // closes at once; the desktop reads that as a zero-byte stream.
-            val announced = if (size == 0L) -1L else size
-            if (!link.send(header.copy(payloadSize = announced, payloadPort = server.localPort))) {
-                runCatching { server.close() }
-                return false
-            }
-            return runCatching { transfer.serve(server, link.certificate, source, cancelled, onProgress) }
-                .onFailure { log("upload to $deviceId failed: ${it.brief()}") }
-                .isSuccess
-        }
+        return false
+    }
 
         override fun download(
             deviceId: String,
@@ -776,14 +378,8 @@ class KdeConnectEngine(
             cancelled: () -> Boolean,
             onProgress: (Long) -> Unit,
         ): Boolean {
-            val record = synchronized(lock) { records[deviceId] } ?: return false
-            val link = record.link?.takeIf { record.pairing.state == KdePairState.PAIRED } ?: return false
-            val transfer = payloads ?: return false
-            if (packet.payloadPort !in 1..65535) return false
-            return runCatching {
-                transfer.fetch(link.address, packet.payloadPort, link.certificate, packet.payloadSize, sink, cancelled, onProgress)
-            }.onFailure { log("download from $deviceId failed: ${it.brief()}") }.isSuccess
-        }
+        return false
+    }
 
         override fun launch(block: suspend () -> Unit) {
             scope.launch { block() }

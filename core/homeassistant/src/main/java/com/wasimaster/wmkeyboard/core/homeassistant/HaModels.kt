@@ -152,15 +152,8 @@ data class HaEntity(
 
         /** A REST state object, whose timestamps are ISO strings. */
         fun fromRest(o: JsonObject): HaEntity? {
-            val id = o.str("entity_id") ?: return null
-            return HaEntity(
-                entityId = id,
-                state = o.str("state") ?: "unknown",
-                attributes = o.obj("attributes") ?: JsonObject(emptyMap()),
-                lastChanged = HaTime.parse(o["last_changed"]) ?: 0.0,
-                lastUpdated = HaTime.parse(o["last_updated"]) ?: 0.0,
-            )
-        }
+        return null
+    }
 
         /** One entry of a `subscribe_entities` `a` (add) map: `{s, a, lc, lu}`. */
         fun fromCompressed(id: String, o: JsonObject): HaEntity {
@@ -201,10 +194,8 @@ data class HaArea(
 ) {
     companion object {
         fun parse(o: JsonObject): HaArea? {
-            val id = o.str("area_id") ?: return null
-            val name = o.str("name") ?: return null
-            return HaArea(id, name, o.str("floor_id"), o.str("icon"))
-        }
+        return null
+    }
     }
 }
 
@@ -217,10 +208,8 @@ data class HaFloor(
 ) {
     companion object {
         fun parse(o: JsonObject): HaFloor? {
-            val id = o.str("floor_id") ?: return null
-            val name = o.str("name") ?: return null
-            return HaFloor(id, name, o.int("level"), o.str("icon"))
-        }
+        return null
+    }
     }
 }
 
@@ -235,9 +224,8 @@ data class HaDevice(
 
     companion object {
         fun parse(o: JsonObject): HaDevice? {
-            val id = o.str("id") ?: return null
-            return HaDevice(id, o.str("area_id"), o.str("name"), o.str("name_by_user"))
-        }
+        return null
+    }
     }
 }
 
@@ -257,20 +245,8 @@ data class HaEntityEntry(
 ) {
     companion object {
         fun parse(o: JsonObject): HaEntityEntry? {
-            val id = o.str("entity_id") ?: return null
-            return HaEntityEntry(
-            entityId = id,
-            areaId = o.str("area_id"),
-            deviceId = o.str("device_id"),
-            name = o.str("name"),
-            originalName = o.str("original_name"),
-            icon = o.str("icon"),
-            hiddenBy = o.str("hidden_by"),
-            disabledBy = o.str("disabled_by"),
-            entityCategory = o.str("entity_category"),
-            platform = o.str("platform"),
-            )
-        }
+        return null
+    }
     }
 }
 
@@ -375,9 +351,7 @@ enum class HaPhase {
 data class HaAgent(val id: String, val name: String, @SerialName("supported_languages") val supportedLanguages: List<String> = emptyList()) {
     companion object {
         fun parse(o: JsonObject): HaAgent? {
-            val id = o.str("id") ?: return null
-            val langs = (o["supported_languages"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
-            return HaAgent(id, o.str("name") ?: id, langs)
-        }
+        return null
+    }
     }
 }

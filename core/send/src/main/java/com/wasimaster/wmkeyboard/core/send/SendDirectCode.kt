@@ -47,38 +47,7 @@ data class SendDirectCode(
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
         fun parse(link: String): SendDirectCode? {
-            val uri = runCatching { java.net.URI(link.trim()) }.getOrNull() ?: return null
-            if (uri.scheme.equals("https", ignoreCase = true) && uri.rawPath.orEmpty().trimEnd('/') == "/open") {
-                // Raw: the decoded form would hand the inner link its spaces back.
-                val inner = uri.rawFragment?.trim().orEmpty()
-                return if (inner.startsWith("wmkeyboard://nearby")) parse(inner) else null
-            }
-            if (uri.scheme != "wmkeyboard" || uri.host != "nearby") return null
-            val query = uri.rawQuery ?: return null
-            val q = query.split('&').mapNotNull { part ->
-                val i = part.indexOf('=')
-                if (i <= 0) null
-                else {
-                    val raw = part.substring(i + 1)
-                    part.substring(0, i) to (runCatching { URLDecoder.decode(raw, "UTF-8") }.getOrNull() ?: raw)
-                }
-            }.toMap()
-            val ssid = q["s"]?.takeIf { it.isNotBlank() } ?: return null
-            val host = q["h"]?.takeIf { it.isNotBlank() } ?: return null
-            val port = q["p"]?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
-            val id = q["i"]?.takeIf { it.isNotBlank() } ?: return null
-            val token = q["t"]?.takeIf { it.length >= 16 } ?: return null
-            return SendDirectCode(
-                ssid = ssid,
-                passphrase = q["k"].orEmpty(),
-                host = host,
-                port = port,
-                deviceId = id,
-                fingerprint = q["f"].orEmpty(),
-                token = token,
-                name = q["n"].orEmpty(),
-                band = q["b"].orEmpty(),
-            )
-        }
+        return null
+    }
     }
 }
