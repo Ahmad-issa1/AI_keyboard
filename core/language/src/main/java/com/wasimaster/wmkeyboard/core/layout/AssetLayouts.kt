@@ -906,12 +906,15 @@ object AssetLayouts {
     const val EN_CLEARFLOW_ID = "asset_en_clearflow"
     const val EN_COLEMAK_DH_ANSI_ID = "asset_en_colemak_dh_ansi"
     const val EN_KASROZ_ID = "asset_en_kasroz"
+    const val EN_UNEXPECTED_QWERTY_ID = "asset_en_unexpected_qwerty"
     /** QWERTY's columns laid end to end on one row, read like Minuum's strip. */
     const val EN_ONE_ROW_ID = "asset_en_one_row"
     /** QWERTY on a honeycomb ([LayoutSpec.grid] `"hex"`), p moved down to the home row. */
     const val EN_HEX_QWERTY_ID = "asset_en_hex_qwerty"
     /** The alphabet in order on an eight-cell honeycomb, for big keys. */
     const val EN_HEX_ABC_ID = "asset_en_hex_abc"
+    /** Five rows of eight-cell hexagons with a space key on each side of the middle. */
+    const val EN_HEX_LARGE_ID = "asset_en_hex_large"
     const val EN_SHAVIAN_ID = "asset_en_shavian"
     const val EN_SHAVIAN_TWO_LAYER_ID = "asset_en_shavian_two_layer"
     const val ENF_CYRILLIC_ID = "asset_enf_cyrillic"
@@ -1208,7 +1211,7 @@ object AssetLayouts {
      * frame warm the ones they will need off the main thread ([warm]).
      */
     fun byId(id: String): LayoutSpec? {
-        if (byIdOf(id) == null) return null
+        val entry = byIdOf(id) ?: return null
         synchronized(parsed) { parsed[id] }?.let { return it.spec }
         val manager = assets ?: return null
         val loaded = runCatching {
@@ -1218,7 +1221,7 @@ object AssetLayouts {
             LayoutFile.decode(text)?.layout?.let {
                 // Most of these files came from keyboards that put no digits on
                 // the letters; give them QWERTY's corner hints (DigitHints).
-                Parsed(it.withDigitHints(), text.length.toLong() * PARSED_WEIGHT_FACTOR)
+                Parsed(it.asIndexed(entry).withDigitHints(), text.length.toLong() * PARSED_WEIGHT_FACTOR)
             }
         }.getOrNull() ?: return null
         // Two threads racing the same miss both parse; the first one in wins,
@@ -1232,6 +1235,21 @@ object AssetLayouts {
             winner.spec
         }
     }
+
+    /**
+     * This grid under the name and language the index gives it. The two differ
+     * only for a grid from an older [KeymanLayoutPack], which draws until this
+     * version's arrives and may name the language the layout was under then.
+     * The Languages screen lists it by the index, so with the grid's own answer
+     * a layout that is on was on neither language's page, for as long as the
+     * phone stayed offline.
+     */
+    internal fun LayoutSpec.asIndexed(entry: Entry): LayoutSpec =
+        if (entry.name.isEmpty() || (name == entry.name && langId == entry.langId)) {
+            this
+        } else {
+            copy(name = entry.name, langId = entry.langId)
+        }
 
     /** Drops the parsed grids that came from a pack, which a new pack has just replaced. */
     internal fun forgetPacked() {

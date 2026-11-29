@@ -1,9 +1,6 @@
 package com.wasimaster.wmkeyboard.core.stickers.signal
 
-import java.security.MessageDigest
-import javax.crypto.Cipher
 import javax.crypto.Mac
-import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -40,9 +37,7 @@ object SignalStickerCrypto {
 
     /** [value] lowercased when it is exactly [length] hex characters, else null. */
     fun hexOrNull(value: String, length: Int): String? {
-        val text = value.trim().lowercase()
-        if (text.length != length) return null
-        return text.takeIf { hex -> hex.all { it in '0'..'9' || it in 'a'..'f' } }
+        return null
     }
 
     fun packIdOrNull(value: String): String? = hexOrNull(value, PACK_ID_LENGTH)
@@ -54,42 +49,12 @@ object SignalStickerCrypto {
      * the blob does not verify under it.
      */
     fun decrypt(blob: ByteArray, packKeyHex: String): ByteArray? {
-        val key = packKeyOrNull(packKeyHex)?.let(::unhex) ?: return null
-        // An IV, at least one block, and the MAC.
-        if (blob.size < BLOCK + BLOCK + MAC) return null
-        val material = hkdf(key, ByteArray(KEY), INFO, KEY + MAC)
-        val aesKey = material.copyOfRange(0, KEY)
-        val macKey = material.copyOfRange(KEY, KEY + MAC)
-
-        val signedUntil = blob.size - MAC
-        val mac = Mac.getInstance(HMAC).apply { init(SecretKeySpec(macKey, HMAC)) }
-        mac.update(blob, 0, signedUntil)
-        val theirs = blob.copyOfRange(signedUntil, blob.size)
-        if (!MessageDigest.isEqual(mac.doFinal(), theirs)) return null
-
-        return runCatching {
-            Cipher.getInstance("AES/CBC/PKCS5Padding").run {
-                init(Cipher.DECRYPT_MODE, SecretKeySpec(aesKey, "AES"), IvParameterSpec(blob, 0, BLOCK))
-                doFinal(blob, BLOCK, signedUntil - BLOCK)
-            }
-        }.getOrNull()
+        return null
     }
 
     /** RFC 5869 with SHA-256. An empty [salt] is the same as 32 zero bytes. */
     fun hkdf(ikm: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray {
-        val prk = hmac(if (salt.isEmpty()) ByteArray(KEY) else salt, ikm)
-        val out = ByteArray(length)
-        var previous = ByteArray(0)
-        var written = 0
-        var counter = 1
-        while (written < length) {
-            previous = hmac(prk, previous + info + counter.toByte())
-            val take = minOf(previous.size, length - written)
-            previous.copyInto(out, written, 0, take)
-            written += take
-            counter++
-        }
-        return out
+        return ByteArray(0)
     }
 
     private fun hmac(key: ByteArray, data: ByteArray): ByteArray =

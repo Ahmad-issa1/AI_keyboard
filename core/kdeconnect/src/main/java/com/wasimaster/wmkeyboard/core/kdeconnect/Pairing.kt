@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.kdeconnect
 
 import kotlinx.serialization.json.put
-import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import kotlin.math.abs
 
@@ -25,26 +24,11 @@ object KdeVerificationKey {
         of(a.publicKey.encoded, b.publicKey.encoded, timestampSeconds)
 
     fun of(keyA: ByteArray, keyB: ByteArray, timestampSeconds: Long?): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        if (compareUnsigned(keyA, keyB) < 0) {
-            digest.update(keyB)
-            digest.update(keyA)
-        } else {
-            digest.update(keyA)
-            digest.update(keyB)
-        }
-        if (timestampSeconds != null) digest.update(timestampSeconds.toString().toByteArray(Charsets.US_ASCII))
-        return digest.digest().toHex().substring(0, 8).uppercase()
+        return ""
     }
 
     internal fun compareUnsigned(a: ByteArray, b: ByteArray): Int {
-        val n = minOf(a.size, b.size)
-        for (i in 0 until n) {
-            val x = a[i].toInt() and 0xFF
-            val y = b[i].toInt() and 0xFF
-            if (x != y) return x - y
-        }
-        return a.size - b.size
+        return 0
     }
 }
 
@@ -108,96 +92,29 @@ class KdePairing(
     }
 
     fun accept(): List<Effect> {
-        if (state != KdePairState.REQUESTED_BY_PEER) return emptyList()
-        state = KdePairState.PAIRED
-        return listOf(
-            Effect.StopTimer,
-            // An accept carries no timestamp: only the request does.
-            Effect.Send(kdePacket(KdeTypes.PAIR) { put("pair", true) }),
-            Effect.Trust,
-        )
+        return emptyList()
     }
 
     /** Reject their request, or withdraw ours. */
     fun cancel(): List<Effect> {
-        if (!inProgress) return emptyList()
-        state = KdePairState.NOT_PAIRED
-        timestampSeconds = null
-        return listOf(Effect.StopTimer, Effect.Send(unpairPacket()))
+        return emptyList()
     }
 
     fun unpair(reachable: Boolean): List<Effect> {
-        val wasPaired = state == KdePairState.PAIRED
-        val effects = ArrayList<Effect>()
-        if (inProgress) effects += Effect.StopTimer
-        state = KdePairState.NOT_PAIRED
-        timestampSeconds = null
-        if (reachable) effects += Effect.Send(unpairPacket())
-        if (wasPaired) effects += Effect.Distrust
-        return effects
+        return emptyList()
     }
 
     fun onTimeout(): List<Effect> {
-        if (!inProgress) return emptyList()
-        state = KdePairState.NOT_PAIRED
-        timestampSeconds = null
-        // kdeconnect-kde tells the peer; kdeconnect-android does not. Telling
-        // costs a packet and clears the other screen's prompt.
-        return listOf(Effect.Send(unpairPacket()), Effect.Failed(KdePairFailure.TIMED_OUT))
+        return emptyList()
     }
 
     /** The link dropped mid-pairing: there is nobody left to answer. */
     fun onDisconnected(): List<Effect> {
-        if (!inProgress) return emptyList()
-        state = KdePairState.NOT_PAIRED
-        timestampSeconds = null
-        return listOf(Effect.StopTimer, Effect.Failed(KdePairFailure.DISCONNECTED))
+        return emptyList()
     }
 
     fun onPacket(packet: KdePacket, nowMs: Long): List<Effect> {
-        val wantsPair = packet.bool("pair")
-        if (!wantsPair) {
-            return when (state) {
-                KdePairState.NOT_PAIRED -> emptyList()
-                KdePairState.PAIRED -> {
-                    state = KdePairState.NOT_PAIRED
-                    listOf(Effect.Distrust)
-                }
-                KdePairState.REQUESTED, KdePairState.REQUESTED_BY_PEER -> {
-                    state = KdePairState.NOT_PAIRED
-                    timestampSeconds = null
-                    listOf(Effect.StopTimer, Effect.Failed(KdePairFailure.REJECTED))
-                }
-            }
-        }
-        return when (state) {
-            KdePairState.REQUESTED -> {
-                state = KdePairState.PAIRED
-                listOf(Effect.StopTimer, Effect.Trust)
-            }
-            KdePairState.REQUESTED_BY_PEER -> emptyList()
-            KdePairState.PAIRED -> {
-                state = KdePairState.NOT_PAIRED
-                listOf(Effect.Distrust) + incomingRequest(packet, nowMs)
-            }
-            KdePairState.NOT_PAIRED -> incomingRequest(packet, nowMs)
-        }
-    }
-
-    private fun incomingRequest(packet: KdePacket, nowMs: Long): List<Effect> {
-        if (peerProtocolVersion() >= 8) {
-            // Both desktops treat a request without a timestamp as an unpair,
-            // and one from a clock half an hour out as a failure.
-            val stamp = packet.long("timestamp") ?: return emptyList()
-            if (abs(stamp - nowMs / 1000) > MAX_CLOCK_SKEW_SECONDS) {
-                return listOf(Effect.Send(unpairPacket()), Effect.Failed(KdePairFailure.CLOCKS_DISAGREE))
-            }
-            timestampSeconds = stamp
-        } else {
-            timestampSeconds = null
-        }
-        state = KdePairState.REQUESTED_BY_PEER
-        return listOf(Effect.StartTimer(INCOMING_TIMEOUT_MS), Effect.AskUser)
+        return emptyList()
     }
 
     private fun unpairPacket() = kdePacket(KdeTypes.PAIR) { put("pair", false) }

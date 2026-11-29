@@ -19,7 +19,7 @@ The gear takes the text it answered out of your message on its way into the tool
 
 ## Doing the math
 
-Type an expression like `12*8` and the strip offers `96` as a tappable chip. It recognizes `+ - * / × ÷ − ^ % ( )`, `√`, `π`, and `e`, along with implicit multiplication (`2π`, `3(4+1)`). A plain division counts on its own, so `1/2` offers `0.5`. Tap the chip and the result replaces what you typed. Type `=` yourself and the answer is appended instead, leaving your sum in place, so `12*4=` becomes `12*4=48`.
+Type an expression like `12*8` and the strip offers `96` as a tappable chip. It recognizes `+ - * / × ÷ − ^ % ( )`, `√`, `π`, and `e`, along with implicit multiplication (`2π`, `3(4+1)`). A plain division counts on its own, so `1/2` offers `0.5`. Tap the chip and the result replaces what you typed. Type `=` yourself and the answer is appended instead, leaving your sum in place, so `12*4=` becomes `12*4=48`. The chip's second part types it the other way: after `12*8` it reads `=96` and gives `12*8=96`, and after a typed `=` it leaves only the answer.
 
 Permutations and combinations use the shorthand a calculator keypad uses: `5p3` offers `60` and `4c2` offers `6`. Both letters have to sit tight between two digits, so `page 5 c 2` stays a sentence.
 
@@ -52,6 +52,8 @@ Coins work the same way, and they're on out of the box. `1 btc`, `0.5 ETH`, `2 b
 Units follow the same shape. Type `1 ft` (or `1ft`) and the chip offers the same length in meters, across 14 categories: length, mass, temperature, area, volume, speed, time, data, energy, power, pressure, angle, frequency, and fuel economy. Spelled-out magnitudes work here too, so `1 thousand miles` converts as 1000 miles and `2 lakh km` as 200,000 km. Only the words, though: `5m` is five meters and `1.5k` stays out of unit territory, since the single letters already mean something metric. Short, easy-to-confuse abbreviations (`c`, `f`, `in`, `s`, and a couple dozen others) only count glued directly to the number, so `30c` triggers and `30 c` doesn't, and ordinary sentences don't turn into unwanted chips. The unit it converts into is whichever one you paired it with last time you used the converter. The first time, it falls back to a sensible default: feet to meters, kilograms to pounds, and so on.
 
 To pick the unit it answers in, name it after `in`, `to`, `into` or `as`: `1 mile in cm` gives `160934.4 cm`, and `30c to f` gives `86 °F`. The unit you name can be any spelling the converter knows, short ones included. One that measures something else, like `1 mile in kg`, gets no chip.
+
+A temperature can be below zero: `-12C` offers `10.4 °F`. The minus has to start the amount, so `10-12C` still converts 12 °C.
 
 Anything landing in feet is read as feet plus inches, since that's how people say it. `1m` becomes `3 ft 3.37 in`, not `3.2808399 ft`. The chip answers in the same style you asked in, so `1m` gets symbols back while `1 meter` gets `3 feet 3.37 inches`. **Feet and inches** under Tools / Unit converter / Options turns this off if you'd rather have the decimal.
 
@@ -160,9 +162,16 @@ The switch is **off** by default, because plenty of app names are everyday words
 
 <SettingsPath path="Typing / Smart chips / Lines from your notes" />
 
-Type the first few words of a line from one of your [notes](/tools/notes/) and the strip offers the whole line, with the words you typed on the left and the line on the right. Tap it and the line takes the place of those words, written the way the note has it. The strip then offers the line after it in the note, which a tap puts on a line of its own, and so on down the note, so a poem, a speech or a set of steps goes into a chat one line at a time. Typing a whole line yourself works too, and so does pressing Enter after one: the chip then offers the next line without a line break before it. Blank lines in the note are skipped.
+Type the first few words of a line from one of your [notes](/tools/notes/) and the strip offers the whole line, with the words you typed on the left and the line on the right. Tap it and the line takes the place of those words, written the way the note has it. The strip then offers the line after it in the note, which a tap puts on a line of its own, and so on down the note, so a poem, a speech or a set of steps goes into a chat one line at a time. Typing a whole line yourself works too, and so does pressing Enter after one: the chip then offers the next line without a line break before it. Blank lines in the note are skipped, and so are lists' marks: each item of a list is a line of its own, and goes in without its `- `.
 
 The words are matched without regard to case or spacing, and a list, task, quote or heading mark at the start of a note's line (`- `, `1. `, `- [ ] `, `> `, `# `) is left out of both the match and the line that goes in. The start you type has to be on a line of its own in the field, ten characters long and two words at least, so a short word in a chat never pulls a line out of a note. When several notes have a line that starts the same way, the first note in your list wins, so a pinned note comes first. The gear on the chip opens Notes; the words you typed stay.
+
+Two settings show under the switch while it is on:
+
+- **Next line goes in** says where a tap puts the line after one already in the field: **On its own line** (the default), **On the same line**, with a space between the two, or **As in the note**. As in the note puts a space only between two parts of one line of the note, cut by your own marks, and starts a new line everywhere else. On the same line also offers the next line when other text comes before the last one in the field.
+- **Also end a line at** takes marks of your own, such as `.` and `;`, typed one after another with or without spaces. Each ends a line of the note as a line break does, but only with a space or the end of the line after it, so `wmkeyboard.pages` and `tl;dr` stay whole. The mark stays off the part it ends and goes in with the next part, so `The next line comes straight up` is followed by `; its gear opens Notes`. If you typed the mark already, it isn't typed twice. The last part of a note keeps its mark. These marks also say where the start you type begins, so it can come after a `;` and a space as well as at the start of a line. Empty by default, so only line breaks count.
+
+A short line, under ten characters or one word, never raises the chip by itself. When the lines before it in the note are in the field too, it does, so a short line in a poem doesn't stop the quote.
 
 Locked notes, archived notes and the trash are never read. The switch is **off** by default.
 
@@ -243,6 +252,8 @@ Each detector has guards against the shapes of text that look like a trigger but
 - **Call or text a contact**: default **off**. Needs the contacts permission. See [Calling or texting a contact](#calling-or-texting-a-contact).
 - **Open an app by name**: default **off**. See [Opening an app by name](#opening-an-app-by-name).
 - **Lines from your notes**: default **off**. See [Lines from your notes](#lines-from-your-notes).
+- **Next line goes in**: default **On its own line**. Only shown while Lines from your notes is on. On its own line, On the same line or As in the note.
+- **Also end a line at**: empty by default. Only shown while Lines from your notes is on.
 - **Message with**: default **Messages (SMS)**. Only shown while Call or text a contact is on. Messages (SMS), WhatsApp, Telegram, Signal or Ask every time.
 - **Repeated text**: default **on**. See [Repeated text](#repeated-text).
 - **Chip after this many repeats**: 2 to 6, default **3**. Shown while Repeated text is on; the same row lives on the Text repeat tool's page.

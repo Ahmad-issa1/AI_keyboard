@@ -2,7 +2,6 @@ package com.wasimaster.wmkeyboard.core.aicore
 
 import android.content.Context
 import android.os.Build
-import androidx.annotation.RequiresApi
 import com.wasimaster.wmkeyboard.config.BuildConfig
 import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.intelligence.R
@@ -137,30 +136,7 @@ object GeminiNano {
         isActive: () -> Boolean = { true },
         onProgress: (done: Long, total: Long) -> Unit,
     ) {
-        val app = context.applicationContext
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !buildOffers) throw notHere(app)
-        runBlocking {
-            watched(isActive) {
-                val now = try {
-                    GeminiNanoBackend.status()
-                } catch (e: GeminiNanoException) {
-                    throw explained(app, e)
-                }
-                _status.value = now
-                when (now) {
-                    Status.AVAILABLE -> Unit
-                    Status.DOWNLOADABLE, Status.DOWNLOADING -> {
-                        try {
-                            GeminiNanoBackend.download(onProgress)
-                        } catch (e: GeminiNanoException) {
-                            throw explained(app, e)
-                        }
-                        _status.value = Status.AVAILABLE
-                    }
-                    Status.UNKNOWN, Status.UNAVAILABLE -> throw notHere(app)
-                }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -178,12 +154,7 @@ object GeminiNano {
         onPartial: ((String) -> Unit)? = null,
         isActive: () -> Boolean = { true },
     ): String {
-        val app = context.applicationContext
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !buildOffers) throw notHere(app)
-        if (turns.isEmpty()) return ""
-        return runBlocking {
-            watched(isActive) { asked(app, fitted(system, turns), onPartial) }
-        }
+        return ""
     }
 
     /**
@@ -192,49 +163,7 @@ object GeminiNano {
      * say). A refusal after text arrived is not retried: the answer would be
      * written twice.
      */
-    @RequiresApi(Build.VERSION_CODES.O)
-    private suspend fun asked(app: Context, prompt: String, onPartial: ((String) -> Unit)?): String {
-        var attempt = 0
-        while (true) {
-            val streamed = StringBuilder()
-            try {
-                return GeminiNanoBackend.generate(prompt) { piece ->
-                    streamed.append(piece)
-                    onPartial?.invoke(streamed.toString())
-                }
-            } catch (e: GeminiNanoException) {
-                if (e.code != GeminiNanoException.BUSY || streamed.isNotEmpty() || attempt >= BUSY_RETRIES) {
-                    throw explained(app, e)
-                }
-                delay(e.retryDelayMs?.coerceIn(BUSY_MIN_WAIT_MS, BUSY_MAX_WAIT_MS) ?: (BUSY_MIN_WAIT_MS shl attempt))
-                attempt++
-            }
-        }
-    }
-
     /** [prompt] cut to AICore's token limit, measured once with AICore's own count where it gives one. */
-    @RequiresApi(Build.VERSION_CODES.O)
-    private suspend fun fitted(system: String, turns: List<Turn>): String {
-        val limit = try {
-            GeminiNanoBackend.tokenLimit().takeIf { it > 0 } ?: DEFAULT_TOKEN_LIMIT
-        } catch (e: GeminiNanoException) {
-            DEFAULT_TOKEN_LIMIT
-        }
-        tokenLimit = limit
-        val budget = (limit - TOKEN_MARGIN).coerceAtLeast(limit / 2)
-        val whole = fold(system, turns)
-        val counted = try {
-            GeminiNanoBackend.countTokens(whole).takeIf { it > 0 }
-        } catch (e: GeminiNanoException) {
-            null
-        }
-        if (counted != null && counted <= budget) return whole
-        // Characters per token for this text, from AICore's count when it
-        // gave one, else a guess that errs short.
-        val perToken = if (counted != null) whole.length.toDouble() / counted else GUESSED_CHARS_PER_TOKEN
-        return fit(system, turns, (budget * perToken * FIT_SLACK).toInt())
-    }
-
     /** The conversation as one prompt: [system], what was said, then the message to answer. */
     internal fun fold(system: String, turns: List<Turn>): String = buildString {
         if (system.isNotBlank()) append(system.trim()).append("\n\n")
@@ -255,18 +184,7 @@ object GeminiNano {
      * start of the newest message, whose end is what is being asked.
      */
     internal fun fit(system: String, turns: List<Turn>, maxChars: Int): String {
-        if (turns.isEmpty()) return fold(system, turns).take(maxChars)
-        var kept = turns
-        var text = fold(system, kept)
-        while (text.length > maxChars && kept.size > 1) {
-            kept = kept.drop(1)
-            text = fold(system, kept)
-        }
-        if (text.length <= maxChars) return text
-        val last = kept.last()
-        val over = text.length - maxChars
-        text = fold(system, listOf(last.copy(text = last.text.takeLast((last.text.length - over).coerceAtLeast(0)))))
-        return if (text.length <= maxChars) text else text.takeLast(maxChars)
+        return ""
     }
 
     /**

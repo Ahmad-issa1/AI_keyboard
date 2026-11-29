@@ -28,27 +28,7 @@ object StickerKeywords {
      * "Cat" and "cat" are one keyword and the first spelling is kept.
      */
     fun parse(text: String): List<String> {
-        val out = ArrayList<String>()
-        val seen = HashSet<String>()
-        fun add(keyword: String) {
-            val trimmed = keyword.trim().replace(WHITESPACE, " ")
-            if (trimmed.isEmpty() || trimmed.length > MAX_LENGTH) return
-            if (seen.add(StickerTriggerIndex.normalize(trimmed))) out += trimmed
-        }
-        for (piece in text.split(SEPARATORS)) {
-            val words = StringBuilder()
-            for (cluster in clusters(piece)) {
-                if (cluster.isBlank()) {
-                    words.append(' ')
-                } else if (isEmoji(cluster)) {
-                    add(cluster)
-                } else {
-                    words.append(cluster)
-                }
-            }
-            add(words.toString())
-        }
-        return out.take(MAX_KEYWORDS)
+        return emptyList()
     }
 
     /**
@@ -88,30 +68,7 @@ object StickerKeywords {
      * the caller.
      */
     internal fun clusters(text: String): List<String> {
-        val out = ArrayList<String>()
-        val current = StringBuilder()
-        var joinNext = false
-        var regionalRun = 0
-        var i = 0
-        while (i < text.length) {
-            val cp = text.codePointAt(i)
-            i += Character.charCount(cp)
-            val regional = cp in REGIONAL_INDICATORS
-            val extends = current.isNotEmpty() && (
-                joinNext || cp == ZWJ || cp == ZWNJ || cp in MODIFIERS || cp in SKIN_TONES || cp in TAGS ||
-                    isMark(cp) || (regional && regionalRun == 1)
-                )
-            if (!extends && current.isNotEmpty()) {
-                out += current.toString()
-                current.setLength(0)
-                regionalRun = 0
-            }
-            current.appendCodePoint(cp)
-            joinNext = cp == ZWJ
-            if (regional) regionalRun++
-        }
-        if (current.isNotEmpty()) out += current.toString()
-        return out
+        return emptyList()
     }
 
     private const val ZWJ = 0x200D

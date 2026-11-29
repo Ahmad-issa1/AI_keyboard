@@ -203,13 +203,7 @@ class GaussianNoise(seed: Long) {
     private var spare = Double.NaN
 
     fun next(): Double {
-        if (!spare.isNaN()) return spare.also { spare = Double.NaN }
-        var u: Double
-        do u = random.nextDouble() while (u <= 0.0)
-        val v = random.nextDouble()
-        val r = sqrt(-2.0 * ln(u))
-        spare = r * sin(2 * Math.PI * v)
-        return r * cos(2 * Math.PI * v)
+        return 0.0
     }
 
     fun floats(n: Int): FloatArray = FloatArray(n) { next().toFloat() }

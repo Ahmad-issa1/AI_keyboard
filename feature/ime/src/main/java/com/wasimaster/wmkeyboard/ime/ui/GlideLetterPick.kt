@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +25,7 @@ import com.wasimaster.wmkeyboard.core.layout.FlickDirection
 import com.wasimaster.wmkeyboard.core.layout.Key
 import com.wasimaster.wmkeyboard.core.layout.KeyAction
 import com.wasimaster.wmkeyboard.core.layout.flickArm
+import com.wasimaster.wmkeyboard.core.layout.labelOf
 import com.wasimaster.wmkeyboard.core.settings.GlidePauseLetters
 import com.wasimaster.wmkeyboard.ime.GlidePin
 import com.wasimaster.wmkeyboard.ime.GlidePins
@@ -59,7 +61,13 @@ import kotlin.math.sqrt
  */
 
 /** One letter a pause offers, the cell of the pad it sits in, and the text it came from. */
-internal data class PauseLetter(val text: String, val codePoint: Int, val direction: FlickDirection)
+internal data class PauseLetter(
+    val text: String,
+    val codePoint: Int,
+    val direction: FlickDirection,
+    /** What the pad draws for it: the layout's own label where it wrote one ([labelOf]). */
+    val label: String = text,
+)
 
 /**
  * The letters a pause on [key] offers, letters only: the key's flick arms
@@ -76,12 +84,12 @@ internal fun pauseLettersOf(key: Key?, source: GlidePauseLetters): List<PauseLet
         GlidePauseLetters.FLICKS -> for (direction in FlickDirection.entries) {
             val text = (key.flickArm(direction) as? FlickArm.Text)?.text ?: continue
             val cp = GlidePins.letterOf(text) ?: continue
-            if (seen.add(cp)) out += PauseLetter(text, cp, direction)
+            if (seen.add(cp)) out += PauseLetter(text, cp, direction, key.labelOf(text) ?: text)
         }
         GlidePauseLetters.ALTERNATES -> for (text in key.longPress) {
             if (out.size == PauseLetterOrder.size) break
             val cp = GlidePins.letterOf(text) ?: continue
-            if (seen.add(cp)) out += PauseLetter(text, cp, PauseLetterOrder[out.size])
+            if (seen.add(cp)) out += PauseLetter(text, cp, PauseLetterOrder[out.size], key.labelOf(text) ?: text)
         }
     }
     return out
@@ -417,7 +425,12 @@ private fun distance(a: GesturePoint, b: GesturePoint): Float {
  * touches, and the finger stays with the glide loop throughout.
  */
 @Composable
-internal fun GlideLetterPadOverlay(pad: GlideLetterPadState, gridSize: IntSize) {
+internal fun GlideLetterPadOverlay(
+    pad: GlideLetterPadState,
+    gridSize: IntSize,
+    /** Where the stroke started, for the half it belongs to (see [onHalfAt]). */
+    start: () -> Offset,
+) {
     val letters = pad.letters
     if (letters.isEmpty()) return
     val theme = LocalKbTheme.current
@@ -427,7 +440,7 @@ internal fun GlideLetterPadOverlay(pad: GlideLetterPadState, gridSize: IntSize) 
     val tileH = (pad.cellH * PAD_TILE_SHARE).roundToInt().coerceAtLeast(1)
     val fontSize = with(density) { (tileH * PAD_TEXT_SHARE).toSp() }
     Popup(
-        popupPositionProvider = remember(headroomPx) { GridOverlayPositionProvider(headroomPx) },
+        popupPositionProvider = remember(headroomPx) { GridOverlayPositionProvider(headroomPx) }.onHalfAt(start),
         properties = PreviewPopupProperties,
     ) {
         Layout(
@@ -440,7 +453,7 @@ internal fun GlideLetterPadOverlay(pad: GlideLetterPadState, gridSize: IntSize) 
                         shadowElevation = elevationFor(theme.popupShapeKind, 4.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(text = letter.text, fontSize = fontSize, fontWeight = FontWeight.Medium, maxLines = 1)
+                            Text(text = letter.label, fontSize = fontSize, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }
                 }

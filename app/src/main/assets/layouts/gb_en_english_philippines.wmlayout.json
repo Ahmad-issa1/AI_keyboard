@@ -3,7 +3,7 @@
   "version": 1,
   "layout": {
     "id": "asset_gb_en_english_philippines",
-    "name": "English QWERTY (Ñ) (Gboard)",
+    "name": "English Philippines (Gboard)",
     "langId": "en",
     "version": 1,
     "layers": {
@@ -566,16 +566,14 @@
               ]
             },
             {
-              "label": "<",
+              "label": "{",
               "longPress": [
-                "≤",
                 "("
               ]
             },
             {
-              "label": ">",
+              "label": "}",
               "longPress": [
-                "≥",
                 ")"
               ]
             },
@@ -611,16 +609,10 @@
               "label": "✓"
             },
             {
-              "label": "[",
-              "longPress": [
-                "{"
-              ]
+              "label": "["
             },
             {
-              "label": "]",
-              "longPress": [
-                "}"
-              ]
+              "label": "]"
             },
             {
               "label": "⌫",
@@ -639,10 +631,11 @@
               "width": 1.5
             },
             {
-              "label": ",",
+              "label": "<",
               "longPress": [
-                "!",
-                "?"
+                "≤",
+                "«",
+                "‹"
               ],
               "role": "Comma"
             },
@@ -660,14 +653,11 @@
               "width": 4
             },
             {
-              "label": ".",
+              "label": ">",
               "longPress": [
-                "…",
-                ",",
-                "?",
-                "!",
-                ":",
-                ";"
+                "≥",
+                "»",
+                "›"
               ],
               "role": "Period"
             },

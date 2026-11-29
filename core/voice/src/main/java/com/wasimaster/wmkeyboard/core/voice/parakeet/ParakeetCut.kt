@@ -27,30 +27,6 @@ object ParakeetCut {
      * like one. Null when the head said nothing.
      */
     fun pick(logits: FloatArray, count: Int, searchSamples: Int, threshold: Float = 0f): Int? {
-        val last = minOf(logits.size, count / FRAME_SAMPLES) - 1 - EDGE_FRAMES
-        if (last < 1) return null
-        val first = ((count - searchSamples) / FRAME_SAMPLES).coerceIn(1, last)
-        var bestStart = -1
-        var bestLength = 0
-        var runStart = -1
-        for (f in first..last) {
-            if (logits[f] < threshold) {
-                if (runStart < 0) runStart = f
-                val length = f - runStart + 1
-                // A later run of the same length wins: the more said before the cut, the fewer cuts.
-                if (length >= bestLength) {
-                    bestLength = length
-                    bestStart = runStart
-                }
-            } else {
-                runStart = -1
-            }
-        }
-        val frame = if (bestStart >= 0) {
-            bestStart + bestLength / 2
-        } else {
-            (first..last).minBy { logits[it] }
-        }
-        return (frame * FRAME_SAMPLES + FRAME_SAMPLES / 2).coerceIn(1, count)
+        return null
     }
 }

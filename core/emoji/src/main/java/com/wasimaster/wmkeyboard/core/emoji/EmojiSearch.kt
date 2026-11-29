@@ -1,5 +1,7 @@
 package com.wasimaster.wmkeyboard.core.emoji
 
+import com.wasimaster.wmkeyboard.core.engine.CustomRustNative
+
 /**
  * Semantic emoji search over the catalog.
  *
@@ -31,6 +33,16 @@ class EmojiSearch(
     private val shortcodes: EmojiShortcodes = EmojiShortcodes.EMPTY,
     private val stem: ((List<String>) -> List<String>?)? = null,
 ) {
+    private val rustIndexByEmoji = HashMap<String, Int>(entries.size)
+    private val rustHandle: Long = run {
+        val packedKeywords = Array(entries.size) { idx ->
+            val entry = entries[idx]
+            rustIndexByEmoji.putIfAbsent(entry.emoji, idx)
+            entry.keywords.joinToString("\u001F")
+        }
+        CustomRustNative.nativeBuildEmojiSearch(packedKeywords)
+    }
+
 
     /**
      * The keyword index, packed: every term sorted in [terms], and term `t`'s
@@ -175,49 +187,38 @@ class EmojiSearch(
 
     fun search(query: String, limit: Int = 40): List<EmojiEntry> {
         val code = EmojiShortcodes.normalize(query)
-        // Shortcodes are snake_case; the keyword index is words. Spelling the
-        // underscores as spaces lets the long tail of gemoji names that *are*
-        // the Unicode name ("face_with_monocle") hit the catalog directly,
-        // leaving the shortcode table to carry only the ones that differ.
-        val tokens = code.replace('_', ' ').split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (tokens.isEmpty()) return emptyList()
-        val ix = index()
-
-        val scores = HashMap<Int, Int>()
-        // An exact `:joy:` means one emoji and nothing else; a partial one
-        // still beats the keyword layers, in the order the table offers it.
+        if (code.isBlank() || limit <= 0) return emptyList()
+        val bonusMap = LinkedHashMap<Int, Int>()
         shortcodes.exact(code)?.let { emoji ->
-            ix.positionOf(emoji)?.let { scores.merge(it, 1_000, Int::plus) }
+            rustIndexByEmoji[emoji]?.let { bonusMap[it] = (bonusMap[it] ?: 0) + 1_000 }
         }
         if (code.length >= 2) {
             shortcodes.prefix(code, limit).forEachIndexed { rank, emoji ->
-                ix.positionOf(emoji)?.let { scores.merge(it, 500 - rank, Int::plus) }
+                rustIndexByEmoji[emoji]?.let { bonusMap[it] = (bonusMap[it] ?: 0) + (500 - rank) }
             }
         }
-        // The query's stems, one crossing for all its words.
-        val stems = ix.stemIndex?.let { stem?.invoke(tokens) }?.takeIf { it.size == tokens.size }
-        for ((i, token) in tokens.withIndex()) {
-            score(ix, token, weight = 100, scores)
-            stems?.get(i)?.let { scoreStem(ix, token, it, scores) }
-            for (synonym in SYNONYMS[token].orEmpty()) {
-                score(ix, synonym, weight = 60, scores)
-            }
-            if (token.length >= 2) {
-                for (t in ix.prefixRange(token)) {
-                    if (ix.terms[t].length > token.length) ix.forEachPosting(t) { scores.merge(it, 40, Int::plus) }
-                }
-            }
-            if (token.length >= 4) {
-                for (t in ix.terms.indices) {
-                    if (isOneEditAway(token, ix.terms[t])) ix.forEachPosting(t) { scores.merge(it, 30, Int::plus) }
-                }
-            }
+        val bonusIndices = IntArray(bonusMap.size)
+        val bonusScores = IntArray(bonusMap.size)
+        var pos = 0
+        for ((idx, sc) in bonusMap) {
+            bonusIndices[pos] = idx
+            bonusScores[pos] = sc
+            pos++
         }
-
-        return scores.entries
-            .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
-            .take(limit)
-            .map { entries[it.key] }
+        val indices = CustomRustNative.nativeSearchEmoji(
+            handle = rustHandle,
+            normalizedCode = code,
+            limit = limit,
+            enableStem = stem != null,
+            langTag = "en",
+            bonusIndices = bonusIndices,
+            bonusScores = bonusScores,
+        )
+        val results = ArrayList<EmojiEntry>(indices.size)
+        for (idx in indices) {
+            entries.getOrNull(idx)?.let { results.add(it) }
+        }
+        return results
     }
 
     /**
@@ -242,55 +243,14 @@ class EmojiSearch(
     fun completions(typed: String, context: List<String> = emptyList(), limit: Int = 6): List<String> {
         val prefix = typed.trim().lowercase()
         if (prefix.isEmpty() || limit <= 0) return emptyList()
-        val ix = index()
-        val already = context.mapTo(HashSet()) { it.trim().lowercase() }.apply { add(prefix) }
-        // Which emoji the rest of the query is already about, so a completion
-        // can be judged on whether it points at the same ones.
-        val narrowed = HashSet<Int>()
-        for (token in already) {
-            if (token == prefix) continue
-            val t = ix.termIndex(token)
-            if (t >= 0) ix.forEachPosting(t) { narrowed.add(it) }
-        }
-
-        /** Term to the number of catalog entries it reaches. */
-        val reach = HashMap<String, Int>()
-        /** ...of which the rest of the query names too. */
-        val shared = HashMap<String, Int>()
-        for (t in ix.prefixRange(prefix)) {
-            val keyword = ix.terms[t]
-            if (keyword.length <= prefix.length || keyword in already) continue
-            reach[keyword] = ix.postingCount(t)
-            if (narrowed.isNotEmpty()) {
-                var count = 0
-                ix.forEachPosting(t) { if (it in narrowed) count++ }
-                shared[keyword] = count
-            }
-        }
-        // Shortcodes carry the names the keywords do not — `tada`, `joy`. The
-        // underscored ones are left out: `search` already spells them as
-        // spaces, so they reach the catalog through the keywords above, and a
-        // strip offering `face_with_monocle` reads as nothing anyone types.
-        for (code in shortcodes.namesWithPrefix(prefix, limit * SHORTCODE_OVERDRAW)) {
-            if ('_' in code || code in already) continue
-            reach.putIfAbsent(code, 1)
-        }
-        for ((word, expansions) in SYNONYMS) {
-            if (word.length <= prefix.length || !word.startsWith(prefix)) continue
-            if (word in already || word in reach) continue
-            val expanded = expansions.sumOf { ix.termIndex(it).let { t -> if (t < 0) 0 else ix.postingCount(t) } }
-            if (expanded > 0) reach[word] = expanded
-        }
-
-        return reach.entries
-            .sortedWith(
-                compareByDescending<Map.Entry<String, Int>> { shared[it.key] ?: 0 }
-                    .thenByDescending { it.value }
-                    .thenBy { it.key.length }
-                    .thenBy { it.key },
-            )
-            .take(limit)
-            .map { it.key }
+        val extraShortcodes = shortcodes.namesWithPrefix(prefix, limit * 8).toTypedArray()
+        return CustomRustNative.nativeEmojiCompletions(
+            handle = rustHandle,
+            typed = prefix,
+            context = context.toTypedArray(),
+            extraShortcodes = extraShortcodes,
+            limit = limit,
+        ).toList()
     }
 
     /**

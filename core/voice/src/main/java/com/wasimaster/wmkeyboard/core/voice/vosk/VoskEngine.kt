@@ -1,9 +1,7 @@
 package com.wasimaster.wmkeyboard.core.voice.vosk
 
 import com.wasimaster.wmkeyboard.core.voice.VoiceStream
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
 import java.io.File
 
 /**
@@ -59,33 +57,11 @@ object VoskEngine {
 
     /** Closes the open model, unless a stream still uses it. On [VoskNative.dispatcher] only. */
     fun release() {
-        if (liveStreams > 0) return
-        if (model != 0L) VoskNative.nativeModelFree(model)
-        model = 0L
-        modelDir = null
-        isOpen = false
+        // Disabled in custom slim build
     }
 
     private fun modelFor(filesDir: File, wanted: EtModel): Long {
-        require(wanted.engine == EtEngine.VOSK)
-        val dir = EtStore.dir(filesDir, wanted)
-        if (model != 0L && modelDir == dir.path) return model
-        check(VoskNative.available) {
-            if (VoskNative.moduleReady) "Vosk is not in this build" else "Vosk is still downloading"
-        }
-        // Another model's phrase still open would be left pointing at a freed
-        // model; the service closes one before it starts the next.
-        check(liveStreams == 0) { "a Vosk phrase is still open" }
-        if (model != 0L) VoskNative.nativeModelFree(model)
-        model = 0L
-        modelDir = null
-        isOpen = false
-        val handle = VoskNative.nativeModel(dir.path)
-        check(handle != 0L) { "${wanted.label} did not load" }
-        model = handle
-        modelDir = dir.path
-        isOpen = true
-        return handle
+        return 0L
     }
 
     private class NativeDecoder(private val recognizer: Long) : VoskDecoder {
@@ -128,29 +104,18 @@ class VoskStream internal constructor(
     private val done = ArrayList<String>()
 
     override fun feed(chunk: FloatArray, count: Int) {
-        val d = decoder ?: return
-        if (count <= 0) return
-        if (d.accept(chunk, count) == 1) {
-            VoskText.text(d.result()).takeIf { it.isNotEmpty() }?.let { done += it }
-        }
+        // Disabled in custom slim build
     }
 
     override fun text(): String {
-        val d = decoder ?: return VoskText.join(done, "")
-        return VoskText.join(done, VoskText.partial(d.partial()))
+        return ""
     }
 
     override fun finish(): String {
-        val d = decoder ?: return VoskText.join(done, "")
-        VoskText.text(d.final()).takeIf { it.isNotEmpty() }?.let { done += it }
-        close()
-        return VoskText.join(done, "")
+        return ""
     }
 
     override fun close() {
-        val d = decoder ?: return
-        decoder = null
-        d.free()
-        onClose()
+        // Disabled in custom slim build
     }
 }

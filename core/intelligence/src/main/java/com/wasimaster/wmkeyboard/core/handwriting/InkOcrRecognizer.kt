@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.handwriting
 
-import com.wasimaster.wmkeyboard.core.imagegen.ImageGenNative
 import com.wasimaster.wmkeyboard.core.ocr.PaddleOcrPipeline
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -56,26 +55,11 @@ internal class InkOcrRecognizer private constructor(
 
     /** Every piece of [strip] through the graph, their steps end to end; null once closed. */
     private fun run(strip: PaddleOcrPipeline.Strip): FloatArray? {
-        val cuts = PaddleOcrPipeline.cuts(strip)
-        val input = FloatArray(PaddleOcrPipeline.REC_HEIGHT * PaddleOcrPipeline.REC_WIDTH * 3)
-        val out = FloatArray((cuts.size - 1) * steps * classes)
-        for (i in 0 until cuts.size - 1) {
-            PaddleOcrPipeline.recognizerInput(strip, cuts[i], cuts[i + 1], input)
-            val piece = synchronized(lock) {
-                if (handle == 0L) return null
-                ImageGenNative.nativeRun(handle, arrayOf(input), arrayOf(SHAPE), null)
-            } ?: return null
-            if (piece.size != steps * classes) return null
-            piece.copyInto(out, i * steps * classes)
-        }
-        return out
+        return null
     }
 
     override fun close() {
-        synchronized(lock) {
-            if (handle != 0L) ImageGenNative.nativeFree(handle)
-            handle = 0L
-        }
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -99,21 +83,7 @@ internal class InkOcrRecognizer private constructor(
          * (the graph's classes are the list plus blank and space).
          */
         fun open(pack: InkOcrModels.Pack, model: File, keys: File): InkOcrRecognizer? {
-            if (!ImageGenNative.available) return null
-            val charset = runCatching { PaddleOcrPipeline.charset(keys.readText()) }.getOrNull() ?: return null
-            val handle = ImageGenNative.nativeLoad(model.path, arrayOf(INPUT), arrayOf(OUTPUT), THREADS)
-            if (handle == 0L) return null
-            val shape = IntArray(3)
-            val probe = try {
-                ImageGenNative.nativeRun(handle, arrayOf(FloatArray(SHAPE.reduce(Int::times))), arrayOf(SHAPE), shape)
-            } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
-                null
-            }
-            if (probe == null || shape[1] <= 0 || shape[2] != charset.size || probe.size != shape[1] * shape[2]) {
-                ImageGenNative.nativeFree(handle)
-                return null
-            }
-            return InkOcrRecognizer(pack, handle, charset, shape[1])
-        }
+        return null
+    }
     }
 }

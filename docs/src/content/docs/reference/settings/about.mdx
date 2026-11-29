@@ -64,7 +64,7 @@ Something a model wrote isn't a bug in the app, and it has its own button. See [
 
 The **App** group, under Community, holds six rows:
 
-- **Version** shows the build, build type and store channel as its subtitle ("Standard build (release · Play Store)", "Standard build (release · F-Droid)", or "Offline build (release)" for the GitHub build with no internet permission), with the build number after "code," and the version name as the row's trailing value. A second line names the commit the build was made from and that commit's date ("Commit ca9cd11053 · 2026-11-14"), so a screenshot of the row says exactly which source a bug report is about. Builds made without git, such as from a source tarball, leave that line out. It navigates nowhere, but it isn't quite inert. Tap it seven times and you get [the hidden mini game](/reference/easter-eggs/#find-the-hidden-mini-game), with a toast counting you down from the fourth tap.
+- **Version** shows the build, build type and store channel as its subtitle ("Standard build (release · Play Store)", "Standard build (release · F-Droid)", or "Offline build (release)" for the GitHub build with no internet permission), with the build number after "code," and the version name as the row's trailing value. A second line names the commit the build was made from and that commit's date ("Commit ca9cd11053 · 2026-11-14"), so a screenshot of the row says exactly which source a bug report is about. Builds made without git, such as from a source tarball, leave that line out. Tap the row to copy all of it, ready to paste into a bug report: the version, the edition, build type and store, the build number, the commit and its date, always in English. Android 13 and later confirm the copy themselves, and older versions show a message. Tap it seven times in a row and you get [the hidden mini game](/reference/easter-eggs/#find-the-hidden-mini-game), with a toast counting you down from the fourth tap.
 - **What's new** opens the release notes of the version you have installed, on every build. See [Reading what changed](#reading-what-changed).
 - **Show what's new after an update** opens those same notes by themselves the first time the app opens after an update, once per version. A first install doesn't show them. On by default; turn it off to only read them from the row above.
 - **New settings** brings back the bar that walks through the settings the latest update added, with their gold borders, after you've closed it or cleared the borders. On a first install there is nothing to show yet. See [Seeing what an update added](/reference/settings/#seeing-what-an-update-added).
@@ -97,11 +97,11 @@ The **Settings app** group sits further down, under Feedback, because its rows a
 - **Run setup again** walks you back through the first-run wizard. A replay changes nothing on its own, so your settings stay as they are. See [Running it again](/start/setup/#running-it-again).
 - **How many settings to show** is the settings depth: Simple, Standard or Everything. It starts from the setup wizard's answer above. See [Choosing how many settings you see](/reference/settings/#choosing-how-many-settings-you-see).
 - **Show where settings are hidden** (off by default) puts a **more settings** row at the end of every group the depth left something out of, and shows Home's left-out rows as a closed **More** group.
-- **Show switched-off settings** (off by default) keeps the settings that only appear once another one is on in view all the time. While the setting they depend on is off they are greyed out and do nothing when tapped, though a drag that starts on one still scrolls the page. The same switch covers a setting greyed out because another setting overrides it, such as a size the active theme's own layout pins: with the switch off that row is hidden too, and comes back once the other setting lets it go. A search result or link to such a row still shows it. Together with the depth at **Everything**, every setting is on screen. Rows that are not settings stay out of it: an **Allow** row for a permission you have already given, such as the three under <SettingsPath path="Tools / Clock" />, is gone for good once the permission is in hand, and a list's reorder view only shows while you are reordering.
+- **Show switched-off settings** (off by default) keeps the settings that only appear once another one is on in view all the time. While the setting they depend on is off they are greyed out and do nothing when tapped, though a drag that starts on one still scrolls the page. The same switch covers a setting greyed out because another setting overrides it, such as a size the active theme's own layout pins: with the switch off that row is hidden too, and comes back once the other setting lets it go. A search result or link to such a row still shows it. Together with the depth at **Everything**, every setting is on screen. Rows that are not settings stay out of it: an **Allow** row for a permission you have already given, such as the three under <SettingsPath path="Tools / Clock" />, is gone for good once the permission is in hand, a list's reorder view only shows while you are reordering, and a row this build of the app or your version of Android cannot have is never drawn.
 - **Top bar buttons** opens a page of switches, one for each quick button that can sit in the bar at the top of every settings page, left of search. See [Top bar buttons](#top-bar-buttons).
 - **Other paths under the path bar** (on by default) is the **Also under** line under a page's path, which names the other ways you have reached that page in this visit. Off gives its line back to the page. Pages opened by the New settings walk-through or a link never add to it.
 - **Help pictures** is how the pictures and clips in a setting's **?** reach the phone: **Ask** (the default) asks the next time you open an explanation that has one, **All at once** downloads the pack for the look you use, **One at a time** fetches each picture as you open it, and **Off** keeps explanations as words. Once any are on the phone, **Downloaded help pictures** under it shows their size and deletes them. See [Seeing what a setting does](/reference/settings/#seeing-what-a-setting-does).
-- **Short app name** is a switch, off by default. Turn it on and your app drawer and home screen call the app **WMK** instead of **WM Keyboard**, so a narrow launcher grid doesn't cut the name short. See [Changing the name under the icon](#changing-the-name-under-the-icon).
+- **Short app name** is a switch, off by default. Turn it on and the app goes by **WMK** instead of **WM Keyboard** under its icon, in the share sheet and in the other places Android lets an app change its name, so a narrow grid doesn't cut the name short. See [Changing the name under the icon](#changing-the-name-under-the-icon).
 - **Show in app drawer** is a switch, on by default. Turn it off and the icon leaves your app drawer and home screen, while the keyboard keeps working. See [Hiding the icon](#hiding-the-icon). Android TV doesn't show this row.
 
 ### Top bar buttons
@@ -127,7 +127,16 @@ On a narrow screen a long page title has less room in the collapsed bar with sev
 
 ### Changing the name under the icon
 
-**Short app name** changes one label: the name your launcher shows under the icon, in the app drawer and on the home screen. Everything else keeps the full name, WM Keyboard. That includes the Android app settings, the list of keyboards, notifications, and the Play Store and F-Droid listings.
+**Short app name** changes the app's name in these places:
+
+- under the icon, in the app drawer and on the home screen
+- in the keyboard's own [app launcher](/tools/app-launcher/)
+- at the top of this app's Home page
+- in the share sheet, where the entries become **Send with WMK** and **Add to WMK clipboard**
+- in the menu other apps show on selected text, where **WM Keyboard** becomes **WMK**
+- in the system's language switcher, if **Show app name first**, under [System language switcher](/languages/switching/), puts the app's name there
+
+Everything else keeps the full name, because Android reads it once when the app is installed. That includes the Android app settings, the list of keyboards, notifications, the accessibility and notification access lists, the line under a share target in Android's own share sheet, and the names offered when you open a file with the app. The Play Store and F-Droid listings don't change either. Switching the name never touches the part of the app that is your keyboard, so it stays your default keyboard.
 
 A few things happen when you flip it:
 
@@ -135,6 +144,7 @@ A few things happen when you flip it:
 - Your launcher can take a few seconds to show the new name.
 - Most launchers move a home-screen icon over to the new name. If yours removes it instead, add it again from the app drawer.
 - The long-press shortcuts on the icon (Themes, Languages and the rest) stay the same under either name.
+- An entry you pinned in the keyboard's own share sheet stays pinned. In Android's share sheet, pin the new one again.
 
 The choice is kept by Android rather than in the app's settings, so it survives updates but doesn't travel in a settings export or a backup. Resetting the row puts the full name back.
 
@@ -272,7 +282,7 @@ Android counts memory and processor time for the whole app, not for each feature
 - **Caches** shows the cache folders, which Android may clear by itself, with a link to [Storage](#seeing-what-the-app-is-using) to clear them.
 - **Battery** opens the system's battery usage page and links to [Power saving](/typing/power-saving/). With [Shizuku](/tools/app-launcher/#shizuku-and-root) allowed for the keyboard, or root turned on in the app launcher's settings, it also shows Android's own estimate of what the keyboard used since the last full charge, in mAh, with its share of what the phone used and the biggest parts, such as processor and Wi-Fi. That figure comes from Android's power model, so it is an estimate too. Tap it to read it again. Without Shizuku, the row in its place walks you through getting it, starting it and allowing the keyboard.
 
-The keyboard already unloads every model by itself when it has been hidden for 2 minutes, along with decoded thumbnails, icons and dynamic stickers. Power saving's **Loaded models** switch shortens that to 15 seconds while power saving is on. The pictures a panel decoded, such as GIF, sticker, gallery and file thumbnails, are let go of about 20 seconds after you close the panel, so typing for the rest of the day does not carry them.
+The keyboard already unloads every model by itself when it has been hidden for 2 minutes, along with decoded thumbnails, icons and dynamic stickers. Voice typing's models can stay longer, with [Keep voice models loaded](/tools/voice/#keeping-the-model-loaded). Power saving's **Loaded models** switch shortens that to 15 seconds while power saving is on. The pictures a panel decoded, such as GIF, sticker, gallery and file thumbnails, are let go of about 20 seconds after you close the panel, so typing for the rest of the day does not carry them.
 
 ## Sharing the app
 
@@ -334,7 +344,9 @@ The **Report** group has three controls:
 
 If the app has crashed since it was last cleared, a **Crashes** group appears above the app log with the crash record and a **Clear crashes** button. It only shows up when there's something to show.
 
-The **app log** itself is a free-text filter field plus one level chip per severity (Debug, Info, Warn, Error). The chips pick one level at a time rather than combining, and the chosen one keeps every entry at or above it. Debug is selected when you arrive, which shows the lot. Entries list newest first, with a timestamp and tag above each monospaced message, colour-coded by severity. Pull down to re-read the log without leaving the screen. Turning on **Include the system log** above adds another group underneath showing that raw log: the third group on the screen if no Crashes section is showing, the fourth if one is. A **Clear app log** button sits at the very bottom, on its own.
+Below it, an **Unexpected stops** group lists the times the app stopped without a crash record of its own: a crash inside a native library, the app not responding, or Android taking its memory back. Android 11 and newer keep this list, and an app can read only its own entries. Each entry has the time, the reason and how much memory the app was using. The newest native crashes and "not responding" entries also show where the code was: the crashing thread for a crash, the main thread for "not responding". Android's record of a native crash also holds pieces of memory, and those are never read. The group is hidden when there's nothing to list, and it goes into the shared and copied reports too.
+
+The **app log** itself is a free-text filter field plus one level chip per severity (Debug, Info, Warn, Error). The chips pick one level at a time rather than combining, and the chosen one keeps every entry at or above it. Debug is selected when you arrive, which shows the lot. Entries list newest first, with a timestamp and tag above each monospaced message, colour-coded by severity. Pull down to re-read the log without leaving the screen. Turning on **Include the system log** above adds another group underneath showing that raw log: it comes after the app log. A **Clear app log** button sits at the very bottom, on its own.
 
 ## Describing a text field
 

@@ -1,9 +1,6 @@
 package com.wasimaster.wmkeyboard.core.voice.sherpa
 
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtNative
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
 import java.io.File
 
 /**
@@ -50,16 +47,12 @@ object QnnSpeech {
      * first time (up to ~50 MB), so never on the main thread.
      */
     fun usable(): Boolean {
-        if (!SherpaQnnNative.available) {
-            SherpaQnnNative.requestModules()
-            return false
-        }
-        return EtNative.qnnRuntime() != null
+        return false
     }
 
     /** Opens [model]'s shortest bucket ahead of a clip. Throws when it will not load. */
     fun warm(filesDir: File, model: EtModel) {
-        open(filesDir, buckets(filesDir, model).first())
+        // Disabled in custom slim build
     }
 
     /**
@@ -67,14 +60,7 @@ object QnnSpeech {
      * Throws when the binaries will not load.
      */
     fun transcribe(filesDir: File, model: EtModel, pcm: FloatArray, count: Int = pcm.size): String {
-        val n = minOf(count, pcm.size)
-        if (n <= 0) return ""
-        val bucket = pick(buckets(filesDir, model), recognizerModel, n)
-        val handle = open(filesDir, bucket)
-        return cuts(pcm, n, bucket.npuSamples).mapNotNull { range ->
-            val piece = if (range.first == 0 && range.last == pcm.size - 1) pcm else pcm.copyOfRange(range.first, range.last + 1)
-            SherpaQnnNative.nativeDecode(handle, piece, piece.size)?.toString(Charsets.UTF_8)?.trim()
-        }.filter { it.isNotEmpty() }.fold("") { text, piece -> join(text, piece) }
+        return ""
     }
 
     /**
@@ -99,11 +85,7 @@ object QnnSpeech {
 
     /** Closes the open recognizer. On [EtNative.dispatcher] only, so never under a running decode. */
     fun release() {
-        if (recognizer != 0L) SherpaQnnNative.nativeFree(recognizer)
-        recognizer = 0L
-        recognizerModel = null
-        recognizerDir = null
-        isOpen = false
+        // Disabled in custom slim build
     }
 
     /**
@@ -112,10 +94,7 @@ object QnnSpeech {
      * downloaded or not, so a missing file fails where it is opened.
      */
     private fun buckets(filesDir: File, model: EtModel): List<EtModel> {
-        require(model.npu != null) { "${model.label} is not an NPU build" }
-        val siblings = EtStore.downloaded(filesDir, model.engine)
-            .filter { it.npuFamily == model.npuFamily }
-        return (siblings + model).distinctBy { it.id }.sortedBy { it.npuSeconds }
+        return emptyList()
     }
 
     /**
@@ -134,61 +113,11 @@ object QnnSpeech {
      * limit, so a word is rarely split. Pure arithmetic, for a test.
      */
     internal fun cuts(pcm: FloatArray, count: Int, max: Int): List<IntRange> {
-        val n = minOf(count, pcm.size)
-        if (n <= 0 || max <= 0) return emptyList()
-        val out = ArrayList<IntRange>()
-        var start = 0
-        while (n - start > max) {
-            val limit = start + max
-            val from = maxOf(start + max / 2, limit - LOOKBACK_SAMPLES)
-            var best = limit
-            var bestEnergy = Double.MAX_VALUE
-            var at = from
-            while (at + WINDOW_SAMPLES <= limit) {
-                var energy = 0.0
-                for (i in at until at + WINDOW_SAMPLES) energy += pcm[i] * pcm[i]
-                // Later wins a tie: the longer piece leaves less for the rest.
-                if (energy <= bestEnergy) {
-                    bestEnergy = energy
-                    best = at + WINDOW_SAMPLES / 2
-                }
-                at += WINDOW_SAMPLES
-            }
-            out += start until best
-            start = best
-        }
-        out += start until n
-        return out
+        return emptyList()
     }
 
     /** [model]'s recognizer, opened if it is not the one open. */
     private fun open(filesDir: File, model: EtModel): Long {
-        val dir = EtStore.dir(filesDir, model)
-        if (recognizer != 0L && recognizerDir == dir.path) return recognizer
-        check(SherpaQnnNative.available) {
-            if (SherpaQnnNative.shipped) "sherpa-onnx's NPU library is still downloading"
-            else "sherpa-onnx's NPU library is not in this build"
-        }
-        val runtime = EtNative.qnnRuntime() ?: error("this phone's NPU runtime is not here")
-        release()
-        // ExecuTorch's CPU programs go back first: the NPU build replaces them.
-        EtNative.release()
-        SherpaQnnNative.nativeSetAdspDirectory(runtime.absolutePath)
-        fun file(name: String) = File(dir, name).path
-        val handle = when (model.engine) {
-            EtEngine.PARAKEET -> SherpaQnnNative.nativeParakeet(
-                file("encoder.bin"), file("decoder.bin"), file("joiner.bin"), file("tokens.txt"), runtime.path,
-            )
-            EtEngine.MOONSHINE -> SherpaQnnNative.nativeMoonshine(
-                file("encoder.bin"), file("decoder.bin"), file("tokens.txt"), runtime.path,
-            )
-            else -> error("${model.engine} has no NPU build")
-        }
-        check(handle != 0L) { "${model.label} did not load on the NPU" }
-        recognizer = handle
-        recognizerModel = model
-        recognizerDir = dir.path
-        isOpen = true
-        return handle
+        return 0L
     }
 }

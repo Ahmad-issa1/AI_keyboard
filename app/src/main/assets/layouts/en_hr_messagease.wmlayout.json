@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_en_hr_messagease",
-    "name": "english hrvatski messagease",
-    "langId": "en",
+    "name": "Hrvatski + English (MessagEase)",
+    "langId": "hr",
     "version": 2,
     "layers": {
       "letters": {

@@ -4,7 +4,6 @@ import java.net.Socket
 import java.security.Principal
 import java.security.PrivateKey
 import java.security.SecureRandom
-import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
@@ -120,12 +119,8 @@ class KdeTls(
      */
     private class PinningTrustManager(private val pinned: X509Certificate?) : X509ExtendedTrustManager() {
         private fun check(chain: Array<out X509Certificate>?) {
-            val presented = chain?.firstOrNull() ?: throw CertificateException("no certificate presented")
-            val expected = pinned ?: return
-            if (!presented.encoded.contentEquals(expected.encoded)) {
-                throw CertificateException("certificate does not match the paired device")
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = check(chain)
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = check(chain)

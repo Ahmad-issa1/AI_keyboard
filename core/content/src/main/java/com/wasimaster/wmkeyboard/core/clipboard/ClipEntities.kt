@@ -1,5 +1,7 @@
 package com.wasimaster.wmkeyboard.core.clipboard
 
+import com.wasimaster.wmkeyboard.core.engine.CustomRustNative
+
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.content.R
 import com.wasimaster.wmkeyboard.core.location.LocationParser
@@ -150,8 +152,7 @@ object ClipEntities {
      * email writes to. The whole clip counts here, unlike in [entitiesIn],
      * since the action is the point rather than a chip.
      */
-    fun emailIn(text: String): String? = EMAIL.find(text.take(MAX_SCANNED_CHARS))?.value
-
+    fun emailIn(text: String): String? = CustomRustNative.nativeClipFindFirstEmail(text)
     // The word-character guards keep digit runs glued to an identifier out —
     // `emoji_864356927` is a filename's tail, not a number to dial.
     private val PHONE by lazy { Regex("""(?<![\w+])\+?\d[\d ().\-]{5,18}\d(?!\w)""") }
@@ -198,6 +199,7 @@ object ClipEntities {
 
     /** Replaces the user's code words; blank entries are dropped. */
     fun setUserOtpKeywords(words: List<String>) {
+        CustomRustNative.nativeClipSetUserOtpKeywords(words.toTypedArray())
         val kept = words.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         userOtpKeyword = if (kept.isEmpty()) {
             null
@@ -208,9 +210,7 @@ object ClipEntities {
     }
 
     /** [setUserOtpKeywords] from the setting as typed: one list, commas or new lines between. */
-    fun parseOtpKeywords(raw: String): List<String> =
-        raw.split(',', '，', '、', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-
+    fun parseOtpKeywords(raw: String): List<String> = CustomRustNative.nativeClipParseOtpKeywords(raw).toList()
     /**
      * Words that turn a nearby "code" into something that is not a login code.
      * Checked against the word immediately before the keyword.
@@ -239,7 +239,11 @@ object ClipEntities {
         text: String,
         sourceId: Long = 0L,
         phoneFormats: List<PhoneMask> = emptyList(),
-        /** The user's own detects (#612), already compiled; see [ClipDetects.compileAll]. */
+        /**
+         * The user's own detects (#612), already compiled; see
+         * [ClipDetects.compileAll]. With any, this can wait on a slow one, so
+         * it is not for the main thread.
+         */
         detects: List<CompiledClipDetect> = emptyList(),
     ): List<ClipEntity> {
         // Half-open [start, end) spans already spoken for by an earlier, more
@@ -299,13 +303,18 @@ object ClipEntities {
         // The user's own detects (#612), after the links, which a `#…` or an
         // `@…` inside an address must not split, and before the guesses at
         // places, codes and numbers: what the user named outranks a guess.
-        for (detect in detects) {
-            for ((count, match) in detect.regex.findAll(text).withIndex()) {
-                if (count >= MAX_DETECT_MATCHES) break
-                val value = match.value.trim()
-                if (value.isEmpty()) continue
-                val start = match.range.first + match.value.indexOf(value)
-                claim(ClipEntityKind.CUSTOM, value, start, label = detect.name)
+        // Each runs under a time limit ([ClipPatternGuard]).
+        if (detects.isNotEmpty()) {
+            val scanned = text.take(MAX_SCANNED_CHARS)
+            for (detect in detects) {
+                val matches = ClipPatternGuard.run(detect.regex.pattern) {
+                    detect.regex.findAll(scanned).take(MAX_DETECT_MATCHES).map { it.range.first to it.value }.toList()
+                }.orEmpty()
+                for ((at, match) in matches) {
+                    val value = match.trim()
+                    if (value.isEmpty()) continue
+                    claim(ClipEntityKind.CUSTOM, value, at + match.indexOf(value), label = detect.name)
+                }
             }
         }
 
@@ -454,11 +463,7 @@ object ClipEntities {
      * Internal because the notification-code extractor applies the same rule
      * to its own keyword matches.
      */
-    internal fun isDeniedKeyword(text: String, start: Int): Boolean {
-        val before = text.take(start).trimEnd()
-        val word = before.takeLastWhile { it.isLetter() }
-        return word.isNotEmpty() && word.lowercase() in OTP_KEYWORD_DENY
-    }
+    internal fun isDeniedKeyword(text: String, start: Int): Boolean = CustomRustNative.nativeClipIsDeniedOtpKeyword(text, start)
 
     /**
      * A code has digits. Letters are allowed (Google's `G-123456`, alphanumeric
@@ -518,19 +523,5 @@ object ClipEntities {
      * Drops the sentence punctuation a URL match swallows. A closing bracket
      * only goes if nothing opened it, so `…/wiki/Foo_(bar)` survives.
      */
-    private fun trimUrlTail(raw: String): String {
-        var url = raw.trimEnd('.', ',', ';', ':', '!', '?', '\'', '"', '”', '’')
-        while (url.isNotEmpty()) {
-            val last = url.last()
-            val open = when (last) {
-                ')' -> '('
-                ']' -> '['
-                '}' -> '{'
-                else -> break
-            }
-            if (url.count { it == open } >= url.count { it == last }) break
-            url = url.dropLast(1).trimEnd('.', ',', ';', ':', '!', '?')
-        }
-        return url
-    }
+    private fun trimUrlTail(raw: String): String = CustomRustNative.nativeClipTrimUrlTail(raw)
 }

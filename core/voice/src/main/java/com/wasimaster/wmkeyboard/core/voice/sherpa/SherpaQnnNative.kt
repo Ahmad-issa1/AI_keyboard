@@ -35,8 +35,7 @@ object SherpaQnnNative {
 
     /** Asks for both modules it needs. Idempotent. */
     fun requestModules() {
-        if (!FeatureModules.onnx.installed) SherpaNative.requestModule()
-        if (!FeatureModules.sherpaQnn.installed) FeatureModules.sherpaQnn.requestInstall()
+        // Disabled in custom slim build
     }
 
     /** Points the DSP's library search at [dir], where the NPU runtime's skel is. Process-wide. */

@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.voice.whisper
 
 import java.io.File
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -53,65 +52,14 @@ object WhisperGraphFix {
      * the main thread, and before the graph is mapped by an interpreter.
      */
     fun ensure(modelFile: File, vocabFile: File): Int {
-        if (!englishOnly(vocabFile)) return 0
-        synchronized(lock) {
-            if (!modelFile.isFile) return 0
-            val marker = File(modelFile.parentFile, modelFile.name + MARKER_SUFFIX)
-            if (marker.isFile && runCatching { marker.readText() }.getOrNull() == stamp(modelFile)) return 0
-            return runCatching {
-                val patched = patch(modelFile)
-                marker.writeText(stamp(modelFile))
-                patched
-            }.getOrDefault(0)
-        }
+        return 0
     }
 
     /** The same test the runtime uses to pick the English-only special-token ids. */
     fun englishOnly(vocabFile: File): Boolean = vocabFile.name.contains("_en", ignoreCase = true)
 
     /** Rewrites every occurrence of [BROKEN] in [file] to [FIXED]; returns the count. */
-    private fun patch(file: File): Int {
-        val hits = find(file)
-        if (hits.isEmpty()) return 0
-        RandomAccessFile(file, "rw").use { raf ->
-            for (offset in hits) {
-                raf.seek(offset)
-                raf.write(FIXED)
-            }
-        }
-        return hits.size
-    }
-
     /** Offsets of [BROKEN] in [file], read in chunks that overlap by one pattern length. */
-    private fun find(file: File): List<Long> {
-        val hits = ArrayList<Long>(2)
-        val overlap = BROKEN.size - 1
-        val buf = ByteArray(CHUNK + overlap)
-        RandomAccessFile(file, "r").use { raf ->
-            var base = 0L
-            var carried = 0
-            while (true) {
-                val n = raf.read(buf, carried, CHUNK)
-                if (n <= 0) break
-                val filled = carried + n
-                var i = 0
-                while (i <= filled - BROKEN.size) {
-                    if (matchesAt(buf, i)) hits += base + i
-                    i++
-                }
-                carried = minOf(overlap, filled)
-                System.arraycopy(buf, filled - carried, buf, 0, carried)
-                base += filled - carried
-            }
-        }
-        return hits
-    }
-
-    private fun matchesAt(buf: ByteArray, at: Int): Boolean {
-        for (k in BROKEN.indices) if (buf[at + k] != BROKEN[k]) return false
-        return true
-    }
-
     /** Length and modification time: a file downloaded again over the old one reads as new. */
     private fun stamp(file: File): String = "${file.length()}:${file.lastModified()}"
 

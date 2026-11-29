@@ -60,19 +60,7 @@ object CutoutMask {
      * all zero and not as divide-by-nothing noise.
      */
     fun alphaOf(map: FloatArray): IntArray {
-        var low = Float.MAX_VALUE
-        var high = -Float.MAX_VALUE
-        for (value in map) {
-            if (value < low) low = value
-            if (value > high) high = value
-        }
-        val range = high - low
-        if (map.isEmpty() || range < MIN_RANGE) return IntArray(map.size)
-        return IntArray(map.size) { index ->
-            val stretched = (map[index] - low) / range
-            val pulled = ((stretched - 0.5f) * EDGE_GAIN + 0.5f).coerceIn(0f, 1f)
-            (pulled * 255f + 0.5f).toInt()
-        }
+        return IntArray(0)
     }
 
     /** Under this spread the map is one flat value and says nothing. */

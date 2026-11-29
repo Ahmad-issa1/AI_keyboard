@@ -1,14 +1,11 @@
 package com.wasimaster.wmkeyboard.core.voice.sherpa
 
 import com.wasimaster.wmkeyboard.core.voice.VoiceStream
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
-import com.wasimaster.wmkeyboard.core.voice.executorch.SherpaKind
 import com.wasimaster.wmkeyboard.core.voice.vad.PhraseEnd
 import com.wasimaster.wmkeyboard.core.voice.vad.VoiceVad
 import java.io.File
-import java.util.Locale
 
 /**
  * Offline Sherpa dictation: a streaming transducer per language (a Zipformer,
@@ -39,6 +36,9 @@ object SherpaEngine {
 
     /** Decoder threads: two keeps up with speech on any phone that has two cores to spare. */
     private const val THREADS = 2
+
+    /** The microphone's 16 kHz. */
+    private const val SAMPLES_PER_MS = 16
 
     /** The pause that ends a phrase when the user has not set one. */
     private const val DEFAULT_ENDPOINT_MS = 1_200
@@ -103,7 +103,7 @@ object SherpaEngine {
 
     /** Opens [model] ahead of a phrase. Throws when it will not load. */
     fun warm(filesDir: File, model: EtModel) {
-        if (model.sherpaKind.offline) offlineFor(filesDir, model) else recognizerFor(filesDir, model)
+        // Disabled in custom slim build
     }
 
     /**
@@ -142,18 +142,18 @@ object SherpaEngine {
             SherpaNative.nativeStreamFree(stream)
             throw e
         }
+        // To the recognizer only: the phrase end detector hears the microphone.
+        if (model.leadMs > 0) {
+            val silence = FloatArray(model.leadMs * SAMPLES_PER_MS)
+            SherpaNative.nativeFeed(rec, stream, silence, silence.size)
+        }
         liveStreams++
         return SherpaStream(rec, stream, end) { liveStreams-- }
     }
 
     /** Tells a Nemotron stream its language; an older bridge leaves it on `auto`. */
     private fun setLanguage(stream: Long, tag: String) {
-        if (optionMissing) return
-        try {
-            SherpaNative.nativeStreamOption(stream, "language".toByteArray(Charsets.UTF_8), tag.toByteArray(Charsets.UTF_8))
-        } catch (_: UnsatisfiedLinkError) {
-            optionMissing = true
-        }
+        // Disabled in custom slim build
     }
 
     /** A dictation on an offline [model]: phrases cut at each pause and decoded whole. */
@@ -183,55 +183,12 @@ object SherpaEngine {
 
     /** Closes whatever is open, unless a stream still uses it. On [SherpaNative.dispatcher] only. */
     fun release() {
-        if (liveStreams > 0) return
-        if (recognizer != 0L) SherpaNative.nativeRecognizerFree(recognizer)
-        recognizer = 0L
-        recognizerDir = null
-        spelling = null
-        freeOffline()
-        isOpen = false
-    }
-
-    private fun freeOffline() {
-        if (offline != 0L) SherpaNative.nativeOfflineFree(offline)
-        offline = 0L
-        offlineDir = null
+        // Disabled in custom slim build
     }
 
     /** [model]'s offline recognizer, opened in place of whatever this runtime holds. */
     private fun offlineFor(filesDir: File, model: EtModel): Long {
-        require(model.engine == EtEngine.SHERPA && model.sherpaKind.offline)
-        val dir = EtStore.dir(filesDir, model)
-        if (offline != 0L && offlineDir == dir.path) return offline
-        check(SherpaNative.available) {
-            if (SherpaNative.moduleReady) "ONNX Runtime is not in this build"
-            else "ONNX Runtime is still downloading"
-        }
-        check(liveStreams == 0) { "a Sherpa phrase is still open" }
-        // Nothing else of this runtime's stays beside it: a phrase model is
-        // hundreds of megabytes, and the streaming one gives way.
-        release()
-        OmnilingualEngine.release()
-        Qwen3AsrEngine.release()
-        fun named(vararg prefixes: String): String? = model.files
-            .firstOrNull { f -> f.name != "silero_vad.onnx" && prefixes.any(f.name::startsWith) }
-            ?.let { EtStore.file(filesDir, model, it).path }
-        val tokens = EtStore.file(filesDir, model, "tokens.txt").path
-        val (a, b, c) = when (model.sherpaKind) {
-            SherpaKind.MOONSHINE -> Triple(named("encoder"), named("decoder_model_merged"), null)
-            SherpaKind.TRANSDUCER -> Triple(named("encoder"), named("decoder"), named("joiner"))
-            else -> Triple(named("model"), null, null)
-        }
-        val handle = try {
-            SherpaNative.nativeOffline(model.sherpaKind.native, checkNotNull(a) { "${model.label} has no model file" }, b, c, tokens, OFFLINE_THREADS)
-        } catch (_: UnsatisfiedLinkError) {
-            error("${model.label} needs a newer sherpa-onnx library")
-        }
-        check(handle != 0L) { "${model.label} did not load" }
-        offline = handle
-        offlineDir = dir.path
-        isOpen = true
-        return handle
+        return 0L
     }
 
     private fun spellingFor(filesDir: File, model: EtModel): SherpaHotwords {
@@ -246,96 +203,12 @@ object SherpaEngine {
      * The vocabulary sherpa-onnx cuts hotwords with, written whole before it
      * is named: its reader exits the process on a line it cannot parse.
      */
-    private fun vocabFor(filesDir: File, model: EtModel, hotwords: SherpaHotwords): File {
-        val file = File(EtStore.dir(filesDir, model), VOCAB_FILE)
-        val text = hotwords.vocab()
-        if (file.isFile && file.length() == text.toByteArray(Charsets.UTF_8).size.toLong()) return file
-        val part = File(file.path + ".part")
-        part.writeText(text, Charsets.UTF_8)
-        check(part.renameTo(file)) { "could not write ${file.name}" }
-        return file
-    }
-
     /**
      * [model]'s recognizer, by beam search when [beam] asks and it can be
      * had, greedy otherwise; [recognizerBeam] says which it is.
      */
     private fun recognizerFor(filesDir: File, model: EtModel, beam: Boolean = false): Long {
-        require(model.engine == EtEngine.SHERPA && !model.punctuation)
-        val dir = EtStore.dir(filesDir, model)
-        val wanted = beam && model.hasJoiner && !bridgeMissing && beamFailedDir != dir.path
-        if (recognizer != 0L && recognizerDir == dir.path && recognizerBeam == wanted) return recognizer
-        check(SherpaNative.available) {
-            if (SherpaNative.moduleReady) "ONNX Runtime is not in this build"
-            else "ONNX Runtime is still downloading"
-        }
-        // Another model's phrase still open would be left pointing at a freed
-        // recognizer; the service closes one before it starts the next.
-        check(liveStreams == 0) { "a Sherpa phrase is still open" }
-        if (recognizer != 0L) SherpaNative.nativeRecognizerFree(recognizer)
-        recognizer = 0L
-        recognizerDir = null
-        // An offline model's, Omnilingual's and Qwen3-ASR's memory goes back first.
-        freeOffline()
-        OmnilingualEngine.release()
-        Qwen3AsrEngine.release()
-        fun part(prefix: String) = model.files.first { it.name.startsWith(prefix) }.let { EtStore.file(filesDir, model, it) }.path
-        val beamed = if (wanted) {
-            try {
-                val hotwords = spellingFor(filesDir, model)
-                SherpaNative.nativeHotwordRecognizer(
-                    part("encoder"),
-                    part("decoder"),
-                    part("joiner"),
-                    part("tokens"),
-                    THREADS,
-                    DEFAULT_ENDPOINT_MS / 1000f,
-                    hotwords.unit,
-                    vocabFor(filesDir, model, hotwords).path,
-                    HOTWORDS_SCORE,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                bridgeMissing = true
-                0L
-            } catch (_: Exception) {
-                0L
-            }
-        } else {
-            0L
-        }
-        // A beam recognizer that will not open leaves a greedy one: the
-        // words go unheard, the dictation still works.
-        if (wanted && beamed == 0L) beamFailedDir = dir.path
-        val handle = if (beamed != 0L) {
-            beamed
-        } else if (!model.hasJoiner) {
-            try {
-                SherpaNative.nativeParaformerRecognizer(
-                    part("encoder"),
-                    part("decoder"),
-                    part("tokens"),
-                    THREADS,
-                    DEFAULT_ENDPOINT_MS / 1000f,
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                error("${model.label} needs a newer sherpa-onnx library")
-            }
-        } else {
-            SherpaNative.nativeRecognizer(
-                part("encoder"),
-                part("decoder"),
-                part("joiner"),
-                part("tokens"),
-                THREADS,
-                DEFAULT_ENDPOINT_MS / 1000f,
-            )
-        }
-        check(handle != 0L) { "${model.label} did not load" }
-        recognizer = handle
-        recognizerDir = dir.path
-        recognizerBeam = beamed != 0L
-        isOpen = true
-        return handle
+        return 0L
     }
 }
 
@@ -353,22 +226,13 @@ class SherpaStream internal constructor(
 ) : VoiceStream, AutoCloseable {
 
     override fun feed(chunk: FloatArray, count: Int) {
-        if (stream == 0L || count <= 0) return
-        // JNI copies the array whole; a slice keeps a short count from
-        // dragging the rest of a large one across.
-        val samples = if (count == chunk.size) chunk else chunk.copyOf(count)
-        SherpaNative.nativeFeed(recognizer, stream, samples, count)
-        end?.feed(samples, count)
+        // Disabled in custom slim build
     }
 
     override fun text(): String = if (stream == 0L) "" else readable(SherpaNative.nativeText(recognizer, stream))
 
     override fun finish(): String {
-        if (stream == 0L) return ""
-        SherpaNative.nativeFinish(recognizer, stream)
-        val raw = readable(SherpaNative.nativeText(recognizer, stream))
-        close()
-        return raw
+        return ""
     }
 
     /** The detector heard speech and then the pause. */
@@ -376,26 +240,28 @@ class SherpaStream internal constructor(
         get() = stream != 0L && end?.ended == true
 
     override fun close() {
-        if (stream == 0L) return
-        SherpaNative.nativeStreamFree(stream)
-        end?.close()
-        stream = 0L
-        end = null
-        onClose()
+        // Disabled in custom slim build
     }
 
-    private companion object {
-        /**
-         * The models trained on audiobooks spell in capitals ("HELLO
-         * WORLD"); the keyboard's casing, or the punctuation pass, decides
-         * the case instead. Text with any small letter is left alone.
-         */
-        fun readable(bytes: ByteArray): String {
-            val text = String(bytes, Charsets.UTF_8).trim()
-            val shouting = text.any { it.isUpperCase() } && text.none { it.isLowerCase() }
-            return if (shouting) text.lowercase(Locale.ROOT) else text
-        }
+    private fun readable(bytes: ByteArray): String = SherpaText.readable(String(bytes, Charsets.UTF_8))
+}
+
+/** What a Sherpa model wrote, streaming or not, as text to type. */
+internal object SherpaText {
+
+    /**
+     * The models trained on audiobooks spell in capitals ("HELLO WORLD"), and
+     * so does WenetSpeech-Yue's English; the keyboard's casing, or the
+     * punctuation pass, decides the case instead. Text with any small letter
+     * is left alone. Typhoon writes the Thai vowel ำ as its two halves, which
+     * no normalisation form joins and a search for the word would miss.
+     */
+    fun readable(raw: String): String {
+        return ""
     }
+
+    private const val SPLIT_SARA_AM = "\u0E4D\u0E32"
+    private const val SARA_AM = "\u0E33"
 }
 
 /**
@@ -416,23 +282,13 @@ class SherpaPhraseStream internal constructor(
     private val heard = StringBuilder()
 
     override fun feed(chunk: FloatArray, count: Int) {
-        val cut = cutter ?: return
-        if (count <= 0) return
-        // JNI copies the array whole; a slice keeps a short count from
-        // dragging the rest of a large one across.
-        val samples = if (count == chunk.size) chunk else chunk.copyOf(count)
-        cut.feed(samples, count)
-        decodePhrases(cut)
+        // Disabled in custom slim build
     }
 
     override fun text(): String = heard.toString()
 
     override fun finish(): String {
-        val cut = cutter ?: return text()
-        cut.detector.flush()
-        decodePhrases(cut)
-        close()
-        return text()
+        return ""
     }
 
     /** The detector heard speech, then quiet for the pause set in "Stop after a pause". */
@@ -440,35 +296,18 @@ class SherpaPhraseStream internal constructor(
         get() = cutter?.ended == true
 
     override fun close() {
-        val cut = cutter ?: return
-        cutter = null
-        cut.close()
-        onClose()
-    }
-
-    private fun decodePhrases(cut: PhraseEnd) {
-        while (true) {
-            val phrase = cut.detector.phrase() ?: return
-            if (phrase.isEmpty()) continue
-            val words = SherpaNative.nativeOfflineDecode(recognizer, phrase, phrase.size, language)
-            append(clean(String(words, Charsets.UTF_8)))
-        }
-    }
-
-    private fun append(words: String) {
-        if (words.isEmpty()) return
-        if (heard.isNotEmpty() && !unspaced(heard.last()) && !unspaced(words.first())) heard.append(' ')
-        heard.append(words)
+        // Disabled in custom slim build
     }
 
     internal companion object {
         /**
          * A phrase as the model wrote it, less what is not text: the tags
-         * SenseVoice and Dolphin can leave in (`<|zh|>`, `<0.00>`), and the
-         * spaces around it.
+         * SenseVoice and Dolphin can leave in (`<|zh|>`, `<0.00>`), the `▁`
+         * Moonshine's Korean opens with in place of a space, and the spaces
+         * around it.
          */
         fun clean(raw: String): String =
-            raw.replace(TAG, "").replace(SPACES, " ").trim()
+            SherpaText.readable(raw.replace(TAG, "").replace('▁', ' ').replace(SPACES, " "))
 
         private val TAG = Regex("<\\|[^|>]*\\|>|<[0-9.]+>")
         private val SPACES = Regex("\\s{2,}")

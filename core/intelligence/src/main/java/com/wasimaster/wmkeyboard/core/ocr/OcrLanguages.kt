@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.ocr
 
 import com.wasimaster.wmkeyboard.core.script.LanguageDef
-import com.wasimaster.wmkeyboard.core.script.LanguageRegistry
 import com.wasimaster.wmkeyboard.core.script.ScriptId
 import com.wasimaster.wmkeyboard.core.settings.OcrEngine
 import com.wasimaster.wmkeyboard.core.util.PlayServices
@@ -75,8 +74,7 @@ object OcrLanguages {
 
     /** The pack that reads [language], or null when no pack fits it. */
     fun packFor(language: LanguageDef): String? {
-        if (language.id in notText) return null
-        return byLanguageId[language.id] ?: byScript[language.script]
+        return null
     }
 
     /**
@@ -116,10 +114,7 @@ object OcrLanguages {
      * reads with it as its own, or the pack name itself.
      */
     fun nameOf(pack: String): String {
-        if (pack == PaddleOcrModel.PACK) return "PaddleOCR"
-        return byLanguageId.entries.firstOrNull { it.value == pack }
-            ?.let { LanguageRegistry.byId(it.key).englishName }
-            ?: pack
+        return ""
     }
 
     /** Every pack name this table can hand out. */
@@ -165,22 +160,7 @@ object OcrLanguages {
         tesseractAvailable: Boolean,
         onDisk: (String) -> Boolean = { false },
     ): String? {
-        val pack = packFor(language) ?: return null
-        return when (usable(engine, tesseractAvailable)) {
-            OcrEngine.ML_KIT, OcrEngine.ONLINE -> null
-            OcrEngine.TESSERACT -> pack.takeIf { tesseractAvailable }
-            OcrEngine.AUTO -> when {
-                // ML Kit reads its five scripts better than tessdata_fast does,
-                // CJK above all (#757), and needs no download.
-                mlKitScript(language) != null -> null
-                // So does Paddle, where ML Kit's Chinese and Japanese are
-                // missing, and for Latin script where nothing else is.
-                paddleReads(language, tesseractAvailable) ->
-                    if (tesseractAvailable && !onDisk(PaddleOcrModel.PACK) && onDisk(pack)) pack
-                    else PaddleOcrModel.PACK
-                else -> pack.takeIf { tesseractAvailable }
-            }
-        }
+        return null
     }
 
     /**
@@ -193,16 +173,7 @@ object OcrLanguages {
      * Paddle or Tesseract.
      */
     fun mlKitScript(language: LanguageDef): MlKitScript? {
-        if (language.id in notText || !mlKit) return null
-        if (language.script != ScriptId.LATIN && !extraScripts) return null
-        return when (language.script) {
-            ScriptId.LATIN -> MlKitScript.LATIN
-            ScriptId.HAN -> MlKitScript.CHINESE
-            ScriptId.JAPANESE -> MlKitScript.JAPANESE
-            ScriptId.HANGUL -> MlKitScript.KOREAN
-            ScriptId.DEVANAGARI -> MlKitScript.DEVANAGARI
-            else -> null
-        }
+        return null
     }
 
     /**
@@ -226,10 +197,7 @@ object OcrLanguages {
         tesseractAvailable: Boolean,
         onDisk: (String) -> Boolean = { false },
     ): List<LanguageDef> {
-        // The online model reads any script, so the language changes nothing there.
-        if (engine == OcrEngine.ONLINE) return emptyList()
-        return enabled.filter { packFor(it) != null && readable(engine, it, tesseractAvailable, onDisk) }
-            .distinctBy { route(engine, it, tesseractAvailable, onDisk) }
+        return emptyList()
     }
 
     /**

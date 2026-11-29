@@ -29,8 +29,7 @@ object KdeClipboardPause {
      * later of the device's own pause and the pause on all of them.
      */
     fun pausedUntil(pauses: Map<String, Long>, deviceId: String, nowMs: Long): Long {
-        val until = maxOf(pauses[deviceId] ?: 0L, pauses[ALL] ?: 0L)
-        return if (until > nowMs) until else 0L
+        return 0L
     }
 
     fun isPaused(pauses: Map<String, Long>, deviceId: String, nowMs: Long): Boolean =

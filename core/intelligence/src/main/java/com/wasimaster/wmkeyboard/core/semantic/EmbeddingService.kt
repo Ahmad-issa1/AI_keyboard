@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -54,59 +53,7 @@ class EmbeddingService : Service() {
     }
 
     private fun serve(message: Message) {
-        when (message.what) {
-            RELEASE_ALL -> {
-                engine?.close()
-                engine = null
-                return
-            }
-            RELEASE_VISION -> {
-                engine?.closeVision()
-                return
-            }
-        }
-        val reply = Message.obtain(null, message.what, message.arg1, 0)
-        val data = Bundle()
-        try {
-            val request = message.data
-            val engine = engine ?: EmbeddingEngine(applicationContext).also { engine = it }
-            val vectors: List<FloatArray?> = when (message.what) {
-                TEXTS -> engine.texts(
-                    request.getStringArrayList(KEY_INPUTS).orEmpty(),
-                    EmbeddingInput.Role.entries[request.getInt(KEY_ROLE)],
-                )
-                IMAGES -> request.getStringArrayList(KEY_INPUTS).orEmpty().map { input ->
-                    val bitmap = decode(input) ?: return@map null
-                    try {
-                        engine.image(bitmap)
-                    } finally {
-                        bitmap.recycle()
-                    }
-                }
-                else -> emptyList()
-            }
-            val flat = FloatArray(vectors.size * EmbeddingInput.DIMENSIONS)
-            val valid = BooleanArray(vectors.size)
-            for ((k, vector) in vectors.withIndex()) {
-                if (vector == null) continue
-                System.arraycopy(vector, 0, flat, k * EmbeddingInput.DIMENSIONS, EmbeddingInput.DIMENSIONS)
-                valid[k] = true
-            }
-            data.putFloatArray(KEY_VECTORS, flat)
-            data.putBooleanArray(KEY_VALID, valid)
-        } catch (@Suppress("TooGenericExceptionCaught") t: Throwable) {
-            DebugLog.w(TAG, "embedding failed: ${t.javaClass.simpleName}: ${t.message}")
-            data.putString(KEY_ERROR, t.message ?: t.javaClass.simpleName)
-            // A model that will not load or ran out of memory is let go whole.
-            engine?.close()
-            engine = null
-        }
-        reply.data = data
-        runCatching { message.replyTo?.send(reply) }
-        handler.removeMessages(RELEASE_ALL)
-        handler.removeMessages(RELEASE_VISION)
-        handler.sendEmptyMessageDelayed(RELEASE_VISION, VISION_IDLE_MS)
-        handler.sendEmptyMessageDelayed(RELEASE_ALL, IDLE_MS)
+        // Disabled in custom slim build
     }
 
     /**

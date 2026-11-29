@@ -1,19 +1,12 @@
 package com.wasimaster.wmkeyboard.core.stickers
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.drawable.AnimatedImageDrawable
-import android.os.Build
 import com.wasimaster.wmkeyboard.core.media.AnimatedWebpEncoder
-import com.wasimaster.wmkeyboard.core.media.AnimatedWebpWriter
-import com.wasimaster.wmkeyboard.core.media.MediaMime
 import com.wasimaster.wmkeyboard.core.stickers.telegram.TgsFrames
 import com.wasimaster.wmkeyboard.core.stickers.telegram.WebmFrames
-import java.io.ByteArrayOutputStream
 
 /**
  * Turns an arbitrary picked image into sticker bytes.
@@ -175,8 +168,7 @@ object StickerImage {
      * at any quality.
      */
     private fun animatedFromApng(bytes: ByteArray): ProcessedSticker? {
-        if (ApngFrames.frameCount(bytes) > MAX_ANIMATED_FRAMES) return null
-        return animatedFrom { onFrame -> ApngFrames.forEach(bytes, onFrame) }
+        return null
     }
 
     /**
@@ -209,15 +201,7 @@ object StickerImage {
      * cannot be read or do not fit under [MAX_ANIMATED_BYTES] at any quality.
      */
     private fun animatedFrom(frames: FrameSource): ProcessedSticker? {
-        var best: ByteArray? = null
-        for (quality in ANIMATED_QUALITY_LADDER) {
-            val encoded = encodeFramesAt(frames, quality) ?: return null
-            best = encoded
-            if (encoded.size <= ANIMATED_TARGET_BYTES) break
-        }
-        return best?.takeIf { it.size <= MAX_ANIMATED_BYTES }?.let {
-            ProcessedSticker(bytes = it, mime = MediaMime.WEBP, animated = true, aspectRatio = 1f)
-        }
+        return null
     }
 
     /**
@@ -228,13 +212,6 @@ object StickerImage {
      * out several times smaller than [AnimatedWebpWriter]'s whole frames,
      * which remain the fallback.
      */
-    private fun encodeFramesAt(frames: FrameSource, quality: Int): ByteArray? {
-        if (AnimatedWebpEncoder.available) {
-            encodeFramesWithLibwebp(frames, quality)?.let { return it }
-        }
-        return encodeFramesAsStills(frames, quality)
-    }
-
     private fun encodeFramesWithLibwebp(frames: FrameSource, quality: Int): ByteArray? =
         AnimatedWebpEncoder(TARGET_SIZE, TARGET_SIZE, quality = quality.toFloat()).use { encoder ->
             var failed = false
@@ -250,21 +227,6 @@ object StickerImage {
             }
             if (failed || delivered < 2 || added != delivered) null else encoder.finish(timestampMs)
         }
-
-    private fun encodeFramesAsStills(frames: FrameSource, quality: Int): ByteArray? {
-        val writer = AnimatedWebpWriter(TARGET_SIZE, TARGET_SIZE)
-        var failed = false
-        val delivered = frames.forEach { frame, durationMs ->
-            if (failed) return@forEach
-            // The frame belongs to the decoder, which draws the next one over
-            // it; only a canvas made here is this function's to recycle.
-            val canvas = square(frame)
-            val still = encodeWebpAt(canvas, quality)
-            if (canvas !== frame) canvas.recycle()
-            if (still == null || !writer.addFrame(still, durationMs)) failed = true
-        }
-        return if (failed || delivered < 2 || writer.frameCount != delivered) null else writer.build()
-    }
 
     /**
      * Whether [bytes] hold an animation, which the editor cannot touch: an
@@ -296,12 +258,7 @@ object StickerImage {
      * export writes instead.
      */
     fun encodeOriginal(bytes: ByteArray): ByteArray? {
-        if (bytes.isEmpty() || bytes.size > MAX_SOURCE_BYTES) return null
-        if (isAnimatedSource(bytes)) return null
-        val source = decodeStill(bytes, ORIGINAL_SIZE) ?: return null
-        val encoded = encodeWebpAt(source, ORIGINAL_QUALITY)
-        source.recycle()
-        return encoded
+        return null
     }
 
     /**
@@ -310,21 +267,7 @@ object StickerImage {
      * upscaled crop, which is what a later edit has to start from.
      */
     fun encodeOriginal(bitmap: Bitmap): ByteArray? {
-        val longest = maxOf(bitmap.width, bitmap.height)
-        val sized = if (longest <= ORIGINAL_SIZE) {
-            bitmap
-        } else {
-            val scale = ORIGINAL_SIZE.toFloat() / longest
-            Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * scale).toInt().coerceAtLeast(1),
-                (bitmap.height * scale).toInt().coerceAtLeast(1),
-                true,
-            )
-        }
-        val encoded = encodeWebpAt(sized, ORIGINAL_QUALITY)
-        if (sized !== bitmap) sized.recycle()
-        return encoded
+        return null
     }
 
     /**
@@ -344,34 +287,12 @@ object StickerImage {
      * out as. Every other app gets the sticker as it is stored.
      */
     fun squareCopy(bytes: ByteArray): ByteArray? {
-        if (bytes.isEmpty() || bytes.size > MAX_SOURCE_BYTES) return null
-        if (isAnimatedSource(bytes)) return null
-        if (bytes.size <= TARGET_BYTES && isWebp(bytes) && boundsOf(bytes) == TARGET_SIZE to TARGET_SIZE) {
-            return null
-        }
-        val source = decodeStill(bytes, TARGET_SIZE) ?: return null
-        val canvas = square(source)
-        if (canvas !== source) source.recycle()
-        val encoded = encodeWebp(canvas, TARGET_BYTES)
-        canvas.recycle()
-        return encoded
+        return null
     }
 
     /** [source] as a still sticker in its own shape; [source] stays the caller's. */
     private fun still(source: Bitmap, flattened: Boolean): ProcessedSticker? {
-        val canvas = fitted(source)
-        val encoded = encodeWebp(canvas, STILL_BYTES)
-        val ratio = canvas.width.toFloat() / canvas.height
-        if (canvas !== source) canvas.recycle()
-        return encoded?.let {
-            ProcessedSticker(
-                bytes = it,
-                mime = MediaMime.WEBP,
-                animated = false,
-                aspectRatio = ratio,
-                flattened = flattened,
-            )
-        }
+        return null
     }
 
     /**
@@ -380,11 +301,7 @@ object StickerImage {
      * need re-encoding.
      */
     private fun conforming(bytes: ByteArray): ProcessedSticker? {
-        if (bytes.size > STILL_BYTES) return null
-        if (!isWebp(bytes) || isAnimatedWebp(bytes)) return null
-        val (width, height) = boundsOf(bytes) ?: return null
-        if (maxOf(width, height) > MAX_STILL_SIZE) return null
-        return ProcessedSticker(bytes, MediaMime.WEBP, animated = false, aspectRatio = width.toFloat() / height)
+        return null
     }
 
     /**
@@ -395,22 +312,6 @@ object StickerImage {
      * animated, which only costs a rare single-frame GIF its sticker MIME.
      */
     private fun detectAnimation(bytes: ByteArray): String? {
-        if (isGif(bytes)) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return MediaMime.GIF
-            val animated = runCatching {
-                val source = ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))
-                // Sampled as hard as the decoder allows: the frame count is the
-                // whole question and nothing here is drawn. Left unsampled this
-                // decoded an imported GIF at full size — every frame of it — to
-                // answer a yes-or-no. Same idiom as `gifIsAnimated` in
-                // AnimatedImages, and as the sampling [decodeStill] already does.
-                ImageDecoder.decodeDrawable(source) { decoder, _, _ ->
-                    decoder.setTargetSampleSize(ANIMATION_PROBE_SAMPLE)
-                } is AnimatedImageDrawable
-            }.getOrDefault(true)
-            return if (animated) MediaMime.GIF else null
-        }
-        if (isAnimatedWebp(bytes)) return MediaMime.WEBP
         return null
     }
 
@@ -418,27 +319,12 @@ object StickerImage {
         b.size > 6 && b[0] == 'G'.code.toByte() && b[1] == 'I'.code.toByte() && b[2] == 'F'.code.toByte()
 
     private fun isWebp(b: ByteArray): Boolean {
-        if (b.size < 12) return false
-        val riff = b[0] == 'R'.code.toByte() && b[1] == 'I'.code.toByte() &&
-            b[2] == 'F'.code.toByte() && b[3] == 'F'.code.toByte()
-        val webp = b[8] == 'W'.code.toByte() && b[9] == 'E'.code.toByte() &&
-            b[10] == 'B'.code.toByte() && b[11] == 'P'.code.toByte()
-        return riff && webp
+        return false
     }
 
     /** RIFF/WEBP with a VP8X chunk whose animation flag (0x02) is set. */
-    private fun isAnimatedWebp(b: ByteArray): Boolean {
-        if (b.size < 21 || !isWebp(b)) return false
-        val vp8x = b[12] == 'V'.code.toByte() && b[13] == 'P'.code.toByte() &&
-            b[14] == '8'.code.toByte() && b[15] == 'X'.code.toByte()
-        return vp8x && (b[20].toInt() and 0x02) != 0
-    }
-
     private fun boundsOf(bytes: ByteArray): Pair<Int, Int>? {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-        if (options.outWidth <= 0 || options.outHeight <= 0) return null
-        return options.outWidth to options.outHeight
+        return null
     }
 
     /**
@@ -447,31 +333,7 @@ object StickerImage {
      * EXIF rotation; [BitmapFactory] below it does not.
      */
     private fun decodeStill(bytes: ByteArray, maxSide: Int = TARGET_SIZE): Bitmap? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            runCatching {
-                val source = ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))
-                return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                    decoder.isMutableRequired = false
-                    val longest = maxOf(info.size.width, info.size.height)
-                    if (longest > maxSide) {
-                        val scale = maxSide.toFloat() / longest
-                        decoder.setTargetSize(
-                            (info.size.width * scale).toInt().coerceAtLeast(1),
-                            (info.size.height * scale).toInt().coerceAtLeast(1),
-                        )
-                    }
-                }
-            }
-        }
-        val bounds = boundsOf(bytes) ?: return null
-        var sample = 1
-        while (maxOf(bounds.first, bounds.second) / sample > maxSide * 2) sample *= 2
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = sample
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        return null
     }
 
     /**
@@ -479,18 +341,6 @@ object StickerImage {
      * itself when it already fits. Never scaled up: a small picture stays the
      * size it was made at.
      */
-    private fun fitted(source: Bitmap): Bitmap {
-        val longest = maxOf(source.width, source.height)
-        if (longest <= MAX_STILL_SIZE) return source
-        val scale = MAX_STILL_SIZE.toFloat() / longest
-        return Bitmap.createScaledBitmap(
-            source,
-            (source.width * scale).toInt().coerceAtLeast(1),
-            (source.height * scale).toInt().coerceAtLeast(1),
-            true,
-        )
-    }
-
     /**
      * Fits [source] inside a transparent 512×512 canvas, preserving aspect
      * ratio. Small sources are scaled up so the sticker doesn't arrive as a
@@ -513,24 +363,4 @@ object StickerImage {
         return out
     }
 
-    private fun encodeWebp(bitmap: Bitmap, budget: Int): ByteArray? {
-        var last: ByteArray? = null
-        for (quality in QUALITY_LADDER) {
-            last = encodeWebpAt(bitmap, quality) ?: return last
-            if (last.size <= budget) return last
-        }
-        return last
-    }
-
-    private fun encodeWebpAt(bitmap: Bitmap, quality: Int): ByteArray? {
-        @Suppress("DEPRECATION")
-        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Bitmap.CompressFormat.WEBP_LOSSY
-        } else {
-            Bitmap.CompressFormat.WEBP
-        }
-        val out = ByteArrayOutputStream()
-        if (!bitmap.compress(format, quality, out)) return null
-        return out.toByteArray()
-    }
 }

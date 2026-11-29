@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.core.voice.sherpa
 
-import com.wasimaster.wmkeyboard.core.script.LanguageRegistry
 import com.wasimaster.wmkeyboard.core.voice.VoiceStream
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
 import com.wasimaster.wmkeyboard.core.voice.vad.PhraseEnd
@@ -101,11 +99,7 @@ object OmnilingualEngine {
      * nothing about the script to expect.
      */
     private fun maskFor(languageIds: List<String>): BooleanArray? {
-        val scripts = languageIds.map { id ->
-            LanguageRegistry.byId(id).takeIf { it !== LanguageRegistry.GENERIC }?.script ?: return null
-        }
-        val unicode = OmnilingualScriptMask.unicodeScripts(scripts) ?: return null
-        return masks.getOrPut(unicode) { OmnilingualScriptMask.build(tokens, unicode) }
+        return null
     }
 
     /** Closes the model, unless a stream still uses it. On [SherpaNative.dispatcher] only. */
@@ -113,41 +107,11 @@ object OmnilingualEngine {
     fun loadedModel(): File? = recognizerDir?.takeIf { isOpen }?.let(::File)
 
     fun release() {
-        if (liveStreams > 0) return
-        if (recognizer != 0L) SherpaNative.nativeOmnilingualFree(recognizer)
-        recognizer = 0L
-        recognizerDir = null
-        tokens = emptyList()
-        masks.clear()
-        isOpen = false
+        // Disabled in custom slim build
     }
 
     private fun recognizerFor(filesDir: File, model: EtModel): Long {
-        require(model.engine == EtEngine.OMNILINGUAL)
-        val dir = EtStore.dir(filesDir, model)
-        if (recognizer != 0L && recognizerDir == dir.path) return recognizer
-        check(SherpaNative.available) {
-            if (SherpaNative.moduleReady) "ONNX Runtime is not in this build"
-            else "ONNX Runtime is still downloading"
-        }
-        check(liveStreams == 0) { "an Omnilingual phrase is still open" }
-        release()
-        // A gigabyte beside Sherpa's own model, or Qwen3-ASR's, would not fit
-        // next to the keyboard on most phones.
-        SherpaEngine.release()
-        Qwen3AsrEngine.release()
-        val tokensFile = EtStore.file(filesDir, model, "tokens.txt")
-        val handle = SherpaNative.nativeOmnilingual(
-            EtStore.file(filesDir, model, "model.int8.onnx").path,
-            tokensFile.path,
-            THREADS,
-        )
-        check(handle != 0L) { "${model.label} did not load" }
-        tokens = OmnilingualScriptMask.readTokens(tokensFile)
-        recognizer = handle
-        recognizerDir = dir.path
-        isOpen = true
-        return handle
+        return 0L
     }
 }
 
@@ -169,23 +133,13 @@ class OmnilingualStream internal constructor(
     private val heard = StringBuilder()
 
     override fun feed(chunk: FloatArray, count: Int) {
-        val cut = cutter ?: return
-        if (count <= 0) return
-        // JNI copies the array whole; a slice keeps a short count from
-        // dragging the rest of a large one across.
-        val samples = if (count == chunk.size) chunk else chunk.copyOf(count)
-        cut.feed(samples, count)
-        decodePhrases(cut)
+        // Disabled in custom slim build
     }
 
     override fun text(): String = heard.toString()
 
     override fun finish(): String {
-        val cut = cutter ?: return text()
-        cut.detector.flush()
-        decodePhrases(cut)
-        close()
-        return text()
+        return ""
     }
 
     /** The detector heard speech, then quiet for the pause set in "Stop after a pause". */
@@ -193,25 +147,7 @@ class OmnilingualStream internal constructor(
         get() = cutter?.ended == true
 
     override fun close() {
-        val cut = cutter ?: return
-        cutter = null
-        cut.close()
-        onClose()
-    }
-
-    private fun decodePhrases(cut: PhraseEnd) {
-        while (true) {
-            val phrase = cut.detector.phrase() ?: return
-            if (phrase.isEmpty()) continue
-            val words = SherpaNative.nativeOmnilingualDecode(recognizer, phrase, phrase.size, allowed)
-            append(String(words, Charsets.UTF_8).trim())
-        }
-    }
-
-    private fun append(words: String) {
-        if (words.isEmpty()) return
-        if (heard.isNotEmpty() && !unspaced(heard.last()) && !unspaced(words.first())) heard.append(' ')
-        heard.append(words)
+        // Disabled in custom slim build
     }
 
     private companion object {

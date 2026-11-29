@@ -66,68 +66,12 @@ class SherpaHotwords private constructor(
      * lines, each phrase once; the ones this model cannot spell are left out.
      */
     fun lines(words: List<String>): List<String> {
-        val seen = HashSet<String>()
-        val out = ArrayList<String>(words.size)
-        for (word in words) {
-            val line = phrase(word) ?: continue
-            if (seen.add(line)) out += line
-        }
-        return out
+        return emptyList()
     }
 
     /** [raw] written for this model, or null when it cannot be. */
     fun phrase(raw: String): String? {
-        // Anything but letters, marks, digits and apostrophes splits words:
-        // "Jean-Luc" is said as two. That also keeps out the characters
-        // sherpa-onnx reads as syntax in a hotword line (`/`, `:`, `#`, `@`).
-        val clean = StringBuilder(raw.length)
-        raw.replace('’', '\'').forEachCodePoint { cp ->
-            if (cp == '\''.code || Character.isLetterOrDigit(cp) || isMark(cp)) clean.appendCodePoint(cp) else clean.append(' ')
-        }
-        val words = clean.split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty()) return null
-        val out = ArrayList<String>(words.size)
-        for (word in words) {
-            val formed = form(word)
-            val cased = when (case) {
-                Case.UPPER -> formed.uppercase(Locale.ROOT)
-                Case.LOWER -> formed.lowercase(Locale.ROOT)
-                Case.KEEP -> formed
-            }
-            out += listOf(cased, formed).firstOrNull(::spells) ?: return null
-        }
-        var size = 0
-        for (word in out) word.forEachCodePoint { size += if (it >= 0x2E80) 2 else 1 }
-        return if (size >= MIN_SIZE) out.joinToString(" ") else null
-    }
-
-    private fun form(word: String): String {
-        var out = Normalizer.normalize(word, Normalizer.Form.NFC)
-        for ((decomposed, piece) in compose) {
-            if (out.contains(decomposed)) out = out.replace(decomposed, piece)
-        }
-        return out
-    }
-
-    private fun spells(word: String): Boolean {
-        if (unit == BPE) return spellsInPieces(word)
-        // cjkchar+bpe: an ASCII word goes through the pieces; anything else
-        // is looked up a character at a time. A mix would give the ASCII part
-        // a word start of its own, which the model never writes mid-word.
-        if (word.all { it.code < 0x80 }) {
-            return word[0].isLetter() && word.all { it.isLetter() || it == '\'' } && spellsInPieces(word)
-        }
-        var ok = true
-        word.forEachCodePoint { cp -> if (cp < 0x800 || String(Character.toChars(cp)) !in pieceSet) ok = false }
-        return ok
-    }
-
-    private fun spellsInPieces(word: String): Boolean {
-        if (word.isEmpty()) return false
-        if (!bareSpace && word.codePointAt(0) !in openers) return false
-        var ok = true
-        word.forEachCodePoint { if (it !in singles) ok = false }
-        return ok
+        return null
     }
 
     companion object {

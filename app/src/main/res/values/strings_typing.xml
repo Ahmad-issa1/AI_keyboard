@@ -117,7 +117,7 @@
 
     <string name="typing_number_row_corrections_title">Fix number row slips</string>
     <string name="typing_number_row_corrections_subtitle">Correct a stray digit to the letter below it</string>
-    <string name="typing_number_row_corrections_info">With the number row on, a tap meant for the top letter row can land on a digit, and "as3" appears instead of "ase". With this setting on, one digit inside a word can be corrected to the letter below it when you press space. When you type fast, the keyboard fixes these more readily: a word can have two digits (\"y97\" becomes \"you\"), and a digit you typed at the start of a word can be its first letter (\"5yped\" becomes \"typed\"). The correction only ever swaps a digit for a letter. Numbers stay as they are, \"5pm\", \"4th\" and \"10am\" included, and so does a word with three or more digits. This setting has an effect only while the number row is shown.</string>
+    <string name="typing_number_row_corrections_info">With the number row on, a tap meant for the top letter row can land on a digit, and "as3" appears instead of "ase". With this setting on, one digit inside a word can be corrected to the letter below it when you press space. When you type fast, the keyboard fixes these more readily: a word can have two digits (\"y97\" becomes \"you\"), and a digit you typed at the start of a word can be its first letter (\"5yped\" becomes \"typed\"). The correction only ever swaps a digit for a letter. Numbers stay as they are, \"5pm\", \"4th\" and \"10am\" included, and so does a word with three or more digits. This works with the number row, with a row of digits in your own layout right above or below its letters, and with digits you put in an arrow row above the letters.</string>
 
     <string name="typing_autocorrect_splits_title">Add missing spaces</string>
     <string name="typing_autocorrect_splits_subtitle">Split two words typed together when you press space</string>
@@ -568,6 +568,14 @@
     <string name="typing_smart_note_lines_title">Lines from your notes</string>
     <string name="typing_smart_note_lines_subtitle">Type the first words of a line in a note and the strip offers the line, then the line after it</string>
     <string name="typing_smart_note_lines_info">Type the first few words of a line from one of your notes and the strip offers the whole line. Tap it and the line goes in, and the strip offers the next line of the note, so a quote, a poem or a set of steps goes in one line at a time. Typing a whole line yourself, or pressing Enter after it, offers the next line too. It takes at least ten characters and two words, case and spacing aside, so a short word typed in a chat never pulls a line out of a note. Locked notes, archived notes and the trash are never read. Off by default.</string>
+    <string name="typing_smart_note_line_join_title">Next line goes in</string>
+    <string name="typing_smart_note_line_join_subtitle">Where a tap on the chip puts the line after the one in the field</string>
+    <string name="typing_smart_note_line_join_own">On its own line</string>
+    <string name="typing_smart_note_line_join_same">On the same line</string>
+    <string name="typing_smart_note_line_join_note">As in the note</string>
+    <string name="typing_smart_note_line_join_info">On its own line starts a new line first. On the same line puts a space between the two. As in the note puts a space between two parts of one line of the note, cut by your own marks, and starts a new line everywhere else. The mark that ended the first part goes in before the next one. On the same line, a line of a note counts even when other text comes before it in the field.</string>
+    <string name="typing_smart_note_line_marks_title">Also end a line at</string>
+    <string name="typing_smart_note_line_marks_hint">Type the marks, such as . or ;. A mark counts only before a space or the end of a line, so wmkeyboard.pages and tl;dr stay whole. Each list item is always a line.</string>
     <string name="typing_smart_apps_info">Type the full name of an app on your phone, such as WhatsApp or Google Maps, in any case. The strip then shows a chip that opens the app. The name that you typed stays in the text. Names shorter than three letters, and names that two apps share, never raise a chip. Each name is offered one time in each text field. Off by default, because many app names are everyday words.</string>
     <string name="typing_smart_contacts_title">Call or text a contact</string>
     <string name="typing_smart_contacts_subtitle">Type the name of a contact and the strip offers to call or text that person</string>
@@ -1087,7 +1095,7 @@
 
     <string name="typing_glide_next_words_title">Next words after a glide</string>
     <string name="typing_glide_next_words_subtitle">Show the words likely to follow, not other readings</string>
-    <string name="typing_glide_next_words_info">When a glided word lands, the suggestion strip shows the other words your stroke could have been, and a tap on one swaps it in. Turn this on and the strip shows the words likely to come next instead, the same ones you get after a word typed on the keys and a space. A tap types one after the glided word.\n\nBackspace still takes the glided word back in one press. Put the cursor back on the word and its other readings are offered again.</string>
+    <string name="typing_glide_next_words_info">When a glided word lands, the suggestion strip shows the other words your stroke could have been, and a tap on one swaps it in. Turn this on and the strip shows the words likely to come next instead, the same ones you get after a word typed on the keys and a space. A tap types one after the glided word. If you finished the word early, its plural, possessive and other close forms come first, and a tap on one of those replaces the word.\n\nBackspace still takes the glided word back in one press. Put the cursor back on the word and its other readings are offered again.</string>
 
     <string name="typing_trail_opacity_title">Trail opacity</string>
     <string name="typing_trail_opacity_info">How solid the glide trail is. A lower value lets the keys show through the trail. The default is a little over half.</string>
@@ -1632,6 +1640,12 @@
     <string name="typing_one_finger_down_title">Swipe down</string>
     <string name="typing_one_finger_left_title">Swipe left</string>
     <string name="typing_one_finger_right_title">Swipe right</string>
+    <string name="typing_one_finger_glide_off_title">Turn off glide typing?</string>
+    <string name="typing_one_finger_glide_off_body">One-finger swipes work only while glide typing is off. With it on, a finger moving across the letters writes a word. Turn glide typing off and one-finger swipes on?</string>
+    <string name="typing_one_finger_glide_off_action">Turn off glide typing</string>
+    <string name="typing_glide_over_swipes_title">Turn on glide typing?</string>
+    <string name="typing_glide_over_swipes_body">One-finger swipes are on, and they stop while glide typing is on: a finger moving across the letters then writes a word. They keep their actions and work again when you turn glide typing off.</string>
+    <string name="typing_glide_over_swipes_action">Turn on glide typing</string>
     <string name="typing_one_finger_reset_title">Reset one-finger swipes</string>
     <string name="typing_one_finger_reset_subtitle">Put every one-finger swipe back to its default</string>
     <string name="typing_group_symbol_chords_title">Chords with ?123</string>

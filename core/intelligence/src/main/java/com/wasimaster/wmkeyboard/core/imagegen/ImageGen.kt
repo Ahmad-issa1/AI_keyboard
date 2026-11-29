@@ -1,13 +1,10 @@
 package com.wasimaster.wmkeyboard.core.imagegen
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
 import com.wasimaster.wmkeyboard.core.upscale.UpscaleRequest
@@ -108,67 +105,15 @@ object ImageGen {
      * when it fits what its own wmimage.json promises, else what is wrong.
      */
     suspend fun verify(context: Context, dir: File): String? {
-        val messenger = connect(context) ?: return "the generator could not start"
-        val id = nextId.getAndIncrement()
-        val answer = CompletableDeferred<String?>()
-        verifications[id] = answer
-        handler.removeCallbacks(unbind)
-        try {
-            messenger.send(Message.obtain(null, ImageGenService.VERIFY, id, 0).apply {
-                data = Bundle().apply { putString("dir", dir.absolutePath) }
-                replyTo = replies
-            })
-            return withTimeoutOrNull(VERIFY_TIMEOUT_MS) { answer.await() } ?: "the check took too long"
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            return e.message ?: "the generator did not answer"
-        } finally {
-            verifications.remove(id)
-            if (listeners.isEmpty()) handler.postDelayed(unbind, UNBIND_AFTER_MS)
-        }
+        return null
     }
 
     private fun route(message: Message) {
-        if (message.what == ImageGenService.VERIFIED) {
-            verifications[message.arg1]?.complete(message.data?.getString("error"))
-            return
-        }
-        val event = ImageGenService.decode(message.what, message.data ?: Bundle()) ?: return
-        listeners[message.arg1]?.invoke(event)
+        // Disabled in custom slim build
     }
 
     private suspend fun connect(context: Context): Messenger? {
-        service?.let { return it }
-        return binding.withLock {
-            service?.let { return@withLock it }
-            val app = context.applicationContext
-            appContext = app
-            val ready = CompletableDeferred<Messenger?>()
-            val conn = object : ServiceConnection {
-                override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                    val messenger = binder?.let(::Messenger)
-                    service = messenger
-                    ready.complete(messenger)
-                }
-
-                override fun onServiceDisconnected(name: ComponentName?) {
-                    // The process was ended (memory, most likely). The next
-                    // request binds again and the system restarts it.
-                    service = null
-                    failAll(STOPPED)
-                }
-
-                override fun onBindingDied(name: ComponentName?) = disconnect()
-            }
-            val ok = runCatching {
-                app.bindService(Intent(app, ImageGenService::class.java), conn, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT)
-            }.getOrDefault(false)
-            if (!ok) {
-                runCatching { app.unbindService(conn) }
-                return@withLock null
-            }
-            connection = conn
-            withTimeoutOrNull(CONNECT_TIMEOUT_MS) { ready.await() }
-        }
+        return null
     }
 
     /**
@@ -176,11 +121,6 @@ object ImageGen {
      * an import (#903), which used to wait out its three minutes and then
      * report "took too long" when the process had died loading the model.
      */
-    private fun failAll(message: String) {
-        for (listener in listeners.values.toList()) listener(ImageGenEvent.Failed(message))
-        for (check in verifications.values.toList()) check.complete(STOPPED_CHECKING)
-    }
-
     private const val STOPPED = "the generator stopped"
 
     /** The generator's process ended while it loaded an import to check it. */
@@ -189,10 +129,6 @@ object ImageGen {
             "or the engine library crashed on these files"
 
     private fun disconnect() {
-        val conn = connection ?: return
-        connection = null
-        service = null
-        runCatching { appContext?.unbindService(conn) }
-        failAll(STOPPED)
+        // Disabled in custom slim build
     }
 }

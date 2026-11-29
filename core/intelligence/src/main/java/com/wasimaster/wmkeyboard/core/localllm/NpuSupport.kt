@@ -69,9 +69,7 @@ object NpuSupport {
      * digits prefix counts; a Tensor is "Tensor G" and its generation.
      */
     fun normalizeSoc(raw: String?): String? {
-        val text = raw.orEmpty().trim().uppercase()
-        SOC_PATTERN.find(text)?.let { return it.value }
-        return TENSOR_PATTERN.find(text)?.let { "TENSOR-G${it.groupValues[1]}" }
+        return null
     }
 
     /** Whose NPU [soc] has, or null for a chip this build has no runtime for. */
@@ -88,8 +86,7 @@ object NpuSupport {
      * the platform the runtime needs: API 31 and a 64-bit ARM process.
      */
     fun supportedSoc(rawSoc: String?, sdkInt: Int, primaryAbi: String?): String? {
-        if (sdkInt < MIN_SDK || primaryAbi != ARM64) return null
-        return normalizeSoc(rawSoc)?.takeIf { vendor(it) != null }
+        return null
     }
 
     /**
@@ -157,9 +154,7 @@ object NpuSupport {
      * ("…_Google_Tensor_G5", "…_aot_ekv4096_G4"), the way upstream names them.
      */
     fun namesChip(fileName: String, soc: String): Boolean {
-        val words = fileName.lowercase().split(NON_WORD)
-        val chip = soc.lowercase()
-        return chip.removePrefix(TENSOR_PREFIX) in words
+        return false
     }
 
     /** The shared Qualcomm gate; the per-chip ones are this with a suffix. */

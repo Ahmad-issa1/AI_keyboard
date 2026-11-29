@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_en_mi_thumbkey",
-    "name": "english te reo māori thumb-key",
-    "langId": "en",
+    "name": "Māori + English (Thumb-Key)",
+    "langId": "mi",
     "version": 2,
     "layers": {
       "letters": {

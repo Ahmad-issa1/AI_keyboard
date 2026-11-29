@@ -52,19 +52,7 @@ class PhraseEnd internal constructor(
     private var recentSize = 0
 
     fun feed(samples: FloatArray, count: Int = samples.size) {
-        if (count <= 0) return
-        recent?.let { remember(it, samples, count) }
-        val now = detector.feed(samples, count)
-        val stopped = speaking && !now
-        speaking = now
-        if (now) {
-            heardSpeech = true
-            quiet = 0
-            verdict = null
-        } else {
-            quiet += count
-        }
-        if (stopped && smartTurnDir != null && quietToEnd > 0) verdict = SmartTurn.finished(smartTurnDir, recentAudio())
+        // Disabled in custom slim build
     }
 
     /**
@@ -87,21 +75,4 @@ class PhraseEnd internal constructor(
         detector.close()
     }
 
-    private fun remember(ring: FloatArray, samples: FloatArray, count: Int) {
-        // Only the last ring's worth of a long chunk can matter.
-        val from = (count - ring.size).coerceAtLeast(0)
-        for (i in from until count) {
-            ring[recentAt] = samples[i]
-            recentAt = (recentAt + 1) % ring.size
-        }
-        recentSize = minOf(ring.size, recentSize + (count - from))
-    }
-
-    private fun recentAudio(): FloatArray {
-        val ring = recent ?: return FloatArray(0)
-        val out = FloatArray(recentSize)
-        val start = (recentAt - recentSize + ring.size) % ring.size
-        for (i in 0 until recentSize) out[i] = ring[(start + i) % ring.size]
-        return out
-    }
 }

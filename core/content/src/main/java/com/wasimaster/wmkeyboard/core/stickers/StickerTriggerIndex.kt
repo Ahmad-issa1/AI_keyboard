@@ -47,37 +47,7 @@ class StickerTriggerIndex private constructor(
      * the panel opened and is not what the user is picking now.
      */
     fun match(text: String, emojiOnly: Boolean = false, limit: Int = MAX_HITS): Match? {
-        if (byKey.isEmpty() || text.isEmpty()) return null
-        val (norm, origin) = normalizeMapped(text)
-        var end = norm.length
-        while (end > 0 && norm[end - 1] == ' ') end--
-        if (end == 0) return null
-        var trigger: String? = null
-        val hits = ArrayList<Hit>()
-        val seen = HashSet<String>()
-        for (length in lengths) {
-            if (length > end) continue
-            val start = end - length
-            val key = norm.substring(start, end)
-            val entries = byKey[key] ?: continue
-            val emojiKey = StickerKeywords.isEmoji(key)
-            if (emojiOnly && !emojiKey) continue
-            if (start > 0) {
-                val before = norm[start - 1]
-                // The tail of a joined emoji ("❤️‍🔥" ends in 🔥) is not a 🔥.
-                if (before == ZWJ) continue
-                // A word must start where a word starts: "concat" is no "cat".
-                if (!emojiKey && isWordChar(key[0]) && isWordChar(before)) continue
-            }
-            val originStart = origin[start]
-            val span = text.length - originStart
-            if (trigger == null) trigger = text.substring(originStart).trim()
-            for (entry in entries) {
-                if (seen.add(entry.packId + "/" + entry.sticker.id)) hits += Hit(entry.packId, entry.sticker, span)
-            }
-            if (hits.size >= limit) break
-        }
-        return trigger?.let { Match(it, hits.take(limit)) }
+        return null
     }
 
     companion object {

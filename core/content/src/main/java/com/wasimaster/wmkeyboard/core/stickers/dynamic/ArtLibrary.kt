@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.core.stickers.dynamic
 
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The built-in art library (`art/art.json`), read without parsing all of it.
@@ -58,12 +56,8 @@ internal class ArtLibrary(private val bytes: ByteArray) {
 
         /** One drawing's entry as the compiler takes it: its box and its shapes, `ty` first. */
         fun artOf(item: JsonObject): SceneToLottie.Art? {
-            val w = (item["w"] as? JsonPrimitive)?.content?.toFloatOrNull() ?: return null
-            val h = (item["h"] as? JsonPrimitive)?.content?.toFloatOrNull() ?: return null
-            val shapes = item["shapes"] as? JsonArray ?: return null
-            // "ty" first, or Lottie Android drops everything before it and draws nothing.
-            return SceneToLottie.Art(w, h, LottieDoc.typeFirst(shapes) as JsonArray)
-        }
+        return null
+    }
 
         /**
          * Where each value of [bytes]' top-level object lies, by key. Stops at
@@ -73,78 +67,10 @@ internal class ArtLibrary(private val bytes: ByteArray) {
          * like the ASCII punctuation this looks for.
          */
         internal fun scan(bytes: ByteArray): Map<String, Long> {
-            val out = HashMap<String, Long>()
-            var i = skipSpace(bytes, 0)
-            if (i >= bytes.size || bytes[i] != OPEN_OBJECT) return out
-            i++
-            while (true) {
-                i = skipSpace(bytes, i)
-                if (i >= bytes.size || bytes[i] != QUOTE) break
-                val keyEnd = stringEnd(bytes, i)
-                if (keyEnd < 0) break
-                val key = keyOf(bytes, i, keyEnd) ?: break
-                i = skipSpace(bytes, keyEnd)
-                if (i >= bytes.size || bytes[i] != COLON) break
-                val start = skipSpace(bytes, i + 1)
-                val end = valueEnd(bytes, start)
-                if (end <= start) break
-                out[key] = (start.toLong() shl SPAN_SHIFT) or (end.toLong() and LOW_BITS)
-                i = skipSpace(bytes, end)
-                if (i < bytes.size && bytes[i] == COMMA) i++ else break
-            }
-            return out
-        }
-
-        private fun keyOf(bytes: ByteArray, start: Int, end: Int): String? {
-            val inner = String(bytes, start + 1, end - start - 2, Charsets.UTF_8)
-            if ('\\' !in inner) return inner
-            return runCatching { (LottieDoc.json.parseToJsonElement(String(bytes, start, end - start, Charsets.UTF_8)) as? JsonPrimitive)?.content }
-                .getOrNull()
-        }
-
-        private fun skipSpace(bytes: ByteArray, from: Int): Int {
-            var i = from
-            while (i < bytes.size && bytes[i].toInt().let { it == 0x20 || it == 0x0A || it == 0x0D || it == 0x09 }) i++
-            return i
-        }
+        return emptyMap()
+    }
 
         /** The index just past the string that opens at [start], or -1 when it never closes. */
-        private fun stringEnd(bytes: ByteArray, start: Int): Int {
-            var i = start + 1
-            while (i < bytes.size) {
-                when (bytes[i]) {
-                    BACKSLASH -> i += 2
-                    QUOTE -> return i + 1
-                    else -> i++
-                }
-            }
-            return -1
-        }
-
         /** The index just past the value that starts at [start], or -1 when it is cut off. */
-        private fun valueEnd(bytes: ByteArray, start: Int): Int {
-            var depth = 0
-            var i = start
-            while (i < bytes.size) {
-                when (bytes[i]) {
-                    QUOTE -> {
-                        i = stringEnd(bytes, i)
-                        if (i < 0) return -1
-                        if (depth == 0) return i
-                        continue
-                    }
-                    OPEN_OBJECT, OPEN_ARRAY -> depth++
-                    CLOSE_OBJECT, CLOSE_ARRAY -> {
-                        // A bare number or word ends at its object's close.
-                        if (depth == 0) return i
-                        depth--
-                        if (depth == 0) return i + 1
-                    }
-                    COMMA -> if (depth == 0) return i
-                }
-                i++
-            }
-            return if (depth == 0) i else -1
-        }
     }
 }

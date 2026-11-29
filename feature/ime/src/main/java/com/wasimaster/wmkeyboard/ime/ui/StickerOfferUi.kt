@@ -1,6 +1,7 @@
 package com.wasimaster.wmkeyboard.ime.ui
 
 import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -55,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -78,6 +80,7 @@ import androidx.compose.ui.window.PopupProperties
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import com.wasimaster.wmkeyboard.core.settings.StickerSuggestStyle
+import com.wasimaster.wmkeyboard.core.settings.offersStickerTray
 import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.R
@@ -106,13 +109,10 @@ data class StickerOfferCallbacks(
 )
 
 /** Height of the tray row: a sticker at a size you can tell apart, and a little air. */
-private val StickerTrayHeight = 64.dp
+internal val StickerTrayHeight = 64.dp
 private val StickerTrayCell = 56.dp
 
 /** Thumbnails the strip style shows before the rest wait behind "+N". */
-private const val StripThumbs = 3
-private val StripThumb = 34.dp
-
 private const val TrayMotionMs = 140
 
 /** The sticker a hold on the tray shows large (#404), and how far above the tray it floats. */
@@ -137,8 +137,8 @@ private data class Magnified(val pick: StickerOfferItem, val centerX: Int)
  * panel is open; for typed text, on the keys, always in the tray style and in
  * the other two once their chip has opened it.
  */
-internal fun stickerTrayShows(state: KeyboardUiState): Boolean {
-    val offer = state.stickerOffer ?: return false
+internal fun stickerTrayShows(state: KeyboardUiState, offer: StickerOffer?): Boolean {
+    if (offer == null) return false
     return when {
         offer.inEmojiPanel -> state.panel == PanelMode.EMOJI
         state.panel != PanelMode.NONE -> false
@@ -146,6 +146,17 @@ internal fun stickerTrayShows(state: KeyboardUiState): Boolean {
         else -> offer.expanded
     }
 }
+
+/**
+ * Whether the tray's row keeps its height while it has nothing to show
+ * (#1626): the setting is on, something offered while typing opens as the
+ * tray, and the field is one a sticker could go to. With the height kept, an
+ * offer coming or going redraws the row and moves nothing else, the app behind
+ * the keyboard included.
+ */
+internal fun stickerRowHeld(state: KeyboardUiState): Boolean =
+    state.settings.gif.stickerSuggestSteady && state.settings.offersStickerTray &&
+        state.acceptsRichMedia && !state.secureField
 
 /** How [offer] is drawn on the strip: the sticker setting's style, or the mixes' or dynamic stickers' own. */
 internal fun offerStyle(state: KeyboardUiState, offer: StickerOffer): StickerSuggestStyle = when {
@@ -171,13 +182,28 @@ internal fun stickerStripShows(state: KeyboardUiState): Boolean {
  * The offer it last drew is kept for the way out: the service drops the offer
  * in the same update that hides the row, and a row that empties as it starts
  * to shrink would collapse in one step instead of sliding away.
+ *
+ * The offer is read here and not handed down, so this row alone recomposes
+ * when it changes ([rememberLiveStickerOffer]). [offered] false draws no
+ * offer, only the height kept for one ([stickerRowHeld]).
  */
 @Composable
-internal fun ColumnScope.StickerTrayRow(state: KeyboardUiState, callbacks: StickerOfferCallbacks) {
-    val visible = stickerTrayShows(state)
+internal fun ColumnScope.StickerTrayRow(
+    state: KeyboardUiState,
+    callbacks: StickerOfferCallbacks,
+    offered: Boolean = true,
+) {
+    val offer by rememberLiveStickerOffer(state)
+    val visible = offered && stickerTrayShows(state, offer)
     val last = remember { arrayOfNulls<StickerOffer>(1) }
-    if (visible) last[0] = state.stickerOffer
+    if (visible) last[0] = offer
     val motion = LocalKbTheme.current.motion.any
+    if (stickerRowHeld(state)) {
+        HeldStickerTray(visible, motion) {
+            last[0]?.let { StickerOfferTray(it, callbacks, magnify = state.settings.gif.stickerSuggestMagnify) }
+        }
+        return
+    }
     RevealingBarRow(
         visible = visible,
         enter = if (motion) {
@@ -192,6 +218,23 @@ internal fun ColumnScope.StickerTrayRow(state: KeyboardUiState, callbacks: Stick
         },
     ) {
         last[0]?.let { StickerOfferTray(it, callbacks, magnify = state.settings.gif.stickerSuggestMagnify) }
+    }
+}
+
+/**
+ * The tray inside a row whose height is kept: it fades, and the fixed height
+ * around it keeps its measuring to itself.
+ */
+@Composable
+private fun HeldStickerTray(visible: Boolean, motion: Boolean, tray: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(StickerTrayHeight)) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = if (motion) fadeIn(tween(TrayMotionMs)) else EnterTransition.None,
+            exit = if (motion) fadeOut(tween(TrayMotionMs)) else ExitTransition.None,
+        ) {
+            tray()
+        }
     }
 }
 
@@ -345,6 +388,8 @@ private fun MagnifiedStickerPopup(magnified: Magnified, loader: ImageLoader) {
     val kb = LocalKbTheme.current
     val gapPx = with(LocalDensity.current) { MagnifiedGap.roundToPx() }
     val provider = remember(magnified.centerX, gapPx) { MagnifiedPosition(magnified.centerX, gapPx) }
+        // The tray is cut with the other bars, and the sticker is on one half of it.
+        .onHalfAt { Offset(magnified.centerX.toFloat(), 1f) }
     val shape = RoundedCornerShape(16.dp)
     val title = magnified.pick.item.title
     Popup(popupPositionProvider = provider, properties = MagnifiedPopupProperties) {
@@ -409,108 +454,9 @@ internal fun StickerStripOffer(
     callbacks: StickerOfferCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val kb = LocalKbTheme.current
-    val loader = rememberMediaImageLoader()
-    val dismissLabel = stringResource(R.string.ime_sticker_offer_dismiss_desc, offer.trigger)
-    if (style == StickerSuggestStyle.STRIP) {
-        val peek = rememberStickerPeek(offer.trigger)
-        Row(
-            modifier = modifier.fillMaxHeight(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            offer.stickers.take(StripThumbs).forEachIndexed { index, pick ->
-                StickerThumb(
-                    pick = pick,
-                    loader = loader,
-                    size = StripThumb,
-                    peek = { peek.of(index) },
-                    onClick = { callbacks.onPick(pick) },
-                    onLongClick = callbacks.onDismiss,
-                    longClickLabel = dismissLabel,
-                )
-            }
-            val rest = offer.stickers.size - StripThumbs
-            if (rest > 0 && !offer.expanded) {
-                OfferPill(onClick = callbacks.onExpand, onLongClick = callbacks.onDismiss, dismissLabel = dismissLabel) {
-                    Text(
-                        text = stringResource(R.string.ime_sticker_offer_more, rest),
-                        color = kb.accent,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                    )
-                }
-            }
-        }
-        return
-    }
-    OfferPill(
-        onClick = callbacks.onExpand,
-        onLongClick = callbacks.onDismiss,
-        dismissLabel = dismissLabel,
-        modifier = modifier,
-    ) {
-        offer.stickers.firstOrNull()?.let { first ->
-            AsyncImage(
-                model = first.item.previewUrl,
-                contentDescription = null,
-                imageLoader = loader,
-                modifier = Modifier.size(24.dp),
-                contentScale = ContentScale.Fit,
-            )
-        }
-        Text(
-            text = pluralStringResource(R.plurals.ime_sticker_offer_count, offer.stickers.size, offer.stickers.size),
-            color = kb.accent,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-    }
+    // Disabled in custom slim build
 }
 
-/** A strip chip in the house style ([StripIconChip]'s tint and border), holding whatever it is given. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun OfferPill(
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    dismissLabel: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val kb = LocalKbTheme.current
-    val feedback = LocalKeyPressFeedback.current
-    val shape = kb.chipShape()
-    Row(
-        modifier = modifier
-            .fillMaxHeight()
-            .padding(vertical = 5.dp, horizontal = 4.dp)
-            .clip(shape)
-            .background(kb.accent.copy(alpha = if (kb.dark) 0.20f else 0.11f))
-            .border(1.dp, kb.accent.copy(alpha = 0.32f), shape)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClickLabel = dismissLabel,
-                onLongClick = {
-                    feedback()
-                    onLongClick()
-                },
-            )
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content()
-    }
-}
-
-/**
- * The stickers peeking up as an offer arrives: each rises from just below its
- * place with a little wobble, the next a stagger after the one before. One
- * clock for the row, read by each sticker in its own layer. Keyed on the
- * trigger, so the same offer republished as the text moves does not peek
- * again, and stickers scrolled into view later find the clock run out.
- */
 @Stable
 private class StickerPeek(private val clock: Animatable<Float, AnimationVector1D>) {
     /** How far sticker [index] is through its peek, 0 to 1. */

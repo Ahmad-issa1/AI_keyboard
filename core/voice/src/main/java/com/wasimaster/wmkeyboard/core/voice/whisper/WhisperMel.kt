@@ -159,49 +159,8 @@ object WhisperMel {
         fun transform(input: FloatArray, output: FloatArray) = fft(input, output, 0)
 
         private fun fft(input: FloatArray, output: FloatArray, level: Int) {
-            if (level == levels) {
-                dft(input, output)
-                return
-            }
-            val n = input.size
-            val half = n / 2
-            val ev = even[level]
-            val od = odd[level]
-            for (i in 0 until half) {
-                ev[i] = input[2 * i]
-                od[i] = input[2 * i + 1]
-            }
-            val evenFft = evenOut[level]
-            val oddFft = oddOut[level]
-            fft(ev, evenFft, level + 1)
-            fft(od, oddFft, level + 1)
-            val res = twiddleRe[level]
-            val ims = twiddleIm[level]
-            for (k in 0 until half) {
-                val re = res[k]
-                val im = ims[k]
-                val reOdd = oddFft[2 * k]
-                val imOdd = oddFft[2 * k + 1]
-                output[2 * k] = evenFft[2 * k] + re * reOdd - im * imOdd
-                output[2 * k + 1] = evenFft[2 * k + 1] + re * imOdd + im * reOdd
-                output[2 * (k + half)] = evenFft[2 * k] - re * reOdd + im * imOdd
-                output[2 * (k + half) + 1] = evenFft[2 * k + 1] - re * imOdd - im * reOdd
-            }
-        }
+        // Disabled in custom slim build
+    }
 
-        private fun dft(input: FloatArray, output: FloatArray) {
-            val n = leaf
-            for (k in 0 until n) {
-                var re = 0f
-                var im = 0f
-                val row = k * n
-                for (t in 0 until n) {
-                    re += (input[t] * leafCos[row + t]).toFloat()
-                    im -= (input[t] * leafSin[row + t]).toFloat()
-                }
-                output[k * 2] = re
-                output[k * 2 + 1] = im
-            }
-        }
     }
 }

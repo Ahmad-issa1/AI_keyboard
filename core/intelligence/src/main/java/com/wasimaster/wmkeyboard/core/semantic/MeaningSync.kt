@@ -83,10 +83,6 @@ object MeaningSync {
      * every item embed again.
      */
     fun stampOf(text: String, version: Int = 1): Long {
-        var h = -0x340d631b7bdddcdbL xor version.toLong() // FNV-1a 64 offset basis
-        for (c in text) {
-            h = (h xor c.code.toLong()) * 0x100000001b3L
-        }
-        return h
+        return 0L
     }
 }

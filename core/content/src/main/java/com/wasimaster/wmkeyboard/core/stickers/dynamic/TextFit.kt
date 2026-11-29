@@ -43,61 +43,7 @@ object TextFit {
      * checked against the text's length; the layer's box wraps it.
      */
     fun splitLines(words: List<String>, lineCount: Int, rules: (Int) -> LineRule): List<String>? {
-        if (words.isEmpty() || lineCount <= 0) return null
-        if (lineCount == 1) {
-            val line = words.joinToString(" ")
-            val rule = rules(0)
-            return if (line.length in rule.minChars..maxOf(rule.minChars, rule.maxChars)) listOf(line) else null
-        }
-        if (words.size < lineCount) return null
-        var best: List<String>? = null
-        var bestScore = Float.MAX_VALUE
-        // Cut points between words: choose lineCount-1 of words.size-1.
-        val cuts = IntArray(lineCount - 1)
-        // Even lines read best: the split whose lines differ least in length,
-        // then the one that fills each line's range most evenly.
-        fun score(lines: List<String>): Float {
-            val longest = lines.maxOf { it.length }
-            val shortest = lines.minOf { it.length }
-            var fill = 0f
-            lines.forEachIndexed { i, line ->
-                val rule = rules(i)
-                val span = (rule.maxChars - rule.minChars).coerceAtLeast(1)
-                fill += abs((line.length - rule.minChars).toFloat() / span - HALF)
-            }
-            // On a tie the longer first line wins: "MISS YOU / LOTS" over "MISS / YOU LOTS".
-            return (longest - shortest) + fill * EVENNESS_WEIGHT - lines[0].length * TIE_BREAK
-        }
-
-        fun visit(index: Int, from: Int) {
-            if (index == cuts.size) {
-                val lines = ArrayList<String>(lineCount)
-                var start = 0
-                for (cut in cuts) {
-                    lines += words.subList(start, cut).joinToString(" ")
-                    start = cut
-                }
-                lines += words.subList(start, words.size).joinToString(" ")
-                for (i in lines.indices) {
-                    val rule = rules(i)
-                    if (lines[i].length < rule.minChars || lines[i].length > rule.maxChars) return
-                }
-                val s = score(lines)
-                if (s < bestScore) {
-                    bestScore = s
-                    best = lines
-                }
-                return
-            }
-            // Leave at least one word for each line still to come.
-            val last = words.size - (cuts.size - index)
-            for (cut in from..last) {
-                cuts[index] = cut
-                visit(index + 1, cut + 1)
-            }
-        }
-        if (words.size <= MAX_SPLIT_WORDS) visit(0, 1)
-        return best
+        return null
     }
 
     /** What [fit] decided for one layer: its size, and its text broken into the lines it is drawn in. */
@@ -174,27 +120,7 @@ object TextFit {
         width: Float,
         measurer: TextMeasurer,
     ): List<String>? {
-        val out = ArrayList<String>()
-        for (paragraph in paragraphs) {
-            val words = paragraph.split(' ').filter { it.isNotEmpty() }
-            if (words.isEmpty()) {
-                out += ""
-                continue
-            }
-            var line = StringBuilder()
-            for (word in words) {
-                if (measurer.width(word, font, size, tracking) > width) return null
-                val candidate = if (line.isEmpty()) word else "$line $word"
-                if (line.isEmpty() || measurer.width(candidate, font, size, tracking) <= width) {
-                    line = StringBuilder(candidate)
-                } else {
-                    out += line.toString()
-                    line = StringBuilder(word)
-                }
-            }
-            out += line.toString()
-        }
-        return out
+        return null
     }
 
     /** Like [wrap], but a word too wide for a line is broken between characters rather than refused. */
@@ -206,32 +132,7 @@ object TextFit {
         width: Float,
         measurer: TextMeasurer,
     ): List<String> {
-        val out = ArrayList<String>()
-        for (paragraph in paragraphs) {
-            val line = StringBuilder()
-            for (word in paragraph.split(' ').filter { it.isNotEmpty() }) {
-                val trial = if (line.isEmpty()) word else "$line $word"
-                if (measurer.width(trial, font, size, tracking) <= width) {
-                    line.setLength(0)
-                    line.append(trial)
-                    continue
-                }
-                if (line.isNotEmpty()) {
-                    out += line.toString()
-                    line.setLength(0)
-                }
-                // Break the word itself, a character at a time.
-                for (ch in word) {
-                    if (line.isNotEmpty() && measurer.width("$line$ch", font, size, tracking) > width) {
-                        out += line.toString()
-                        line.setLength(0)
-                    }
-                    line.append(ch)
-                }
-            }
-            out += line.toString()
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -240,16 +141,7 @@ object TextFit {
      * does: the text is then drawn small rather than not at all.
      */
     private fun search(min: Float, max: Float, fits: (Float) -> Boolean): Float {
-        if (fits(max)) return max
-        if (!fits(min)) return min
-        var lo = min
-        var hi = max
-        var steps = 0
-        while (hi - lo >= SEARCH_PRECISION && steps++ < SEARCH_STEPS) {
-            val mid = (lo + hi) / 2f
-            if (fits(mid)) lo = mid else hi = mid
-        }
-        return lo
+        return 0f
     }
 
     /** Far more words than any template has lines for; past it no split is tried (it would be slow and useless). */

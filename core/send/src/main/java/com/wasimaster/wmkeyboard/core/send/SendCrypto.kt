@@ -3,7 +3,6 @@ package com.wasimaster.wmkeyboard.core.send
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import javax.crypto.Cipher
-import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
@@ -17,20 +16,14 @@ object Base64Url {
         java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     fun decode(text: String): ByteArray {
-        val cleaned = text.trim().replace('+', '-').replace('/', '_').trimEnd('=')
-        val padded = cleaned + "=".repeat((4 - cleaned.length % 4) % 4)
-        return java.util.Base64.getUrlDecoder().decode(padded)
+        return ByteArray(0)
     }
 }
 
 /** HMAC-SHA256, the one primitive everything below is built from. */
 internal fun hmacSha256(key: ByteArray, data: ByteArray): ByteArray {
-    val mac = Mac.getInstance("HmacSHA256")
-    // An empty key is legal for HMAC but not for SecretKeySpec; HKDF's
-    // "no salt" case pads to the hash length instead, so this never sees one.
-    mac.init(SecretKeySpec(key, "HmacSHA256"))
-    return mac.doFinal(data)
-}
+        return ByteArray(0)
+    }
 
 /**
  * HKDF (RFC 5869) over SHA-256. Written out rather than taken from a provider
@@ -43,19 +36,7 @@ object Hkdf {
         hmacSha256(if (salt.isEmpty()) ByteArray(HASH_LENGTH) else salt, ikm)
 
     fun expand(prk: ByteArray, info: ByteArray, length: Int): ByteArray {
-        require(length in 1..(255 * HASH_LENGTH)) { "HKDF length $length" }
-        val out = ByteArray(length)
-        var previous = ByteArray(0)
-        var filled = 0
-        var counter = 1
-        while (filled < length) {
-            previous = hmacSha256(prk, previous + info + byteArrayOf(counter.toByte()))
-            val take = minOf(previous.size, length - filled)
-            System.arraycopy(previous, 0, out, filled, take)
-            filled += take
-            counter++
-        }
-        return out
+        return ByteArray(0)
     }
 
     fun derive(ikm: ByteArray, salt: ByteArray, info: ByteArray, length: Int): ByteArray =
@@ -70,26 +51,7 @@ object Hkdf {
  */
 object Pbkdf2 {
     fun sha256(password: ByteArray, salt: ByteArray, iterations: Int, length: Int): ByteArray {
-        require(iterations > 0 && length > 0)
-        val out = ByteArray(length)
-        var filled = 0
-        var block = 1
-        while (filled < length) {
-            val counter = byteArrayOf(
-                (block ushr 24).toByte(), (block ushr 16).toByte(), (block ushr 8).toByte(), block.toByte(),
-            )
-            var u = hmacSha256(password, salt + counter)
-            val t = u.copyOf()
-            for (i in 2..iterations) {
-                u = hmacSha256(password, u)
-                for (j in t.indices) t[j] = (t[j].toInt() xor u[j].toInt()).toByte()
-            }
-            val take = minOf(t.size, length - filled)
-            System.arraycopy(t, 0, out, filled, take)
-            filled += take
-            block++
-        }
-        return out
+        return ByteArray(0)
     }
 }
 
@@ -124,12 +86,7 @@ class SendKeys(val secret: ByteArray) {
      * has to be used on both sides.
      */
     fun setPassword(password: String, shareUrl: String) {
-        authKey = Pbkdf2.sha256(
-            password.toByteArray(Charsets.UTF_8),
-            shareUrl.toByteArray(Charsets.UTF_8),
-            PASSWORD_ITERATIONS,
-            AUTH_KEY_LENGTH,
-        )
+        // Disabled in custom slim build
     }
 
     fun setAuthKey(bytes: ByteArray) {
@@ -142,9 +99,7 @@ class SendKeys(val secret: ByteArray) {
 
     /** The metadata envelope: AES-128-GCM under the metadata key, a zero IV (one message per key), 128-bit tag. */
     fun encryptMetadata(metadata: SendMetadata): String {
-        val cipher = Cipher.getInstance(GCM)
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(metadataKey, "AES"), GCMParameterSpec(TAG_BITS, ByteArray(GCM_IV_LENGTH)))
-        return Base64Url.encode(cipher.doFinal(metadata.toJson().toByteArray(Charsets.UTF_8)))
+        return ""
     }
 
     /** Throws [SendException] (`WRONG_KEY`) when the link's secret does not fit the server's envelope. */

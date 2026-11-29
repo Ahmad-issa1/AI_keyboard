@@ -64,10 +64,7 @@ class Asr4AllStream(
 
     /** Adds [count] samples of [chunk] (16 kHz mono, [-1, 1]) and decodes every window now complete. */
     override fun feed(chunk: FloatArray, count: Int) {
-        if (pcmLength + count > pcm.size) pcm = pcm.copyOf(maxOf(pcm.size * 2, pcmLength + count))
-        System.arraycopy(chunk, 0, pcm, pcmLength, count)
-        pcmLength += count
-        while ((nextFrame.toLong() + windowFrames) * spf <= totalSamples) step()
+        // Disabled in custom slim build
     }
 
     /**
@@ -76,21 +73,12 @@ class Asr4AllStream(
      * bundle can, raw otherwise.
      */
     override fun finish(): String {
-        while (nextFrame.toLong() * spf < totalSamples) step()
-        pcec?.flush()
-        pcec?.drain()
-        return punctuated(tail = true)
+        return ""
     }
 
     /** The raw transcript so far: pieces with repeats and blanks collapsed, lower case. */
     override fun text(): String {
-        val out = StringBuilder()
-        var prev = -1
-        for (id in ids) {
-            if (id != prev && id != meta.blankId && id < meta.vocab.size) out.append(meta.vocab[id])
-            prev = id
-        }
-        return out.split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
+        return ""
     }
 
     /**
@@ -99,51 +87,7 @@ class Asr4AllStream(
      * the second pass, which an endpoint wants and a live preview can skip.
      */
     fun punctuated(tail: Boolean = false): String {
-        val p = pcec ?: return text()
-        return p.render(if (tail) p.slots + p.tail() else p.slots)
-    }
-
-    private fun step() {
-        val start = (nextFrame - baseFrame) * spf
-        val win = FloatArray(window)
-        val available = min(window, pcmLength - start)
-        if (available > 0) System.arraycopy(pcm, start, win, 0, available)
-        val outs = runner.run(
-            tier.name,
-            listOf(Tensor(longArrayOf(1, window.toLong()), win), filterCache, attnCache),
-        )
-        filterCache = outs[T_FILTER]
-        attnCache = outs[T_ATTN]
-        val decodedFrames = (totalSamples / spf).toInt()
-        val valid = min(commit, decodedFrames - nextFrame).coerceAtLeast(0)
-        val logits = outs[T_LOGITS].floats
-        val frameIds = IntArray(valid) { f -> argmax(logits, f * vocabSize, vocabSize) }
-        for (id in frameIds) ids += id
-        if (pcec != null && outs.size > T_HIDDEN && valid > 0) {
-            pcec.pool(frameIds, outs[T_HIDDEN].floats, meta.blankId)
-            pcec.drain()
-        }
-        nextFrame += commit
-        // Everything before the next window is behind us.
-        val drop = (nextFrame - baseFrame) * spf
-        if (drop in 1..pcmLength) {
-            System.arraycopy(pcm, drop, pcm, 0, pcmLength - drop)
-            pcmLength -= drop
-            baseFrame = nextFrame
-        }
-    }
-
-    private fun argmax(values: FloatArray, from: Int, count: Int): Int {
-        var best = 0
-        var bestValue = values[from]
-        for (i in 1 until count) {
-            val v = values[from + i]
-            if (v > bestValue) {
-                bestValue = v
-                best = i
-            }
-        }
-        return best
+        return ""
     }
 
     /**
@@ -186,133 +130,32 @@ class Asr4AllStream(
         private var prev = -1
 
         fun pool(frameIds: IntArray, hidden: FloatArray, blank: Int) {
-            for ((t, id) in frameIds.withIndex()) {
-                if (id != prev && id != blank) {
-                    // A new token starts on this frame.
-                    if (openId >= 0) emit()
-                    openId = id
-                    openSum = DoubleArray(dim) { hidden[t * dim + it].toDouble() }
-                    openFrames = 1
-                    openPause = bucket(blanks)
-                    blanks = 0
-                } else if (openId >= 0) {
-                    // A repeat or a blank belongs to the token before it.
-                    for (k in 0 until dim) openSum[k] += hidden[t * dim + k]
-                    openFrames++
-                }
-                prev = id
-                if (id == blank) blanks++
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         fun flush() {
             if (openId >= 0) emit()
         }
 
         private fun emit() {
-            tokens += openId
-            acoustic += FloatArray(dim) { (openSum[it] / openFrames).toFloat() }
-            pauses += openPause
-            openId = -1
-        }
+        // Disabled in custom slim build
+    }
 
         /** Runs every whole block that is ready; the rest waits for more tokens. */
         fun drain() {
-            val k = blockSize
-            while (tokens.size >= k) {
-                val outs = runner.run(method, features(k) + cache)
-                val skip = min(2 * k, maxOf(0, 2 * lookahead - 2 * consumed))
-                val out = outs[0].longs
-                for (i in skip until 2 * k) slots += out[i].toInt()
-                cache = outs.takeLast(cacheCount)
-                repeat(k) {
-                    tokens.removeAt(0)
-                    pauses.removeAt(0)
-                    acoustic.removeAt(0)
-                }
-                consumed += k
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         /** The last part-block and everything still inside the pass, rendered without changing its state. */
         fun tail(): List<Int> {
-            val n = tokens.size
-            val countSpec = flushShape.inputs[featureCount]
-            val count = Tensor.integers(countSpec, LongArray(0), longArrayOf(n.toLong()))
-            val outs = runner.run(flushMethod, features(n) + count + cache)
-            val valid = 2 * lookahead + 2 * n + 1
-            val skip = maxOf(0, 2 * lookahead - 2 * consumed)
-            val out = outs[0].longs
-            return (skip until min(valid, out.size)).map { out[it].toInt() }
-        }
+        return emptyList()
+    }
 
         /** One block of [blockSize] tokens, the first [real] of them real and the rest padding. */
-        private fun features(real: Int): List<Tensor> {
-            val k = blockSize
-            val n = min(real, tokens.size)
-            val ids = LongArray(k) { if (it < n) tokens[it].toLong() else meta.padIn }
-            val pause = LongArray(k) { if (it < n && meta.realPause) pauses[it].toLong() else meta.pauseBlackout }
-            val shape2 = longArrayOf(1, k.toLong())
-            val features = mutableListOf(
-                Tensor.integers(shape.inputs[0], shape2, ids),
-                Tensor.integers(shape.inputs[1], shape2, pause),
-            )
-            if (wantsAcoustic) {
-                val ac = FloatArray(k * dim)
-                for (i in 0 until n) System.arraycopy(acoustic[i], 0, ac, i * dim, dim)
-                features += Tensor(longArrayOf(1, k.toLong(), dim.toLong()), ac)
-            }
-            // How strongly to keep each token as heard: for a biasing decoder
-            // this release does not have, so nothing is marked.
-            if (wantsKeep) features += Tensor(shape2, FloatArray(k))
-            return features
-        }
-
         /** Slots to text: words from pieces, a capital or a mark where a control slot says. */
         fun render(slots: List<Int>): String {
-            class Word(val pieces: StringBuilder, val case: Int, var mark: String = "")
-            val words = ArrayList<Word>()
-            var pendingCase = 0
-            var prev = -1
-            for (id in slots) {
-                if (id == prev || id == meta.blankId) {
-                    prev = id
-                    continue
-                }
-                prev = id
-                when (id) {
-                    meta.cap -> pendingCase = CASE_CAP
-                    meta.allCaps -> pendingCase = CASE_UPPER
-                    meta.period -> words.lastOrNull()?.mark = "."
-                    meta.comma -> words.lastOrNull()?.mark = ","
-                    meta.question -> words.lastOrNull()?.mark = "?"
-                    else -> {
-                        val piece = meta.vocab.getOrNull(id).orEmpty()
-                        if (piece.isEmpty()) continue
-                        if (piece.startsWith(' ') || words.isEmpty()) {
-                            words += Word(StringBuilder(piece), pendingCase)
-                            pendingCase = 0
-                        } else {
-                            words.last().pieces.append(piece)
-                        }
-                    }
-                }
-            }
-            val out = ArrayList<String>(words.size)
-            var sentenceStart = true
-            for (w in words) {
-                var text = w.pieces.toString().trim()
-                if (text.isEmpty()) continue
-                text = when {
-                    w.case == CASE_UPPER -> text.uppercase()
-                    w.case == CASE_CAP || sentenceStart -> text.replaceFirstChar { it.uppercaseChar() }
-                    else -> text
-                }
-                sentenceStart = w.mark == "." || w.mark == "?"
-                out += text + w.mark
-            }
-            return out.joinToString(" ")
-        }
+        return ""
+    }
 
         private fun bucket(blankRun: Int): Int = PAUSE_STEPS.count { blankRun >= it }
     }

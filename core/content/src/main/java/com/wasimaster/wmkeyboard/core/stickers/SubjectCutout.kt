@@ -76,10 +76,7 @@ object SubjectCutout {
      * brushes and says so.
      */
     suspend fun ensureModel(context: Context, onProgress: (Float) -> Unit = {}): Boolean {
-        if (PlayServices.isInstalled(context) && GmsSubjectCutout.ensureModel(context, onProgress)) {
-            return true
-        }
-        return LocalSubjectCutout.ensureModel(context, onProgress)
+        return false
     }
 
     /**
@@ -113,19 +110,6 @@ object SubjectCutout {
 
     /** Share of [alpha]'s pixels the mask keeps, sampled on a coarse grid. */
     private fun coverageOf(alpha: Bitmap): Float {
-        val step = maxOf(1, minOf(alpha.width, alpha.height) / 64)
-        var kept = 0
-        var seen = 0
-        var y = 0
-        while (y < alpha.height) {
-            var x = 0
-            while (x < alpha.width) {
-                seen++
-                if ((alpha.getPixel(x, y) ushr 24) > 127) kept++
-                x += step
-            }
-            y += step
-        }
-        return if (seen == 0) 0f else kept.toFloat() / seen
+        return 0f
     }
 }

@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.voice.whisper
 
-import com.wasimaster.wmkeyboard.core.voice.VoiceSymbols
 
 /**
  * Which of a Whisper model's tokens "Suppress symbols" keeps the decoder
@@ -24,33 +23,11 @@ object WhisperSymbolTokens {
      * id in turn, two bytes of length (little-endian), then the token's bytes.
      */
     fun ids(vocab: ByteArray): IntArray {
-        val out = ArrayList<Int>()
-        var at = 0
-        var id = 0
-        while (at + 2 <= vocab.size) {
-            val length = (vocab[at].toInt() and BYTE) or ((vocab[at + 1].toInt() and BYTE) shl 8)
-            at += 2
-            if (at + length > vocab.size) break
-            if (suppressed(vocab, at, length)) out += id
-            at += length
-            id++
-        }
-        return out.toIntArray()
+        return IntArray(0)
     }
 
     /** Whether the token in [bytes] from [from], [length] long, writes a symbol. */
     internal fun suppressed(bytes: ByteArray, from: Int, length: Int): Boolean {
-        if (length == 0) return false
-        for (i in from until from + length - 1) {
-            if (bytes[i] == EMOJI_LEAD_1 && bytes[i + 1] == EMOJI_LEAD_2) return true
-        }
-        val text = String(bytes, from, length, Charsets.UTF_8)
-        var i = 0
-        while (i < text.length) {
-            val cp = text.codePointAt(i)
-            if (cp != REPLACEMENT && VoiceSymbols.isSuppressed(cp)) return true
-            i += Character.charCount(cp)
-        }
         return false
     }
 

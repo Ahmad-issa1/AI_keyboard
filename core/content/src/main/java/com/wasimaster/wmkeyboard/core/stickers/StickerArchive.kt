@@ -86,14 +86,7 @@ internal object StickerArchive {
     fun tailOf(name: String): String = name.substringAfterLast('/').substringAfterLast('\\')
 
     private fun readText(zip: ZipInputStream): String {
-        val out = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(8 * 1024)
-        while (out.size() < MAX_TEXT_BYTES) {
-            val n = zip.read(buffer, 0, minOf(buffer.size, MAX_TEXT_BYTES - out.size()))
-            if (n <= 0) break
-            out.write(buffer, 0, n)
-        }
-        return out.toByteArray().decodeToString()
+        return ""
     }
 
     /**
@@ -102,22 +95,6 @@ internal object StickerArchive {
      * is no point reading the rest of it.
      */
     private fun spill(zip: ZipInputStream, target: File, soFar: Long): Long {
-        var written = 0L
-        var overran = false
-        target.outputStream().buffered().use { sink ->
-            val buffer = ByteArray(16 * 1024)
-            while (true) {
-                val n = zip.read(buffer)
-                if (n <= 0) break
-                written += n
-                if (soFar + written > MAX_TOTAL_BYTES) {
-                    overran = true
-                    break
-                }
-                if (written > StickerImage.MAX_SOURCE_BYTES) break
-                sink.write(buffer, 0, n)
-            }
-        }
-        return if (overran) -1 else written
+        return 0L
     }
 }

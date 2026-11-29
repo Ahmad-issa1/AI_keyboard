@@ -5,7 +5,61 @@
   grouped under. Symbols, values and units stay in MathConstants.kt and
   MathFormulaList.kt: they are written the same way in every language.
 -->
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+    <!--
+      The paper display read aloud by TalkBack, a piece at a time. Each piece
+      can hold others: %1$s and %2$s are whole parts of a formula in words.
+      The end is said where the piece could run on into the next one.
+    -->
+    <string name="core_tools_math_say_blank">blank</string>
+    <string name="core_tools_math_say_plus">plus</string>
+    <string name="core_tools_math_say_minus">minus</string>
+    <string name="core_tools_math_say_times">times</string>
+    <string name="core_tools_math_say_equals">equals</string>
+    <string name="core_tools_math_say_about">is about</string>
+    <string name="core_tools_math_say_negative">negative %1$s</string>
+    <!-- A short fraction, such as 3 over 4. -->
+    <string name="core_tools_math_say_over">%1$s over %2$s</string>
+    <!-- A fraction with more than one number or name above or below its bar. -->
+    <string name="core_tools_math_say_fraction">fraction, %1$s, over, %2$s, end of fraction</string>
+    <string name="core_tools_math_say_squared">%1$s squared</string>
+    <string name="core_tools_math_say_cubed">%1$s cubed</string>
+    <string name="core_tools_math_say_power">%1$s to the power of %2$s</string>
+    <!-- A power that is more than one number or name. -->
+    <string name="core_tools_math_say_long_power">%1$s to the power of %2$s, end of power</string>
+    <string name="core_tools_math_say_power_of_ten">%1$s times ten to the power of %2$s</string>
+    <string name="core_tools_math_say_root">square root of %1$s, end of root</string>
+    <string name="core_tools_math_say_cube_root">cube root of %1$s, end of root</string>
+    <string name="core_tools_math_say_absolute">absolute value of %1$s, end of absolute value</string>
+    <string name="core_tools_math_say_brackets">open bracket, %1$s, close bracket</string>
+    <!-- A bracket that is not closed yet. -->
+    <string name="core_tools_math_say_open_bracket">open bracket, %1$s</string>
+    <!-- A function: %1$s is its name, such as sin, and %2$s what it works on. -->
+    <string name="core_tools_math_say_function">%1$s of %2$s, end of %1$s</string>
+    <!-- The remainder of %1$s divided by %2$s. -->
+    <string name="core_tools_math_say_mod">%1$s mod %2$s</string>
+    <string name="core_tools_math_say_factorial">%1$s factorial</string>
+    <string name="core_tools_math_say_percent">%1$s percent</string>
+    <!-- nPr: the ways to arrange %2$s things out of %1$s. -->
+    <string name="core_tools_math_say_permutations">permutations of %2$s from %1$s</string>
+    <!-- nCr: the ways to pick %2$s things out of %1$s. -->
+    <string name="core_tools_math_say_combinations">combinations of %2$s from %1$s</string>
+
+    <!-- The equation page: why a line has no answer. -->
+    <!-- %1$s is a name with no value, such as x. -->
+    <string name="core_tools_math_sheet_error_no_value">“<xliff:g id="name" example="x">%1$s</xliff:g>” has no value yet</string>
+    <!-- %1$s is a list of names, such as x, y. -->
+    <string name="core_tools_math_sheet_error_two_unknowns">Only one name can be without a value, and here these are: <xliff:g id="names" example="x, y">%1$s</xliff:g></string>
+    <!-- %1$s is a name such as pi or sin, which the user tried to set. -->
+    <string name="core_tools_math_sheet_error_reserved">“<xliff:g id="name" example="pi">%1$s</xliff:g>” already has a meaning. Use another name</string>
+    <!-- f(x, x) = ...: the same name twice in the brackets. -->
+    <string name="core_tools_math_sheet_error_same_name">Use a different name for each value</string>
+    <!-- %1$s is the name of a function that uses itself. -->
+    <string name="core_tools_math_sheet_error_own_function"><xliff:g id="name" example="f">%1$s</xliff:g> cannot use itself</string>
+    <string name="core_tools_math_sheet_error_two_equals">Use one = on a line</string>
+    <string name="core_tools_math_sheet_error_range">Write a range as two numbers, such as [0, 360]</string>
+    <string name="core_tools_math_sheet_error_range_alone">A range goes after an equation to solve</string>
 
     <!-- Constant groups -->
     <string name="core_tools_math_group_maths">Maths</string>
