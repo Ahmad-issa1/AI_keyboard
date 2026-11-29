@@ -3,8 +3,9 @@
   "version": 1,
   "layout": {
     "id": "asset_gb_ktb_qwerty_with_apostrophe",
-    "name": "Kambaata (Ethiopic) QWERTY (') (Gboard)",
+    "name": "Kambaata (Latin) QWERTY (') (Gboard)",
     "langId": "ktb",
+    "script": "LATIN",
     "version": 1,
     "layers": {
       "letters": {
@@ -515,16 +516,14 @@
               ]
             },
             {
-              "label": "<",
+              "label": "{",
               "longPress": [
-                "≤",
                 "("
               ]
             },
             {
-              "label": ">",
+              "label": "}",
               "longPress": [
-                "≥",
                 ")"
               ]
             },
@@ -560,16 +559,10 @@
               "label": "✓"
             },
             {
-              "label": "[",
-              "longPress": [
-                "{"
-              ]
+              "label": "["
             },
             {
-              "label": "]",
-              "longPress": [
-                "}"
-              ]
+              "label": "]"
             },
             {
               "label": "⌫",
@@ -588,10 +581,11 @@
               "width": 1.5
             },
             {
-              "label": ",",
+              "label": "<",
               "longPress": [
-                "!",
-                "?"
+                "≤",
+                "«",
+                "‹"
               ],
               "role": "Comma"
             },
@@ -609,14 +603,11 @@
               "width": 4
             },
             {
-              "label": ".",
+              "label": ">",
               "longPress": [
-                "…",
-                ",",
-                "?",
-                "!",
-                ":",
-                ";"
+                "≥",
+                "»",
+                "›"
               ],
               "role": "Period"
             },

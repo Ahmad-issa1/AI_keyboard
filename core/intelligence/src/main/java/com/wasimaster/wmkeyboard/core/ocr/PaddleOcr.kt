@@ -8,7 +8,6 @@ import com.wasimaster.wmkeyboard.core.modules.ModuleGate
 import com.wasimaster.wmkeyboard.core.modules.NativeDelivery
 import com.wasimaster.wmkeyboard.core.modules.ModuleState
 import java.util.concurrent.Executors
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -59,27 +58,7 @@ object PaddleOcr {
      * read cannot happen or fails.
      */
     suspend fun recognize(context: Context, bitmap: Bitmap): String {
-        val filesDir = context.filesDir
-        if (!module.installed) {
-            throw TesseractException(TesseractException.Reason.UNAVAILABLE, "the ${PaddleOcrModel.runtime} runtime is not installed")
-        }
-        if (!PaddleOcrModel.isDownloaded(filesDir)) {
-            throw TesseractException(TesseractException.Reason.PACK_MISSING, "${PaddleOcrModel.PACK} is not downloaded")
-        }
-        val width = bitmap.width
-        val height = bitmap.height
-        val pixels = IntArray(width * height)
-        // getPixels cannot read a hardware bitmap.
-        val readable = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
-        readable.getPixels(pixels, 0, width, 0, 0, width, height)
-        if (readable !== bitmap) readable.recycle()
-        return withContext(dispatcher) {
-            val loaded = runtime ?: load(context)
-            val job = currentCoroutineContext()[Job]
-            val lines = PaddleOcrPipeline.read(loaded, pixels, width, height, charset) { job?.isActive != false }
-            currentCoroutineContext().ensureActive()
-            lines.joinToString("\n")
-        }
+        return ""
     }
 
     /** Whether a read would run now, without downloading anything first. */
@@ -91,18 +70,7 @@ object PaddleOcr {
      * needs to know which letters they are.
      */
     suspend fun readLetters(context: Context, bitmap: Bitmap, boxes: List<LetterBox>): List<Pair<String, LetterBox>> {
-        if (!ready(context)) return emptyList()
-        val width = bitmap.width
-        val height = bitmap.height
-        val pixels = IntArray(width * height)
-        val readable = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
-        readable.getPixels(pixels, 0, width, 0, 0, width, height)
-        if (readable !== bitmap) readable.recycle()
-        return withContext(dispatcher) {
-            val level = boxes.map { PaddleOcrPipeline.TextBox(it.cx, it.cy, it.width, it.height, 0f) }
-            PaddleOcrPipeline.readAt(runtime ?: load(context), pixels, width, height, charset, level, LETTER_FLOOR)
-                .map { (text, box) -> text to LetterBox(box.cx, box.cy, box.width, box.height) }
-        }
+        return emptyList()
     }
 
     /** On [thread]: the runtime, with both graphs and the character list loaded. */
@@ -155,10 +123,6 @@ object PaddleOcr {
     val isLoaded: Boolean get() = runtime != null
 
     fun release() {
-        thread.execute {
-            runCatching { runtime?.close() }
-            runtime = null
-            charset = emptyList()
-        }
+        // Disabled in custom slim build
     }
 }

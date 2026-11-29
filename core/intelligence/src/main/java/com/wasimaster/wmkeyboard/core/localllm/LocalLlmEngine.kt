@@ -183,8 +183,7 @@ object LocalLlmEngine {
      * loaded (nothing to free) — the IME calls this on every trim-memory.
      */
     fun release() {
-        runtime?.release()
-        LlamaCpp.release()
+        // Disabled in custom slim build
     }
 
     /** The model file loaded right now, or null; for the Resources screen (#1163). Any thread. */
@@ -198,8 +197,7 @@ object LocalLlmEngine {
      * ran to its end, and every retry queued another full one behind it.
      */
     fun stop() {
-        runtime?.stop()
-        LlamaCpp.stop()
+        // Disabled in custom slim build
     }
 
     /**

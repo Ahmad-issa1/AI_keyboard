@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_es_ca_thumbkey",
-    "name": "español català thumb-key",
-    "langId": "es",
+    "name": "Català + Español (Thumb-Key)",
+    "langId": "ca",
     "version": 2,
     "layers": {
       "letters": {

@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.upscale
 
-import com.wasimaster.wmkeyboard.core.engine.NativeEngine
 import kotlin.math.roundToInt
 
 /**
@@ -28,17 +27,7 @@ object UpscaleTiles {
 
     /** Every tile of a [width] by [height] picture, row by row. */
     fun tiles(width: Int, height: Int, side: Int): List<Tile> {
-        val out = ArrayList<Tile>()
-        var y = 0
-        while (y < height) {
-            var x = 0
-            while (x < width) {
-                out += Tile(x, y, minOf(side, width - x), minOf(side, height - y))
-                x += side
-            }
-            y += side
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -56,18 +45,7 @@ object UpscaleTiles {
         cancelled: () -> Boolean,
         put: (x: Int, y: Int, w: Int, h: Int, rgb: IntArray) -> Unit,
     ): Boolean {
-        val side = side(width, height)
-        val context = UpscaleModels.CONTEXT
-        val scale = UpscaleModels.SCALE
-        val inSide = side + 2 * context
-        val input = FloatArray(3 * inSide * inSide)
-        for (tile in tiles(width, height, side)) {
-            if (cancelled()) return false
-            input(pixels, width, height, tile.x - context, tile.y - context, inSide, input)
-            val rgb = output(network(input, inSide), side * scale, tile)
-            put(tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale, rgb)
-        }
-        return true
+        return false
     }
 
     /**
@@ -85,48 +63,17 @@ object UpscaleTiles {
         cancelled: () -> Boolean,
         put: (x: Int, y: Int, w: Int, h: Int, rgb: IntArray) -> Unit,
     ): Boolean {
-        val side = UpscaleModels.TILE
-        val context = UpscaleModels.CONTEXT
-        val scale = UpscaleModels.SCALE
-        val inSide = UpscaleModels.NPU_INPUT
-        val input = FloatArray(3 * inSide * inSide)
-        for (tile in tiles(width, height, side)) {
-            if (cancelled()) return false
-            inputChannelsLast(pixels, width, height, tile.x - context, tile.y - context, inSide, input)
-            val rgb = outputChannelsLast(network(input), side * scale, tile)
-            put(tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale, rgb)
-        }
-        return true
+        return false
     }
 
     /** [input], channels last: (row × inSide + col) × 3 + channel. */
     fun inputChannelsLast(pixels: IntArray, width: Int, height: Int, x0: Int, y0: Int, inSide: Int, out: FloatArray) {
-        var i = 0
-        for (row in 0 until inSide) {
-            val sy = (y0 + row).coerceIn(0, height - 1) * width
-            for (col in 0 until inSide) {
-                val p = pixels[sy + (x0 + col).coerceIn(0, width - 1)]
-                out[i++] = ((p shr 16) and 0xFF) / 255f
-                out[i++] = ((p shr 8) and 0xFF) / 255f
-                out[i++] = (p and 0xFF) / 255f
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** [output] for a channels-last answer (outSide × outSide × RGB). */
     fun outputChannelsLast(output: FloatArray, outSide: Int, tile: Tile): IntArray {
-        val w = tile.width * UpscaleModels.SCALE
-        val h = tile.height * UpscaleModels.SCALE
-        val out = IntArray(w * h)
-        for (y in 0 until h) {
-            var i = y * outSide * 3
-            for (x in 0 until w) {
-                out[y * w + x] = OPAQUE or (channel(output[i]) shl 16) or
-                    (channel(output[i + 1]) shl 8) or channel(output[i + 2])
-                i += 3
-            }
-        }
-        return out
+        return IntArray(0)
     }
 
     /**
@@ -135,19 +82,7 @@ object UpscaleTiles {
      * outside the picture take the nearest edge pixel.
      */
     fun input(pixels: IntArray, width: Int, height: Int, x0: Int, y0: Int, inSide: Int, out: FloatArray) {
-        // The engine's NEON kernel computes exactly this loop, in one call.
-        if (NativeEngine.upscaleInput(pixels, width, height, x0, y0, inSide, out)) return
-        val plane = inSide * inSide
-        for (row in 0 until inSide) {
-            val sy = (y0 + row).coerceIn(0, height - 1) * width
-            for (col in 0 until inSide) {
-                val p = pixels[sy + (x0 + col).coerceIn(0, width - 1)]
-                val i = row * inSide + col
-                out[i] = ((p shr 16) and 0xFF) / 255f
-                out[plane + i] = ((p shr 8) and 0xFF) / 255f
-                out[2 * plane + i] = (p and 0xFF) / 255f
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -156,20 +91,7 @@ object UpscaleTiles {
      * all of it, or its top left for a tile cut short by the picture's edge.
      */
     fun output(output: FloatArray, outSide: Int, tile: Tile): IntArray {
-        val w = tile.width * UpscaleModels.SCALE
-        val h = tile.height * UpscaleModels.SCALE
-        val plane = outSide * outSide
-        val out = IntArray(w * h)
-        if (NativeEngine.upscaleOutput(output, outSide, w, h, out)) return out
-        for (y in 0 until h) {
-            val row = y * outSide
-            for (x in 0 until w) {
-                val i = row + x
-                out[y * w + x] = OPAQUE or (channel(output[i]) shl 16) or
-                    (channel(output[plane + i]) shl 8) or channel(output[2 * plane + i])
-            }
-        }
-        return out
+        return IntArray(0)
     }
 
     /**
@@ -195,102 +117,10 @@ object UpscaleTiles {
      * visible colour, since nothing that far from an edge is ever seen.
      */
     fun bleed(pixels: IntArray, width: Int, height: Int, rings: Int = BLEED_RINGS) {
-        val known = BooleanArray(pixels.size) { (pixels[it] ushr 24) > TRANSPARENT }
-        var anyKnown = false
-        var sr = 0L
-        var sg = 0L
-        var sb = 0L
-        var n = 0L
-        for (i in pixels.indices) {
-            if (!known[i]) continue
-            anyKnown = true
-            val p = pixels[i]
-            sr += (p shr 16) and 0xFF
-            sg += (p shr 8) and 0xFF
-            sb += p and 0xFF
-            n++
-        }
-        if (!anyKnown || n == pixels.size.toLong()) return
-        // A ring is every unknown pixel touching a known one, coloured from
-        // the pixels known before the ring and then made known. Only the
-        // first ring needs the whole picture searched: the next one can only
-        // be beside what the last ring added, so it is gathered from there.
-        var ring = IntArray(pixels.size)
-        var next = IntArray(pixels.size)
-        val queued = BooleanArray(pixels.size)
-        val colours = IntArray(pixels.size)
-        var count = 0
-        for (i in pixels.indices) {
-            if (!known[i] && touchesKnown(known, i, width, height)) {
-                ring[count++] = i
-                queued[i] = true
-            }
-        }
-        repeat(rings) {
-            if (count == 0) return
-            for (k in 0 until count) colours[k] = meanOfKnownAround(pixels, known, ring[k], width, height)
-            for (k in 0 until count) {
-                val i = ring[k]
-                pixels[i] = (pixels[i] and ALPHA_MASK) or colours[k]
-                known[i] = true
-            }
-            var nextCount = 0
-            for (k in 0 until count) {
-                val i = ring[k]
-                val x = i % width
-                val y = i / width
-                for (ny in maxOf(0, y - 1)..minOf(height - 1, y + 1)) {
-                    for (nx in maxOf(0, x - 1)..minOf(width - 1, x + 1)) {
-                        val j = ny * width + nx
-                        if (!known[j] && !queued[j]) {
-                            queued[j] = true
-                            next[nextCount++] = j
-                        }
-                    }
-                }
-            }
-            val done = ring
-            ring = next
-            next = done
-            count = nextCount
-        }
-        val mean = ((sr / n).toInt() shl 16) or ((sg / n).toInt() shl 8) or (sb / n).toInt()
-        for (i in pixels.indices) if (!known[i]) pixels[i] = (pixels[i] and ALPHA_MASK) or mean
-    }
-
-    private fun touchesKnown(known: BooleanArray, i: Int, width: Int, height: Int): Boolean {
-        val x = i % width
-        val y = i / width
-        for (ny in maxOf(0, y - 1)..minOf(height - 1, y + 1)) {
-            for (nx in maxOf(0, x - 1)..minOf(width - 1, x + 1)) {
-                if (known[ny * width + nx]) return true
-            }
-        }
-        return false
+        // Disabled in custom slim build
     }
 
     /** The mean colour of the known pixels around [i], whose own pixel is unknown. */
-    private fun meanOfKnownAround(pixels: IntArray, known: BooleanArray, i: Int, width: Int, height: Int): Int {
-        val x = i % width
-        val y = i / width
-        var r = 0
-        var g = 0
-        var b = 0
-        var c = 0
-        for (ny in maxOf(0, y - 1)..minOf(height - 1, y + 1)) {
-            for (nx in maxOf(0, x - 1)..minOf(width - 1, x + 1)) {
-                val j = ny * width + nx
-                if (!known[j]) continue
-                val p = pixels[j]
-                r += (p shr 16) and 0xFF
-                g += (p shr 8) and 0xFF
-                b += p and 0xFF
-                c++
-            }
-        }
-        return (r / c shl 16) or (g / c shl 8) or (b / c)
-    }
-
     /** Whether any pixel of [pixels] is less than opaque. */
     fun hasAlpha(pixels: IntArray): Boolean = pixels.any { (it ushr 24) != 0xFF }
 

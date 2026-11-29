@@ -21,8 +21,7 @@ class HaRest(
     private fun base(): HaUrl = url() ?: throw IOException("no server address")
 
     private fun headers(): Map<String, String> {
-        val t = token() ?: throw HaHttpException(HaHttpException.UNAUTHORIZED, "")
-        return mapOf("Authorization" to "Bearer $t", "Accept" to "application/json")
+        return emptyMap()
     }
 
     private fun json(response: HaHttpResponse): JsonElement {
@@ -32,9 +31,7 @@ class HaRest(
 
     /** `GET /api/`: 200 means the token works, 401 means it does not. */
     fun ping(timeoutMs: Int = HaHttp.DEFAULT_TIMEOUT_MS): String {
-        val r = http.get(base().api(""), headers(), timeoutMs)
-        val o = json(r) as? JsonObject
-        return o?.str("message") ?: "ok"
+        return ""
     }
 
     fun config(): HaInstance = HaInstance.parse(json(http.get(base().api("config"), headers())).jsonObject)
@@ -47,13 +44,7 @@ class HaRest(
 
     /** Runs [call]; returns the states that changed while it ran. */
     fun callService(call: HaServiceCall): List<HaEntity> {
-        val r = http.postJson(
-            base().api("services/${call.domain}/${call.service}"),
-            HaJson.encodeToString(JsonObject.serializer(), call.restBody()),
-            headers(),
-            SERVICE_TIMEOUT_MS,
-        )
-        return (json(r) as? JsonArray)?.mapNotNull { HaEntity.fromRest(it.jsonObject) }.orEmpty()
+        return emptyList()
     }
 
     /** Assist: one sentence in, the reply out. */

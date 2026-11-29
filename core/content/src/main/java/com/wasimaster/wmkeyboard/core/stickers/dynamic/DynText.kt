@@ -17,16 +17,7 @@ object DynText {
      * and the marks inside words (a Bengali vowel sign) are kept as they are.
      */
     fun normalize(text: String): String {
-        val out = StringBuilder(text.length)
-        for (cluster in StickerKeywords.clusters(text)) {
-            val first = cluster.codePointAt(0)
-            when {
-                isApostrophe(first) -> Unit
-                isPictographic(cluster) || !isWordCluster(cluster) -> space(out)
-                else -> out.append(cluster.lowercase(Locale.ROOT))
-            }
-        }
-        return out.toString().trim()
+        return ""
     }
 
     /** The emoji in [text], in order, each as typed (with its selectors and tone). */
@@ -38,17 +29,7 @@ object DynText {
      * trimmed. Punctuation stays: "Thanks!" keeps its "!".
      */
     fun display(text: String): String {
-        val out = StringBuilder(text.length)
-        for (cluster in StickerKeywords.clusters(text)) {
-            if (isPictographic(cluster)) {
-                space(out)
-            } else if (cluster.isBlank()) {
-                space(out)
-            } else {
-                out.append(cluster)
-            }
-        }
-        return out.toString().trim()
+        return ""
     }
 
     /** The words of [text] for laying out: [display] split on spaces. */
@@ -74,31 +55,11 @@ object DynText {
      * "needs no word boundary".
      */
     fun isPictographic(cluster: String): Boolean {
-        var i = 0
-        while (i < cluster.length) {
-            val cp = cluster.codePointAt(i)
-            i += Character.charCount(cp)
-            if (cp == KEYCAP) return true
-            if (cp in EMOJI_BLOCKS) return true
-            if (Character.getType(cp).toByte() == Character.OTHER_SYMBOL) return true
-        }
         return false
     }
 
     /** Letters, digits and the marks that live inside words. */
-    private fun isWordCluster(cluster: String): Boolean {
-        val cp = cluster.codePointAt(0)
-        return Character.isLetterOrDigit(cp) || when (Character.getType(cp).toByte()) {
-            Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
-            else -> false
-        }
-    }
-
     private fun isApostrophe(cp: Int): Boolean = cp == '\''.code || cp == RIGHT_QUOTE || cp == MODIFIER_APOSTROPHE
-
-    private fun space(out: StringBuilder) {
-        if (out.isNotEmpty() && out[out.length - 1] != ' ') out.append(' ')
-    }
 
     private const val KEYCAP = 0x20E3
     /** Mahjong tiles through Symbols and Pictographs Extended-A: every emoji block past the BMP. */

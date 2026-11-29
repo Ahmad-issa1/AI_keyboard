@@ -50,15 +50,12 @@ object OpusEncoder {
         sampleRate: Int = WhisperMel.SAMPLE_RATE,
         bitrate: Int = BITRATE,
     ): ByteArray? {
-        if (!available) return null
-        return runCatching { nativeEncode(samples, samples.size, sampleRate, bitrate) }.getOrNull()
+        return null
     }
 
     /** A fresh encoder to feed as audio arrives, or null when the library is not here. */
     fun newStream(sampleRate: Int = WhisperMel.SAMPLE_RATE, bitrate: Int = BITRATE): Stream? {
-        if (!available) return null
-        val handle = runCatching { nativeOpen(sampleRate, bitrate) }.getOrDefault(0L)
-        return if (handle == 0L) null else Stream(handle)
+        return null
     }
 
     /**
@@ -69,21 +66,17 @@ object OpusEncoder {
 
         /** Adds [count] samples of [chunk]. False once the encoder has failed. */
         fun write(chunk: FloatArray, count: Int = chunk.size): Boolean {
-            val h = handle
-            return h != 0L && count >= 0 && nativeWrite(h, chunk, count)
-        }
+        return false
+    }
 
         /** The whole file, or null if the encoder failed. Writing after this fails. */
         fun finish(): ByteArray? {
-            val h = handle
-            return if (h == 0L) null else nativeFinish(h)
-        }
+        return null
+    }
 
         override fun close() {
-            val h = handle
-            handle = 0L
-            if (h != 0L) nativeFree(h)
-        }
+        // Disabled in custom slim build
+    }
     }
 
     @JvmStatic private external fun nativeEncode(samples: FloatArray, count: Int, sampleRate: Int, bitrate: Int): ByteArray?

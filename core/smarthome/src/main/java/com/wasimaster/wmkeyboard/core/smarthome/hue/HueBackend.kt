@@ -1,9 +1,6 @@
 package com.wasimaster.wmkeyboard.core.smarthome.hue
 
-import com.wasimaster.wmkeyboard.core.homeassistant.HaCommandException
 import com.wasimaster.wmkeyboard.core.homeassistant.HaEntity
-import com.wasimaster.wmkeyboard.core.homeassistant.HaInstance
-import com.wasimaster.wmkeyboard.core.homeassistant.HaPhase
 import com.wasimaster.wmkeyboard.core.homeassistant.HaServiceCall
 import com.wasimaster.wmkeyboard.core.homeassistant.backend.HomeAccount
 import com.wasimaster.wmkeyboard.core.homeassistant.backend.HomeFeature
@@ -17,7 +14,6 @@ import com.wasimaster.wmkeyboard.core.smarthome.str
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
-import java.io.IOException
 
 /**
  * A Philips Hue bridge as a [HomeBackend]: CLIP v2 over the bridge's own
@@ -56,83 +52,19 @@ class HueBackend(
     override fun sameConnection(a: HomeAccount, b: HomeAccount): Boolean = a.url == b.url && a.apiKey == b.apiKey
 
     override suspend fun session() {
-        if (base.isEmpty()) throw IOException("no bridge address")
-        loadAll()
-        live(HaPhase.LIVE)
-        api.listen(::onEvent)
-    }
-
-    private suspend fun loadAll() {
-        api.bridge()?.let { b -> setInstance(HaInstance(name = b.str("bridge_id")?.let { "Hue bridge" } ?: "Hue bridge", uuid = b.str("bridge_id"))) }
-        var m = HueModel()
-        for (type in HueMapping.LOADED_TYPES) {
-            val list = runCatching { api.resources(type) }.getOrElse { e ->
-                // A bridge too old for a resource type answers 404; the lights are what matter.
-                if (type == "light" || type == "device" || type == "room") throw e
-                emptyList()
-            }
-            for (r in list) {
-                val id = r.str("id") ?: continue
-                m = m.with(type, id, if (type in HueMapping.SENSOR_TYPES) withType(r, type) else r)
-            }
-        }
-        model = m
-        setRegistry(HueMapping.registry(m))
-        publish(HueMapping.entities(m, now() / MS_PER_SECOND.toDouble()))
+        // Disabled in custom slim build
     }
 
     /** Sensor resources are kept with their type, since one map holds them all. */
     private fun withType(r: JsonObject, type: String): JsonObject = if (r.str("type") == type) r else JsonObject(r + ("type" to kotlinx.serialization.json.JsonPrimitive(type)))
 
     /** One event of the stream: `update`, `add` or `delete`, each with a `data` array of partial resources. */
-    private fun onEvent(event: JsonObject) {
-        val kind = event.str("type") ?: return
-        var m = model
-        var structural = false
-        for (r in event.objects("data")) {
-            val id = r.str("id") ?: continue
-            val type = r.str("type") ?: continue
-            when (kind) {
-                "delete" -> {
-                    m = m.without(type, id)
-                    structural = true
-                }
-                "add" -> {
-                    m = m.with(type, id, r)
-                    structural = true
-                }
-                else -> {
-                    val current = m.find(type, id) ?: continue
-                    m = m.with(type, id, HueMapping.merged(current, r))
-                    if (type == "room" || type == "device") structural = true
-                }
-            }
-        }
-        if (m === model) return
-        model = m
-        if (structural) setRegistry(HueMapping.registry(m))
-        publish(HueMapping.entities(m, now() / MS_PER_SECOND.toDouble()))
-    }
-
     override suspend fun callService(call: HaServiceCall) {
-        val id = call.entityId ?: throw HaCommandException("no_target", "no entity")
-        val (type, rid) = HueMapping.resourceOf(model, id) ?: throw HaCommandException("not_found", id)
-        when (type) {
-            "light", "grouped_light" -> {
-                val body = HueMapping.lightBody(call, entities.value[id]) ?: throw HaCommandException("unsupported", "${call.domain}.${call.service}")
-                api.put(type, rid, body)
-            }
-            "scene" -> {
-                if (call.service != "turn_on") throw HaCommandException("unsupported", call.service)
-                api.put("scene", rid, HueMapping.sceneBody())
-            }
-            else -> throw HaCommandException("unsupported", "${call.domain}.${call.service}")
-        }
+        // Disabled in custom slim build
     }
 
     override suspend fun states(): Map<String, HaEntity> {
-        loadAll()
-        return entities.value
+        return emptyMap()
     }
 
     private companion object {

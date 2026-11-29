@@ -133,6 +133,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -1152,6 +1153,14 @@ internal val LocalScreenReveal = compositionLocalOf<ScreenReveal?> { null }
  * user's own drag from the page moving under it; null anywhere else.
  */
 internal val LocalScreenScroll = compositionLocalOf<ScrollState?> { null }
+
+/** Where [WmScreen]'s page is, inside its scroll: what a place in the page is measured from. */
+internal class ScreenPagePlace {
+    var at: LayoutCoordinates? = null
+}
+
+/** [WmScreen]'s [ScreenPagePlace], beside [LocalScreenScroll]; null anywhere else. */
+internal val LocalScreenPagePlace = compositionLocalOf<ScreenPagePlace?> { null }
 
 /**
  * Whether a group of [rowCount] rows should compose yet. True everywhere
@@ -2965,6 +2974,7 @@ internal fun WmScreen(
                 }
             }
         }
+        val pageReached = remember { BooleanArray(1) }
         val settled = rememberScreenSettled()
         LaunchedEffect(settled) {
             if (!settled) return@LaunchedEffect
@@ -2977,14 +2987,20 @@ internal fun WmScreen(
                 reveal.wave++
             }
         }
-        CompositionLocalProvider(LocalScreenReveal provides reveal, LocalScreenScroll provides scrollState) {
+        val pagePlace = remember { ScreenPagePlace() }
+        CompositionLocalProvider(
+            LocalScreenReveal provides reveal,
+            LocalScreenScroll provides scrollState,
+            LocalScreenPagePlace provides pagePlace,
+        ) {
             Column(
                 modifier = Modifier
                     .padding(padding)
                     .fillMaxSize()
                     .nestedScroll(scrollLock)
                     .verticalScroll(scrollState)
-                    .holdScrolledPlace(scrollState),
+                    .holdScrolledPlace(scrollState, pageReached)
+                    .onPlaced { pagePlace.at = it },
                 verticalArrangement = Arrangement.Top,
             ) {
                 // The same air under the bar whatever comes first. A group
@@ -3026,11 +3042,37 @@ internal fun WmScreen(
  * they are and the room the row left stays as empty space below, which goes
  * as soon as the reader scrolls up past it. Read in layout only, so a scroll
  * costs this node a relayout and recomposes nothing.
+ *
+ * [reached] is set once the content has come down to the place held; see
+ * [heldPageHeight]. A plain box: only this layout reads it.
  */
-private fun Modifier.holdScrolledPlace(scroll: ScrollState): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val floor = scroll.value + scroll.viewportSize
-    layout(placeable.width, maxOf(placeable.height, floor)) { placeable.place(0, 0) }
+private fun Modifier.holdScrolledPlace(scroll: ScrollState, reached: BooleanArray): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val viewport = scroll.viewportSize
+        if (viewport > 0 && placeable.height >= scroll.value + viewport) reached[0] = true
+        layout(placeable.width, heldPageHeight(placeable.height, scroll.value, viewport, reached[0])) {
+            placeable.place(0, 0)
+        }
+    }
+
+/**
+ * How tall a page [content] pixels long is drawn while it is scrolled
+ * [scrolled] pixels down a window of [viewport]: long enough to stay where
+ * the reader is, with at most half a window of empty space under the rows.
+ *
+ * Without that limit a page that lost most of its rows at once (the ones the
+ * settings depth hides, when what had drawn them ended) kept its place far
+ * below its last row and stood there empty, which reads as a crash (#1608).
+ *
+ * The limit waits until the content has [reached] the place once. A page
+ * coming back off the back stack restores its offset before a list read from
+ * storage has filled in, and cutting the hold there would lose the place.
+ */
+internal fun heldPageHeight(content: Int, scrolled: Int, viewport: Int, reached: Boolean): Int {
+    val held = scrolled + viewport
+    val most = if (reached) content + viewport / 2 else Int.MAX_VALUE
+    return maxOf(content, minOf(held, most))
 }
 
 /** Height a scrolling body leaves free under a floating action button. */
@@ -3282,10 +3324,15 @@ private fun WmScreenFrame(
                 floatingActionButton = {
                     // The new settings bar floats over the foot of the window,
                     // where the buttons sit: they ride up above it while it is
-                    // there (#1348). Its height counts the navigation bar and
-                    // its own margin, which the buttons' place already has.
+                    // there (#1348). Its height counts its own margin, and the
+                    // navigation bar unless it stands on a docked foot (#1618);
+                    // the buttons' place already has both.
                     val barDp = with(LocalDensity.current) { NewSettings.barHeight.toDp() }
-                    val navDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    val navDp = if (NewSettings.footHeight > 0) {
+                        0.dp
+                    } else {
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    }
                     val lift by animateDpAsState(
                         if (NewSettings.barHeight > 0) (barDp - navDp - NEW_SETTINGS_FAB_MARGIN).coerceAtLeast(0.dp) else 0.dp,
                         label = "fabLift",
@@ -3317,7 +3364,13 @@ private fun WmScreenFrame(
                 },
                 snackbarHost = { SnackbarHost(snackbarHost) },
                 bottomBar = {
-                    if (preview != null && preview.open) KeyboardPreviewBar(preview) else slots.dock?.invoke()
+                    // Only around something: to the Scaffold an empty box is a
+                    // bottom bar, and the page would lose its system bar padding.
+                    if (preview != null && preview.open) {
+                        ScreenFoot { KeyboardPreviewBar(preview) }
+                    } else {
+                        slots.dock?.let { ScreenFoot(it) }
+                    }
                 },
                 content = { padding ->
                     // Always wrapped, whether or not the screen has a refresh: the

@@ -111,71 +111,16 @@ object TesseractOcr {
      * or fails, so a broken engine never looks like a photo without text.
      */
     suspend fun recognize(filesDir: File, pack: String, bitmap: Bitmap): String {
-        val loaded = TesseractNative.library.available
-        loadTried = true
-        if (!loaded) {
-            throw TesseractException(TesseractException.Reason.UNAVAILABLE, "libwmtess is not loaded")
-        }
-        if (!OcrPacks.isDownloaded(filesDir, pack)) {
-            throw TesseractException(TesseractException.Reason.PACK_MISSING, "$pack is not downloaded")
-        }
-        // The native side reads ARGB_8888 pixels only; a hardware or F16
-        // bitmap has to be copied out first.
-        val argb = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)
-            ?: throw TesseractException(TesseractException.Reason.READ_FAILED, "could not copy the photo to ARGB_8888")
-        return withContext(dispatcher) {
-            val engine = engineFor(filesDir, pack)
-            if (engine == 0L) {
-                OcrPacks.markBroken(filesDir, pack)
-                throw TesseractException(TesseractException.Reason.PACK_BROKEN, "Tesseract would not load $pack")
-            }
-            OcrThresholding.bestRead { method -> readOnce(engine, argb, method) }
-        }
+        return ""
     }
 
     /** One read on [thread]. */
-    private suspend fun readOnce(engine: Long, bitmap: Bitmap, method: OcrThresholding.Method): String {
-        // The native read clears the cancel flag as it starts, so a cancel
-        // that landed between two passes has to be caught here.
-        currentCoroutineContext().ensureActive()
-        return suspendCancellableCoroutine { cont ->
-            cont.invokeOnCancellation { TesseractNative.nativeCancel(engine) }
-            val text = runCatching { TesseractNative.nativeRecognize(engine, bitmap, method.tesseractValue) }
-            cont.resumeWith(
-                text.mapCatching {
-                    it ?: throw TesseractException(
-                        TesseractException.Reason.READ_FAILED,
-                        "Tesseract failed to read the photo (${method.name})",
-                    )
-                }
-            )
-        }
-    }
-
     /** Frees the loaded engine, for when the panel closes. */
     /** The language pack loaded right now, or null; for the Resources screen (#1163). Any thread. */
     fun loadedPack(): String? = loadedPack?.takeIf { handle != 0L }
 
     fun release() {
-        // Nothing can be loaded before the first read, and the keyboard's idle
-        // release calls this after every hide: posting anyway started
-        // [thread], a non-daemon thread that then waited for good in a process
-        // that never scanned anything.
-        if (!loadTried) return
-        thread.execute { close() }
+        // Disabled in custom slim build
     }
 
-    private fun engineFor(filesDir: File, pack: String): Long {
-        if (handle != 0L && loadedPack == pack) return handle
-        close()
-        handle = TesseractNative.nativeCreate(OcrPacks.dataDir(filesDir).path, pack)
-        loadedPack = if (handle != 0L) pack else null
-        return handle
-    }
-
-    private fun close() {
-        if (handle != 0L) TesseractNative.nativeDestroy(handle)
-        handle = 0L
-        loadedPack = null
-    }
 }

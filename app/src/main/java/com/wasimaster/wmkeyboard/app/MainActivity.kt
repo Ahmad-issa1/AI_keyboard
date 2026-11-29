@@ -715,21 +715,26 @@ internal data class PendingNav(
 )
 
 @Composable
-internal fun AppTheme(settings: KeyboardSettings, content: @Composable () -> Unit) =
+internal fun AppTheme(settings: KeyboardSettings, content: @Composable () -> Unit) {
+    SideEffect { PicturePicks.withApps = settings.appUi.pickPicturesWithApps }
     AppTheme(settings.themeMode, settings.dynamicColor, settings.icons, content)
+}
 
 /**
  * [AppTheme] for the settings activity, which holds its settings live: only a
  * write to one of the three things the theme is made of reaches it.
  */
 @Composable
-internal fun AppTheme(settings: LiveSettings, content: @Composable () -> Unit) =
+internal fun AppTheme(settings: LiveSettings, content: @Composable () -> Unit) {
+    val withApps = settings.watch { it.appUi.pickPicturesWithApps }
+    SideEffect { PicturePicks.withApps = withApps }
     AppTheme(
         settings.watch { it.themeMode },
         settings.watch { it.dynamicColor },
         settings.watch { it.icons },
         content,
     )
+}
 
 @Composable
 private fun AppTheme(
@@ -2186,12 +2191,22 @@ private fun SettingsNavGraph(
             // A timer's or the stopwatch's notification opens its own section.
             val tab = (LocalContext.current as? android.app.Activity)?.intent
                 ?.getStringExtra(com.wasimaster.wmkeyboard.core.clock.ClockNotifications.EXTRA_TAB)
-            SettingsScreen(stringResource(R.string.clock_title), { navController.popBackStack() }, route = "clock") {
+            SettingsScreen(
+                stringResource(R.string.clock_title),
+                { navController.popBackStack() },
+                route = "clock",
+                actions = { ToolTuckButton(ToolbarTool.CLOCK, "clock") },
+            ) {
                 ClockScreen(tab) { route -> navController.navigate(route) }
             }
         }
         composable("notes") {
-            SettingsScreen(stringResource(R.string.notes_title), { navController.popBackStack() }, route = "notes") {
+            SettingsScreen(
+                stringResource(R.string.notes_title),
+                { navController.popBackStack() },
+                route = "notes",
+                actions = { ToolTuckButton(ToolbarTool.NOTES, "notes") },
+            ) {
                 NotesListScreen(repository, settings) { route -> navController.navigate(route) }
             }
         }
@@ -2240,7 +2255,12 @@ private fun SettingsNavGraph(
             }
         }
         composable(TODO_ROUTE) {
-            SettingsScreen(stringResource(R.string.todo_title), { navController.popBackStack() }, route = TODO_ROUTE) {
+            SettingsScreen(
+                stringResource(R.string.todo_title),
+                { navController.popBackStack() },
+                route = TODO_ROUTE,
+                actions = { ToolTuckButton(ToolbarTool.TODO, TODO_ROUTE) },
+            ) {
                 TodoListScreen(repository, settings)
             }
         }
@@ -3552,9 +3572,10 @@ private fun HomeScreen(
     // inside it, so it is centred rather than hung off the bar's left edge.
     // Once there is nothing to set up, the card saying so would be a whole
     // card spent on good news — it becomes a line under the heading instead.
+    val shortName = remember(context, LauncherName.changes) { LauncherName.isShort(context) }
     Box {
         WmScreen(
-            title = stringResource(R.string.app_name),
+            title = stringResource(if (shortName) R.string.app_name_short else R.string.app_name),
             route = "home",
             centerTitle = true,
             subtitle = if (setup.ready) stringResource(R.string.home_active_subtitle) else null,
@@ -3947,7 +3968,7 @@ internal fun AdvancedSettings(onNavigate: (String) -> Unit) {
             ) { onNavigate("datasaver") }
         }
         // Only the F-Droid build reads the server settings, so only it links them.
-        item(visible = BuildConfig.ENABLE_FDROID) {
+        item(visible = BuildConfig.ENABLE_FDROID, waitsOnSetting = false) {
             NavRow(R.string.servers_title, stringResource(R.string.servers_subtitle), route = "servers") {
                 onNavigate("servers")
             }
@@ -4048,6 +4069,7 @@ private fun AnimatedVisibilityScope.SettingsScreen(
     subtitle: String? = null,
     subtitleInBar: Boolean = false,
     subtitleMaxLines: Int = 1,
+    actions: @Composable RowScope.() -> Unit = {},
     /** Held under the bar while the body scrolls; see [WmScreen]'s own. */
     pinned: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -4073,6 +4095,7 @@ private fun AnimatedVisibilityScope.SettingsScreen(
         subtitleInBar = subtitleInBar,
         subtitleMaxLines = subtitleMaxLines,
         anim = this,
+        actions = actions,
         pinned = pinned,
     ) {
         // The one place every settings destination passes through, and it
@@ -4171,6 +4194,13 @@ internal class SettingsGroupScope {
      * row whose permission is already granted (#1112). Show switched-off
      * settings leaves it hidden instead of greying it in, since there is no
      * setting that would ever bring it back.
+     *
+     * Always false, then, for a row [visible] hides because this build or
+     * this version of Android cannot have it, or because the list entry its
+     * body reads is not there: such a body is not safe to compose at all, and
+     * greying it in ended the app (#1608). Where a row hides for both
+     * reasons, pass the part that is not a setting:
+     * `item(visible = on && possible, waitsOnSetting = possible)`.
      */
     fun item(
         visible: Boolean,
@@ -4319,7 +4349,14 @@ internal fun SettingsGroup(
             scope.items.map { entry ->
                 if (!tucked(entry)) return@map entry
                 val revealedAt = maxOf(entry.level, level)
-                SettingsGroupScope.Entry(entry.visible, entry.conditional, entry.key, entry.level, entry.weight) {
+                SettingsGroupScope.Entry(
+                    entry.visible,
+                    entry.conditional,
+                    entry.key,
+                    entry.level,
+                    entry.weight,
+                    entry.waitsOnSetting,
+                ) {
                     CompositionLocalProvider(LocalRevealedLevel provides revealedAt, entry.content)
                 }
             }
@@ -4351,6 +4388,7 @@ internal fun SettingsGroup(
                             key = null,
                             level = entry.level,
                             weight = entry.weight,
+                            waitsOnSetting = entry.waitsOnSetting,
                             content = entry.content,
                         ),
                     )
@@ -4976,6 +5014,7 @@ internal fun NavRow(
     value: String? = null,
     route: String? = null,
     icon: ImageVector? = SettingsRowIcons[title],
+    endIcon: ImageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
     onClick: () -> Unit,
 ) = NavRow(
     title = stringResource(title),
@@ -4984,6 +5023,7 @@ internal fun NavRow(
     route = route,
     icon = icon,
     highlightKey = title,
+    endIcon = endIcon,
     onClick = onClick,
 )
 
@@ -4993,6 +5033,9 @@ internal fun NavRow(
  * [route] names the destination the row opens, which flies the row's name up
  * into that screen's heading. Only the name travels; the heading's icon fades
  * in with its screen rather than flying from the row's own tile.
+ *
+ * [endIcon] takes the chevron's place on the rare row whose tap opens nothing:
+ * About's version row, which copies itself.
  */
 @Composable
 internal fun NavRow(
@@ -5003,6 +5046,7 @@ internal fun NavRow(
     icon: ImageVector? = null,
     @StringRes highlightKey: Int = 0,
     swipeActions: List<SwipeAction> = emptyList(),
+    endIcon: ImageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
     onClick: () -> Unit,
 ) {
     // A value only sits beside the title while it fits there; a longer one
@@ -5035,7 +5079,7 @@ internal fun NavRow(
                         Spacer(Modifier.width(4.dp))
                     }
                     Icon(
-                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        endIcon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

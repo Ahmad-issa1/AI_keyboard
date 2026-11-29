@@ -238,6 +238,11 @@ enum class ToolbarTool {
     // and Android TV, Google TV, Samsung, LG and Roku over the local network.
     // Remotes are added and paired on the tool's page; the panel is the pad.
     REMOTE,
+    // Treats the field as a password field, whatever its app says it is, and
+    // asks the phone's password manager for a login there (#1627): Android's
+    // own autofill request, and the strip's button that opens the manager for
+    // the apps that ignore one. A second tap ends it. Needs Android 8.
+    PASSWORD_MANAGER,
 }
 
 /** The tools that press one of Android's own buttons (#1521), each with its button. */
@@ -365,6 +370,7 @@ fun toolOpensScreen(tool: ToolbarTool): Boolean = when (tool) {
     ToolbarTool.RECENT_COPIES, ToolbarTool.READ_BACK, ToolbarTool.SCREENSHOT, ToolbarTool.PRIVACY_SHADE,
     ToolbarTool.CLEAR_FIELD, ToolbarTool.TIMESTAMP, ToolbarTool.HOMOPHONES, ToolbarTool.TYPE_CLIPBOARD,
     ToolbarTool.SYSTEM_BACK, ToolbarTool.SYSTEM_HOME, ToolbarTool.SYSTEM_RECENTS,
+    ToolbarTool.PASSWORD_MANAGER,
     -> false
     // The cursor moves nudge the caret and nothing else, and the clipboard trio
     // acts on the selection in place.
@@ -378,12 +384,13 @@ fun toolOpensScreen(tool: ToolbarTool): Boolean = when (tool) {
  * network's too, so the servers on the user's own Wi-Fi (Home Assistant, KDE
  * Connect, a nearby phone) are as far off as the web.
  *
- * Tools with an offline half stay: translate and the dictionary read
- * imported files, the AI tools run a local model, GIFs read offline packs.
+ * Tools with an offline half stay: translate, the dictionary and Wikipedia
+ * read imported files, the AI tools run a local model, GIFs read offline packs,
+ * and the currency converter takes rates copied in a browser (#1590).
  */
 val NetworkOnlyTools: Set<ToolbarTool> = setOf(
-    ToolbarTool.WEATHER, ToolbarTool.WEB_SEARCH, ToolbarTool.IMAGE_SEARCH, ToolbarTool.WIKIPEDIA,
-    ToolbarTool.CURRENCY, ToolbarTool.HOME_ASSISTANT, ToolbarTool.KDE_CONNECT, ToolbarTool.SEND_FILES,
+    ToolbarTool.WEATHER, ToolbarTool.WEB_SEARCH, ToolbarTool.IMAGE_SEARCH,
+    ToolbarTool.HOME_ASSISTANT, ToolbarTool.KDE_CONNECT, ToolbarTool.SEND_FILES,
     ToolbarTool.MUSIC_ID, ToolbarTool.SPEED_TEST,
 )
 
@@ -392,7 +399,16 @@ val NetworkOnlyTools: Set<ToolbarTool> = setOf(
 // so for any other language. So is the QR scanner, which reads with
 // zxing-cpp where ML Kit's barcode reader is not, and text scan, which reads
 // with PaddleOCR on MNN where neither ML Kit nor LiteRT is.
+/** Tools explicitly disabled in this custom build (Base 4 + Batch 1). */
+val RemovedCustomTools: Set<ToolbarTool> = setOf(
+    ToolbarTool.AI,
+    ToolbarTool.GIF,
+    ToolbarTool.STICKER,
+    ToolbarTool.VOICE,
+)
+
 fun isSupportedTool(tool: ToolbarTool): Boolean = when {
+    tool in RemovedCustomTools -> false
     // Nothing but a connection to offer, so not in the offline build (#292).
     OfflineBuild.isThisBuild && tool in NetworkOnlyTools -> false
     !BuildConfig.ENABLE_GRAMMAR && tool == ToolbarTool.GRAMMAR -> false
@@ -402,6 +418,8 @@ fun isSupportedTool(tool: ToolbarTool): Boolean = when {
         com.wasimaster.wmkeyboard.app.ChannelFeatures.SYSTEM_BUTTONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
     // Back, Home and Recent apps (#1521): the same service, which Android has had since 4.1.
     tool in SystemButtonTools -> com.wasimaster.wmkeyboard.app.ChannelFeatures.SYSTEM_BUTTONS
+    // Android has had an autofill service to ask since 8 (#1627).
+    tool == ToolbarTool.PASSWORD_MANAGER -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     // The document scanner is offered everywhere: Google's (an activity
     // inside Play services) where it can run, the built-in OpenCV one
     // everywhere else, F-Droid's build and phones without Play services.
@@ -438,7 +456,7 @@ val ActionOnlyTools: Set<ToolbarTool> =
  * compares the stored set against this one to tell an untouched default from
  * a user's own choice.
  */
-val EverythingTools: List<ToolbarTool> = ToolbarTool.entries.filterNot { it in OptInOnlyTools || it in ActionOnlyTools }
+val EverythingTools: List<ToolbarTool> = ToolbarTool.entries.filterNot {( it in OptInOnlyTools || it in ActionOnlyTools ) || it in RemovedCustomTools }
 
 /**
  * The onboarding starting selection for the "keep it simple" persona: what a
@@ -506,7 +524,7 @@ private val RestOfToolOrder: List<ToolbarTool> = listOf(
     ToolbarTool.CUSTOM_LAYOUT, ToolbarTool.LANGUAGE,
     ToolbarTool.FLOATING, ToolbarTool.PERSISTENT, ToolbarTool.RESIZE, ToolbarTool.INCOGNITO, ToolbarTool.PRIVACY_SHADE,
     ToolbarTool.SELECTION_ACTIONS, ToolbarTool.PHONETIC_ENGLISH, ToolbarTool.SOUND_HAPTICS,
-    ToolbarTool.EMOJI_MIX, ToolbarTool.MUSIC_ID, ToolbarTool.FILES, ToolbarTool.WM_CHROMA, ToolbarTool.REMOTE, ToolbarTool.TIMESTAMP,
+    ToolbarTool.EMOJI_MIX, ToolbarTool.MUSIC_ID, ToolbarTool.FILES, ToolbarTool.WM_CHROMA, ToolbarTool.REMOTE, ToolbarTool.TIMESTAMP, ToolbarTool.PASSWORD_MANAGER,
     ToolbarTool.QR_SCAN, ToolbarTool.QR_GEN, ToolbarTool.TEXT_REPEAT, ToolbarTool.READ_BACK, ToolbarTool.DOC_SCAN, ToolbarTool.CAMERA,
     ToolbarTool.FLASHLIGHT, ToolbarTool.SCREENSHOT, ToolbarTool.COMPASS, ToolbarTool.LEVEL, ToolbarTool.MOON_PHASE,
     ToolbarTool.SYSTEM_BACK, ToolbarTool.SYSTEM_HOME, ToolbarTool.SYSTEM_RECENTS,

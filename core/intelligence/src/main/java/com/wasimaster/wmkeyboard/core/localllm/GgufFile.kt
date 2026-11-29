@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.localllm
 
 import java.io.DataInputStream
-import java.io.EOFException
 import java.io.File
 import java.io.InputStream
 
@@ -52,25 +51,6 @@ object GgufFile {
 
     /** [architecture] from a stream positioned at the start of a GGUF. */
     fun architecture(input: InputStream): String? {
-        val data = DataInputStream(input)
-        val magic = ByteArray(MAGIC.size)
-        data.readFully(magic)
-        if (!hasMagic(magic)) return null
-        val version = data.readLittleInt()
-        // Version 1 counted in 32 bits and is long gone from the hub.
-        if (version < 2) return null
-        data.readLittleLong() // tensors
-        val pairs = data.readLittleLong()
-        // general.architecture is the first key every writer puts down; a
-        // file that buries it deeper is read as having none.
-        for (i in 0 until minOf(pairs, MAX_KEYS_READ)) {
-            val key = data.readGgufString(MAX_KEY_BYTES) ?: return null
-            val type = data.readLittleInt()
-            if (key == "general.architecture") {
-                return if (type == TYPE_STRING) data.readGgufString(MAX_VALUE_BYTES) else null
-            }
-            if (!data.skipValue(type)) return null
-        }
         return null
     }
 
@@ -82,12 +62,7 @@ object GgufFile {
      * tokenizer's lists are skipped, never loaded.
      */
     fun quantization(file: File): GgufQuant? {
-        val read = runCatching { file.inputStream().buffered().use { fileType(it) } }.getOrNull()
-        return when (read) {
-            null -> null
-            NO_FILE_TYPE -> GgufQuant.ofName(file.name)
-            else -> GgufQuant.ofFileType(read)
-        }
+        return null
     }
 
     /**
@@ -95,25 +70,7 @@ object GgufFile {
      * when the header has none, or null when it is no GGUF a reader can walk.
      */
     internal fun fileType(input: InputStream): Int? {
-        val data = DataInputStream(input)
-        val magic = ByteArray(MAGIC.size)
-        data.readFully(magic)
-        if (!hasMagic(magic)) return null
-        if (data.readLittleInt() < 2) return null
-        data.readLittleLong() // tensors
-        val pairs = data.readLittleLong()
-        for (i in 0 until minOf(pairs, MAX_KEYS_SCANNED)) {
-            val key = data.readGgufString(MAX_KEY_BYTES) ?: return null
-            val type = data.readLittleInt()
-            if (key == "general.file_type") {
-                return when (type) {
-                    TYPE_UINT32, TYPE_INT32 -> data.readLittleInt()
-                    else -> null
-                }
-            }
-            if (!data.skipValue(type)) return null
-        }
-        return NO_FILE_TYPE
+        return null
     }
 
     /** [fileType]'s answer for a GGUF whose header has no `general.file_type`. */
@@ -133,18 +90,7 @@ object GgufFile {
      * projector pairs them whatever their names.
      */
     fun projectorFor(model: File): File? {
-        val dir = model.parentFile ?: return null
-        val ggufs = dir.listFiles().orEmpty()
-            .filter { it.isFile && it != model && it.extension.equals(EXTENSION, ignoreCase = true) }
-        val projectors = ggufs.filter(::isProjector)
-        if (projectors.isEmpty() || isProjector(model)) return null
-        val wanted = nameKey(model.name)
-        projectors
-            .filter { val key = nameKey(it.name); key.isNotEmpty() && (wanted.startsWith(key) || key.startsWith(wanted)) }
-            .maxByOrNull { nameKey(it.name).length }
-            ?.let { return it }
-        val models = ggufs.count { it !in projectors } + 1
-        return projectors.singleOrNull()?.takeIf { models == 1 }
+        return null
     }
 
     /**
@@ -180,25 +126,11 @@ object GgufFile {
     private fun DataInputStream.readLittleLong(): Long = java.lang.Long.reverseBytes(readLong())
 
     private fun DataInputStream.readGgufString(limit: Long): String? {
-        val length = readLittleLong()
-        if (length < 0 || length > limit) return null
-        val bytes = ByteArray(length.toInt())
-        readFully(bytes)
-        return String(bytes, Charsets.UTF_8)
+        return null
     }
 
     private fun DataInputStream.skipFully(count: Long): Boolean {
-        var left = count
-        while (left > 0) {
-            val skipped = skip(left)
-            if (skipped <= 0) {
-                if (read() < 0) throw EOFException()
-                left--
-            } else {
-                left -= skipped
-            }
-        }
-        return true
+        return false
     }
 
     /** Skips one value of [type]; false for a type this reader does not know. */

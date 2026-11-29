@@ -43,12 +43,7 @@ class WhisperVocab private constructor(
      * rest as bytes, then decode once.
      */
     fun decode(ids: IntArray): String {
-        val out = ByteArrayOutputStreamFast()
-        for (id in ids) {
-            if (id == eot) break
-            if (id in 0 until eot) tokens.getOrNull(id)?.let { out.write(it) }
-        }
-        return out.toUtf8()
+        return ""
     }
 
     /** Minimal growable byte buffer — avoids java.io import churn and is cheap. */
@@ -56,10 +51,8 @@ class WhisperVocab private constructor(
         private var buf = ByteArray(256)
         private var size = 0
         fun write(bytes: ByteArray) {
-            if (size + bytes.size > buf.size) buf = buf.copyOf(maxOf(buf.size * 2, size + bytes.size))
-            System.arraycopy(bytes, 0, buf, size, bytes.size)
-            size += bytes.size
-        }
+        // Disabled in custom slim build
+    }
         fun toUtf8(): String = String(buf, 0, size, Charsets.UTF_8)
     }
 

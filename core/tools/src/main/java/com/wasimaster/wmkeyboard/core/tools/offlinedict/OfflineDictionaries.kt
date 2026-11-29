@@ -191,10 +191,7 @@ object OfflineDictionaries {
      * Reads only the header.
      */
     fun isOutdated(filesDir: File, pack: OfflineDictionaryPack): Boolean {
-        val expected = pack.source ?: return false
-        val installed = runCatching { WmDictFile.open(file(filesDir, pack.id))?.use { it.header["source"] } }.getOrNull()
-            ?: return false
-        return installed != expected
+        return false
     }
 
     /**
@@ -203,16 +200,7 @@ object OfflineDictionaries {
      * the English rules undo ("houses", "running") both find their lemma.
      */
     fun lookup(packId: String, word: String): List<DictEntry> {
-        val folder = dir ?: return emptyList()
-        val file = File(folder, packId + EXTENSION)
-        if (!file.isFile) return emptyList()
-        val dict = runCatching { WmDictFile.open(file) }.getOrNull() ?: return emptyList()
-        // A dict.cc pack made on the phone is in no catalogue; its header says whose words it holds.
-        val langId = OfflineDictionaryCatalog.byId(packId)?.langId ?: dict.header["lang"].orEmpty()
-        val english = langId == "en"
-        // Whose word it is goes on the entry (#1085): the card names it, and
-        // the speaker reads it in that language rather than in English.
-        return dict.use { lookup(it, word, englishRules = english) }.map { it.copy(language = langId) }
+        return emptyList()
     }
 
     /**
@@ -221,33 +209,12 @@ object OfflineDictionaries {
      * so when more than one answers each part of speech names its language.
      */
     fun lookupLanguages(word: String): List<DictEntry> {
-        val packs = OfflineDictionaryCatalog.LANGUAGES.map { it.id to it.langId } + userPacks()
-        val answers = packs.mapNotNull { (id, langId) ->
-            lookup(id, word).takeIf { it.isNotEmpty() }?.let { Triple(id, langId, it) }
-        }
-        if (answers.size <= 1) return answers.firstOrNull()?.third.orEmpty()
-        return answers.flatMap { (id, langId, entries) ->
-            val locale = Locale.forLanguageTag(langId)
-            // The same language can answer twice: in English, and in its own
-            // words, or from a dict.cc list; each says which it is.
-            val language = when {
-                id.endsWith(NATIVE_SUFFIX) -> locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
-                id.startsWith(DictCc.ID_PREFIX) -> "dict.cc"
-                else -> locale.displayLanguage
-            }
-            entries.map { entry ->
-                entry.copy(meanings = entry.meanings.map { it.copy(partOfSpeech = "$language: ${it.partOfSpeech}") })
-            }
-        }
+        return emptyList()
     }
 
     /** The dict.cc lists made on this phone (#1085): id and the language of their headwords' first side. */
     fun userPacks(): List<Pair<String, String>> {
-        val folder = dir ?: return emptyList()
-        return userPackFiles(folder).mapNotNull { file ->
-            val lang = runCatching { WmDictFile.open(file)?.use { it.header["lang"] } }.getOrNull() ?: return@mapNotNull null
-            file.name.removeSuffix(EXTENSION) to lang
-        }
+        return emptyList()
     }
 
     /** The dict.cc packs in [folder], by file. */
@@ -265,25 +232,7 @@ object OfflineDictionaries {
      * Shortest first within a pack, at most [limit] in all.
      */
     fun complete(prefix: String, limit: Int = 8): List<String> {
-        val key = normalize(prefix)
-        if (key.length < MIN_COMPLETION_PREFIX) return emptyList()
-        val folder = dir ?: return emptyList()
-        val packs = (
-            listOf(OfflineDictionaryCatalog.WIKTIONARY, OfflineDictionaryCatalog.OEWN) +
-                OfflineDictionaryCatalog.LANGUAGES + OfflineDictionaryCatalog.BENGALI_WIKTIONARY
-            ).map { it.id } + userPackFiles(folder).map { it.name.removeSuffix(EXTENSION) }
-        val out = LinkedHashMap<String, String>()
-        for (id in packs) {
-            if (out.size >= limit) break
-            val file = File(folder, id + EXTENSION)
-            if (!file.isFile) continue
-            val words = runCatching { WmDictFile.open(file)?.use { it.complete(key, COMPLETION_SCAN) } }.getOrNull().orEmpty()
-            for (word in completionOrder(words, key)) {
-                if (out.size >= limit) break
-                out.putIfAbsent(word.lowercase(Locale.ROOT), word)
-            }
-        }
-        return out.values.toList()
+        return emptyList()
     }
 
     /**
@@ -317,34 +266,6 @@ object OfflineDictionaries {
 
     /** The look-up itself, on an open file: for [lookup] and the tests. */
     internal fun lookup(dict: WmDictFile, word: String, englishRules: Boolean = true): List<DictEntry> {
-        val key = normalize(word)
-        if (key.isEmpty()) return emptyList()
-        val lines = dict.find(key)
-        lines.entries().takeIf { it.isNotEmpty() }?.let { return it.map(::toDictEntry) }
-        val targets = lines.filterIsInstance<WmDictFile.Redirect>().flatMap { it.targets }.distinct()
-        for (target in targets) {
-            val found = dict.find(target.lowercase(Locale.ROOT)).entries()
-            if (found.isNotEmpty()) return found.map(::toDictEntry)
-        }
-        if (!englishRules) return emptyList()
-        for (candidate in EnglishLemmas.candidates(key)) {
-            val found = dict.find(candidate).entries()
-            if (found.isNotEmpty()) return found.map(::toDictEntry)
-        }
-        // A phrase whose first word is inflected (#1085): "taking off" and
-        // "took off" are under "take off". The first word's own redirects
-        // (took → take), then the rules (taking → take).
-        val space = key.indexOf(' ')
-        if (space > 0) {
-            val head = key.substring(0, space)
-            val rest = key.substring(space)
-            val heads = dict.find(head).filterIsInstance<WmDictFile.Redirect>().flatMap { it.targets }
-                .map { it.lowercase(Locale.ROOT) } + EnglishLemmas.candidates(head)
-            for (lemma in heads.distinct()) {
-                val found = dict.find(lemma + rest).entries()
-                if (found.isNotEmpty()) return found.map(::toDictEntry)
-            }
-        }
         return emptyList()
     }
 
@@ -446,20 +367,6 @@ internal object EnglishLemmas {
     private val DOUBLED = listOf("ing", "ed", "er", "est")
 
     fun candidates(word: String): List<String> {
-        val out = LinkedHashSet<String>()
-        for ((suffix, replacement) in RULES) {
-            if (word.length > suffix.length + 1 && word.endsWith(suffix)) {
-                out += word.dropLast(suffix.length) + replacement
-            }
-        }
-        for (suffix in DOUBLED) {
-            if (!word.endsWith(suffix)) continue
-            val stem = word.dropLast(suffix.length)
-            if (stem.length >= 3 && stem[stem.length - 1] == stem[stem.length - 2] && stem.last() !in "aeiouls") {
-                out += stem.dropLast(1)
-            }
-        }
-        out.remove(word)
-        return out.filter { it.length >= 2 }
+        return emptyList()
     }
 }

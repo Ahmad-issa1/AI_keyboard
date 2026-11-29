@@ -135,11 +135,8 @@ data class SendMetadata(
 
         /** Undoes `encodeURIComponent`, and only that: a literal `+` in a name stays a `+`. */
         internal fun decodeName(raw: String): String {
-            if (!raw.contains('%')) return raw
-            return runCatching {
-                java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8")
-            }.getOrDefault(raw)
-        }
+        return ""
+    }
     }
 }
 
@@ -187,9 +184,8 @@ class SendLink(base: String, val id: String, val secret: ByteArray) {
 
         /** The link, if the whole of [text] (trimmed) is one. */
         fun parse(text: String): SendLink? {
-            val m = PATTERN.matchEntire(text.trim()) ?: return null
-            return from(m)
-        }
+        return null
+    }
 
         /**
          * The first Send link anywhere in [text]: typed, pasted, or buried in a
@@ -199,10 +195,8 @@ class SendLink(base: String, val id: String, val secret: ByteArray) {
         fun find(text: String): SendLink? = if ("/download/" !in text) null else PATTERN.find(text)?.let(::from)
 
         private fun from(m: MatchResult): SendLink? {
-            val secret = runCatching { Base64Url.decode(m.groupValues[3]) }.getOrNull() ?: return null
-            if (secret.size != SendKeys.SECRET_LENGTH) return null
-            return SendLink(m.groupValues[1], m.groupValues[2].lowercase(), secret)
-        }
+        return null
+    }
     }
 }
 

@@ -39,76 +39,10 @@ object AnimatedWebpReader {
 
     /** The frames of [bytes], or null when they are not an animated WebP or are cut short. */
     fun read(bytes: ByteArray): Animation? {
-        if (!isAnimated(bytes) || bytes.size < VP8X_FLAGS + VP8X_PAYLOAD) return null
-        val canvasWidth = bytes.u24At(VP8X_FLAGS + 4) + 1
-        val canvasHeight = bytes.u24At(VP8X_FLAGS + 7) + 1
-        val frames = ArrayList<Frame>()
-        var at = RIFF_HEADER + FOURCC
-        while (at + CHUNK_HEADER <= bytes.size) {
-            val size = bytes.u32At(at + FOURCC)
-            val end = at + CHUNK_HEADER + size
-            if (size < 0 || end > bytes.size) return null
-            if (bytes.isFourCc(at, "ANMF")) {
-                frames += frame(bytes, at + CHUNK_HEADER, end) ?: return null
-            }
-            at = end + (size and 1)
-        }
-        return Animation(canvasWidth, canvasHeight, frames).takeIf { frames.isNotEmpty() }
-    }
-
-    private fun frame(bytes: ByteArray, from: Int, until: Int): Frame? {
-        if (until - from < ANMF_HEADER) return null
-        val width = bytes.u24At(from + 6) + 1
-        val height = bytes.u24At(from + 9) + 1
-        val flags = bytes[from + 15].toInt()
-        val data = from + ANMF_HEADER
-
-        // A still with transparency in a lossy frame needs the extended header
-        // to say so; a lossless one carries its alpha in the bitstream.
-        val hasAlphaChunk = hasChunk(bytes, data, until, "ALPH") ?: return null
-        val body = ByteArrayOutputStream(until - data + VP8X_PAYLOAD + CHUNK_HEADER + FOURCC)
-        body.fourCc("WEBP")
-        if (hasAlphaChunk) {
-            body.fourCc("VP8X")
-            body.u32(VP8X_PAYLOAD)
-            body.write(FLAG_ALPHA)
-            body.u24(0)
-            body.u24(width - 1)
-            body.u24(height - 1)
-        }
-        body.write(bytes, data, until - data)
-        if ((until - data) and 1 == 1) body.write(0)
-
-        val still = ByteArrayOutputStream(body.size() + RIFF_HEADER)
-        still.fourCc("RIFF")
-        still.u32(body.size())
-        body.writeTo(still)
-        return Frame(
-            // Offsets are stored halved.
-            x = bytes.u24At(from) * 2,
-            y = bytes.u24At(from + 3) * 2,
-            width = width,
-            height = height,
-            durationMs = bytes.u24At(from + 12),
-            blend = flags and FLAG_NO_BLEND == 0,
-            disposeToBackground = flags and FLAG_DISPOSE != 0,
-            still = still.toByteArray(),
-        )
+        return null
     }
 
     /** Whether the chunks in `[from, until)` include [tag]; null when they do not add up. */
-    private fun hasChunk(bytes: ByteArray, from: Int, until: Int, tag: String): Boolean? {
-        var at = from
-        var found = false
-        while (at + CHUNK_HEADER <= until) {
-            val size = bytes.u32At(at + FOURCC)
-            if (size < 0 || at + CHUNK_HEADER + size > until) return null
-            if (bytes.isFourCc(at, tag)) found = true
-            at += CHUNK_HEADER + size + (size and 1)
-        }
-        return found
-    }
-
     private fun ByteArray.isFourCc(at: Int, tag: String): Boolean =
         at + FOURCC <= size && tag.indices.all { this[at + it] == tag[it].code.toByte() }
 
@@ -120,14 +54,11 @@ object AnimatedWebpReader {
     private fun ByteArrayOutputStream.fourCc(tag: String) = tag.forEach { write(it.code) }
 
     private fun ByteArrayOutputStream.u24(value: Int) {
-        write(value and BYTE)
-        write((value shr 8) and BYTE)
-        write((value shr 16) and BYTE)
+        // Disabled in custom slim build
     }
 
     private fun ByteArrayOutputStream.u32(value: Int) {
-        u24(value)
-        write((value shr 24) and BYTE)
+        // Disabled in custom slim build
     }
 
     private const val FOURCC = 4

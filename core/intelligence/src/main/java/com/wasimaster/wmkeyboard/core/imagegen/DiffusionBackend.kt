@@ -82,9 +82,7 @@ internal class MnnBackend(dir: File, private val spec: ModelSpec, threads: Int, 
         ImageGenNative.nativeRun(handle, inputs, shapes, null) ?: throw IOException("MNN refused the inputs")
 
     override fun close() {
-        ImageGenNative.nativeFree(text)
-        ImageGenNative.nativeFree(net)
-        ImageGenNative.nativeFree(vae)
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -95,17 +93,8 @@ internal class MnnBackend(dir: File, private val spec: ModelSpec, threads: Int, 
         private fun load(
             dir: File, suffix: String, inputs: Array<String>, outputs: Array<String>, threads: Int, gpuCache: File?,
         ): Long {
-            val file = find(dir, suffix) ?: throw IOException("no $suffix in ${dir.name}")
-            val handle = if (gpuCache == null) {
-                ImageGenNative.nativeLoad(file.absolutePath, inputs, outputs, threads)
-            } else {
-                ImageGenNative.nativeLoadOn(
-                    file.absolutePath, inputs, outputs, threads, ImageGenNative.COMPUTE_GPU, gpuCache.absolutePath,
-                )
-            }
-            if (handle == 0L) throw IOException("MNN could not load ${file.name}")
-            return handle
-        }
+        return 0L
+    }
     }
 }
 
@@ -160,10 +149,7 @@ internal class QnnBackend(dir: File, runtimeDir: File) : DiffusionBackend {
     }
 
     override fun close() {
-        text.close()
-        net.close()
-        vae.close()
-        QnnRuntime.release()
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -187,17 +173,7 @@ internal object Half {
     private const val SUBNORMAL = 5.9604645e-8f
 
     fun toFloat(h: Short): Float {
-        val bits = h.toInt() and 0xffff
-        val sign = bits and 0x8000 shl 16
-        val exp = bits shr 10 and 0x1f
-        val mant = bits and 0x3ff
-        // Zero and subnormals: mant × 2⁻²⁴, which a float holds exactly.
-        if (exp == 0) return (if (sign != 0) -mant else mant) * SUBNORMAL
-        val out = when (exp) {
-            0x1f -> sign or 0x7f800000 or (mant shl 13)
-            else -> sign or (exp + 112 shl 23) or (mant shl 13)
-        }
-        return java.lang.Float.intBitsToFloat(out)
+        return 0f
     }
 
     fun fromFloat(f: Float): Short {

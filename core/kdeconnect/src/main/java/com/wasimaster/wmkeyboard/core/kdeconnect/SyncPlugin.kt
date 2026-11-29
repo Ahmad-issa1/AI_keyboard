@@ -4,7 +4,6 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.put
 
 /**
@@ -25,15 +24,7 @@ class WmkSyncPlugin internal constructor(host: KdePluginHost) : KdePlugin(host) 
 
     /** Sends a sync file. False when the device is out of reach or is not WM Keyboard. */
     fun send(deviceId: String, fileName: String, bytes: ByteArray): Boolean {
-        if (!enabledFor(deviceId) || !isSyncFileName(fileName)) return false
-        val zipped = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()
-        return host.send(
-            deviceId,
-            kdePacket(KdeTypes.WMK_SYNC) {
-                put("name", fileName)
-                put("data", Base64.getEncoder().encodeToString(zipped))
-            },
-        )
+        return false
     }
 
     /** Asks the device for a sync pass and its file. */
@@ -107,32 +98,8 @@ data class KdePairCode(
 ) {
     companion object {
         fun parse(link: String): KdePairCode? {
-            val uri = runCatching { java.net.URI(link.trim()) }.getOrNull() ?: return null
-            // The web form the computer's QR code holds, which a phone camera
-            // opens: https://<docs>/open/#wmkeyboard://pair?... (the fragment
-            // comes back decoded once).
-            if (uri.scheme.equals("https", ignoreCase = true) && uri.rawPath.orEmpty().trimEnd('/') == "/open") {
-                val inner = uri.fragment?.trim().orEmpty()
-                return if (inner.startsWith("wmkeyboard://pair")) parse(inner) else null
-            }
-            if (uri.scheme != "wmkeyboard" || uri.host != "pair") return null
-            val query = uri.rawQuery ?: return null
-            val q = query.split('&').mapNotNull { part ->
-                val i = part.indexOf('=')
-                if (i <= 0) null
-                else {
-                    val raw = part.substring(i + 1)
-                    // Already decoded on the way in (a web link's fragment)
-                    // leaves a bare % that a second decode would choke on.
-                    part.substring(0, i) to (runCatching { java.net.URLDecoder.decode(raw, Charsets.UTF_8.name()) }.getOrNull() ?: raw)
-                }
-            }.toMap()
-            val host = q["h"]?.takeIf { it.isNotBlank() } ?: return null
-            val port = q["p"]?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
-            val id = q["i"]?.takeIf { it.isNotBlank() } ?: return null
-            val token = q["t"]?.takeIf { it.length >= 16 } ?: return null
-            return KdePairCode(host, port, id, q["f"].orEmpty(), token, q["n"].orEmpty())
-        }
+        return null
+    }
 
         /** Fingerprints compared without their colons or case. */
         fun sameFingerprint(a: String, b: String): Boolean =

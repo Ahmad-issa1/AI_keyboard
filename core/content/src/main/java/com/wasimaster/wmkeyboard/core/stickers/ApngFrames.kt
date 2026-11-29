@@ -41,19 +41,6 @@ object ApngFrames {
      * a PNG that gets as far as its pixels without one is a still.
      */
     fun frameCount(bytes: ByteArray): Int {
-        if (bytes.size < PNG_MAGIC.size || !PNG_MAGIC.indices.all { bytes[it] == PNG_MAGIC[it] }) return 0
-        var at = PNG_MAGIC.size
-        while (at + CHUNK_HEADER <= bytes.size) {
-            val length = bytes.u32At(at)
-            if (length < 0) return 0
-            val type = String(bytes, at + 4, 4, Charsets.US_ASCII)
-            if (type == "IDAT" || type == "IEND") return 0
-            if (type == "acTL") {
-                return if (at + CHUNK_HEADER + 4 <= bytes.size) bytes.u32At(at + CHUNK_HEADER).coerceAtLeast(0) else 0
-            }
-            at += CHUNK_HEADER + length + CHUNK_CRC
-            if (at < 0) return 0
-        }
         return 0
     }
 
@@ -90,32 +77,8 @@ object ApngFrames {
         null,
     ) {
         fun run(onFrame: (Bitmap, Int) -> Unit): Int {
-            // Parses the file on the decoder's own thread and waits for it.
-            // The wait is a park, which may return early; asking again is
-            // free, because the second request queues behind the parse.
-            var bounds = getBounds()
-            repeat(PARSE_RETRIES) { if (bounds.isEmpty) bounds = getBounds() }
-            val buffer = frameBuffer
-            if (bounds.isEmpty || buffer == null || frames.isEmpty()) return 0
-            val canvas = Bitmap.createBitmap(bounds.width(), bounds.height(), Bitmap.Config.ARGB_8888)
-            try {
-                for (index in frames.indices) {
-                    // renderFrame reads this to know the first frame, which
-                    // starts from a clear canvas rather than the last one.
-                    frameIndex = index
-                    val frame = frames[index]
-                    renderFrame(frame)
-                    buffer.rewind()
-                    canvas.copyPixelsFromBuffer(buffer)
-                    val shown = frame.frameDuration
-                    onFrame(canvas, if (shown < MIN_FRAME_MS) DEFAULT_FRAME_MS else shown)
-                }
-                return frames.size
-            } finally {
-                canvas.recycle()
-                release()
-            }
-        }
+        return 0
+    }
     }
 
     private fun ByteArray.u32At(at: Int): Int =

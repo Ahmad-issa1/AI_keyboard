@@ -1,12 +1,7 @@
 package com.wasimaster.wmkeyboard.core.keyman
 
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.util.zip.ZipInputStream
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Reads a `.kmp`, which is a ZIP holding a keyboard and everything that ships
@@ -57,74 +52,10 @@ object KeymanPackage {
      * as they go past and everything else is skipped without being read.
      */
     fun read(input: InputStream): Contents? {
-        var manifest: String? = null
-        var js: String? = null
-        var rules: ByteArray? = null
-        var entries = 0
-
-        runCatching {
-            ZipInputStream(input.buffered()).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    if (++entries > MAX_ENTRIES) return null
-                    if (entry.isDirectory) continue
-                    val name = entry.name.substringAfterLast('/').lowercase()
-                    when {
-                        name == MANIFEST -> manifest = readCapped(zip, MAX_MANIFEST_BYTES)
-                            ?.decodeToString()
-                        name.endsWith(".js") && js == null ->
-                            js = readCapped(zip, MAX_JS_BYTES)?.decodeToString()
-                        name.endsWith(".$RULES_EXTENSION") && rules == null ->
-                            rules = readCapped(zip, KeymanLimits.MAX_KMX_BYTES.toLong())
-                        else -> Unit
-                    }
-                }
-            }
-        }.getOrElse { return null }
-
-        val meta = manifest?.let(::readManifest) ?: return null
-        val touchLayout = js?.let { text ->
-            (KeymanJs.extractTouchLayout(KeymanJs.collapseVersionTernaries(text))
-                as? KeymanResult.Success)?.value
-        }
-        return Contents(
-            keyboardId = meta.first,
-            name = meta.second,
-            languages = meta.third,
-            touchLayoutJson = touchLayout,
-            rules = rules,
-        )
+        return null
     }
 
     /** `kmp.json`'s id, name and language tags. Null when it is not one. */
-    private fun readManifest(text: String): Triple<String, String, List<String>>? {
-        val root = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
-            ?: return null
-        val keyboard = (root["keyboards"] as? JsonArray)?.firstOrNull() as? JsonObject
-            ?: return null
-        val id = (keyboard["id"] as? JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
-            ?: return null
-        val name = (keyboard["name"] as? JsonPrimitive)?.content.orEmpty()
-        val languages = (keyboard["languages"] as? JsonArray).orEmpty().mapNotNull {
-            ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.content
-        }
-        return Triple(id, name.ifBlank { id }, languages)
-    }
-
-    private fun readCapped(zip: ZipInputStream, cap: Long): ByteArray? {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER)
-        var total = 0L
-        while (true) {
-            val read = zip.read(buffer)
-            if (read < 0) break
-            total += read
-            if (total > cap) return null
-            out.write(buffer, 0, read)
-        }
-        return out.toByteArray()
-    }
-
     /**
      * The `<keyboardId>.kmx` inside [input], or null when it is absent, oversized
      * or the archive is unreadable.
@@ -144,23 +75,7 @@ object KeymanPackage {
      * entries cannot spin here either.
      */
     fun rulesFrom(input: InputStream, keyboardId: String): ByteArray? {
-        val wanted = "$keyboardId.$RULES_EXTENSION"
-        var entries = 0
-        return runCatching {
-            ZipInputStream(input.buffered()).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: return@use null
-                    if (++entries > MAX_ENTRIES) return@use null
-                    if (entry.isDirectory) continue
-                    if (!entry.name.substringAfterLast('/').equals(wanted, ignoreCase = true)) {
-                        continue
-                    }
-                    return@use readCapped(zip, KeymanLimits.MAX_KMX_BYTES.toLong())
-                }
-                @Suppress("UNREACHABLE_CODE")
-                null
-            }
-        }.getOrNull()
+        return null
     }
 
     /** Rules file extension inside a package. */

@@ -37,8 +37,7 @@ class KeymanRuleStore(private val context: Context) {
 
     /** `filesDir/keyman/rules`, or null while the device is locked. */
     fun rulesDir(): File? {
-        val files = runCatching { context.filesDir }.getOrNull() ?: return null
-        return File(File(files, DIR_KEYMAN), DIR_RULES)
+        return null
     }
 
     fun ruleFile(keyboardId: String): File? =
@@ -56,40 +55,22 @@ class KeymanRuleStore(private val context: Context) {
      * own key caps.
      */
     fun processorFor(binding: KeymanBinding, tablet: Boolean = false): KeyProcessor? {
-        val keyboard = keyboard(binding.keyboardId) ?: return null
-        return KmxProcessor(
-            keyboard,
-            platform = if (tablet) KmxProcessor.PLATFORM_TOUCH_TABLET else KmxProcessor.PLATFORM_TOUCH_PHONE,
-        )
+        return null
     }
 
     /** The parsed keyboard, cached. Null when absent, too large or malformed. */
     fun keyboard(keyboardId: String): KeymanKeyboard? {
-        synchronized(parsed) { parsed[keyboardId] }?.let { return it }
-        val file = ruleFile(keyboardId)?.takeIf { it.isFile } ?: return null
-        if (file.length() > KeymanLimits.MAX_KMX_BYTES) return null
-        val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
-        val keyboard = when (val result = KmxParser.parse(bytes)) {
-            is KeymanResult.Success -> result.value
-            is KeymanResult.Failure -> return null
-        }
-        synchronized(parsed) { parsed[keyboardId] = keyboard }
-        return keyboard
+        return null
     }
 
     /** Why [keyboard] returned null, for the diagnostics screen. Never the text. */
     fun faultFor(keyboardId: String): KeymanFault? {
-        val file = ruleFile(keyboardId) ?: return null
-        if (!file.isFile) return null
-        if (file.length() > KeymanLimits.MAX_KMX_BYTES) return KeymanFault.TOO_LARGE
-        val bytes = runCatching { file.readBytes() }.getOrNull()
-            ?: return KeymanFault.TRUNCATED
-        return (KmxParser.parse(bytes) as? KeymanResult.Failure)?.fault
+        return null
     }
 
     /** Drops the parse cache, for when a download replaces a keyboard's rules. */
     fun invalidate(keyboardId: String) {
-        synchronized(parsed) { parsed.remove(keyboardId) }
+        // Disabled in custom slim build
     }
 
     /**
@@ -105,19 +86,15 @@ class KeymanRuleStore(private val context: Context) {
      * which is what an update check needs to compare.
      */
     fun installedVersion(keyboardId: String): String? {
-        val file = versionFile(keyboardId)?.takeIf { it.isFile } ?: return null
-        if (file.length() > MAX_VERSION_BYTES) return null
-        return runCatching { file.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+        return null
     }
 
     fun writeInstalledVersion(keyboardId: String, version: String) {
-        val file = versionFile(keyboardId) ?: return
-        file.parentFile?.mkdirs()
-        runCatching { file.writeText(version.take(MAX_VERSION_BYTES.toInt())) }
+        // Disabled in custom slim build
     }
 
     fun clearInstalledVersion(keyboardId: String) {
-        versionFile(keyboardId)?.delete()
+        // Disabled in custom slim build
     }
 
     private fun versionFile(keyboardId: String): File? =

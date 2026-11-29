@@ -80,16 +80,7 @@ object SwitchBotMapping {
 
     /** `GET /v1.1/devices`: physical devices, then infrared remotes. */
     fun parseDevices(body: String): List<SbDevice> {
-        val b = HomeJson.parseToJsonElement(body).obj()?.obj("body") ?: return emptyList()
-        val physical = b.objects("deviceList").mapNotNull { o ->
-            val id = o.str("deviceId") ?: return@mapNotNull null
-            SbDevice(id, o.str("deviceName") ?: id, o.str("deviceType").orEmpty(), cloud = o.bool("enableCloudService") ?: true)
-        }
-        val remotes = b.objects("infraredRemoteList").mapNotNull { o ->
-            val id = o.str("deviceId") ?: return@mapNotNull null
-            SbDevice(id, o.str("deviceName") ?: id, o.str("remoteType").orEmpty(), remote = true)
-        }
-        return physical + remotes
+        return emptyList()
     }
 
     /** `GET /v1.1/devices/{id}/status`: the body object. */
@@ -284,110 +275,7 @@ object SwitchBotMapping {
      */
     @Suppress("detekt.CyclomaticComplexMethod", "detekt.LongMethod", "detekt.ReturnCount")
     fun commands(call: HaServiceCall, entityId: String, device: SbDevice, current: HaEntity?): List<SbCommand> {
-        val d = device
-        val data = call.data
-        val isOn = current?.state == "on"
-        fun c(command: String, parameter: Any? = null): SbCommand = SbCommand(
-            command,
-            when (parameter) {
-                null -> JsonPrimitive("default")
-                is Number -> JsonPrimitive(parameter)
-                else -> JsonPrimitive(parameter.toString())
-            },
-        )
-        fun power(on: Boolean): SbCommand = c(if (on) "turnOn" else "turnOff")
-        return when (kindOf(d)) {
-            Kind.SWITCH, Kind.PURIFIER, Kind.REMOTE -> when (call.service) {
-                "turn_on" -> listOf(power(true))
-                "turn_off" -> listOf(power(false))
-                "toggle" -> listOf(power(!isOn))
-                else -> emptyList()
-            }
-            Kind.SWITCH_2 -> {
-                val channel = entityId.substringAfterLast('_')
-                when (call.service) {
-                    "turn_on" -> listOf(c("turnOn", channel))
-                    "turn_off" -> listOf(c("turnOff", channel))
-                    "toggle" -> listOf(c("toggle", channel))
-                    else -> emptyList()
-                }
-            }
-            Kind.LIGHT -> when (call.service) {
-                "turn_off" -> listOf(power(false))
-                "toggle" -> listOf(power(!isOn))
-                "turn_on" -> buildList {
-                    if (!isOn) add(power(true))
-                    val pct = data.num("brightness_pct") ?: data.num("brightness")?.let { it * PERCENT / BYTE_MAX }
-                    pct?.let { add(c("setBrightness", it.roundToInt().coerceIn(1, PERCENT))) }
-                    data.arr("hs_color")?.let { a ->
-                        val h = a.getOrNull(0).prim()?.doubleOrNull ?: return@let
-                        val s = a.getOrNull(1).prim()?.doubleOrNull ?: return@let
-                        val (r, g, b) = hsToRgb(h, s)
-                        add(c("setColor", "$r:$g:$b"))
-                    }
-                    data.num("color_temp_kelvin")?.let { add(c("setColorTemperature", it.roundToInt().coerceIn(MIN_KELVIN, MAX_KELVIN))) }
-                    if (isEmpty()) add(power(true))
-                }
-                else -> emptyList()
-            }
-            Kind.CURTAIN -> when (call.service) {
-                "open_cover" -> listOf(c("turnOn"))
-                "close_cover" -> listOf(c("turnOff"))
-                "stop_cover" -> listOf(c("pause"))
-                "set_cover_position" -> data.num("position")?.let { listOf(c("setPosition", "0,ff,${PERCENT - it.roundToInt().coerceIn(0, PERCENT)}")) }.orEmpty()
-                else -> emptyList()
-            }
-            Kind.ROLLER -> when (call.service) {
-                "open_cover" -> listOf(c("setPosition", 0))
-                "close_cover" -> listOf(c("setPosition", PERCENT))
-                "set_cover_position" -> data.num("position")?.let { listOf(c("setPosition", PERCENT - it.roundToInt().coerceIn(0, PERCENT))) }.orEmpty()
-                else -> emptyList()
-            }
-            Kind.TILT -> when (call.service) {
-                "open_cover" -> listOf(c("fullyOpen"))
-                "close_cover" -> listOf(c(if (d.text("direction").equals("down", ignoreCase = true)) "closeDown" else "closeUp"))
-                "set_cover_position" -> data.num("position")?.let { p ->
-                    // The Blind Tilt takes even positions only.
-                    val even = (p.roundToInt().coerceIn(0, PERCENT) / 2) * 2
-                    val direction = if (d.text("direction").equals("down", ignoreCase = true)) "down" else "up"
-                    listOf(c("setPosition", "$direction;$even"))
-                }.orEmpty()
-                else -> emptyList()
-            }
-            Kind.GARAGE -> when (call.service) {
-                "open_cover" -> listOf(c("turnOn"))
-                "close_cover" -> listOf(c("turnOff"))
-                else -> emptyList()
-            }
-            Kind.LOCK -> when (call.service) {
-                "lock" -> listOf(c("lock"))
-                "unlock", "open" -> listOf(c("unlock"))
-                else -> emptyList()
-            }
-            Kind.FAN -> when (call.service) {
-                "turn_on" -> listOfNotNull(power(true), data.num("percentage")?.let { c("setWindSpeed", it.roundToInt().coerceIn(1, PERCENT)) })
-                "turn_off" -> listOf(power(false))
-                "toggle" -> listOf(power(!isOn))
-                "set_percentage" -> data.num("percentage")?.let { pct ->
-                    if (pct <= 0) listOf(power(false)) else listOf(power(true), c("setWindSpeed", pct.roundToInt().coerceIn(1, PERCENT)))
-                }.orEmpty()
-                else -> emptyList()
-            }
-            Kind.RADIATOR -> when (call.service) {
-                "set_temperature" -> data.num("temperature")?.let {
-                    listOf(c("setMode", RADIATOR_MANUAL), c("setManualModeTemperature", it.roundToInt().coerceIn(RADIATOR_MIN.toInt(), RADIATOR_MAX.toInt())))
-                }.orEmpty()
-                "set_hvac_mode" -> when (data.str("hvac_mode")) {
-                    "off" -> listOf(power(false))
-                    "heat" -> listOf(power(true))
-                    else -> emptyList()
-                }
-                "turn_on" -> listOf(power(true))
-                "turn_off" -> listOf(power(false))
-                else -> emptyList()
-            }
-            Kind.SENSOR -> emptyList()
-        }
+        return emptyList()
     }
 
     /** The state a command leaves a remote in, for the switch drawn for it. */

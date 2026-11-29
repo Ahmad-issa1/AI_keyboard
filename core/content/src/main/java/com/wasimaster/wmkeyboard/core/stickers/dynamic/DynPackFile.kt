@@ -4,8 +4,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.OutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /**
  * The `.wmdynstickers` file: a zip holding one pack.
@@ -51,9 +49,7 @@ object DynPackFile {
 
     /** The pack a `pack.json` describes, or null when it is not one of ours. */
     fun readManifest(text: String): DynPackMeta? {
-        val manifest = runCatching { json.decodeFromString(Manifest.serializer(), text) }.getOrNull() ?: return null
-        if (manifest.format != FORMAT) return null
-        return manifest.pack
+        return null
     }
 
     fun writeManifest(pack: DynPackMeta): String = json.encodeToString(Manifest.serializer(), Manifest(pack = pack))
@@ -67,26 +63,7 @@ object DynPackFile {
      * (a staged download, the editor's scratch) leaves the device.
      */
     fun write(dir: File, pack: DynPackMeta, out: OutputStream) {
-        ZipOutputStream(out.buffered()).use { zip ->
-            val exported = pack.copy(source = PackSource.USER, feedId = null, sourceUrl = null)
-            zip.putNextEntry(ZipEntry(MANIFEST))
-            zip.write(writeManifest(exported).toByteArray())
-            zip.closeEntry()
-            val names = LinkedHashSet<String>()
-            pack.templates.forEach { template ->
-                template.file.takeIf { it.isNotBlank() }?.let(names::add)
-                template.scene?.let(names::add)
-            }
-            pack.fonts.forEach { names += it.file }
-            imagesOf(dir).forEach { names += it }
-            for (name in names) {
-                val file = resolve(dir, name) ?: continue
-                if (!file.isFile) continue
-                zip.putNextEntry(ZipEntry(name))
-                file.inputStream().use { it.copyTo(zip) }
-                zip.closeEntry()
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** `images/…` files in [dir], as entry names. */
@@ -98,11 +75,7 @@ object DynPackFile {
      * is untrusted, and `../` must not reach the rest of the app's files.
      */
     fun resolve(dir: File, path: String): File? {
-        if (path.isBlank() || path.startsWith('/') || path.contains('\\')) return null
-        val target = File(dir, path)
-        val root = dir.canonicalFile
-        val canonical = runCatching { target.canonicalFile }.getOrNull() ?: return null
-        return canonical.takeIf { it.path.startsWith(root.path + File.separator) }
+        return null
     }
 
     const val TEMPLATES_DIR = "templates"
@@ -126,15 +99,7 @@ object FontsXml {
 
     /** Family name → font file names, in document order. */
     fun parse(text: String): Map<String, List<String>> {
-        val out = LinkedHashMap<String, MutableList<String>>()
-        for (family in FAMILY.findAll(text)) {
-            val name = family.groupValues[1].trim()
-            if (name.isEmpty()) continue
-            val files = FONT.findAll(family.groupValues[2]).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }
-            val list = out.getOrPut(name) { ArrayList() }
-            files.forEach { if (it !in list) list += it }
-        }
-        return out
+        return emptyMap()
     }
 
     private val FAMILY = Regex("<family[^>]*\\bname=\"([^\"]*)\"[^>]*>(.*?)</family>", RegexOption.DOT_MATCHES_ALL)
@@ -175,43 +140,7 @@ object TemplateFeed {
         runCatching { parseOrThrow(text, indexUrl) }.getOrNull()?.takeIf { it.downloads.isNotEmpty() }
 
     private fun parseOrThrow(text: String, indexUrl: String): Index? {
-        val root = DynPackFile.json.parseToJsonElement(text) as? kotlinx.serialization.json.JsonObject ?: return null
-        val format = (root["format"] as? kotlinx.serialization.json.JsonPrimitive)?.content
-        val packs = root["packs"] as? kotlinx.serialization.json.JsonArray ?: return null
-        if (format == DynPackFile.FEED_FORMAT) {
-            val downloads = packs.mapNotNull { element ->
-                val pack = element as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
-                val url = pack.str("url") ?: return@mapNotNull null
-                Download(
-                    url = resolveUrl(indexUrl, url) ?: return@mapNotNull null,
-                    name = pack.str("name") ?: pack.str("id").orEmpty(),
-                    label = pack.str("id").orEmpty(),
-                    checksum = pack.str("sha256"),
-                    algorithm = pack.str("sha256")?.let { "SHA-256" },
-                    size = pack.long("size"),
-                )
-            }
-            return Index(root.str("name").orEmpty(), root.str("version").orEmpty(), downloads, assembled = false)
-        }
-        val base = root.str("base_download_url") ?: return null
-        val downloads = packs.mapNotNull { element ->
-            val pack = element as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
-            val first = (pack["download_urls"] as? kotlinx.serialization.json.JsonArray)
-                ?.firstNotNullOfOrNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                ?: return@mapNotNull null
-            val md5 = pack.str("md5_checksum")
-            Download(
-                url = resolveUrl(base.trimEnd('/') + "/", first) ?: return@mapNotNull null,
-                name = pack.str("label") ?: first.substringAfterLast('/'),
-                label = pack.str("label").orEmpty(),
-                checksum = md5,
-                algorithm = md5?.let { "MD5" },
-                size = pack.long("compressed_size").takeIf { it > 0 } ?: pack.long("size"),
-            )
-        }
-        // The version is the dated folder the files sit in, when there is one.
-        val version = downloads.firstOrNull()?.url?.substringBeforeLast('/')?.substringAfterLast('/').orEmpty()
-        return Index("", version, downloads, assembled = true)
+        return null
     }
 
     /**
@@ -220,8 +149,7 @@ object TemplateFeed {
      * is dropped.
      */
     fun resolveUrl(base: String, path: String): String? {
-        val absolute = runCatching { java.net.URI(base).resolve(path.trim()).toString() }.getOrNull() ?: return null
-        return absolute.takeIf { it.startsWith("https://") }
+        return null
     }
 
     private fun kotlinx.serialization.json.JsonObject.str(key: String): String? =

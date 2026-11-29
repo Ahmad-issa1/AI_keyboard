@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +37,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -102,6 +103,7 @@ import com.wasimaster.wmkeyboard.core.settings.gestureActions
 import com.wasimaster.wmkeyboard.core.settings.isSupportedTool
 import com.wasimaster.wmkeyboard.core.settings.pillTouchWidthDp
 import com.wasimaster.wmkeyboard.core.settings.readsScreen
+import com.wasimaster.wmkeyboard.core.settings.translatesScreen
 import com.wasimaster.wmkeyboard.core.settings.pressesSystemButtons
 import com.wasimaster.wmkeyboard.core.settings.cyclesRinger
 import com.wasimaster.wmkeyboard.ime.floating.DeviceControls
@@ -156,6 +158,7 @@ internal fun FloatingButtonSettingsScreen(
     settings: LiveSettings,
 ) {
     val scope = rememberCoroutineScope()
+    val navigate = LocalSettingsNavigate.current
     val button = settings.watch { it.summonButton }
     // The app launcher's split pairs, which an action can open (#1140).
     val combos = settings.watch { it.launcher.combos }
@@ -220,7 +223,7 @@ internal fun FloatingButtonSettingsScreen(
                 if (on && !overlayGranted) askOverlay()
             }
         }
-        item(visible = button.enabled && !overlayGranted) {
+        item(visible = button.enabled && !overlayGranted, waitsOnSetting = false) {
             NavRow(
                 R.string.layout_summon_button_permission_title,
                 subtitle = stringResource(R.string.layout_summon_button_permission_subtitle),
@@ -229,16 +232,25 @@ internal fun FloatingButtonSettingsScreen(
         item(
             visible = button.enabled && overlayGranted && button.readsScreen() &&
                 !screenReading && ChannelFeatures.SCREEN_CONTEXT,
+            waitsOnSetting = false,
         ) {
             NavRow(
                 R.string.floating_button_screen_title,
                 subtitle = stringResource(R.string.floating_button_screen_subtitle),
             ) { askScreenReading() }
         }
+        // Translate the screen bound (#1592): where the text goes, and the list that decides it.
+        item(visible = button.translatesScreen() && ChannelFeatures.SCREEN_CONTEXT, waitsOnSetting = false) {
+            NavRow(
+                R.string.floating_button_translate_title,
+                subtitle = stringResource(R.string.floating_button_translate_subtitle),
+            ) { navigate("tool/${ToolbarTool.TRANSLATE.name}") }
+        }
         // Screenshot bound to a gesture or the menu (#1148), its service off.
         item(
             visible = button.enabled && overlayGranted && button.pressesSystemButtons() &&
                 !systemButtons && ChannelFeatures.SYSTEM_BUTTONS,
+            waitsOnSetting = false,
         ) {
             NavRow(
                 R.string.floating_button_system_buttons_title,
@@ -246,7 +258,7 @@ internal fun FloatingButtonSettingsScreen(
             ) { askSystemButtons() }
         }
         // Ringer mode bound (#1326), Do Not Disturb access missing: no silent.
-        item(visible = button.enabled && overlayGranted && button.cyclesRinger() && !doNotDisturb) {
+        item(visible = button.enabled && overlayGranted && button.cyclesRinger() && !doNotDisturb, waitsOnSetting = false) {
             NavRow(
                 R.string.floating_button_do_not_disturb_title,
                 subtitle = stringResource(R.string.floating_button_do_not_disturb_subtitle),
@@ -627,7 +639,7 @@ internal fun FloatingButtonSettingsScreen(
                 info = stringResource(R.string.floating_button_haptics_info),
             ) { scope.launch { repository.setFloatingButtonHaptics(it) } }
         }
-        item(visible = button.xFraction != defaults.xFraction || button.yFraction != defaults.yFraction) {
+        item(visible = button.xFraction != defaults.xFraction || button.yFraction != defaults.yFraction, waitsOnSetting = false) {
             NavRow(
                 R.string.floating_button_reset_position_title,
                 subtitle = stringResource(R.string.floating_button_reset_position_subtitle),
@@ -635,7 +647,7 @@ internal fun FloatingButtonSettingsScreen(
         }
         // Last on the page and behind a question (#1443): it sat under the
         // menu's sliders, where a tap meant for them wiped a whole menu.
-        item(visible = button.menu != DefaultFloatingMenu) {
+        item(visible = button.menu != DefaultFloatingMenu, waitsOnSetting = false) {
             NavRow(
                 R.string.floating_button_menu_reset_title,
                 subtitle = stringResource(R.string.floating_button_menu_reset_subtitle),
@@ -673,8 +685,22 @@ internal fun FloatingButtonSettingsScreen(
         FloatingPick.MENU_ADD -> null
     }
 
+    /**
+     * Explains the access a picked action needs, then opens Android's own
+     * switch for it. Asked from this page, never from a picker: a pick closes
+     * the picker, and a prompt kept there would go with it before it was drawn.
+     */
+    fun askFor(action: FloatingAction?) {
+        when (accessToAskFor(action, screenReading, doNotDisturb)) {
+            SpecialAccess.SCREEN_CONTENT -> askScreenReading()
+            SpecialAccess.DO_NOT_DISTURB -> askDoNotDisturb()
+            else -> Unit
+        }
+    }
+
     /** What a pick answers: the gesture's binding, or a slot added to the menu. */
     fun answer(pick: FloatingPick, action: FloatingAction?) {
+        askFor(action)
         scope.launch {
             // Only the keyboard-up gestures offer "Same as", the one null.
             when {
@@ -772,6 +798,7 @@ internal fun FloatingButtonSettingsScreen(
             category = category,
             combos = combos,
             onChange = { scope.launch { repository.setFloatingButtonCategory(it) } },
+            onAdded = { askFor(it) },
             onRemove = {
                 editingCategory = null
                 scope.launch { repository.setFloatingButtonMenu(button.menu - FloatingAction.Category(id)) }
@@ -841,9 +868,11 @@ private fun FloatingButtonPreview(button: SummonButtonSettings) {
                 .clip(RoundedCornerShape(24.dp))
                 .background(colors.surfaceContainerHighest)
                 .alpha(if (button.enabled) 1f else 0.55f),
+            // The button rests on the same side of the screen in every language.
+            contentAlignment = AbsoluteAlignment.TopLeft,
         ) {
-            // Lines standing in for an app's content.
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Lines standing in for an app's content, which do follow the language.
+            Column(Modifier.align(Alignment.TopStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(0.7f, 0.9f, 0.5f, 0.8f, 0.6f, 0.85f).forEach { width ->
                     Box(
                         Modifier
@@ -892,7 +921,7 @@ private fun FloatingButtonPreview(button: SummonButtonSettings) {
                     hovered = i == 0,
                     sizeDp = item,
                     roundness = button.cornerRoundness,
-                    modifier = Modifier.offset {
+                    modifier = Modifier.absoluteOffset {
                         IntOffset((center.x - labelHalf).roundToInt(), (center.y - itemHalf).roundToInt())
                     },
                 )
@@ -907,7 +936,7 @@ private fun FloatingButtonPreview(button: SummonButtonSettings) {
                     lengthDp = button.pillLengthDp,
                     onLeft = onLeft,
                     modifier = Modifier
-                        .offset {
+                        .absoluteOffset {
                             IntOffset(
                                 (if (onLeft) 0f else widthPx - thick).roundToInt(),
                                 (anchor.y - length / 2).roundToInt(),
@@ -924,7 +953,7 @@ private fun FloatingButtonPreview(button: SummonButtonSettings) {
                     sizeDp = disc,
                     roundness = button.cornerRoundness,
                     modifier = Modifier
-                        .offset { IntOffset((anchor.x - half).roundToInt(), (anchor.y - half).roundToInt()) }
+                        .absoluteOffset { IntOffset((anchor.x - half).roundToInt(), (anchor.y - half).roundToInt()) }
                         .alpha(button.opacity),
                 )
             }
@@ -1026,13 +1055,15 @@ internal fun FloatingActionGlyph(
 /**
  * A category's page (#923): its name, its actions in the order its ring
  * fans them out, and a way to add more, up to [MAX_FLOATING_MENU_ITEMS].
- * Every change is written as it is made.
+ * Every change is written as it is made, and [onAdded] hears each action
+ * added, to ask for the access it needs.
  */
 @Composable
 private fun FloatingCategoryPage(
     category: FloatingCategory,
     combos: List<LauncherSplitCombo>,
     onChange: (FloatingCategory) -> Unit,
+    onAdded: (FloatingAction) -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1047,7 +1078,10 @@ private fun FloatingCategoryPage(
         val kept = name.trim().ifEmpty { fallback }
         if (kept != category.name) onChange(category.copy(name = kept))
     }
-    fun add(action: FloatingAction) = onChange(category.copy(items = categoryItems(category.items + action)))
+    fun add(action: FloatingAction) {
+        onChange(category.copy(items = categoryItems(category.items + action)))
+        onAdded(action)
+    }
     val close = {
         commitName()
         onDismiss()
@@ -1345,13 +1379,16 @@ private fun FloatingActionPicker(
         FloatingAction.Keyboard to R.string.floating_button_pick_keyboard_subtitle,
         FloatingAction.AskAi to R.string.floating_button_pick_ai_subtitle,
         FloatingAction.LookUp to R.string.floating_button_pick_lookup_subtitle,
+        FloatingAction.TranslateScreen to R.string.floating_button_pick_translate_subtitle,
         FloatingAction.WriteClip to R.string.floating_button_pick_write_clip_subtitle,
         FloatingAction.Menu to R.string.floating_button_pick_menu_subtitle,
         FloatingAction.Hide to R.string.floating_button_pick_hide_subtitle,
         FloatingAction.None to R.string.floating_button_pick_none_subtitle,
     ).filter { (action, _) -> offered(action) }
-        // Look up reads the screen, which the Play build cannot (#765).
-        .filter { (action, _) -> action != FloatingAction.LookUp || ChannelFeatures.SCREEN_CONTEXT }
+        // These two are nothing without reading the screen, which the Play build cannot (#765, #1592).
+        .filter { (action, _) ->
+            ChannelFeatures.SCREEN_CONTEXT || (action != FloatingAction.LookUp && action != FloatingAction.TranslateScreen)
+        }
     val sameRow = sameAs?.let { gesture ->
         PickerRow(
             key = "same",
@@ -1445,11 +1482,8 @@ private fun FloatingActionPicker(
             }
     }
     // The phone's own controls (#1326). Each says what it does on this phone:
-    // a switch the keyboard flips, or Android's page for it. Ringer mode asks
-    // for Do Not Disturb access as it is picked, since silent needs it.
+    // a switch the keyboard flips, or Android's page for it.
     val context = LocalContext.current
-    val dndOn = rememberGrantState(::hasDoNotDisturbAccess)
-    val askDnd = rememberDisclosedSpecialAccess(SpecialAccess.DO_NOT_DISTURB)
     val deviceRows = DeviceControl.entries
         .map { FloatingAction.Device(it) }
         .filter { offered(it) }
@@ -1460,10 +1494,7 @@ private fun FloatingActionPicker(
                 subtitle = remember(action) { DeviceControls.description(context, action.control) },
                 selected = current == action,
                 leading = { Icon(floatingActionIcon(action), contentDescription = null) },
-                onPick = {
-                    onPick(action)
-                    if (action.control == DeviceControl.RINGER && !dndOn) askDnd()
-                },
+                onPick = { onPick(action) },
             )
         }
     // The user's own buttons (#1213, #1236), made on Tools › Custom buttons.
@@ -1547,6 +1578,21 @@ private fun FloatingActionPicker(
         groups = groups,
         onDismiss = onDismiss,
     )
+}
+
+/**
+ * The access to ask for as [action] is picked, or null when it needs none or
+ * has it: screen reading for Translate the screen (#1592), and Do Not Disturb
+ * for Ringer mode, which needs it for silent (#1326).
+ */
+internal fun accessToAskFor(
+    action: FloatingAction?,
+    screenReading: Boolean,
+    doNotDisturb: Boolean,
+): SpecialAccess? = when {
+    action == FloatingAction.TranslateScreen && !screenReading -> SpecialAccess.SCREEN_CONTENT
+    action == FloatingAction.Device(DeviceControl.RINGER) && !doNotDisturb -> SpecialAccess.DO_NOT_DISTURB
+    else -> null
 }
 
 /** Whether the keyboard holds Do Not Disturb access, which the ringer action needs for silent (#1326). */

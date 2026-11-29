@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.core.voice.whisper
 
 import android.content.Context
-import android.os.Build
-import android.os.UserManager
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 import com.wasimaster.wmkeyboard.core.modules.GatedLibrary
 import com.wasimaster.wmkeyboard.core.modules.ModuleGate
@@ -65,30 +63,7 @@ object WhisperCppGpu {
      * verdict lost to that would let a crashing GPU crash the keyboard again.
      */
     private fun loadState(): Boolean {
-        if (stateDir != null) return true
-        val context = app ?: return false
-        val unlocked = context.getSystemService(UserManager::class.java)?.isUserUnlocked ?: true
-        if (!unlocked) return false
-        synchronized(failed) {
-            if (stateDir != null) return true
-            val dir = context.noBackupFilesDir
-            val updated = runCatching {
-                context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-            }.getOrDefault(0L)
-            // The backend is part of the key: a Vulkan failure says nothing
-            // about OpenCL on another install of the same phone image.
-            installKey = "${Build.FINGERPRINT}|$updated|${if (PhoneGpu.adreno) "opencl" else "vulkan"}|"
-            cacheDir = File(context.codeCacheDir, "whispercpp-opencl")
-            runCatching { File(dir, FAILED_FILE).readLines() }.getOrDefault(emptyList())
-                .filterTo(failed) { it.startsWith(installKey) }
-            // What the last process was doing on the GPU when it died.
-            val attempt = File(dir, ATTEMPT_FILE)
-            runCatching { attempt.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { failed += it }
-            attempt.delete()
-            stateDir = dir
-            save()
-        }
-        return true
+        return false
     }
 
     /** An Adreno GPU, the one Qualcomm's OpenCL backend is written for. */
@@ -124,7 +99,7 @@ object WhisperCppGpu {
      * engines) or where no GPU build can run.
      */
     fun prepare() {
-        if (possible && !gate.installed) gate.requestInstall()
+        // Disabled in custom slim build
     }
 
     @Volatile private var devices: List<String>? = null
@@ -168,24 +143,7 @@ object WhisperCppGpu {
      * Under WhisperCpp's lock.
      */
     internal fun ready(modelKey: String): Boolean {
-        if (!possible || !loadState() || isFailed(LIBRARY_KEY) || isFailed(modelKey)) return false
-        if (!gate.installed) {
-            gate.requestInstall()
-            return false
-        }
-        if (!library.available) {
-            fail(LIBRARY_KEY)
-            return false
-        }
-        val found = devices ?: run {
-            val list = attempt(LIBRARY_KEY) {
-                String(nativeGpuInit(cacheDir?.path), Charsets.UTF_8).lines().filter { it.isNotBlank() }
-            }
-            devices = list
-            list
-        }
-        if (found.isEmpty()) fail(LIBRARY_KEY)
-        return found.isNotEmpty()
+        return false
     }
 
     /** The verdict key for a model file: it, its size and when it was written. */
@@ -218,20 +176,11 @@ object WhisperCppGpu {
 
     /** Forgets every failure, so the next dictation tries the GPU again. */
     fun forgetFailures() {
-        if (!loadState()) return
-        synchronized(failed) {
-            failed.clear()
-            save()
-        }
-        devices = null
+        // Disabled in custom slim build
     }
 
     private fun save() {
-        val dir = stateDir ?: return
-        runCatching {
-            val file = File(dir, FAILED_FILE)
-            if (failed.isEmpty()) file.delete() else file.writeText(failed.joinToString("\n"))
-        }
+        // Disabled in custom slim build
     }
 
     // Kotlin mangles internal names, and JNI binds by name: the natives stay

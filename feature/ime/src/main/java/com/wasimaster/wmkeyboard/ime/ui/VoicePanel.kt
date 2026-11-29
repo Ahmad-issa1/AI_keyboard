@@ -61,19 +61,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -147,748 +153,15 @@ internal fun VoicePanel(
     onRailKey: (VoiceBarAction) -> Unit,
     onClose: () -> Unit,
 ) {
-    val kb = LocalKbTheme.current
-    val height = keyRowsHeight(state)
-    val voice = state.voice
-    val feedback = LocalKeyPressFeedback.current
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    var hasPermission by remember { mutableStateOf(hasMicPermission(context)) }
-    // The permission dialog lives in a trampoline activity; re-check when
-    // the keyboard comes back to the foreground afterwards.
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) hasPermission = hasMicPermission(context)
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    // The ring's ACTIONS list, in draw order: the mic (or the permission
-    // button), then the conditional Undo and language chips. The side rail
-    // stays out — its four keys are ones a physical keyboard already sends.
-    // Enter on the mic is the tap semantic (toggle), never hold-to-talk.
-    // The languages dictation listens for (#416). The chip is there whenever
-    // there is a choice to make: two keyboard languages, or a choice already
-    // made that the user may want to undo.
-    val chosenLanguages = state.settings.whisper.languages
-    val enabledLanguageIds = state.settings.enabledLanguages.map { it.id }
-    val languageChipVisible = enabledLanguageIds.size > 1 || chosenLanguages.isNotEmpty()
-    var languageMenuOpen by remember { mutableStateOf(false) }
-    val undoVisible = voice.undoReady() && hasPermission && !state.secureField
-    val micUsable = !state.secureField && voice.status != VoiceStatus.UNAVAILABLE
-    val collapseVisible = !state.secureField
-    // The microphone switch (#581): there whenever there is a microphone to
-    // switch to, or a pick already made that the user may want to undo.
-    val micChipVisible = micUsable && hasPermission && state.voiceMicSwitchVisible()
-    // The engine chip, only with "Change engine from the voice tool" on.
-    val engineChipVisible = micUsable && hasPermission && state.voiceEngineChipVisible()
-    // ...drawn as one pill per engine instead, with that setting on too (#1477).
-    val enginePills = state.settings.voiceBar.enginePills
-    var engineMenuOpen by remember { mutableStateOf(false) }
-    // Whisper's translate-to-English switch (#1477): a small round button
-    // under the language chip, out of the way of the engine chip and the
-    // status line it used to sit between.
-    val translateVisible = micUsable && hasPermission && voice.clipBased && voice.whisper &&
-        !voice.whisperNeedsModel && !voice.serverNeedsSetup
-    fun collapseToBar() = onRailKey(
-        VoiceBarAction.SwitchSurface(VoiceBarSettings.MODE_BAR),
-    )
-    val ringEntries: List<() -> Unit> = buildList {
-        if (micUsable) {
-            if (hasPermission) add(onToggle) else add(onRequestPermission)
-        }
-        if (undoVisible) add { feedback(); onUndo() }
-        if (languageChipVisible) add { feedback(); languageMenuOpen = true }
-        if (collapseVisible) add { feedback(); collapseToBar() }
-        if (micChipVisible) add { feedback(); onRailKey(VoiceBarAction.CycleMic) }
-        if (engineChipVisible) {
-            if (enginePills) {
-                // The pills have no list to open: the press moves to the next one (#1477).
-                add {
-                    voice.nextEngineKey()?.let { key ->
-                        feedback()
-                        onRailKey(VoiceBarAction.PickEngine(voice.engineLanguage, key))
-                    }
-                }
-            } else {
-                add { feedback(); engineMenuOpen = true }
-            }
-        }
-    }
-    PanelFocusTarget(
-        panel = PanelMode.VOICE,
-        region = FocusRegion.ACTIONS,
-        count = ringEntries.size,
-        columns = ringEntries.size.coerceAtLeast(1),
-    ) { index -> ringEntries.getOrNull(index)?.invoke() }
-    val focusedAction = state.focusedIndex(FocusRegion.ACTIONS)
-    val undoRingIndex = if (micUsable) 1 else 0
-    val languageRingIndex = undoRingIndex + (if (undoVisible) 1 else 0)
-    val collapseRingIndex = languageRingIndex + (if (languageChipVisible) 1 else 0)
-    val micRingIndex = collapseRingIndex + (if (collapseVisible) 1 else 0)
-    val engineRingIndex = micRingIndex + (if (micChipVisible) 1 else 0)
-
-    // While the mic is open, this whole side of the panel is the stop button,
-    // not only the 64dp circle in the middle of it (#283). The stop press is
-    // made mid-sentence without looking, and a clip engine types nothing until
-    // it is made. The chips and the mic take their own presses first, so this
-    // only ever hears the ones that missed. pointerInput, not clickable:
-    // TalkBack and the focus ring already have the mic, and a second node that
-    // does the same thing is noise. The tint says where the button now ends.
-    val listening = voice.status == VoiceStatus.LISTENING
-    val stopAnywhere by rememberUpdatedState(listening)
-    val stop by rememberUpdatedState(onToggle)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(2.dp)
-                .then(
-                    if (listening) {
-                        Modifier.background(kb.accent.copy(alpha = 0.08f), kb.keyShape())
-                    } else {
-                        Modifier
-                    },
-                )
-                .pointerInput(Unit) { detectTapGestures(onTap = { if (stopAnywhere) stop() }) },
-        ) {
-            when {
-                state.secureField -> VoiceNotice(
-                    stringResource(R.string.ime_voice_secure_field_notice),
-                )
-                !hasPermission -> Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.ime_voice_permission_body),
-                        color = kb.secondaryText,
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(kb.chipShape())
-                            .frostGlass(kb, kb.chipShape(), FrostSurface.CHIPS)
-                            .background(kb.chipActive)
-                            .chipBorder(kb, kb.chipShape())
-                            .focusRing(focusedAction == 0, kb.chipShape())
-                            .pointerInput(Unit) { detectTapGestures { onRequestPermission() } }
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.ime_voice_permission_action),
-                            color = kb.chipActiveText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-                // No recognition service on the phone (no Google services, a
-                // Huawei): the system engine cannot run, and the way out is an
-                // engine that runs on the keyboard itself, one tap away.
-                voice.status == VoiceStatus.UNAVAILABLE -> Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.ime_voice_unavailable_notice),
-                        color = kb.secondaryText,
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(kb.chipShape())
-                            .frostGlass(kb, kb.chipShape(), FrostSurface.CHIPS)
-                            .background(kb.chipActive)
-                            .chipBorder(kb, kb.chipShape())
-                            .focusRing(focusedAction == 0, kb.chipShape())
-                            .pointerInput(Unit) { detectTapGestures { onOpenVoiceSettings() } }
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.ime_voice_unavailable_action),
-                            color = kb.chipActiveText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-                else -> MicContent(
-                    state = state,
-                    onToggle = onToggle,
-                    onDownloadModel = onDownloadModel,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onUseSystemEngine = onUseSystemEngine,
-                    onLastResort = { onRailKey(VoiceBarAction.LastResort) },
-                    micFocused = focusedAction == 0,
-                )
-            }
-
-            // Collapse to the bar: keep dictating in the small pill instead
-            // of this panel — and make that the voice tool's new default,
-            // which is the point: this one setting switches inline.
-            if (collapseVisible) {
-                Icon(
-                    Icons.Outlined.KeyboardDoubleArrowDown,
-                    contentDescription = stringResource(R.string.ime_voice_collapse_desc),
-                    tint = kb.toolbarIcon,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .clip(RoundedCornerShape(kb.toolRadiusDp.dp))
-                        .focusRing(
-                            focusedAction == collapseRingIndex,
-                            RoundedCornerShape(kb.toolRadiusDp.dp),
-                        )
-                        .clickable {
-                            feedback()
-                            collapseToBar()
-                        }
-                        .padding(6.dp)
-                        .size(20.dp),
-                )
-            }
-
-            // Language chip (#416): the language dictation listens for, or
-            // the languages when it listens for several. A tap opens the
-            // choice: follow the keyboard, one language whatever the layout,
-            // or all the keyboard's languages at once.
-            if (languageChipVisible) {
-                val heardLanguages = state.settings.whisper.dictationLanguages(state.language.id)
-                val pickDescription = stringResource(R.string.ime_voice_language_menu_title)
-                Box(modifier = Modifier.align(Alignment.TopStart)) {
-                    Text(
-                        text = voiceLanguagesLabel(heardLanguages),
-                        color = if (chosenLanguages.isEmpty()) kb.secondaryText else kb.toolbarIcon,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .padding(4.dp)
-                            .clip(RoundedCornerShape(kb.toolRadiusDp.dp))
-                            .frostGlass(kb, RoundedCornerShape(kb.toolRadiusDp.dp), FrostSurface.CHIPS)
-                            .background(kb.chip)
-                            .focusRing(
-                                focusedAction == languageRingIndex,
-                                RoundedCornerShape(kb.toolRadiusDp.dp),
-                            )
-                            .clickable(onClickLabel = pickDescription) {
-                                feedback()
-                                languageMenuOpen = true
-                            }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                    if (languageMenuOpen) {
-                        StripMenuScrim(onDismiss = { languageMenuOpen = false })
-                        VoiceLanguageMenu(
-                            chosen = chosenLanguages,
-                            enabled = enabledLanguageIds,
-                            onDismiss = { languageMenuOpen = false },
-                            onPick = { ids ->
-                                languageMenuOpen = false
-                                onRailKey(VoiceBarAction.PickLanguages(ids))
-                            },
-                            onMore = {
-                                languageMenuOpen = false
-                                feedback()
-                                onOpenVoiceSettings()
-                            },
-                        )
-                    }
-                }
-            }
-
-            // Which microphone dictation listens through (#581), in FUTO's
-            // place for it: a switch in the bottom right corner, and a toast
-            // over the bottom edge saying "Using Bluetooth mic (X7)" when a
-            // session starts on a microphone the panel has not named yet.
-            if (micChipVisible) {
-                VoiceMicSwitch(
-                    state = state,
-                    onCycle = { onRailKey(VoiceBarAction.CycleMic) },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                        .focusRing(micRingIndex == focusedAction, RoundedCornerShape(kb.toolRadiusDp.dp)),
-                )
-            }
-            // Which engine the language being dictated uses, bottom left,
-            // opposite the microphone switch.
-            if (engineChipVisible && enginePills) {
-                VoiceEnginePills(
-                    state = state,
-                    focused = focusedAction == engineRingIndex,
-                    onAction = onRailKey,
-                    // Clear of the microphone switch in the other corner.
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(end = if (micChipVisible) 48.dp else 0.dp),
-                )
-            } else if (engineChipVisible) {
-                VoiceEngineChip(
-                    state = state,
-                    focused = focusedAction == engineRingIndex,
-                    onAction = onRailKey,
-                    onOpenSettings = onOpenVoiceSettings,
-                    menuOpen = engineMenuOpen,
-                    onMenuOpen = { engineMenuOpen = it },
-                    modifier = Modifier.align(Alignment.BottomStart),
-                )
-            }
-            if (translateVisible) {
-                VoiceTranslateButton(
-                    on = state.settings.whisper.translate,
-                    onToggle = onToggleTranslate,
-                    // Under the language chip when there is one, in its corner when not.
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(top = if (languageChipVisible) 40.dp else 0.dp),
-                )
-            }
-            val micNotice = rememberVoiceMicNotice(state)
-            val noticeAlpha by animateFloatAsState(
-                targetValue = if (micNotice != null) 0.92f else 0f,
-                animationSpec = if (kb.reduceMotion) snap() else tween(200),
-                label = "voiceMicNotice",
-            )
-            // Kept composed through the fade-out with the last text it showed.
-            var lastNotice by remember { mutableStateOf("") }
-            if (micNotice != null) lastNotice = micNotice
-            if (noticeAlpha > 0f) {
-                Text(
-                    lastNotice,
-                    color = kb.toolbarIcon,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 8.dp, start = 48.dp, end = 48.dp)
-                        .graphicsLayer { alpha = noticeAlpha }
-                        .clip(CircleShape)
-                        .frostGlass(kb, CircleShape, FrostSurface.CHIPS)
-                        .background(kb.chip)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                )
-            }
-
-            // Undo the last dictated utterance (whole, in one tap): a small
-            // round button under the collapse arrow (#1477). It used to be a
-            // labelled chip in the bottom left corner, where it sat on top of
-            // the engine chip and pills and took the presses meant for them.
-            if (undoVisible) {
-                val undoShape = RoundedCornerShape(kb.toolRadiusDp.dp)
-                IconHint(
-                    stringResource(R.string.ime_voice_undo_action),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = if (collapseVisible) 40.dp else 0.dp),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.Undo,
-                        contentDescription = stringResource(R.string.ime_voice_strip_undo_desc),
-                        tint = kb.toolbarIcon,
-                        modifier = Modifier
-                            .padding(4.dp)
-                            .clip(undoShape)
-                            .frostGlass(kb, undoShape, FrostSurface.CHIPS)
-                            .background(kb.chip)
-                            .focusRing(focusedAction == undoRingIndex, undoShape)
-                            .clickable {
-                                feedback()
-                                onUndo()
-                            }
-                            .padding(7.dp)
-                            .size(18.dp),
-                    )
-                }
-            }
-        }
-
-        // Punctuation by hand (#758): a mark typed here mid-phrase lands what
-        // was heard so far, goes in after it, and the microphone listens on.
-        Column(
-            modifier = Modifier
-                .width(48.dp)
-                .fillMaxHeight(),
-        ) {
-            for (mark in voicePanelMarks(state)) {
-                VoiceRailKey(
-                    description = mark,
-                    label = mark,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    feedback()
-                    onRailKey(VoiceBarAction.RailKey(Key(mark)))
-                }
-            }
-        }
-
-        // Action rail, sized like a key column (same as handwriting).
-        Column(
-            modifier = Modifier
-                .width(64.dp)
-                .fillMaxHeight(),
-        ) {
-            // A sideways drag on ⌫ deletes as the keyboard's own ⌫ does, and one
-            // on space moves the cursor (#925), so a misheard word is fixed
-            // without leaving the panel.
-            val deleteSwipe = LocalDeleteSwipe.current
-            val byWord = state.settings.textEditing.backspaceSwipeUnit == BackspaceSwipeUnit.WORD
-            val swipeOn = state.settings.backspaceSwipeDelete
-            val currentFeedback = rememberUpdatedState(feedback)
-            val currentRailKey = rememberUpdatedState(onRailKey)
-            // Remembered: a new one on a recomposition mid-drag would restart
-            // the gesture under the finger.
-            val deleteDrag = remember(deleteSwipe, byWord, swipeOn) {
-                if (swipeOn) railDeleteDrag(deleteSwipe, byWord) { currentFeedback.value() } else null
-            }
-            val spaceDrag = remember {
-                RailDrag(stepDp = SPACE_DRAG_STEP_DP) { steps ->
-                    val edit = if (steps < 0) TextEditAction.LEFT else TextEditAction.RIGHT
-                    repeat(kotlin.math.abs(steps)) {
-                        currentFeedback.value()
-                        currentRailKey.value(VoiceBarAction.RailKey(Key("", action = KeyAction.Edit(edit))))
-                    }
-                }
-            }
-            VoiceRailKey(
-                description = stringResource(CommonR.string.common_delete),
-                icon = Icons.AutoMirrored.Outlined.Backspace,
-                repeatable = true,
-                modifier = Modifier.weight(1f),
-                drag = deleteDrag,
-            ) {
-                feedback()
-                onRailKey(VoiceBarAction.RailKey(Key("⌫", action = KeyAction.Delete)))
-            }
-            VoiceRailKey(
-                description = stringResource(R.string.ime_rail_space_desc),
-                icon = Icons.Outlined.SpaceBar,
-                modifier = Modifier.weight(1f),
-                drag = spaceDrag,
-            ) {
-                feedback()
-                onRailKey(VoiceBarAction.RailKey(Key(" ", action = KeyAction.Space)))
-            }
-            // Same icon the enter key on the key rows would show for this
-            // field — a search box gets a magnifier here too, so the rail is
-            // not quietly promising a newline it will not insert.
-            VoiceRailKey(
-                description = enterActionName(state),
-                icon = enterActionIcon(state.enterAction),
-                label = state.enterActionLabel?.takeIf { state.enterAction == EnterAction.CUSTOM },
-                modifier = Modifier.weight(1f),
-            ) {
-                feedback()
-                onRailKey(VoiceBarAction.RailKey(Key("⏎", action = KeyAction.Enter)))
-            }
-            VoiceRailKey(
-                description = stringResource(R.string.ime_rail_back_desc),
-                icon = Icons.Outlined.Keyboard,
-                modifier = Modifier.weight(1f),
-            ) {
-                feedback()
-                onClose()
-            }
-        }
-    }
+    // Disabled in custom slim build
 }
 
-/**
- * Whisper's translate-to-English switch as a small round button (#1477), the
- * size of the collapse arrow across the panel: filled while dictation comes
- * out in English. It used to be a wide pill under the status line, where it
- * ran into the engine chip in the corner below it.
- */
-@Composable
-private fun VoiceTranslateButton(on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val kb = LocalKbTheme.current
-    val feedback = LocalKeyPressFeedback.current
-    val shape = RoundedCornerShape(kb.toolRadiusDp.dp)
-    Icon(
-        Icons.Outlined.Translate,
-        contentDescription = stringResource(
-            if (on) R.string.ime_voice_translate_on_label else R.string.ime_voice_translate_label,
-        ),
-        tint = if (on) kb.chipActiveText else kb.toolbarIcon,
-        modifier = modifier
-            .padding(4.dp)
-            .clip(shape)
-            .frostGlass(kb, shape, FrostSurface.CHIPS)
-            .background(if (on) kb.chipActive else kb.chip)
-            .semantics { selected = on }
-            .clickable {
-                feedback()
-                onToggle()
-            }
-            .padding(7.dp)
-            .size(18.dp),
-    )
-}
-
-/** The mic button with pulse ring, and the session status underneath. */
-@Composable
-private fun MicContent(
-    state: KeyboardUiState,
-    onToggle: () -> Unit,
-    onDownloadModel: () -> Unit,
-    onOpenVoiceSettings: () -> Unit,
-    onUseSystemEngine: () -> Unit,
-    onLastResort: () -> Unit,
-    micFocused: Boolean = false,
-) {
-    val kb = LocalKbTheme.current
-    val voice = state.voice
-    val listening = voice.status == VoiceStatus.LISTENING
-    val finishing = voice.status == VoiceStatus.FINISHING
-    // Whisper-only: recording captured, model turning it into text.
-    val transcribing = voice.status == VoiceStatus.TRANSCRIBING
-    val busy = finishing || transcribing
-
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            // Pulse ring behind the button, breathing with the mic level.
-            // Reduce motion parks it at a fixed size rather than snapping to
-            // the level: the target is live mic amplitude, so a snap spec
-            // would restate it several times a second and strobe the ring —
-            // more motion than the spring it replaced, not less. Held static
-            // it still marks that the mic is open, which is its real job.
-            val ringScale by animateFloatAsState(
-                targetValue = when {
-                    !listening -> 0f
-                    kb.reduceMotion -> 1.15f
-                    else -> 1f + voice.level * 0.45f
-                },
-                animationSpec = if (kb.reduceMotion) snap() else spring(stiffness = 220f),
-                label = "voicePulse",
-            )
-            if (listening) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .scale(ringScale)
-                        .background(kb.accent.copy(alpha = 0.25f), CircleShape),
-                )
-            }
-            // Tap toggles; a long press is walkie-talkie — dictation runs
-            // only while the finger stays down, releasing stops it.
-            val currentStatus by rememberUpdatedState(voice.status)
-            // Read through rememberUpdatedState too: the gesture lambda is
-            // keyed on Unit and would otherwise hold the value from the
-            // composition that started it.
-            val holdToTalkMs by rememberUpdatedState(state.settings.voiceBar.holdToTalkMs)
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    // Glass like the board's own keys, and only where those have faces.
-                    .then(if (kb.keysHaveFaces) Modifier.frostGlass(kb, CircleShape, FrostSurface.MODIFIER_KEYS) else Modifier)
-                    .background(if (listening) kb.toolCircleActive else kb.modifierKey)
-                    .focusRing(micFocused, CircleShape)
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                val pressed = currentStatus
-                                if (pressed != VoiceStatus.FINISHING &&
-                                    pressed != VoiceStatus.TRANSCRIBING
-                                ) {
-                                    val startedIdle = pressed != VoiceStatus.LISTENING
-                                    if (startedIdle) onToggle()
-                                    val downAt = System.currentTimeMillis()
-                                    tryAwaitRelease()
-                                    val held = System.currentTimeMillis() - downAt
-                                    if (startedIdle) {
-                                        if (held >= holdToTalkMs) onToggle()
-                                    } else {
-                                        onToggle()
-                                    }
-                                }
-                            },
-                        )
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        color = kb.accent,
-                        modifier = Modifier.size(26.dp),
-                        strokeWidth = 3.dp,
-                    )
-                } else {
-                    Icon(
-                        Icons.Outlined.Mic,
-                        contentDescription = if (listening) {
-                            stringResource(R.string.ime_voice_stop_desc)
-                        } else {
-                            stringResource(R.string.ime_voice_start_desc)
-                        },
-                        modifier = Modifier.size(30.dp),
-                        tint = if (listening) kb.toolCircleActiveIcon else kb.modifierKeyText,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        // Read outside the when: ifEmpty takes a plain lambda, not a composable one.
-        val listeningLabel = stringResource(R.string.ime_voice_status_listening)
-        val statusText = when {
-            voice.status == VoiceStatus.MIC_BLOCKED ->
-                stringResource(R.string.ime_voice_status_mic_blocked)
-            voice.whisperNeedsModel -> stringResource(R.string.ime_voice_status_no_model)
-            voice.serverNeedsSetup -> stringResource(R.string.ime_voice_status_no_server)
-            // Whisper and the server give no live partials, so guide the user
-            // to press when done.
-            listening && voice.clipBased && voice.secondsLeft > 0 ->
-                pluralStringResource(R.plurals.ime_voice_status_stops_in, voice.secondsLeft, voice.secondsLeft)
-            // An offline engine that hears as it goes (#289) shows its words instead.
-            listening && voice.clipBased && voice.partial.isEmpty() ->
-                stringResource(R.string.ime_voice_status_listening_hint)
-            listening -> voice.partial.ifEmpty { listeningLabel }
-            // whisper.cpp's words as they decode (#440); the others say "Transcribing".
-            transcribing -> voice.partial.ifEmpty { stringResource(voice.transcribingLabelRes()) }
-            finishing -> "…"
-            voice.status == VoiceStatus.ERROR ->
-                voice.errorMessage ?: stringResource(R.string.ime_voice_status_error)
-            else -> stringResource(R.string.ime_voice_status_idle)
-        }
-        Text(
-            statusText,
-            color = if ((listening || transcribing) && voice.partial.isNotEmpty()) kb.toolbarIcon else kb.secondaryText,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 24.dp),
-        )
-        // The recognizer would not start: another keyboard's voice typing or
-        // the phone's voice window may still work.
-        val lastResort = voice.lastResort
-        if (voice.status == VoiceStatus.ERROR && lastResort != null) {
-            Row(modifier = Modifier.padding(top = 8.dp)) {
-                VoiceChipAction(
-                    text = lastResort.label,
-                    icon = Icons.Outlined.Mic,
-                    onClick = onLastResort,
-                )
-            }
-        }
-
-        // Offline Whisper chips: a prompt to download a model, or the
-        // translate-to-English toggle. Whisper auto-detects language, so there
-        // is no language chip — the choice is transcribe vs translate.
-        // The server engine shares the first half: its own setup prompt, and no
-        // system-recognizer model chip below.
-        if (voice.clipBased || voice.whisperNeedsModel || voice.serverNeedsSetup) {
-            if (voice.whisperNeedsModel || voice.serverNeedsSetup) {
-                // Both ways out of a dead mic, side by side: fetch a model, or go
-                // back to the recognizer that needs no download. Offering only the
-                // download left anyone who did not want a 250 MB file with no way
-                // to dictate at all.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    VoiceChipAction(
-                        text = if (voice.serverNeedsSetup) {
-                            stringResource(R.string.ime_voice_server_setup_action)
-                        } else {
-                            stringResource(R.string.ime_voice_download_model_action)
-                        },
-                        icon = if (voice.serverNeedsSetup) Icons.Outlined.Settings else Icons.Outlined.FileDownload,
-                        onClick = onOpenVoiceSettings,
-                    )
-                    VoiceChipAction(
-                        text = stringResource(R.string.ime_voice_use_system_action),
-                        icon = Icons.Outlined.Cloud,
-                        onClick = onUseSystemEngine,
-                    )
-                }
-            }
-            // Whisper's translate switch is the panel's, under the language
-            // chip ([VoiceTranslateButton], #1477), not a pill down here.
-            return@Column
-        }
-
-        // Offline-model chip (API 33+): downloading the language's on-device
-        // model makes dictation offline, faster, and beep-free.
-        // Whatever language voice typing is actually set to, not a Bengali-or-else
-        // guess: "Get English for offline voice typing" while the user speaks
-        // Spanish is worse than saying nothing. An unrecognised tag stays generic.
-        val modelLanguage = LanguageRegistry.byLocale(voice.languageTag)?.englishName
-        when (voice.modelState) {
-            VoiceModelState.DOWNLOADABLE -> Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(kb.toolRadiusDp.dp))
-                    .frostGlass(kb, RoundedCornerShape(kb.toolRadiusDp.dp), FrostSurface.CHIPS)
-                    .background(kb.chip)
-                    .clickable { onDownloadModel() }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Icon(
-                    Icons.Outlined.FileDownload,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = kb.secondaryText,
-                )
-                Text(
-                    if (modelLanguage != null) {
-                        stringResource(R.string.ime_voice_model_get_language_action, modelLanguage)
-                    } else {
-                        stringResource(R.string.ime_voice_model_get_action)
-                    },
-                    color = kb.secondaryText,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(start = 5.dp),
-                )
-            }
-            VoiceModelState.DOWNLOADING -> {
-                val progress = voice.modelProgress
-                val downloadText = when {
-                    modelLanguage != null && progress >= 0 -> stringResource(
-                        R.string.ime_voice_model_downloading_language_progress,
-                        modelLanguage,
-                        progress,
-                    )
-                    modelLanguage != null ->
-                        stringResource(R.string.ime_voice_model_downloading_language, modelLanguage)
-                    progress >= 0 ->
-                        stringResource(R.string.ime_voice_model_downloading_progress, progress)
-                    else -> stringResource(R.string.ime_voice_model_downloading)
-                }
-                Text(
-                    downloadText,
-                    color = kb.secondaryText,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            else -> {}
-        }
-    }
+internal fun voiceRecentWords(text: String, step: Int = 400): String {
+    val from = (text.length / step - 1) * step
+    if (from <= 0) return text
+    // Start on a word where one starts close by, rather than mid-word.
+    val space = text.indexOf(' ', from)
+    return text.substring(if (space in from until from + step / 4) space + 1 else from)
 }
 
 /**
@@ -962,55 +235,6 @@ internal fun voiceLanguagesLabel(ids: List<String>): String {
 
 /** One tappable chip under the mic, with a leading icon. */
 @Composable
-private fun VoiceChipAction(text: String, icon: ImageVector, onClick: () -> Unit) {
-    val kb = LocalKbTheme.current
-    val feedback = LocalKeyPressFeedback.current
-    val shape = kb.chipShape()
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(shape)
-            .frostGlass(kb, shape, FrostSurface.CHIPS)
-            .background(kb.chip)
-            .chipBorder(kb, shape)
-            .clickable {
-                feedback()
-                onClick()
-            }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = kb.secondaryText,
-        )
-        Text(
-            text,
-            color = kb.secondaryText,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(start = 5.dp),
-        )
-    }
-}
-
-/**
- * A long press on the mic switches to press-and-hold dictation.
- *
- * Only the shipped default now; the live value is
- * [VoiceBarSettings.holdToTalkMs], because this threshold decides which of
- * two quite different behaviours a press gets.
- */
-@Suppress("unused")
-private const val HOLD_TO_TALK_MS = 600L
-
-/**
- * Compact dictation bar (Gboard style): replaces the suggestion strip while
- * active, so the keys stay visible for fixing recognition errors mid-flow.
- * Shown by [KeyboardUiState.voice].strip; the voice tool toggles it when
- * the compact-bar setting is on.
- */
-@Composable
 internal fun VoiceStripBar(
     state: KeyboardUiState,
     onToggle: () -> Unit,
@@ -1031,8 +255,10 @@ internal fun VoiceStripBar(
     val listening = voice.status == VoiceStatus.LISTENING
     val finishing = voice.status == VoiceStatus.FINISHING
     val transcribing = voice.status == VoiceStatus.TRANSCRIBING
-    val busy = finishing || transcribing
     val feedback = LocalKeyPressFeedback.current
+    // The microphone and the close button trade ends (#1623), so the button
+    // that drops the dictation is never the one beside the microphone.
+    val micAtEnd = voiceMicAtEnd(state)
     // Same as the panel, and more needed: the mic here is 30dp. While it is
     // open, everywhere on the bar that is not another button stops it (#283).
     // Only while it is open. An idle bar that opened the mic for any stray
@@ -1046,57 +272,10 @@ internal fun VoiceStripBar(
             .pointerInput(Unit) { detectTapGestures(onTap = { if (stopAnywhere) stop() }) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(start = 6.dp),
-        ) {
-            // Static under reduce motion, for the same reason as the panel's
-            // ring above.
-            val ringScale by animateFloatAsState(
-                targetValue = when {
-                    !listening -> 0f
-                    kb.reduceMotion -> 1.15f
-                    else -> 1f + voice.level * 0.5f
-                },
-                animationSpec = if (kb.reduceMotion) snap() else spring(stiffness = 220f),
-                label = "voiceStripPulse",
-            )
-            if (listening) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .scale(ringScale)
-                        .background(kb.accent.copy(alpha = 0.25f), CircleShape),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .frostGlass(kb, CircleShape, FrostSurface.CHIPS)
-                    .background(if (listening) kb.toolCircleActive else kb.chip)
-                    .clickable(enabled = !busy) { onToggle() },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        color = kb.accent,
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        Icons.Outlined.Mic,
-                        contentDescription = if (listening) {
-                            stringResource(R.string.ime_voice_stop_desc)
-                        } else {
-                            stringResource(R.string.ime_voice_start_desc)
-                        },
-                        modifier = Modifier.size(18.dp),
-                        tint = if (listening) kb.toolCircleActiveIcon else kb.secondaryText,
-                    )
-                }
-            }
+        if (micAtEnd) {
+            VoiceStripClose(onClose, Modifier.padding(start = 4.dp))
+        } else {
+            VoiceStripMic(voice, onToggle, Modifier.padding(start = 6.dp))
         }
         // Read outside the when: ifEmpty takes a plain lambda, not a composable one.
         val listeningLabel = stringResource(R.string.ime_voice_status_listening)
@@ -1251,19 +430,96 @@ internal fun VoiceStripBar(
                 )
             }
         }
-        IconHint(stringResource(R.string.ime_voice_strip_close_desc)) {
-            Icon(
-                Icons.Outlined.Close,
-                contentDescription = stringResource(R.string.ime_voice_strip_close_desc),
-                tint = kb.toolbarIcon,
+        if (micAtEnd) {
+            VoiceStripMic(voice, onToggle, Modifier.padding(start = 4.dp, end = 6.dp))
+        } else {
+            VoiceStripClose(onClose, Modifier.padding(end = 4.dp))
+        }
+    }
+}
+
+/**
+ * Whether the compact bar's microphone, and type while you speak's mic button,
+ * go at the far end of the strip ([VoiceBarSettings.stripMicRight], #1623).
+ * The setting means the right edge, which is already the start of a strip
+ * that runs right to left.
+ */
+@Composable
+internal fun voiceMicAtEnd(state: KeyboardUiState): Boolean =
+    state.settings.voiceBar.stripMicRight && LocalLayoutDirection.current == LayoutDirection.Ltr
+
+/** The compact bar's microphone, with its pulse ring; a spinner while the words are on their way. */
+@Composable
+private fun VoiceStripMic(voice: VoiceUi, onToggle: () -> Unit, modifier: Modifier) {
+    val kb = LocalKbTheme.current
+    val listening = voice.status == VoiceStatus.LISTENING
+    val busy = voice.status == VoiceStatus.FINISHING || voice.status == VoiceStatus.TRANSCRIBING
+    Box(contentAlignment = Alignment.Center, modifier = modifier) {
+        // Static under reduce motion, for the same reason as the panel's
+        // ring above.
+        val ringScale by animateFloatAsState(
+            targetValue = when {
+                !listening -> 0f
+                kb.reduceMotion -> 1.15f
+                else -> 1f + voice.level * 0.5f
+            },
+            animationSpec = if (kb.reduceMotion) snap() else spring(stiffness = 220f),
+            label = "voiceStripPulse",
+        )
+        if (listening) {
+            Box(
                 modifier = Modifier
-                    .padding(end = 4.dp)
-                    .clip(RoundedCornerShape(kb.toolRadiusDp.dp))
-                    .clickable { onClose() }
-                    .padding(6.dp)
-                    .size(20.dp),
+                    .size(32.dp)
+                    .scale(ringScale)
+                    .background(kb.accent.copy(alpha = 0.25f), CircleShape),
             )
         }
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .frostGlass(kb, CircleShape, FrostSurface.CHIPS)
+                .background(if (listening) kb.toolCircleActive else kb.chip)
+                .clickable(enabled = !busy) { onToggle() },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (busy) {
+                CircularProgressIndicator(
+                    color = kb.accent,
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(
+                    Icons.Outlined.Mic,
+                    contentDescription = if (listening) {
+                        stringResource(R.string.ime_voice_stop_desc)
+                    } else {
+                        stringResource(R.string.ime_voice_start_desc)
+                    },
+                    modifier = Modifier.size(18.dp),
+                    tint = if (listening) kb.toolCircleActiveIcon else kb.secondaryText,
+                )
+            }
+        }
+    }
+}
+
+/** The compact bar's close button: leaves voice typing and drops what was being said. */
+@Composable
+private fun VoiceStripClose(onClose: () -> Unit, modifier: Modifier) {
+    val kb = LocalKbTheme.current
+    IconHint(stringResource(R.string.ime_voice_strip_close_desc)) {
+        Icon(
+            Icons.Outlined.Close,
+            contentDescription = stringResource(R.string.ime_voice_strip_close_desc),
+            tint = kb.toolbarIcon,
+            modifier = modifier
+                .clip(RoundedCornerShape(kb.toolRadiusDp.dp))
+                .clickable { onClose() }
+                .padding(6.dp)
+                .size(20.dp),
+        )
     }
 }
 
@@ -1501,42 +757,12 @@ internal fun RowScope.FieldVoiceStatus(voice: VoiceUi, onAction: (CaptureVoiceAc
     }
 }
 
-@Composable
-private fun VoiceNotice(text: String) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text,
-            color = LocalKbTheme.current.secondaryText,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 24.dp),
-        )
-    }
-}
-
-private fun hasMicPermission(context: android.content.Context): Boolean =
-    ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
-        android.content.pm.PackageManager.PERMISSION_GRANTED
-
-/**
- * One key on the panel's right-hand action rail (same look as handwriting's).
- * A non-null [label] is drawn as text instead of [icon] — for an app-supplied
- * enter action, whose whole point is the wording the app chose, and for the
- * punctuation column, whose keys are their marks.
- */
-/**
- * A sideways drag on a rail key (#925): [onSteps] is told how many [stepDp]
- * steps the finger moved since the last call, left negative, and [onEnd]
- * when it lifts. A key with one fires its tap on the lift instead of on the
- * press, so a drag is never also a tap.
- */
 internal class RailDrag(
     val stepDp: Float,
     val onEnd: () -> Unit = {},
     val onSteps: (Int) -> Unit,
 )
 
-private const val SPACE_DRAG_STEP_DP = 14f
 private const val DELETE_DRAG_STEP_DP = 32f
 
 /**
@@ -1651,58 +877,6 @@ internal fun Modifier.railKeyGestures(repeatable: Boolean, drag: RailDrag?, onAc
     }
 }
 
-@Composable
-private fun VoiceRailKey(
-    description: String,
-    icon: ImageVector? = null,
-    modifier: Modifier = Modifier,
-    label: String? = null,
-    repeatable: Boolean = false,
-    drag: RailDrag? = null,
-    onAction: () -> Unit,
-) {
-    val kb = LocalKbTheme.current
-    val shape = kb.keyShape()
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(2.dp)
-            .clip(shape)
-            // Glass like the board's own keys, and only where those have faces.
-            .then(if (kb.keysHaveFaces) Modifier.frostGlass(kb, shape, FrostSurface.MODIFIER_KEYS) else Modifier)
-            .background(kb.keyFace(kb.modifierKey), shape)
-            .panelKeyBorder(kb, shape)
-            .railKeyGestures(repeatable, drag, onAction),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (label != null) {
-            Text(
-                label,
-                color = kb.modifierKeyText,
-                // A lone mark is the whole face of the key; a word has to fit.
-                fontSize = if (label.length == 1) 20.sp else 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 3.dp),
-            )
-        } else if (icon != null) {
-            Icon(
-                icon,
-                contentDescription = description,
-                modifier = Modifier.size(22.dp),
-                tint = kb.modifierKeyText,
-            )
-        }
-    }
-}
-
-/**
- * The end of [text], for a status line one line tall: a transcription that
- * decodes as it goes (#440) grows at its end, so that is the part to keep in
- * view, with an ellipsis for what scrolled off the front.
- */
 internal fun voiceLineTail(text: String, max: Int = 48): String {
     if (text.length <= max) return text
     val tail = text.takeLast(max)

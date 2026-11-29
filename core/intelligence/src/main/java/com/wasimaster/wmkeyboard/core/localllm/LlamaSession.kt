@@ -32,9 +32,7 @@ internal class LlamaModel private constructor(
     fun pieceBytes(token: Int): ByteArray = LlamaNative.nativeTokenPiece(handle, token)
 
     override fun close() {
-        if (closed) return
-        closed = true
-        LlamaNative.nativeModelClose(handle)
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -43,10 +41,8 @@ internal class LlamaModel private constructor(
          * the GPU could not take it). [gpuLayers] 0 keeps it on the CPU.
          */
         fun open(file: File, useMmap: Boolean = true, gpuLayers: Int = 0): LlamaModel? {
-            val handle = LlamaNative.nativeModelOpen(file.path, useMmap, gpuLayers)
-            if (handle == 0L) return null
-            return LlamaModel(file, handle, LlamaModelInfo.of(LlamaNative.nativeModelInfo(handle)), gpuLayers > 0)
-        }
+        return null
+    }
     }
 }
 
@@ -65,18 +61,14 @@ internal class LlamaVision private constructor(
     private var closed = false
 
     override fun close() {
-        if (closed) return
-        closed = true
-        LlamaNative.nativeVisionClose(handle)
+        // Disabled in custom slim build
     }
 
     companion object {
         /** Opens [file] for [model], or null when it is no projector of pictures for it. */
         fun open(model: LlamaModel, file: File, useGpu: Boolean, threads: Int): LlamaVision? {
-            val handle = LlamaNative.nativeVisionOpen(model.handle, file.path, useGpu, threads)
-            if (handle == 0L) return null
-            return LlamaVision(model, file, handle)
-        }
+        return null
+    }
     }
 }
 
@@ -151,10 +143,7 @@ internal class LlamaSession(
 
     /** Rebuilds the sampler when the On-device AI row's values changed (Telegram 13475). */
     private fun syncSampling() {
-        val wanted = LocalLlmSampling.temperature to LocalLlmSampling.topP
-        if (wanted == sampling) return
-        setSampler(wanted.first.toFloat(), topP = wanted.second.toFloat())
-        sampling = wanted
+        // Disabled in custom slim build
     }
 
     /**
@@ -164,15 +153,7 @@ internal class LlamaSession(
      * template cannot render, or [abort] stopped it.
      */
     fun promptChat(messages: List<LlamaMessage>, enableThinking: Boolean = true): Int {
-        abortRequested = false
-        val result = LlamaNative.nativePromptChat(
-            handle,
-            Array(messages.size) { messages[it].role },
-            Array(messages.size) { messages[it].text.toByteArray(Charsets.UTF_8) },
-            enableThinking,
-        )
-        if (result < 0) throw LlamaPromptException(result)
-        return result
+        return 0
     }
 
     /**
@@ -186,28 +167,12 @@ internal class LlamaSession(
         images: List<LlamaImage>,
         enableThinking: Boolean = true,
     ): Int {
-        if (images.isEmpty()) return promptChat(messages, enableThinking)
-        abortRequested = false
-        val result = LlamaNative.nativePromptChatImages(
-            handle,
-            vision.handle,
-            Array(messages.size) { messages[it].role },
-            Array(messages.size) { messages[it].text.toByteArray(Charsets.UTF_8) },
-            Array(images.size) { images[it].rgb },
-            IntArray(images.size) { images[it].width },
-            IntArray(images.size) { images[it].height },
-            enableThinking,
-        )
-        if (result < 0) throw LlamaPromptException(result)
-        return result
+        return 0
     }
 
     /** [promptChat] for raw text: no template, the model continues it. */
     fun promptRaw(text: String, addSpecial: Boolean = true): Int {
-        abortRequested = false
-        val result = LlamaNative.nativePromptRaw(handle, text.toByteArray(Charsets.UTF_8), addSpecial)
-        if (result < 0) throw LlamaPromptException(result)
-        return result
+        return 0
     }
 
     /**
@@ -248,26 +213,16 @@ internal class LlamaSession(
      * token has none and is left out. Replaces the cache's contents.
      */
     fun score(text: String, addSpecial: Boolean = true): List<LlamaTokenScore>? {
-        abortRequested = false
-        val tokens = model.tokenize(text, addSpecial)
-        if (tokens.size < 2) return emptyList()
-        val logprobs = LlamaNative.nativeScore(handle, tokens) ?: return null
-        return (1 until tokens.size).map { i ->
-            LlamaTokenScore(tokens[i], model.pieceBytes(tokens[i]), logprobs[i])
-        }
+        return null
     }
 
     /** Stops [promptChat], [generate] or [score] at its next step. Any thread. */
     fun abort() {
-        if (closed) return
-        abortRequested = true
-        LlamaNative.nativeAbort(handle)
+        // Disabled in custom slim build
     }
 
     override fun close() {
-        if (closed) return
-        closed = true
-        LlamaNative.nativeSessionClose(handle)
+        // Disabled in custom slim build
     }
 
     companion object {

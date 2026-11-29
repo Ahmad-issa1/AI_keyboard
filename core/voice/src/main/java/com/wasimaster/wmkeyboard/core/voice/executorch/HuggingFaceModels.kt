@@ -74,21 +74,7 @@ object HuggingFaceModels {
      * anything else, such as a dataset or a Space.
      */
     fun parse(input: String): Ref? {
-        var text = input.trim().substringBefore('?').substringBefore('#').trimEnd('/')
-        text = text.removePrefix("https://").removePrefix("http://").removePrefix("www.")
-        text = text.removePrefix("huggingface.co/").removePrefix("hf.co/")
-        if (text.startsWith("datasets/") || text.startsWith("spaces/")) return null
-        val parts = text.split('/').filter { it.isNotEmpty() }
-        if (parts.size < 2) return null
-        val repo = "${parts[0]}/${parts[1]}"
-        if (!OWNER_NAME.matches(repo)) return null
-        if (parts.size == 2) return Ref(repo)
-        val kind = parts[2]
-        if ((kind != "tree" && kind != "blob" && kind != "resolve") || parts.size < 4) return null
-        val rest = parts.drop(4)
-        // A file's page names the file; its folder is what is wanted.
-        val folder = (if (kind == "tree") rest else rest.dropLast(1)).joinToString("/")
-        return Ref(repo, parts[3], folder)
+        return null
     }
 
     /** Where Hugging Face lists [ref]'s files with their sizes and LFS hashes. */
@@ -121,33 +107,13 @@ object HuggingFaceModels {
 
     /** What models the keyboard can run among [listing]'s files under [folder], best fit first. */
     fun find(listing: Listing, folder: String = ""): List<Found> {
-        val prefix = if (folder.isEmpty()) "" else "${folder.trimEnd('/')}/"
-        val inFolder = listing.files.filter { it.path.startsWith(prefix) }
-        // A name that repeats under the folder (test clips, a copy in a
-        // subfolder) counts once, the copy nearest the top.
-        val byName = inFolder.sortedBy { it.path.count { c -> c == '/' } }.distinctBy { it.name }
-        val names = byName.map { it.name }
-        fun pick(wanted: List<String>) = wanted.map { n -> byName.first { it.name == n } }
-        return buildList {
-            if (EtCustomModels.isQwen3(names)) {
-                EtCustomModels.qwen3Parts(names)?.let { add(Found.Qwen3(pick(it))) }
-            } else {
-                EtCustomModels.parts(names)?.let { add(Found.Sherpa(pick(it))) }
-            }
-            val ggml = inFolder.filter(::looksGgml).sortedBy { it.bytes }
-            if (ggml.isNotEmpty()) add(Found.Whisper(ggml))
-        }
+        return emptyList()
     }
 
     /**
      * A file that may be a whisper.cpp model: a `.bin` with ggml or whisper in
      * its name. The Whisper importer reads its header before taking it.
      */
-    private fun looksGgml(file: RepoFile): Boolean {
-        val name = file.name.lowercase()
-        return name.endsWith(".bin") && ("ggml" in name || "whisper" in name) && file.bytes > MIN_GGML_BYTES
-    }
-
     /** Whisper.cpp's smallest model, Tiny at q5_0, is about 32 MB; nothing that small is a model. */
     private const val MIN_GGML_BYTES = 8L shl 20
 
@@ -195,32 +161,6 @@ object HuggingFaceModels {
         token: String = "",
         onBytes: (done: Long, total: Long) -> Unit = { _, _ -> },
     ): List<File> {
-        dir.mkdirs()
-        val total = files.sumOf { it.bytes }
-        val headers = if (token.isBlank()) emptyMap() else mapOf("Authorization" to "Bearer ${token.trim()}")
-        var base = 0L
-        return files.map { file ->
-            val target = File(dir, file.name)
-            if (!(target.isFile && target.length() == file.bytes)) {
-                val url = fileUrl(listing.repo, listing.commit, file.path)
-                val progress: (Long) -> Unit = { written -> onBytes(base + written, total) }
-                val sha = file.sha256
-                if (sha != null) {
-                    FileDownloader.fetchVerified(
-                        url, target, file.bytes, sha, NetSource.DOWNLOAD_WHISPER,
-                        what = "${listing.repo}/${file.path}", headers = headers, onBytes = progress,
-                    )
-                } else {
-                    val part = File(dir, "${file.name}.part")
-                    FileDownloader.fetch(url, part, file.bytes, NetSource.DOWNLOAD_WHISPER, headers = headers, onBytes = progress)
-                    target.delete()
-                    if (!part.renameTo(target)) throw IOException("could not move ${file.name} into place")
-                    FileDownloader.rangesOf(part).delete()
-                }
-            }
-            base += file.bytes
-            onBytes(base, total)
-            target
-        }
+        return emptyList()
     }
 }

@@ -53,9 +53,7 @@ object WhisperStore {
      * than run.
      */
     fun isStale(filesDir: File, model: WhisperModel): Boolean {
-        if (model.retiredModelBytes.isEmpty()) return false
-        val file = modelFile(filesDir, model)
-        return file.isFile && file.length() in model.retiredModelBytes
+        return false
     }
 
     /**
@@ -63,7 +61,7 @@ object WhisperStore {
      * change, and the download skips a file that is already in place.
      */
     fun purgeStale(filesDir: File, model: WhisperModel) {
-        if (isStale(filesDir, model)) modelFile(filesDir, model).delete()
+        // Disabled in custom slim build
     }
 
     /** True while a partial download for either file is on disk. */
@@ -81,16 +79,12 @@ object WhisperStore {
      * nothing is selected or the files are gone.
      */
     fun selectedModel(filesDir: File, whisperModelId: String): WhisperModel? {
-        if (whisperModelId.isBlank()) return null
-        WhisperCustomModels.ensure(filesDir)
-        val model = WhisperCatalog.byId(whisperModelId) ?: return null
-        return model.takeIf { isDownloaded(filesDir, it) }
+        return null
     }
 
     /** Every catalog model whose files are both on disk, and the user's own whisper.cpp models. */
     fun downloadedModels(filesDir: File): List<WhisperModel> {
-        WhisperCustomModels.ensure(filesDir)
-        return WhisperCatalog.models.filter { isDownloaded(filesDir, it) }
+        return emptyList()
     }
 
     /** The one downloaded model's id when exactly one exists — the "only model" fallback. */
@@ -137,27 +131,7 @@ object WhisperStore {
         defaultModelId: String,
         modelByLang: Map<String, String>,
     ): WhisperModel? {
-        if (downloaded.isEmpty()) return null
-        val code = WhisperLanguages.codeForLanguage(languageId)
-
-        modelByLang[languageId]
-            ?.let { id -> downloaded.firstOrNull { it.id == id } }
-            ?.let { if (code == null || it.covers(code)) return it }
-
-        if (code != null) {
-            WhisperCatalog.singleLanguageFor(code)
-                .filter { model -> downloaded.any { it.id == model.id } }
-                .maxByOrNull { it.sizeBytes }
-                ?.let { return it }
-        }
-
-        downloaded.firstOrNull { it.id == defaultModelId }
-            ?.let { if (code == null || it.covers(code)) return it }
-
-        if (code != null) {
-            WhisperCatalog.rankedFor(code, downloaded).firstOrNull()?.let { return it }
-        }
-        return downloaded.firstOrNull { it.id == defaultModelId } ?: downloaded.first()
+        return null
     }
 
     /**
@@ -165,12 +139,7 @@ object WhisperStore {
      * cleanup. Never a model the user imported themselves (#1224), read yet or not.
      */
     fun orphanDirs(filesDir: File): List<File> {
-        // builtInIds: a LiteRT model hidden while Google's libraries are off is not an orphan.
-        val known = WhisperCatalog.models.map { it.id }.toSet() + WhisperCatalog.builtInIds
-        return rootDir(filesDir).listFiles().orEmpty()
-            .filter {
-                it.isDirectory && it.name !in known && it.name != VOCAB_POOL && !WhisperCustomModels.isCustom(it.name)
-            }
+        return emptyList()
     }
 
     fun orphanBytes(filesDir: File): Long =
@@ -179,13 +148,11 @@ object WhisperStore {
         }
 
     fun deleteOrphans(filesDir: File) {
-        orphanDirs(filesDir).forEach { it.deleteRecursively() }
+        // Disabled in custom slim build
     }
 
     fun delete(filesDir: File, model: WhisperModel) {
-        modelDir(filesDir, model).deleteRecursively()
-        // An imported model has no download to come back from.
-        if (WhisperCustomModels.isCustom(model.id)) WhisperCustomModels.forget(model.id)
+        // Disabled in custom slim build
     }
 
     fun totalBytesUsed(filesDir: File): Long =

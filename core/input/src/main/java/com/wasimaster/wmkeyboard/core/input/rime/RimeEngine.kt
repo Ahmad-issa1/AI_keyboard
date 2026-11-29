@@ -43,22 +43,11 @@ object RimeEngine : ConversionEngine {
      * uses it, which on a locked phone only notes that it cannot yet.
      */
     fun configure(context: Context, languages: Set<String>, schemaChoices: Map<String, String>) {
-        val changed = languages != this.languages || schemaChoices != this.schemaChoices
-        this.languages = languages
-        this.schemaChoices = schemaChoices
-        if (languages.isNotEmpty()) RimeRuntime.prepare(context)
-        if (changed) ConversionEngines.changed()
+        // Disabled in custom slim build
     }
 
     override fun composerFor(base: Composer, type: ComposerType, langId: String?): Composer? {
-        if (langId == null || langId !in languages || !RimeRuntime.ready) return null
-        val method = methodOf(type) ?: return null
-        val schema = schemaFor(method) ?: return null
-        return synchronized(composers) {
-            composers.getOrPut(Triple(type, langId, schema)) {
-                RimeComposer(base, schema, method, { optionsFor(langId) }, predictorFor(langId))
-            }
-        }
+        return null
     }
 
     /**
@@ -68,11 +57,7 @@ object RimeEngine : ConversionEngine {
      * built-in composer.
      */
     fun schemaFor(method: RimeMethod): String? {
-        val compiled = RimeRuntime.schemaIds
-        schemaChoices[method.name]?.takeIf { it in compiled }?.let { return it }
-        return RimeSchemaCatalog.schemaPacks.firstNotNullOfOrNull { pack ->
-            pack.methods[method]?.takeIf { it in compiled }
-        }
+        return null
     }
 
     /**

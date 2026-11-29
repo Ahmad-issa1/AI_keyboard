@@ -1,10 +1,6 @@
 package com.wasimaster.wmkeyboard.core.input.rime
 
 import android.content.Context
-import android.os.UserManager
-import com.wasimaster.wmkeyboard.core.debug.DebugLog
-import com.wasimaster.wmkeyboard.core.input.composer.ConversionEngines
-import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -113,50 +109,12 @@ object RimeRuntime {
      * matches what is installed. Starts it when it can. Cheap to call again.
      */
     fun prepare(context: Context) {
-        val app = context.applicationContext
-        val unlocked = app.getSystemService(UserManager::class.java)?.isUserUnlocked ?: true
-        if (!unlocked) {
-            mutableStatus.value = Status.Locked
-            return
-        }
-        if (filesDir == null) {
-            filesDir = app.filesDir
-            version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull().orEmpty()
-        }
-        if (started || deploying || refreshJob?.isActive == true) return
-        refreshJob = scope.launch { refresh() }
+        // Disabled in custom slim build
     }
 
     /** Re-reads the disk, after a download, a delete or an import. */
     fun recheck(context: Context) {
-        if (deploying) return
-        prepare(context)
-        if (started) refreshJob = scope.launch { refresh() }
-    }
-
-    private fun refresh() {
-        val dir = filesDir ?: return
-        val desired = RimeStore.desiredToken(dir)
-        if (desired.isEmpty()) {
-            stop(Status.Off)
-            return
-        }
-        val deployed = RimeStore.deployed(dir)
-        if (deployed == null || deployed.first != desired) {
-            stop(Status.NeedsDeploy)
-            return
-        }
-        if (started) return
-        if (!RimeNative.library.available) {
-            mutableStatus.value = Status.NeedsLibrary
-            return
-        }
-        lock.lock()
-        try {
-            startLocked(dir, deployed.second)
-        } finally {
-            lock.unlock()
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -173,103 +131,13 @@ object RimeRuntime {
     }
 
     private fun deployNow() {
-        val dir = filesDir ?: return
-        if (!RimeNative.library.available) {
-            mutableStatus.value = Status.NeedsLibrary
-            return
-        }
-        mutableStatus.value = Status.Deploying(0, 0, null)
-        lock.lock()
-        try {
-            stopLocked()
-            ConversionEngines.changed()
-            RimeStore.clearDeploy(dir)
-            RimeStore.syncShared(dir)
-            val token = RimeStore.desiredToken(dir)
-            if (token.isEmpty()) {
-                mutableStatus.value = Status.Off
-                return
-            }
-            val files = RimeStore.schemaFiles(dir)
-            val shared = RimeStore.sharedDir(dir).path
-            val user = RimeStore.userDir(dir).apply { mkdirs() }.path
-            val ids = files.mapNotNull(RimeStore::schemaId).distinct()
-            RimeStore.writeSchemaList(dir, ids)
-            RimeNative.nativeBeginDeploy(shared, user, version)
-            RimeNative.nativeDeployConfig("default.yaml", "config_version")
-            val compiled = ArrayList<String>()
-            files.forEachIndexed { index, file ->
-                mutableStatus.value = Status.Deploying(index, files.size, RimeStore.schemaName(file) ?: file.name)
-                val id = RimeStore.schemaId(file)
-                if (RimeNative.nativeDeploySchema(file.path) && id != null && id !in compiled) {
-                    compiled += id
-                } else {
-                    DebugLog.w(TAG, "schema ${file.name} did not compile")
-                }
-            }
-            mutableStatus.value = Status.Deploying(files.size, files.size, null)
-            // The list names only what compiled, so the schema list and the
-            // pickers never offer one that cannot load.
-            if (compiled != ids) {
-                RimeStore.writeSchemaList(dir, compiled)
-                RimeNative.nativeDeployConfig("default.yaml", "config_version")
-            }
-            RimeStore.recordDeploy(dir, token, compiled)
-            startLocked(dir, compiled)
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            DebugLog.w(TAG, "deploy failed: ${e.javaClass.simpleName}: ${e.message}")
-            mutableStatus.value = Status.Failed(e.message.orEmpty())
-        } finally {
-            lock.unlock()
-        }
-    }
-
-    private fun startLocked(dir: File, compiled: List<String>) {
-        if (started) return
-        if (!RimeNative.nativeStart(RimeStore.sharedDir(dir).path, RimeStore.userDir(dir).path, version)) {
-            mutableStatus.value = Status.Failed("librime did not start")
-            return
-        }
-        session = RimeNative.nativeCreateSession()
-        currentSchema = null
-        currentOptions = null
-        mirrorInput = ""
-        mirrorChosen = 0
-        val names = RimeNative.nativeSchemaList().associate { it.substringBefore('\t') to it.substringAfter('\t', "") }
-        schemaIds = compiled
-        generation++
-        started = true
-        mutableStatus.value = Status.Ready(compiled.map { RimeSchema(it, names[it].orEmpty().ifBlank { it }) })
-        ConversionEngines.changed()
+        // Disabled in custom slim build
     }
 
     /** Stops librime and drops the session; the composers fall back to the built-in ones. */
-    private fun stop(status: Status) {
-        lock.lock()
-        try {
-            stopLocked()
-        } finally {
-            lock.unlock()
-        }
-        mutableStatus.value = status
-        ConversionEngines.changed()
-    }
-
-    private fun stopLocked() {
-        if (!started) return
-        started = false
-        if (session != 0L) RimeNative.nativeDestroySession(session)
-        session = 0L
-        RimeNative.nativeStop()
-    }
-
     /** Deletes every pack's unpacked files, the imports, the compiled schemas and the user dictionaries. */
     fun deleteAll(context: Context) {
-        val dir = context.applicationContext.filesDir
-        scope.launch {
-            stop(Status.Off)
-            RimeStore.deleteAll(dir)
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -295,17 +163,7 @@ object RimeRuntime {
      * the input when the pick did not finish it.
      */
     internal fun pick(schema: String, options: RimeOptions, input: String, index: Int, consumed: Int) {
-        withSession { session ->
-            val offset = syncLocked(session, schema, options, input) ?: return@withSession
-            val committed = RimeNative.nativeSelect(session, index) ?: return@withSession
-            if (committed.isNotEmpty() || offset + consumed >= mirrorInput.length) {
-                mirrorInput = ""
-                mirrorChosen = 0
-            } else {
-                mirrorChosen = offset + consumed
-            }
-            generation++
-        }
+        // Disabled in custom slim build
     }
 
     private inline fun <T> withSession(block: (Long) -> T): T? {
@@ -325,28 +183,7 @@ object RimeRuntime {
      * null when the schema would not load.
      */
     private fun syncLocked(session: Long, schema: String, options: RimeOptions, input: String): Int? {
-        if (currentSchema != schema) {
-            if (!RimeNative.nativeSelectSchema(session, schema)) {
-                currentSchema = null
-                return null
-            }
-            currentSchema = schema
-            currentOptions = null
-            mirrorInput = ""
-        }
-        if (currentOptions != options) {
-            RimeNative.nativeSetOption(session, "ascii_mode", false)
-            for ((name, value) in options.values) RimeNative.nativeSetOption(session, name, value)
-            currentOptions = options
-            mirrorInput = ""
-        }
-        if (mirrorInput.isNotEmpty() && mirrorChosen <= mirrorInput.length && mirrorInput.substring(mirrorChosen) == input) {
-            return mirrorChosen
-        }
-        RimeNative.nativeSetInput(session, input)
-        mirrorInput = input
-        mirrorChosen = 0
-        return 0
+        return null
     }
 
     /** Maps a UTF-8 byte offset into [text] to a character offset. */

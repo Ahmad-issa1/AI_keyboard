@@ -3,7 +3,6 @@ package com.wasimaster.wmkeyboard.core.homeassistant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -149,18 +148,11 @@ class HaSocket(
     val isLive: Boolean get() = live
 
     fun start() {
-        if (runner?.isActive == true) return
-        runner = scope.launch { run() }
+        // Disabled in custom slim build
     }
 
     fun stop() {
-        runner?.cancel()
-        runner = null
-        connection?.close()
-        connection = null
-        live = false
-        failPending(HaNotConnectedException())
-        _phase.value = HaPhase.OFFLINE
+        // Disabled in custom slim build
     }
 
     /** Forget the entity map: the owner switched server or signed out. */
@@ -169,192 +161,14 @@ class HaSocket(
     }
 
     private suspend fun run() {
-        backoffIndex = 0
-        // Its own job, not `runner`: on a multi-threaded scope the loop can start before
-        // launch returns and `runner` is set, and would end before its first try.
-        while (scope.isActive && currentCoroutineContext().isActive) {
-            val outcome = attempt()
-            live = false
-            connection = null
-            failPending(HaNotConnectedException())
-            when (outcome) {
-                Outcome.AUTH_FAILED -> {
-                    // The owner hears first: whoever watches the phase may act on it at once.
-                    events.onTokenRejected()
-                    _phase.value = HaPhase.TOKEN_REJECTED
-                    return
-                }
-                Outcome.NO_ADDRESS, Outcome.NO_TOKEN -> {
-                    _phase.value = HaPhase.OFFLINE
-                    return
-                }
-                Outcome.WAS_LIVE -> backoffIndex = 0
-                // The address that last worked did not answer this time (the phone left
-                // home, say): forget it, so the owner may try its other address next.
-                Outcome.FAILED -> connectedUrl = null
-            }
-            _phase.value = HaPhase.UNREACHABLE
-            delay(BACKOFF_MS[backoffIndex.coerceAtMost(BACKOFF_MS.lastIndex)])
-            backoffIndex++
-        }
+        // Disabled in custom slim build
     }
 
     private enum class Outcome { NO_ADDRESS, NO_TOKEN, AUTH_FAILED, WAS_LIVE, FAILED }
 
-    @Suppress("detekt.LongMethod", "detekt.CyclomaticComplexMethod")
-    private suspend fun attempt(): Outcome {
-        val target = url() ?: return Outcome.NO_ADDRESS
-        val access = token() ?: return Outcome.NO_TOKEN
-        _phase.value = HaPhase.CONNECTING
-        val inbound = Channel<Inbound>(Channel.UNLIMITED)
-        val conn = transport.connect(
-            target.websocket,
-            object : HaTransport.Listener {
-                override fun onOpen() = Unit
-                override fun onMessage(text: String) {
-                    inbound.trySend(Inbound.Text(text))
-                }
-                override fun onClosed(code: Int, reason: String) {
-                    inbound.trySend(Inbound.Closed(code, reason))
-                }
-                override fun onFailure(t: Throwable) {
-                    inbound.trySend(Inbound.Failed(t))
-                }
-            },
-        )
-        connection = conn
-        var wasLive = false
-        var authFailed = false
-        var pinger: Job? = null
-        var cause: Throwable? = null
-        try {
-            val opened = withTimeoutOrNull(CONNECT_TIMEOUT_MS) { inbound.receive() } ?: return Outcome.FAILED
-            var next: Inbound? = opened
-            while (true) {
-                val msg = next ?: break
-                when (msg) {
-                    is Inbound.Closed -> break
-                    is Inbound.Failed -> {
-                        cause = msg.cause
-                        break
-                    }
-                    is Inbound.Text -> {
-                        val o = runCatching { HaJson.parseToJsonElement(msg.text) as? JsonObject }.getOrNull()
-                        when (o?.str("type")) {
-                            "auth_required" -> {
-                                _phase.value = HaPhase.AUTHENTICATING
-                                conn.send(HaJson.encodeToString(JsonObject.serializer(), buildJsonObject {
-                                    put("type", "auth")
-                                    put("access_token", access)
-                                }))
-                            }
-                            "auth_ok" -> {
-                                haVersion = o.str("ha_version")
-                                connectedUrl = target
-                                live = true
-                                wasLive = true
-                                nextId.set(1)
-                                _phase.value = HaPhase.LIVE
-                                events.onAuthenticated(haVersion)
-                                scope.launch { runCatching { subscribeEntities() } }
-                                pinger = scope.launch { pingLoop(conn) }
-                            }
-                            "auth_invalid" -> {
-                                authFailed = true
-                                break
-                            }
-                            "result" -> onResult(o)
-                            "event" -> onEvent(o)
-                            "pong" -> onResult(o)
-                            else -> Unit
-                        }
-                    }
-                }
-                next = if (live) {
-                    inbound.receive()
-                } else {
-                    withTimeoutOrNull(CONNECT_TIMEOUT_MS) { inbound.receive() }
-                }
-            }
-        } finally {
-            pinger?.cancel()
-            live = false
-            runCatching { conn.close() }
-            inbound.close()
-        }
-        if (authFailed) return Outcome.AUTH_FAILED
-        if (wasLive) {
-            events.onDropped(cause)
-            return Outcome.WAS_LIVE
-        }
-        return Outcome.FAILED
-    }
-
-    private suspend fun pingLoop(conn: HaTransport.Connection) {
-        while (live) {
-            delay(PING_INTERVAL_MS)
-            if (!live) return
-            val answered = withTimeoutOrNull(PING_TIMEOUT_MS) { runCatching { send("ping") }.isSuccess }
-            if (answered != true) {
-                runCatching { conn.close(GOING_AWAY, "ping timeout") }
-                return
-            }
-        }
-    }
-
-    private fun onResult(o: JsonObject) {
-        val id = o.int("id") ?: return
-        val waiter = pending.remove(id) ?: return
-        if (o.str("type") == "pong" || o.bool("success") == true) {
-            waiter.complete(o["result"] ?: JsonObject(emptyMap()))
-        } else {
-            val err = o.obj("error")
-            waiter.completeExceptionally(HaCommandException(err?.str("code") ?: "unknown", err?.str("message") ?: ""))
-        }
-    }
-
-    private fun onEvent(o: JsonObject) {
-        val id = o.int("id") ?: return
-        if (id != subscriptionId) return
-        val ev = o.obj("event") ?: return
-        applyCompressed(ev)
-    }
-
     /** One `subscribe_entities` event: `a` adds, `c` changes, `r` removes. */
     internal fun applyCompressed(ev: JsonObject) {
-        // A new subscription opens with every entity under `a`; whatever the old
-        // map holds beyond that was deleted while the socket was down.
-        val fresh = snapshotNext && ev.obj("a") != null
-        if (fresh) snapshotNext = false
-        val previous = _entities.value
-        val current = if (fresh) LinkedHashMap() else LinkedHashMap(previous)
-        val changed = LinkedHashSet<String>()
-        ev.obj("a")?.forEach { (id, v) ->
-            current[id] = HaEntity.fromCompressed(id, v.jsonObject).copy(home = home)
-            changed += id
-        }
-        ev.obj("c")?.forEach { (id, v) ->
-            val old = current[id]
-            current[id] = old?.applyCompressedChange(v.jsonObject)
-                ?: HaEntity.fromCompressed(id, v.jsonObject.obj("+") ?: JsonObject(emptyMap())).copy(home = home)
-            changed += id
-        }
-        ev.arr("r")?.forEach { id ->
-            id.stringContent()?.let {
-                current.remove(it)
-                changed += it
-            }
-        }
-        if (fresh) previous.keys.filterTo(changed) { it !in current }
-        if (changed.isEmpty()) return
-        _entities.value = current
-        _changes.tryEmit(changed)
-    }
-
-    private fun failPending(cause: Throwable) {
-        val waiting = pending.values.toList()
-        pending.clear()
-        waiting.forEach { it.completeExceptionally(cause) }
+        // Disabled in custom slim build
     }
 
     // ---- Commands ----------------------------------------------------------
@@ -381,20 +195,6 @@ class HaSocket(
             pending.remove(id)
             throw IOException("timed out: $type")
         }
-    }
-
-    private suspend fun subscribeEntities() {
-        val conn = connection?.takeIf { live } ?: return
-        val id = nextId.getAndIncrement()
-        subscriptionId = id
-        snapshotNext = true
-        val waiter = CompletableDeferred<JsonElement>()
-        pending[id] = waiter
-        conn.send(HaJson.encodeToString(JsonObject.serializer(), buildJsonObject {
-            put("id", id)
-            put("type", "subscribe_entities")
-        }))
-        withTimeoutOrNull(COMMAND_TIMEOUT_MS) { waiter.await() }
     }
 
     suspend fun callService(call: HaServiceCall): JsonElement = send("call_service") {

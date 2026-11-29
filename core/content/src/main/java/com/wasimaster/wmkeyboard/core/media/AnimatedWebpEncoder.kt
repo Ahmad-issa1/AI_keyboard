@@ -82,16 +82,7 @@ class AnimatedWebpEncoder(
      */
     @Synchronized
     fun addFrame(bitmap: Bitmap, timestampMs: Int): Boolean {
-        if (!open() || bitmap.width != width || bitmap.height != height) return false
-        if (bitmap.config == Bitmap.Config.ARGB_8888) {
-            return WebpAnimNative.nativeAddBitmap(handle, bitmap, timestampMs, quality, lossless, method)
-        }
-        val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return false
-        return try {
-            WebpAnimNative.nativeAddBitmap(handle, copy, timestampMs, quality, lossless, method)
-        } finally {
-            copy.recycle()
-        }
+        return false
     }
 
     /**
@@ -100,8 +91,7 @@ class AnimatedWebpEncoder(
      */
     @Synchronized
     fun addFrame(argb: IntArray, timestampMs: Int): Boolean {
-        if (!open() || argb.size != width * height) return false
-        return WebpAnimNative.nativeAddArgb(handle, argb, timestampMs, quality, lossless, method)
+        return false
     }
 
     /**
@@ -111,15 +101,12 @@ class AnimatedWebpEncoder(
      */
     @Synchronized
     fun finish(endTimestampMs: Int): ByteArray? {
-        if (!open()) return null
-        finished = true
-        return WebpAnimNative.nativeAssemble(handle, endTimestampMs)
+        return null
     }
 
     @Synchronized
     override fun close() {
-        if (handle != 0L) WebpAnimNative.nativeDelete(handle)
-        handle = 0
+        // Disabled in custom slim build
     }
 
     private fun open(): Boolean = handle != 0L && !finished

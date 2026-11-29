@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.tools.yomichan
 
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteStatement
 import android.os.StatFs
 import java.io.File
 import java.io.FilterInputStream
@@ -50,8 +49,7 @@ object YomichanImport {
             .associateBy { it.name.substringAfterLast('/') }
 
     fun isDictionary(zip: ZipFile): Boolean {
-        val names = entriesByName(zip).keys
-        return YomichanFormat.INDEX in names && names.any { YomichanFormat.TERM_BANK.matches(it) }
+        return false
     }
 
     /**
@@ -132,15 +130,7 @@ object YomichanImport {
         entry.name.substringAfterLast('_').substringBefore('.').toIntOrNull() ?: Int.MAX_VALUE
 
     internal fun createTables(db: SQLiteDatabase) {
-        // A staging file: nothing to roll back to, so no journal and no fsyncs.
-        db.rawQuery("PRAGMA journal_mode=OFF", null).use { it.moveToFirst() }
-        db.execSQL("PRAGMA synchronous=OFF")
-        db.execSQL(
-            "CREATE TABLE terms (term TEXT NOT NULL, fold TEXT NOT NULL, reading TEXT NOT NULL, " +
-                "def_tags TEXT, rules TEXT, score INTEGER, glossary TEXT, seq INTEGER, term_tags TEXT)",
-        )
-        db.execSQL("CREATE TABLE meta (term TEXT NOT NULL, mode TEXT NOT NULL, data TEXT NOT NULL)")
-        db.execSQL("CREATE TABLE tags (name TEXT PRIMARY KEY, category TEXT, notes TEXT)")
+        // Disabled in custom slim build
     }
 
     /** Each row of one bank, streamed; the bank's stream is closed afterwards. */
@@ -170,81 +160,15 @@ object YomichanImport {
     }
 
     private fun writeTerms(db: SQLiteDatabase, zip: ZipFile, banks: List<ZipEntry>, format: Int, counted: (Long) -> Unit): Int {
-        var count = 0
-        val insert = db.compileStatement(
-            "INSERT INTO terms (term, fold, reading, def_tags, rules, score, glossary, seq, term_tags) VALUES (?,?,?,?,?,?,?,?,?)",
-        )
-        insert.use {
-            batched(db) { tick ->
-                for (bank in banks) {
-                    forEachRow(zip, bank, counted) { row ->
-                        val term = YomichanFormat.term(row, format)
-                        if (term != null && term.glossary.isNotEmpty()) {
-                            bindTerm(insert, term)
-                            insert.executeInsert()
-                            count++
-                            tick()
-                        }
-                    }
-                }
-            }
-        }
-        return count
-    }
-
-    private fun bindTerm(insert: SQLiteStatement, term: YomichanFormat.Term) {
-        insert.clearBindings()
-        insert.bindString(1, term.term)
-        insert.bindString(2, fold(term.term))
-        insert.bindString(3, term.reading)
-        insert.bindString(4, term.definitionTags)
-        insert.bindString(5, term.rules)
-        insert.bindLong(6, term.score.toLong())
-        insert.bindString(7, term.glossary.joinToString("\n"))
-        insert.bindLong(8, term.sequence.toLong())
-        insert.bindString(9, term.termTags)
+        return 0
     }
 
     private fun writeMeta(db: SQLiteDatabase, zip: ZipFile, banks: List<ZipEntry>, counted: (Long) -> Unit) {
-        val insert = db.compileStatement("INSERT INTO meta (term, mode, data) VALUES (?,?,?)")
-        insert.use {
-            batched(db) { tick ->
-                for (bank in banks) {
-                    forEachRow(zip, bank, counted) { row ->
-                        val meta = YomichanFormat.meta(row)
-                        if (meta != null) {
-                            insert.clearBindings()
-                            insert.bindString(1, meta.term)
-                            insert.bindString(2, meta.mode)
-                            insert.bindString(3, meta.data.toString())
-                            insert.executeInsert()
-                            tick()
-                        }
-                    }
-                }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     private fun writeTags(db: SQLiteDatabase, zip: ZipFile, banks: List<ZipEntry>, counted: (Long) -> Unit) {
-        val insert = db.compileStatement("INSERT OR REPLACE INTO tags (name, category, notes) VALUES (?,?,?)")
-        insert.use {
-            batched(db) { tick ->
-                for (bank in banks) {
-                    forEachRow(zip, bank, counted) { row ->
-                        val tag = YomichanFormat.tag(row)
-                        if (tag != null) {
-                            insert.clearBindings()
-                            insert.bindString(1, tag.name)
-                            insert.bindString(2, tag.category)
-                            insert.bindString(3, tag.notes)
-                            insert.executeInsert()
-                            tick()
-                        }
-                    }
-                }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** What a look-up compares against: Latin-script dictionaries are asked in any case. */
@@ -256,11 +180,7 @@ object YomichanImport {
      * (大辞林) is named by its hash instead.
      */
     fun idFor(title: String): String {
-        val slug = title.lowercase(Locale.ROOT)
-            .replace(Regex("[^a-z0-9]+"), "-")
-            .trim('-')
-            .take(48)
-        return slug.ifEmpty { "dict-" + Integer.toHexString(title.hashCode()) }
+        return ""
     }
 
     /** Reports every byte read through it, for the import's progress bar. */

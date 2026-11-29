@@ -5,7 +5,6 @@ import com.wasimaster.wmkeyboard.core.localllm.AcceleratorVerdicts
 import com.wasimaster.wmkeyboard.core.localllm.NpuSupport
 import com.wasimaster.wmkeyboard.core.modules.NpuModelBuild
 import com.wasimaster.wmkeyboard.core.modules.NpuModelDownloads
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
 import java.io.File
 
 /**
@@ -62,21 +61,19 @@ object SemanticNpu {
         soc?.takeIf { build(it) != null }?.let { file(noBackupFilesDir, it) }?.takeIf { it.isFile }
 
     fun start(context: Context) {
-        val build = build() ?: return
-        NpuModelDownloads.start(build, file(context.noBackupFilesDir, build.soc), NetSource.DOWNLOAD_SEMANTIC)
+        // Disabled in custom slim build
     }
 
     /** Deletes every chip's encoder: only this phone's is ever fetched, but a restored backup could hold another. */
     fun delete(context: Context) {
-        for (build in BUILDS) NpuModelDownloads.delete(file(context.noBackupFilesDir, build.soc))
+        // Disabled in custom slim build
     }
 
     fun bytesOnDisk(noBackupFilesDir: File): Long = BUILDS.sumOf { NpuModelDownloads.bytesOnDisk(file(noBackupFilesDir, it.soc)) }
 
     /** Whether this phone's encoder failed on its NPU, as stored; the engine then runs the CPU encoder. */
     fun failedHere(context: Context): Boolean {
-        val file = downloadedFile(context.noBackupFilesDir) ?: return false
-        return AcceleratorVerdicts.key(context, file) in AcceleratorVerdicts.storedFailures(context, FAILED_FILE)
+        return false
     }
 
     private fun bundle(soc: String, name: String, bytes: Long, sha256: String, start: Long, end: Long) = NpuModelBuild(

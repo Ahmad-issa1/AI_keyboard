@@ -2,8 +2,6 @@ package com.wasimaster.wmkeyboard.core.localllm
 
 import android.app.ActivityManager
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 import com.wasimaster.wmkeyboard.core.modules.ModuleGate
 import com.wasimaster.wmkeyboard.core.modules.ModuleState
@@ -55,8 +53,7 @@ object LlamaCpp {
      * GPU or NPU picked pay for them.
      */
     fun prepareGpu(backend: LocalLlmBackend = LocalLlmBackend.GPU) {
-        val gate = LlamaGpu.gateFor(backend) ?: return
-        if (!gate.installed) gate.requestInstall()
+        // Disabled in custom slim build
     }
 
     /**
@@ -65,11 +62,7 @@ object LlamaCpp {
      * ([GgufFile.projectorFor]). Null when the model cannot read pictures.
      */
     fun projectorFor(modelFile: File): File? {
-        val dir = modelFile.parentFile ?: return null
-        LocalLlmCatalog.models.firstOrNull { it.id == dir.name && it.fileName == modelFile.name }?.let { model ->
-            return model.projector?.let { File(dir, it.fileName) }?.takeIf { it.isFile }
-        }
-        return GgufFile.projectorFor(modelFile)
+        return null
     }
 
     private val instance by lazy { LlamaCppRuntime() }
@@ -117,6 +110,16 @@ object LlamaCpp {
         }
         started = true
         return instance
+    }
+
+    /**
+     * For a load that does not come through [runtime] ([ZenzConverter]): the
+     * build [backend] would load, set before the process's first load, so
+     * typing Japanese first does not tie a GPU user's chat model to a CPU
+     * build until the next process.
+     */
+    internal fun chooseLibrary(context: Context, backend: LocalLlmBackend) {
+        // Disabled in custom slim build
     }
 
     /** Frees the loaded model, if any. Non-blocking, like LiteRT-LM's. */
@@ -319,26 +322,7 @@ internal class LlamaCppRuntime : LlmRuntime {
      * build has not taken a process down here since the last update.
      */
     fun gpuLibraryWanted(context: Context, backend: LocalLlmBackend): String? {
-        if (backend == LocalLlmBackend.CPU) return null
-        val library = LlamaGpu.library ?: return null
-        val gate = LlamaGpu.gate ?: return null
-        // Still to come: this process runs on the CPU, and the next one
-        // loads the GPU build once it is here.
-        if (!gate.installed) {
-            gate.requestInstall()
-            return null
-        }
-        lock.lock()
-        try {
-            libraryVerdicts.load(context)
-            if (libraryKey(context) in libraryVerdicts) return null
-            // The NPU's DSP finds its half of the library by a search path
-            // that has to be set before the library starts its backend.
-            if (library == LlamaNative.LIBRARY_HEXAGON && !LlamaHexagon.prepare(context)) return null
-            return library
-        } finally {
-            lock.unlock()
-        }
+        return null
     }
 
     override fun generate(
@@ -350,14 +334,7 @@ internal class LlamaCppRuntime : LlmRuntime {
         user: String,
         onPartial: ((String) -> Unit)?,
     ): String {
-        val messages = buildList {
-            if (system.isNotBlank()) add(LlamaMessage(LlamaMessage.SYSTEM, system))
-            add(LlamaMessage(LlamaMessage.USER, user))
-        }
-        val ticket = stops.get()
-        return withSession(context, modelFile, backend, contextTokens, vision = false) { active ->
-            answer(context, active, messages, emptyList(), onPartial, ticket).text
-        }
+        return ""
     }
 
     override fun generateWithImages(
@@ -370,16 +347,7 @@ internal class LlamaCppRuntime : LlmRuntime {
         images: List<ByteArray>,
         onPartial: ((String) -> Unit)?,
     ): String {
-        if (images.isEmpty()) return generate(context, modelFile, backend, contextTokens, system, user, onPartial)
-        val ticket = stops.get()
-        val pictures = picturesFor(context, modelFile, images)
-        val messages = buildList {
-            if (system.isNotBlank()) add(LlamaMessage(LlamaMessage.SYSTEM, system))
-            add(LlamaMessage(LlamaMessage.USER, user))
-        }
-        return withSession(context, modelFile, backend, contextTokens, vision = true) { active ->
-            answer(context, active, messages, pictures, onPartial, ticket).text
-        }
+        return ""
     }
 
     override fun chatSession(
@@ -397,21 +365,11 @@ internal class LlamaCppRuntime : LlmRuntime {
      * pressed stayed loaded (#1219).
      */
     override fun release() {
-        if (!lock.tryLock()) {
-            releaseWanted = true
-            // It may have ended between the two: then nobody is left to see the flag.
-            if (!lock.tryLock()) return
-        }
-        try {
-            releaseLocked()
-        } finally {
-            lock.unlock()
-        }
+        // Disabled in custom slim build
     }
 
     override fun stop() {
-        stops.incrementAndGet()
-        running?.abort()
+        // Disabled in custom slim build
     }
 
     override fun gpuMemoryMayBeStranded(): Boolean = gpuReleased && !gpuLoaded
@@ -422,8 +380,7 @@ internal class LlamaCppRuntime : LlmRuntime {
      * freed, which only the process ending gives back.
      */
     override fun strandedGpuMemoryKb(): Long {
-        if (!gpuMemoryMayBeStranded() || gpuBaselineKb < 0) return 0L
-        return (AcceleratorVerdicts.graphicsKb() - gpuBaselineKb).coerceAtLeast(0L)
+        return 0L
     }
 
     fun score(context: Context, modelFile: File, text: String, contextTokens: Int): List<LlamaTokenScore> =
@@ -442,13 +399,6 @@ internal class LlamaCppRuntime : LlmRuntime {
      * picture decodes: every case where the caller's other reader should
      * take over.
      */
-    private fun picturesFor(context: Context, modelFile: File, images: List<ByteArray>): List<LlamaImage> {
-        val refused = VisionUnsupportedException(context.getString(R.string.core_intel_llm_engine_error_vision))
-        val projector = LlamaCpp.projectorFor(modelFile) ?: throw refused
-        if (projector.path in visionRefused) throw refused
-        return images.take(MAX_IMAGES).mapNotNull { decodeImage(it) }.ifEmpty { throw refused }
-    }
-
     /**
      * A chat whose messages are rendered with the model's template on every
      * turn. The KV cache already holds the earlier turns whenever the context
@@ -475,55 +425,17 @@ internal class LlamaCppRuntime : LlmRuntime {
             sendMessage(user, emptyList(), onPartial)
 
         override fun sendMessage(user: String, images: List<ByteArray>, onPartial: ((String) -> Unit)?): String {
-            check(!closed) { "Session is closed" }
-            val ticket = stops.get()
-            val pictures = if (images.isEmpty()) emptyList() else picturesFor(context, modelFile, images)
-            return withSession(context, modelFile, backend, contextTokens, vision = pictures.isNotEmpty()) { active ->
-                val answer = answerFitting(active, user, pictures, onPartial, ticket)
-                history.add(ChatReplay.Turn(fromUser = true, text = user))
-                history.add(ChatReplay.Turn(fromUser = false, text = answer))
-                answer
-            }
-        }
+        return ""
+    }
 
         /**
          * Drops the oldest exchanges until the conversation fits the window
          * with room to answer; the system prompt and the new message always
          * stay.
          */
-        private fun answerFitting(
-            active: LlamaSession,
-            user: String,
-            pictures: List<LlamaImage>,
-            onPartial: ((String) -> Unit)?,
-            ticket: Int,
-        ): String {
-            var skip = 0
-            while (true) {
-                val messages = buildList {
-                    if (system.isNotBlank()) add(LlamaMessage(LlamaMessage.SYSTEM, system))
-                    history.drop(skip).forEach { turn ->
-                        add(LlamaMessage(if (turn.fromUser) LlamaMessage.USER else LlamaMessage.ASSISTANT, turn.text))
-                    }
-                    add(LlamaMessage(LlamaMessage.USER, user))
-                }
-                try {
-                    return answer(context, active, messages, pictures, onPartial, ticket).text
-                } catch (e: LlamaPromptTooLong) {
-                    if (skip >= history.size) throw e
-                    skip = (skip + 2).coerceAtMost(history.size)
-                }
-            }
-        }
-
         override fun seed(transcript: List<ChatReplay.Turn>) {
-            lock.lock()
-            try {
-                if (history.isEmpty()) history.addAll(transcript)
-            } finally {
-                lock.unlock()
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         /**
          * An answer Stop cut short. [sendMessage] has already recorded what
@@ -531,21 +443,8 @@ internal class LlamaCppRuntime : LlmRuntime {
          * corrects the record when the caller's text differs.
          */
         override fun recordStoppedTurn(user: String, fullAnswer: String) {
-            lock.lock()
-            try {
-                if (closed) return
-                val last = history.lastOrNull()
-                val before = history.getOrNull(history.size - 2)
-                if (last != null && !last.fromUser && before?.fromUser == true && before.text == user) {
-                    history[history.size - 1] = ChatReplay.Turn(fromUser = false, text = fullAnswer)
-                } else {
-                    history.add(ChatReplay.Turn(fromUser = true, text = user))
-                    history.add(ChatReplay.Turn(fromUser = false, text = fullAnswer))
-                }
-            } finally {
-                lock.unlock()
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         override fun close() {
             closed = true
@@ -562,62 +461,6 @@ internal class LlamaCppRuntime : LlmRuntime {
      * on the GPU is blamed on it: the model goes to the CPU from the next try
      * on. A [stop] since [ticket] ends it with what it has. Lock held.
      */
-    private fun answer(
-        context: Context,
-        active: LlamaSession,
-        messages: List<LlamaMessage>,
-        pictures: List<LlamaImage>,
-        onPartial: ((String) -> Unit)?,
-        ticket: Int,
-    ): LlamaAnswer {
-        running = active
-        try {
-            // Stopped while it waited for the lock.
-            if (stops.get() != ticket) return LlamaAnswer("", LlamaStop.ABORTED, 0)
-            val promptTokens = try {
-                val loadedVision = vision
-                if (pictures.isNotEmpty() && loadedVision != null) {
-                    active.promptChatImages(loadedVision, messages, pictures)
-                } else {
-                    active.promptChat(messages)
-                }
-            } catch (e: LlamaPromptException) {
-                when (e.code) {
-                    LlamaNative.PROMPT_TOO_LONG ->
-                        throw LlamaPromptTooLong(context.getString(R.string.core_intel_llm_engine_error_too_long))
-                    // Stopped while reading the prompt: no answer yet.
-                    LlamaNative.PROMPT_ABORTED -> return LlamaAnswer("", LlamaStop.ABORTED, 0)
-                    LlamaNative.PROMPT_TEMPLATE_FAILED ->
-                        throw IOException(context.getString(R.string.core_intel_llm_engine_error_template), e)
-                    LlamaNative.PROMPT_IMAGE_FAILED -> {
-                        if (active.model.onGpu) throw gpuFailure(context, e)
-                        vision?.let { visionRefused += it.file.path }
-                        throw VisionUnsupportedException(context.getString(R.string.core_intel_llm_engine_error_vision), e)
-                    }
-                    else -> {
-                        if (active.model.onGpu) throw gpuFailure(context, e)
-                        throw IOException(context.getString(R.string.core_intel_llm_engine_error_memory), e)
-                    }
-                }
-            }
-            // The kernels compiled and ran a whole prompt: what crashes a
-            // driver has had its chance.
-            gpuVerdicts.confirm()
-            // Loading the prompt clears the abort flag, so a stop that landed
-            // just before it is only seen here.
-            if (stops.get() != ticket) return LlamaAnswer("", LlamaStop.ABORTED, 0)
-            val room = active.contextSize - promptTokens
-            val result = active.generate(minOf(room, MAX_ANSWER_TOKENS), onPartial)
-            if (result.stop == LlamaStop.ERROR && result.text.isEmpty()) {
-                if (active.model.onGpu) throw gpuFailure(context, null)
-                throw IOException(context.getString(R.string.core_intel_llm_engine_error_memory))
-            }
-            return result
-        } finally {
-            running = null
-        }
-    }
-
     /**
      * The GPU took the model but failed it part way, usually for memory:
      * remembered, so the retry runs on the CPU without the user having to
@@ -746,14 +589,7 @@ internal class LlamaCppRuntime : LlmRuntime {
      * library's own attempt. Lock held.
      */
     private fun gpuReady(context: Context): Boolean {
-        if (!LlamaNative.gpuLibrary) return false
-        libraryVerdicts.load(context)
-        val key = libraryKey(context)
-        if (key in libraryVerdicts) return false
-        libraryVerdicts.begin(context, key)
-        val found = runCatching { LlamaGpu.devices() }.getOrDefault(emptyList())
-        libraryVerdicts.confirm()
-        return found.isNotEmpty()
+        return false
     }
 
     /**
@@ -813,13 +649,7 @@ internal class LlamaCppRuntime : LlmRuntime {
      * goes to the caller's fallback. Lock held.
      */
     private fun attachVision(context: Context, modelFile: File, loaded: LlamaModel) {
-        val refused = VisionUnsupportedException(context.getString(R.string.core_intel_llm_engine_error_vision))
-        val projector = LlamaCpp.projectorFor(modelFile) ?: throw refused
-        if (projector.path in visionRefused) throw refused
-        vision = LlamaVision.open(loaded, projector, loaded.onGpu, LlamaThreads.forDevice()) ?: run {
-            visionRefused += projector.path
-            throw refused
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -850,19 +680,7 @@ internal class LlamaCppRuntime : LlmRuntime {
     )
 
     private fun releaseLocked() {
-        releaseWanted = false
-        vision?.close()
-        vision = null
-        session?.close()
-        session = null
-        model?.close()
-        model = null
-        if (gpuLoaded) gpuReleased = true
-        gpuLoaded = false
-        // Torn down by this code, not by a crash.
-        if (loadedKey != null) gpuVerdicts.confirm()
-        loadedKey = null
-        loadedGpuKey = null
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -921,42 +739,8 @@ internal class LlamaCppRuntime : LlmRuntime {
         fun decodeImage(bytes: ByteArray): LlamaImage? = runCatching { decodeOrNull(bytes) }.getOrNull()
 
         private fun decodeOrNull(bytes: ByteArray): LlamaImage? {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_IMAGE_SIDE) sample *= 2
-            val options = BitmapFactory.Options().apply {
-                inSampleSize = sample
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            }
-            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
-            val longer = maxOf(decoded.width, decoded.height)
-            val bitmap = if (longer > MAX_IMAGE_SIDE) {
-                val scale = MAX_IMAGE_SIDE.toFloat() / longer
-                Bitmap.createScaledBitmap(
-                    decoded,
-                    (decoded.width * scale).toInt().coerceAtLeast(1),
-                    (decoded.height * scale).toInt().coerceAtLeast(1),
-                    true,
-                ).also { if (it !== decoded) decoded.recycle() }
-            } else {
-                decoded
-            }
-            val width = bitmap.width
-            val height = bitmap.height
-            val pixels = IntArray(width * height)
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-            bitmap.recycle()
-            val rgb = ByteArray(pixels.size * 3)
-            for (i in pixels.indices) {
-                val p = pixels[i]
-                rgb[i * 3] = (p shr 16).toByte()
-                rgb[i * 3 + 1] = (p shr 8).toByte()
-                rgb[i * 3 + 2] = p.toByte()
-            }
-            return LlamaImage(width, height, rgb)
-        }
+        return null
+    }
     }
 }
 
@@ -967,12 +751,7 @@ internal object LlamaThreads {
     private var cached = 0
 
     fun forDevice(): Int {
-        cached.takeIf { it > 0 }?.let { return it }
-        return pick(
-            cores = Runtime.getRuntime().availableProcessors(),
-            capacities = readPerCore("cpu_capacity"),
-            maxFreqs = readPerCore("cpufreq/cpuinfo_max_freq"),
-        ).also { cached = it }
+        return 0
     }
 
     /**
@@ -984,24 +763,7 @@ internal object LlamaThreads {
      * cores when every one runs at the same clock. Between 1 and 8.
      */
     fun pick(cores: Int, capacities: List<Long>, maxFreqs: List<Long>): Int {
-        val big = when {
-            capacities.size == cores && capacities.max() > 0 -> {
-                val top = capacities.max()
-                capacities.count { it * 2 >= top }
-            }
-            maxFreqs.size == cores && maxFreqs.distinct().size > 1 -> {
-                val slowest = maxFreqs.min()
-                maxFreqs.count { it > slowest }
-            }
-            else -> (cores + 1) / 2
-        }
-        return big.coerceIn(1, 8)
+        return 0
     }
 
-    private fun readPerCore(path: String): List<Long> {
-        val cores = Runtime.getRuntime().availableProcessors()
-        return (0 until cores).mapNotNull { cpu ->
-            runCatching { File("/sys/devices/system/cpu/cpu$cpu/$path").readText().trim().toLong() }.getOrNull()
-        }
-    }
 }

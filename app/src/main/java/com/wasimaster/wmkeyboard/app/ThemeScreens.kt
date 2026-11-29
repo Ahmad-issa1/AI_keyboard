@@ -405,7 +405,9 @@ import com.wasimaster.wmkeyboard.core.theme.withExtractedImages
 import com.wasimaster.wmkeyboard.core.util.readTextCapped
 import com.wasimaster.wmkeyboard.core.util.requireInputStream
 import com.wasimaster.wmkeyboard.core.util.runCancellable
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -2931,7 +2933,7 @@ private fun AppColorsGroup(repository: SettingsRepository, settings: LiveSetting
                 info = stringResource(R.string.theme_app_colors_style_info),
             ) { value -> scope.launch { repository.setAppColorsStyle(value) } }
         }
-        item(visible = on && picks > 0) {
+        item(visible = on && picks > 0, waitsOnSetting = false) {
             ActionRow(
                 title = R.string.theme_app_colors_reset_title,
                 subtitle = pluralStringResource(R.plurals.theme_app_colors_reset_subtitle, picks, picks),
@@ -3546,6 +3548,46 @@ private class ThemeEditHistory {
     }
 }
 
+/**
+ * The theme editor's writes to the family [familyId], one at a time.
+ *
+ * A slider's drag makes dozens of edits, and each write saves every theme the
+ * user has. Started one per edit, they queued up and were still landing long
+ * after the drag. Here the edits made during a write wait together and go in
+ * as the next one. Each runs on what is stored by then, so none of them can
+ * put back what another had changed. Used from the main thread only.
+ */
+private class ThemeEdits(
+    private val repository: SettingsRepository,
+    private val scope: CoroutineScope,
+    private val familyId: String,
+) {
+    private val waiting = ArrayList<(ThemeSpec) -> ThemeSpec>()
+    private var writing = false
+
+    fun add(edit: (ThemeSpec) -> ThemeSpec) {
+        waiting += edit
+        if (writing) return
+        writing = true
+        scope.launch {
+            try {
+                // Leaving the editor must not lose the last of a drag.
+                withContext(NonCancellable) {
+                    while (waiting.isNotEmpty()) {
+                        val batch = waiting.toList()
+                        waiting.clear()
+                        repository.editCustomTheme(familyId) { family ->
+                            batch.fold(family) { theme, edit -> edit(theme) }
+                        }
+                    }
+                }
+            } finally {
+                writing = false
+            }
+        }
+    }
+}
+
 /** Theme edits closer together than this undo as one step; see [ThemeEditHistory]. */
 private const val THEME_UNDO_GROUP_MS = 800L
 
@@ -3642,17 +3684,16 @@ private fun ThemeEditorContent(
     val look = remember(settings, themeId, lookId) { OpenLook(settings, themeId, lookId) }
     // Every write goes through the family entry: editing a look must never
     // promote it to a top-level theme of its own.
-    fun update(transform: (ThemeSpec) -> ThemeSpec) {
-        val (family, _) = look.now() ?: return
-        scope.launch { repository.upsertCustomTheme(family.replacingMember(look.id, transform)) }
-    }
+    val edits = remember(repository, familyId) { ThemeEdits(repository, scope, familyId) }
+    fun update(transform: (ThemeSpec) -> ThemeSpec) =
+        edits.add { family -> family.replacingMember(look.id, transform) }
     // Undo and redo over every write to this theme (#665); see ThemeEditHistory.
     val history = remember(familyId) { ThemeEditHistory() }
     val storedFamily = settings.watch { it.customThemes.findThemeFamily(themeId) }
     LaunchedEffect(history, storedFamily) { history.observe(storedFamily) }
     fun restore(family: ThemeSpec?) {
         family ?: return
-        scope.launch { repository.upsertCustomTheme(family) }
+        edits.add { family }
     }
 
     // Which kind of picture the device picker was opened for (#1403): a still
@@ -3660,7 +3701,7 @@ private fun ThemeEditorContent(
     // and has no blur, since blurring a moving picture breaks it.
     var pickingAnimation by rememberSaveable { mutableStateOf(false) }
     val imagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        PickPicture()
     ) { uri ->
         if (uri != null) {
             val (family, theme) = look.now() ?: return@rememberLauncherForActivityResult
@@ -3706,7 +3747,7 @@ private fun ThemeEditorContent(
     // Separate picker for the landscape image: it only swaps that path, and
     // leaves the board alpha alone (the portrait picker already set the scrim).
     val imagePickerLandscape = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        PickPicture()
     ) { uri ->
         if (uri != null) {
             val (family, theme) = look.now() ?: return@rememberLauncherForActivityResult
@@ -4884,7 +4925,7 @@ private fun ThemeEditorContent(
         }
         // Likewise: somebody who never opens the online picker has no key to
         // manage. The picker's own "add a key" action reaches this screen.
-        item(visible = showServices && !OfflineBuild.isThisBuild, level = SettingLevel.STANDARD) {
+        item(visible = showServices && !OfflineBuild.isThisBuild, level = SettingLevel.STANDARD, waitsOnSetting = !OfflineBuild.isThisBuild) {
             NavRow(
                 R.string.photo_services_title,
                 subtitle = stringResource(R.string.photo_services_subtitle),
@@ -5258,7 +5299,7 @@ private fun ThemeEditorContent(
 
     var texturePickerSlot by remember(lookId) { mutableStateOf<KeyTextureSlot?>(null) }
     val texturePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        PickPicture()
     ) { uri ->
         val slot = texturePickerSlot
         texturePickerSlot = null
@@ -5389,7 +5430,7 @@ private fun ThemeEditorContent(
             // switch), never blurs the app: the glass shows the wallpaper instead,
             // which does not change from app to app. Said here, where the switch
             // that cannot work is (Telegram group).
-            item(visible = frost.windowBlur && !blursWindows, level = SettingLevel.ADVANCED) {
+            item(visible = frost.windowBlur && !blursWindows, level = SettingLevel.ADVANCED, waitsOnSetting = false) {
                 Text(
                     stringResource(R.string.theme_glass_window_blur_unavailable),
                     style = MaterialTheme.typography.bodySmall,
@@ -5457,7 +5498,7 @@ private fun ThemeEditorContent(
                     label = stringResource(R.string.theme_glass_wallpaper_band_label),
                 ) { band -> updateFrost { f -> f.copy(wallpaperBand = band.name) } }
             }
-            item(visible = usesWallpaper && wallpaperPixelsPossible && !wallpaperReadable) {
+            item(visible = usesWallpaper && wallpaperPixelsPossible && !wallpaperReadable, waitsOnSetting = false) {
                 // Android 12 and below read the wallpaper's pixels with the
                 // storage permission; without it the glass paints the
                 // wallpaper's colours instead, which is also all Android 13 allows.
@@ -5466,7 +5507,7 @@ private fun ThemeEditorContent(
                     subtitle = stringResource(R.string.theme_glass_wallpaper_permission_subtitle),
                 ) { wallpaperPermission.launch(Manifest.permission.READ_EXTERNAL_STORAGE) }
             }
-            item(visible = usesWallpaper && !wallpaperPixelsPossible) {
+            item(visible = usesWallpaper && !wallpaperPixelsPossible, waitsOnSetting = false) {
                 Text(
                     stringResource(R.string.theme_glass_wallpaper_colours_body),
                     style = MaterialTheme.typography.bodySmall,
@@ -5492,7 +5533,7 @@ private fun ThemeEditorContent(
                     info = stringResource(R.string.theme_glass_blur_board_info),
                 ) { on -> updateFrost { it.copy(blurBoard = on) } }
             }
-            item(visible = !hasBackdrop) {
+            item(visible = !hasBackdrop, waitsOnSetting = false) {
                 Text(
                     stringResource(R.string.theme_glass_no_image_body),
                     style = MaterialTheme.typography.bodySmall,
@@ -5732,7 +5773,7 @@ private fun ThemeEditorContent(
 
     var decalEditorId by rememberSaveable(lookId) { mutableStateOf<String?>(null) }
     val decalPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        PickPicture()
     ) { uri ->
         if (uri != null) {
             val (family, theme) = look.now() ?: return@rememberLauncherForActivityResult
@@ -5795,7 +5836,7 @@ private fun ThemeEditorContent(
                 )
             }
         }
-        item(visible = decals.size < MAX_DECALS) {
+        item(visible = decals.size < MAX_DECALS, waitsOnSetting = false) {
             OutlinedButton(
                 onClick = {
                     decalPicker.launch(
@@ -6398,7 +6439,7 @@ private fun ThemeEditorContent(
     }
 
     val effectImagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        PickPicture()
     ) { uri ->
         if (uri != null) {
             val (family, theme) = look.now() ?: return@rememberLauncherForActivityResult
@@ -6512,7 +6553,7 @@ private fun ThemeEditorContent(
                         )
                     }
                 }
-                item(visible = effectImages.size < MAX_EFFECT_IMAGES) {
+                item(visible = effectImages.size < MAX_EFFECT_IMAGES, waitsOnSetting = false) {
                     OutlinedButton(
                         onClick = {
                             effectImagePicker.launch(
@@ -7236,7 +7277,7 @@ private fun ThemeEditorContent(
                 )
             }
         }
-        item(level = SettingLevel.STANDARD, visible = glideTrail.colors.size < MAX_TRAIL_COLORS) {
+        item(level = SettingLevel.STANDARD, visible = glideTrail.colors.size < MAX_TRAIL_COLORS, waitsOnSetting = false) {
             OutlinedButton(
                 onClick = {
                     updateTrail { spec ->
@@ -7369,7 +7410,7 @@ private fun ThemeEditorContent(
                 value = if (hasSkin) stringResource(R.string.theme_skin_loaded_label) else null,
             ) { skinLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
         }
-        item(visible = hasSkin) {
+        item(visible = hasSkin, waitsOnSetting = false) {
             OutlinedButton(
                 onClick = { update { t -> t.copy(keySkin = null) } },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -8446,7 +8487,7 @@ private fun KeyOverrideDialog(
     val theme = look.watch { it }
     var shapePickerOpen by rememberSaveable(id) { mutableStateOf(false) }
     val texturePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        PickPicture()
     ) { uri ->
         if (uri != null) {
             scope.launch(Dispatchers.IO) {

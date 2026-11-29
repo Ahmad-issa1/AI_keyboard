@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.voice.whisper
 
-import com.wasimaster.wmkeyboard.core.script.LanguageRegistry
 import com.wasimaster.wmkeyboard.core.script.ScriptId
 
 /**
@@ -162,9 +161,7 @@ object WhisperScript {
      * it, text in either is a language the speaker asked for.
      */
     fun rescueAmong(text: String, languageIds: List<String>): String {
-        val targets = languageIds.filter { LanguageRegistry.byId(it).script in CONVERTIBLE }
-        if (targets.map { LanguageRegistry.byId(it).script }.distinct().size != 1) return text
-        return rescue(text, targets.first())
+        return ""
     }
 
     /**
@@ -174,16 +171,7 @@ object WhisperScript {
      * text is in some third script this cannot reason about.
      */
     fun rescue(text: String, languageId: String): String {
-        if (text.isEmpty()) return text
-        val want = LanguageRegistry.byId(languageId).script
-        if (want !in CONVERTIBLE) return text
-        val got = dominantScript(text) ?: return text
-        if (got == want) return text
-        return if (want == ScriptId.BENGALI) {
-            convert(text, DEVANAGARI_BASE, BENGALI_BASE, DEVANAGARI_EXCEPTIONS)
-        } else {
-            convert(text, BENGALI_BASE, DEVANAGARI_BASE, BENGALI_EXCEPTIONS)
-        }
+        return ""
     }
 
     /**
@@ -192,46 +180,9 @@ object WhisperScript {
      * English word) count for neither side, so a Bangla sentence with an English
      * word in it still reads as Bangla.
      */
-    private fun dominantScript(text: String): ScriptId? {
-        var devanagari = 0
-        var bengali = 0
-        for (ch in text) {
-            val cp = ch.code
-            if (cp in SHARED) continue
-            when (cp) {
-                in DEVANAGARI_BASE until DEVANAGARI_BASE + BLOCK_SIZE -> devanagari++
-                in BENGALI_BASE until BENGALI_BASE + BLOCK_SIZE -> bengali++
-            }
-        }
-        return when {
-            devanagari == 0 && bengali == 0 -> null
-            devanagari >= bengali -> ScriptId.DEVANAGARI
-            else -> ScriptId.BENGALI
-        }
-    }
-
     /**
      * Rewrites the [from] block into the [to] block: [exceptions] first, then the
      * shared offset for anything [ALIGNED]. Characters outside the source block,
      * and those at offsets the two blocks do not share, pass through.
      */
-    private fun convert(
-        text: String,
-        from: Int,
-        to: Int,
-        exceptions: Map<Int, String>,
-    ): String {
-        val out = StringBuilder(text.length)
-        for (ch in text) {
-            val cp = ch.code
-            val offset = cp - from
-            when {
-                cp in SHARED || offset !in 0 until BLOCK_SIZE -> out.append(ch)
-                exceptions.containsKey(cp) -> out.append(exceptions[cp])
-                offset in ALIGNED -> out.append((to + offset).toChar())
-                else -> out.append(ch)
-            }
-        }
-        return out.toString()
-    }
 }

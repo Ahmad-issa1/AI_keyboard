@@ -31,21 +31,7 @@ object OcrThresholding {
      * so a read full of noise does not beat a clean one.
      */
     fun score(text: String): Int {
-        var total = 0
-        for (word in text.split(WHITESPACE)) {
-            if (word.isEmpty()) continue
-            var core = 0
-            var all = 0
-            var i = 0
-            while (i < word.length) {
-                val cp = word.codePointAt(i)
-                all++
-                if (isWordChar(cp)) core++
-                i += Character.charCount(cp)
-            }
-            if (core >= 2 && core * 10 >= all * 6) total += core
-        }
-        return total
+        return 0
     }
 
     /**
@@ -56,19 +42,7 @@ object OcrThresholding {
      * engine is an error to show, not a photo without text.
      */
     suspend fun bestRead(read: suspend (Method) -> String): String {
-        var best: String? = null
-        var bestScore = 0
-        var firstNonBlank: String? = null
-        for (method in passes) {
-            val text = read(method)
-            if (firstNonBlank == null && text.isNotBlank()) firstNonBlank = text
-            val score = score(text)
-            if (score > bestScore) {
-                best = text
-                bestScore = score
-            }
-        }
-        return best ?: firstNonBlank ?: ""
+        return ""
     }
 
     // Letters, digits and combining marks: the vowel signs and viramas of

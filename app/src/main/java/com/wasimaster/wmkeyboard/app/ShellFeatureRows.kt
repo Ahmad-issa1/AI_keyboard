@@ -53,15 +53,18 @@ internal fun ShellFeaturesGroup(repository: SettingsRepository) {
 
     fun report(result: Boolean?) {
         version++
-        Toast.makeText(
-            context,
-            when (result) {
-                null -> R.string.shell_access_result_no_access
-                true -> R.string.shell_access_result_done
-                false -> R.string.shell_access_result_failed
-            },
-            Toast.LENGTH_SHORT,
-        ).show()
+        val refusal = ShellGrants.lastRefusal
+        val text = when {
+            result == true -> context.getString(R.string.shell_access_result_done)
+            // Android's own words, where it gave any (#1628).
+            result == false && refusal != null -> context.getString(R.string.shell_access_result_refused, refusal)
+            result == false -> context.getString(R.string.shell_access_result_failed)
+            // A door is open, so "allow the keyboard first" is not it: Shizuku
+            // or Sui said yes and then never ran the command.
+            shizuku -> context.getString(R.string.shell_access_result_not_started)
+            else -> context.getString(R.string.shell_access_result_no_access)
+        }
+        Toast.makeText(context, text, if (result == true) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
     }
 
     fun run(block: suspend () -> Boolean?) {
@@ -89,7 +92,7 @@ internal fun ShellFeaturesGroup(repository: SettingsRepository) {
             }
         }
         item(visible = enabled) { LauncherShizukuRow() }
-        item(visible = enabled && ShellAccess.suPresent) {
+        item(visible = enabled && ShellAccess.suPresent, waitsOnSetting = ShellAccess.suPresent) {
             ToggleSetting(
                 R.string.tooldetail_launcher_root_title,
                 stringResource(R.string.tooldetail_launcher_root_subtitle),
@@ -145,7 +148,7 @@ internal fun ShellFeaturesGroup(repository: SettingsRepository) {
                 if (!granted) run { ShellGrants.allowNotificationListener(context, LISTENER_SERVICE) }
             }
         }
-        item(visible = enabled && android.os.Build.VERSION.SDK_INT >= 35) {
+        item(visible = enabled && android.os.Build.VERSION.SDK_INT >= 35, waitsOnSetting = android.os.Build.VERSION.SDK_INT >= 35) {
             val granted = remember(version) { ShellGrants.readsSensitiveNotifications(context) }
             NavRow(
                 R.string.shell_access_sensitive_codes_title,

@@ -1,5 +1,7 @@
 package com.wasimaster.wmkeyboard.core.emoji
 
+import com.wasimaster.wmkeyboard.core.engine.CustomRustNative
+
 /**
  * Word → emoji prediction for the suggestion strip: typing "birthday"
  * offers 🎂🎉🥳🎁, "coffee" offers ☕, "bangladesh" offers 🇧🇩.
@@ -25,6 +27,22 @@ class EmojiSuggester(
     private val triggers: EmojiTriggers = EmojiTriggers.EMPTY,
     private val shortcodes: EmojiShortcodes = EmojiShortcodes.EMPTY,
 ) {
+    private val rustHandle: Long = run {
+        val baseEntries = entries.filter { it.parent == null }
+        val emojis = Array(baseEntries.size) { baseEntries[it].emoji }
+        val keywords = Array(baseEntries.size) { baseEntries[it].keywords.joinToString("\u001F") }
+        CustomRustNative.nativeBuildEmojiSuggester(emojis, keywords)
+    }
+
+    private fun buildRustDynamicLayer(token: String): Array<String> {
+        val out = ArrayList<String>(4)
+        out.addAll(triggers.of(token))
+        if (token.length >= MIN_SHORTCODE_LENGTH) {
+            shortcodes.exact(token)?.let { out.add(it) }
+        }
+        return out.toTypedArray()
+    }
+
 
     /**
      * The catalog's keywords, packed: every keyword sorted in [keywords], and
@@ -90,18 +108,23 @@ class EmojiSuggester(
      */
     fun suggest(word: String, previous: String = "", limit: Int = 4): List<String> {
         val cleaned = word.trim().lowercase()
-        // One letter is no word, but one Han character or kana often is: 笑,
-        // 猫 and 雨 each name an emoji in the Chinese and Japanese packs (#633).
-        if (cleaned.isEmpty() || cleaned.length < 2 && !isLogogram(cleaned[0])) return emptyList()
-        val results = LinkedHashSet<String>()
-        // A two-word hit is the more specific reading of what was typed, so it
-        // leads: "alarm clock" is a clock, not an alarm.
-        phraseHit(previous.trim().lowercase(), cleaned)?.let { results.add(it) }
-        addLayers(cleaned, results)
-        if (results.size < limit && cleaned.length >= 4 && cleaned.endsWith("s")) {
-            addLayers(cleaned.dropLast(1), results)
+        if (cleaned.length < 2 || limit <= 0) return emptyList()
+        val prev = previous.trim().lowercase()
+        val phrase = if (prev.length >= 2) shortcodes.exact("${prev}_$cleaned").orEmpty() else ""
+        val extraExact = buildRustDynamicLayer(cleaned)
+        val extraSingular = if (cleaned.length >= 4 && cleaned.endsWith("s")) {
+            buildRustDynamicLayer(cleaned.dropLast(1))
+        } else {
+            emptyArray()
         }
-        return results.take(limit).toList()
+        return CustomRustNative.nativeSuggestEmoji(
+            handle = rustHandle,
+            word = cleaned,
+            phraseHit = phrase,
+            extraExact = extraExact,
+            extraSingular = extraSingular,
+            limit = limit,
+        ).toList()
     }
 
     /**

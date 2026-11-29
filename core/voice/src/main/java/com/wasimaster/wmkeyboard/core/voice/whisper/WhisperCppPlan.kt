@@ -59,11 +59,7 @@ object WhisperCppPlan {
      * its own.
      */
     fun languages(model: WhisperModel, languageIds: List<String>): List<String> {
-        model.decodeAs?.let { return listOf(it) }
-        if (!model.multilingual) return emptyList()
-        return languageIds.mapNotNull(WhisperLanguages::codeForLanguage)
-            .map { if (it == WhisperLanguages.CANTONESE && !model.knowsCantonese) "zh" else it }
-            .distinct()
+        return emptyList()
     }
 
     /**
@@ -77,13 +73,6 @@ object WhisperCppPlan {
 
     /** [prompt] for a model that takes one. */
     fun prompt(words: List<String>): String? {
-        val picked = words.asSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && it.none(Char::isISOControl) }
-            .distinct()
-            .take(PROMPT_WORDS)
-            .toList()
-        if (picked.isEmpty()) return null
-        return "Glossary: ${picked.joinToString(", ")}."
+        return null
     }
 }

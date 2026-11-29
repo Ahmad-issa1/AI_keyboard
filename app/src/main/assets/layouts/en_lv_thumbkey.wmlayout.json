@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_en_lv_thumbkey",
-    "name": "latviešu valoda english thumb-key",
-    "langId": "en",
+    "name": "Latviešu + English (Thumb-Key)",
+    "langId": "lv",
     "version": 2,
     "layers": {
       "letters": {

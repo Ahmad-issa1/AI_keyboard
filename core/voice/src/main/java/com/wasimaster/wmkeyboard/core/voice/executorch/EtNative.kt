@@ -95,12 +95,12 @@ object EtNative {
 
     /** Asks for the NeuroPilot build's gate, ahead of a program exported for a Dimensity NPU. */
     fun requestNeuron() {
-        if (neuronPossible() && !FeatureModules.executorchNeuron.installed) FeatureModules.executorchNeuron.requestInstall()
+        // Disabled in custom slim build
     }
 
     /** Asks for the Vulkan build's gate, ahead of a program exported for the GPU. */
     fun requestVulkan() {
-        if (vulkanPossible() && !FeatureModules.executorchVulkan.installed) FeatureModules.executorchVulkan.requestInstall()
+        // Disabled in custom slim build
     }
 
     /**
@@ -133,7 +133,7 @@ object EtNative {
 
     /** Asks for the QNN build's gate, ahead of a program exported for the NPU. */
     fun requestQnn() {
-        if (qnnPossible() && !FeatureModules.executorchQnn.installed) FeatureModules.executorchQnn.requestInstall()
+        // Disabled in custom slim build
     }
 
     /**
@@ -144,10 +144,7 @@ object EtNative {
      * time, so never on the main thread.
      */
     fun prepareQnn(): Boolean {
-        if (!qnn) return false
-        val dir = qnnRuntime() ?: return false
-        nativeSetQnnDirectory(dir.absolutePath)
-        return true
+        return false
     }
 
     /** Whether the runtime is loaded on this device and build. */
@@ -172,27 +169,16 @@ object EtNative {
         }
 
         override fun run(method: String, inputs: List<Tensor>): List<Tensor> {
-            check(handle != 0L) { "program is closed" }
-            val out = nativeExecute(
-                handle,
-                method,
-                Array(inputs.size) { inputs[it].data },
-                Array(inputs.size) { inputs[it].shape },
-            )
-            return List(out.size / 2) { i ->
-                Tensor(out[i * 2 + 1] as? LongArray ?: LongArray(0), out[i * 2] ?: FloatArray(0))
-            }
-        }
+        return emptyList()
+    }
 
         /** A constant method's value, such as Parakeet's `blank_id`, or null without one. */
         fun constant(method: String): Long? =
             runCatching { run(method, emptyList()).firstOrNull()?.scalar }.getOrNull()
 
         override fun close() {
-            val h = handle
-            handle = 0L
-            if (h != 0L) nativeClose(h)
-        }
+        // Disabled in custom slim build
+    }
     }
 
     /**
@@ -202,20 +188,12 @@ object EtNative {
      * another chip.
      */
     fun openQnn(file: File): Program? {
-        if (!qnn) return null
-        val dir = qnnRuntime() ?: return null
-        nativeSetQnnDirectory(dir.absolutePath)
-        return open(file)
+        return null
     }
 
     /** Opens [file], or null when it is not a program this runtime can load. */
     fun open(file: File): Program? {
-        check(available) {
-            if (FeatureModules.executorch.installed) "the ExecuTorch runtime is not in this build"
-            else "the ExecuTorch runtime is still downloading"
-        }
-        val h = nativeOpen(file.absolutePath)
-        return if (h == 0L) null else Program(h)
+        return null
     }
 
     private var openFiles: List<String> = emptyList()
@@ -232,32 +210,12 @@ object EtNative {
      * [dispatcher] only. Throws when one will not load.
      */
     fun programs(files: List<File>, beforeOpen: (() -> Unit)? = null): List<Program> {
-        val paths = files.map { it.absolutePath }
-        if (paths == openFiles && openPrograms.isNotEmpty()) return openPrograms
-        release()
-        // An NPU build open on sherpa-onnx's QNN library goes back too: one
-        // dictation model in memory at a time.
-        com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech.release()
-        beforeOpen?.invoke()
-        val opened = ArrayList<Program>(files.size)
-        try {
-            for (f in files) opened += open(f) ?: error("${f.name} did not load")
-        } catch (t: Throwable) {
-            opened.forEach { it.close() }
-            throw t
-        }
-        openFiles = paths
-        openPrograms = opened
-        isOpen = true
-        return opened
+        return emptyList()
     }
 
     /** Closes whatever is open. On [dispatcher] only, so never under a running model. */
     fun release() {
-        openPrograms.forEach { it.close() }
-        openPrograms = emptyList()
-        openFiles = emptyList()
-        isOpen = false
+        // Disabled in custom slim build
     }
 
     /** Reads [nativeMethodMeta]'s flat layout: counts, then dtype, rank, dims per tensor. */

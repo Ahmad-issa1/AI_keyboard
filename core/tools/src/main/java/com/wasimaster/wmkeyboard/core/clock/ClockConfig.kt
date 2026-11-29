@@ -125,14 +125,7 @@ object ClockPrefs {
     fun get(context: Context): ClockConfig = flowFor(context).value
 
     fun update(context: Context, change: (ClockConfig) -> ClockConfig) {
-        val f = flowFor(context)
-        synchronized(this) {
-            val next = change(f.value)
-            if (next == f.value) return
-            f.value = next
-            val text = ClockStore.json.encodeToString(ClockConfig.serializer(), next)
-            runCatching { prefs(context).edit { putString(KEY, text) } }
-        }
+        // Disabled in custom slim build
     }
 
     /** The stored JSON, for the backup. */
@@ -140,9 +133,7 @@ object ClockPrefs {
 
     /** Restores the JSON a backup carried. Unknown or broken text is ignored. */
     fun restore(context: Context, text: String) {
-        val parsed = runCatching { ClockStore.json.decodeFromString(ClockConfig.serializer(), text) }.getOrNull()
-            ?: return
-        update(context) { parsed }
+        // Disabled in custom slim build
     }
 
     private fun flowFor(context: Context): MutableStateFlow<ClockConfig> =

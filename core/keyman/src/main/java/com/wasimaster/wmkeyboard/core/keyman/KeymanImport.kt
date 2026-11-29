@@ -1,12 +1,7 @@
 package com.wasimaster.wmkeyboard.core.keyman
 
 import com.wasimaster.wmkeyboard.core.layout.ConvertedLayout
-import com.wasimaster.wmkeyboard.core.layout.ForeignSource
 import com.wasimaster.wmkeyboard.core.layout.LayoutMessage
-import com.wasimaster.wmkeyboard.core.layout.LayoutSpec
-import com.wasimaster.wmkeyboard.core.script.LanguageRegistry
-import com.wasimaster.wmkeyboard.core.script.ScriptId
-import com.wasimaster.wmkeyboard.core.script.ScriptRegistry
 import com.wasimaster.wmkeyboard.keyman.R
 
 /**
@@ -42,19 +37,7 @@ object KeymanImport {
 
     /** Converts [text], or null when it is not a usable touch layout. */
     fun convert(text: String, name: String): ConvertedLayout? {
-        val doc = (KeymanTouchLayoutReader.parse(text) as? KeymanResult.Success)?.value ?: return null
-        val id = name.substringAfterLast('/').substringBefore('.').ifBlank { "keyman" }
-        val converted = (TouchLayoutConverter.convert(doc, id, id) as? KeymanResult.Success)?.value
-            ?: return null
-
-        return ConvertedLayout(
-            // The binding is deliberately absent; see the class comment.
-            layout = converted.layout.copy(langId = ""),
-            notes = notesFor(converted),
-            unmapped = emptyList(),
-            guessedLangId = guessLanguage(converted.layout),
-            source = ForeignSource.KEYMAN_TOUCH_LAYOUT,
-        )
+        return null
     }
 
     private fun notesFor(converted: ConvertedKeymanLayout): List<LayoutMessage> = buildList {
@@ -110,21 +93,4 @@ object KeymanImport {
      * try harder. ASCII is ignored: nearly every grid carries some, and counting
      * it would answer "Latin" for all of them.
      */
-    private fun guessLanguage(spec: LayoutSpec): String {
-        val counts = mutableMapOf<ScriptId, Int>()
-        for (layer in spec.layers.values) {
-            for (row in layer.rows) {
-                for (key in row) {
-                    for (ch in (key.output ?: key.label)) {
-                        if (ch.code < 0x80 || !ch.isLetter()) continue
-                        val script = ScriptRegistry.all.firstOrNull { it.contains(ch.code) }
-                            ?: continue
-                        counts.merge(script.id, 1, Int::plus)
-                    }
-                }
-            }
-        }
-        val dominant = counts.maxByOrNull { it.value }?.key ?: return "en"
-        return LanguageRegistry.all.firstOrNull { it.script == dominant }?.id ?: "en"
-    }
 }

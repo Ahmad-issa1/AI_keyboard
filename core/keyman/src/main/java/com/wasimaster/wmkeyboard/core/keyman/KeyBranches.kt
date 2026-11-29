@@ -53,20 +53,8 @@ internal class KeyBranches private constructor(val branches: List<Branch>) {
 
         /** `JavaScript_Key`. */
         private fun jsKey(rule: KmxRule, mnemonic: Boolean): Int {
-            val virtual = rule.shiftFlags and KmxFormat.ISVIRTUALKEY != 0
-            val key = when {
-                mnemonic && virtual && rule.key <= KmxFormat.VK_MAX -> 0 // K_ keys are an error on a mnemonic keyboard
-                mnemonic -> rule.key
-                virtual -> rule.key
-                else -> {
-                    val c = rule.key.toChar()
-                    var n = US_SHIFT.indexOf(c)
-                    if (n < 0) n = US_UNSHIFT.indexOf(c)
-                    if (n < 0) 0 else US_VALUES[n].code
-                }
-            }
-            return if (key in UNREACHABLE) 0 else key
-        }
+        return 0
+    }
 
         /**
          * `JavaScript_Shift`. The compiler moves any keyboard that uses one hand's
@@ -76,31 +64,13 @@ internal class KeyBranches private constructor(val branches: List<Branch>) {
          */
         @Suppress("UNUSED_PARAMETER")
         private fun jsShift(rule: KmxRule, keyboard: KeymanKeyboard): Int {
-            val flags = rule.shiftFlags
-            if (flags and KmxFormat.ISVIRTUALKEY != 0) return flags
-            return if (rule.key.toChar() in US_SHIFT) {
-                KmxFormat.ISVIRTUALKEY or KmxFormat.K_SHIFTFLAG
-            } else {
-                KmxFormat.ISVIRTUALKEY
-            }
-        }
+        return 0
+    }
 
         /** `RuleIsExcludedByPlatform`: a `platform('native …')` naming a desktop OS. */
         private fun excludedOnTouch(keyboard: KeymanKeyboard, rule: KmxRule): Boolean {
-            val context = rule.context
-            var i = 0
-            while (i < context.length && context[i].code != 0) {
-                if (KmxString.opcodeAt(context, i) == KmxFormat.CODE_IFSYSTEMSTORE &&
-                    KmxString.operandAt(context, i, 0) == KmxFormat.TSS_PLATFORM
-                ) {
-                    val store = KmxString.operandAt(context, i, 2)
-                    val value = keyboard.stores.getOrNull(store)?.value.orEmpty()
-                    if ("native" in value && DESKTOP.containsMatchIn(value)) return true
-                }
-                i = KmxString.next(context, i)
-            }
-            return false
-        }
+        return false
+    }
 
         private val DESKTOP = Regex("windows|desktop|macosx|linux")
 

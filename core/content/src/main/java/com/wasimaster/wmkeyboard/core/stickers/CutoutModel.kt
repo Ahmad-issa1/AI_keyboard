@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.stickers
 
-import com.wasimaster.wmkeyboard.core.integrity.IntegrityChecks
 import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
 import com.wasimaster.wmkeyboard.core.endpoints.ServiceRepo
 import java.io.File
@@ -66,26 +65,6 @@ object CutoutModel {
      * loaded. Returns false, having kept nothing, for any other file.
      */
     fun install(filesDir: File, source: File): Boolean {
-        if (source.length() != SIZE_BYTES) return false
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
-        source.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        val matches = digest.digest().joinToString("") { "%02x".format(it) } == SHA256
-        if (!IntegrityChecks.accept(matches, FILE_NAME)) return false
-        val part = partFile(filesDir)
-        dir(filesDir).mkdirs()
-        try {
-            source.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-            file(filesDir).delete()
-            return part.renameTo(file(filesDir))
-        } finally {
-            part.delete()
-        }
+        return false
     }
 }

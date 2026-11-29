@@ -67,35 +67,11 @@ object EtCustomModels {
 
     /** [models] as they are on the disk, read once unless [force]d. */
     fun load(filesDir: File, force: Boolean = false): List<EtModel> {
-        if (loaded && !force) return models
-        models = ENGINES.flatMap { engine ->
-            EtStore.rootDir(filesDir, engine).listFiles { f -> f.isDirectory && f.name.startsWith(PREFIX) }.orEmpty()
-                .sortedBy { it.name }
-                .mapNotNull { read(it, engine) }
-        }
-        loaded = true
-        return models
+        return emptyList()
     }
 
     /** The user's models for [engine]. */
     fun forEngine(filesDir: File, engine: EtEngine): List<EtModel> = load(filesDir).filter { it.engine == engine }
-
-    private fun read(dir: File, engine: EtEngine): EtModel? {
-        val meta = File(dir, META).takeIf { it.isFile }?.readLines() ?: return null
-        val qwen3 = engine == EtEngine.QWEN3
-        val files = dir.listFiles().orEmpty().filter {
-            it.name == VAD || (if (qwen3) qwen3PartOf(it.name) != null else partOf(it.name) != null)
-        }
-        return EtModel(
-            dir.name, engine, dir.name, meta.firstOrNull().orEmpty().ifBlank { dir.name }, Int.MAX_VALUE,
-            "", "",
-            files.map { EtFile(it.name, it.length(), "") },
-            languages = meta.getOrNull(1).orEmpty().split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet(),
-            // Qwen3-ASR writes its own marks; a transducer only when its vocabulary has a full stop.
-            writesPunctuation = qwen3 ||
-                File(dir, "tokens.txt").takeIf { it.isFile }?.useLines { lines -> lines.any { it.startsWith(". ") } } ?: false,
-        )
-    }
 
     private fun partOf(name: String): String? = when {
         !name.endsWith(".onnx") && name != "tokens.txt" -> null
@@ -131,11 +107,7 @@ object EtCustomModels {
      * a full and an int8 copy; int8 is the one a phone wants.
      */
     fun parts(names: List<String>): List<String>? {
-        val byPart = names.groupBy { partOf(it) }
-        val wanted = listOf("encoder", "decoder", "tokens") + listOfNotNull("joiner".takeIf { it in byPart })
-        return wanted.map { part ->
-            byPart[part]?.minByOrNull { if (".int8." in it) 0 else 1 } ?: return null
-        }
+        return null
     }
 
     /**
@@ -145,15 +117,7 @@ object EtCustomModels {
      * file is missing.
      */
     fun qwen3Parts(names: List<String>): List<String>? {
-        val byPart = names.groupBy { qwen3PartOf(it) }
-        val graphs = listOf("conv_frontend", "encoder", "decoder").map { part ->
-            byPart[part]?.minByOrNull { if (".int8." in it) 0 else 1 } ?: return null
-        }
-        val tokenizer = QWEN3_TOKENIZER.map { name -> name.takeIf { it in names } ?: return null }
-        // ONNX Runtime finds a graph's external weights by the name the graph
-        // gives them, which starts with the graph's own.
-        val data = byPart["data"].orEmpty().filter { d -> graphs.any { d.startsWith(it.removeSuffix(".onnx")) } }
-        return graphs + data + tokenizer
+        return null
     }
 
     /**
@@ -218,43 +182,15 @@ object EtCustomModels {
         languages: Set<String>,
         move: Boolean,
     ) {
-        val dir = File(EtStore.rootDir(filesDir, engine), PREFIX + System.currentTimeMillis())
-        check(dir.mkdirs() || dir.isDirectory) { "could not make $dir" }
-        try {
-            for (file in chosen + vad) {
-                val target = File(dir, file.name)
-                // The detector may be another model's copy, which stays where it is.
-                if (!(move && file !== vad && file.renameTo(target))) file.copyTo(target, overwrite = true)
-            }
-            // Last: a folder without it is not read as a model.
-            File(dir, META).writeText(name.lines().first() + "\n" + languages.joinToString(","))
-        } catch (e: java.io.IOException) {
-            dir.deleteRecursively()
-            throw e
-        }
-        load(filesDir, force = true)
+        // Disabled in custom slim build
     }
 
     fun delete(filesDir: File, model: EtModel) {
-        EtStore.delete(filesDir, model)
-        load(filesDir, force = true)
+        // Disabled in custom slim build
     }
 
     /** Whether [mark] is anywhere in [file], which may be hundreds of megabytes. */
     internal fun holds(file: File, mark: ByteArray): Boolean {
-        val buffer = ByteArray((1 shl 20) + mark.size)
-        file.inputStream().use { input ->
-            var kept = 0
-            while (true) {
-                val read = input.read(buffer, kept, buffer.size - kept)
-                if (read < 0) return false
-                val end = kept + read
-                for (i in 0..end - mark.size) {
-                    if (mark.indices.all { buffer[i + it] == mark[it] }) return true
-                }
-                kept = minOf(mark.size - 1, end)
-                System.arraycopy(buffer, end - kept, buffer, 0, kept)
-            }
-        }
+        return false
     }
 }

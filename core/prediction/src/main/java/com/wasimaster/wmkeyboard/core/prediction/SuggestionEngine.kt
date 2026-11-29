@@ -1136,6 +1136,14 @@ class SuggestionEngine(
     var stripSplits: Boolean = false
 
     /**
+     * Whether the words a Vietnamese syllable could be with its marks on
+     * ([VietnameseForms]) come before the longer words it starts. Off by
+     * default: they are on the strip either way, ranked with everything else.
+     */
+    @Volatile
+    var toneFormsFirst: Boolean = false
+
+    /**
      * When on, a composing word carrying exactly one digit may be corrected
      * by a same-length substitution at that digit ("as3" → "ase", a
      * number-row slip above the intended letter). Off by default: only the
@@ -2751,6 +2759,33 @@ class SuggestionEngine(
     }
 
     /**
+     * [word]'s plural, possessive and other close forms ([WordForms]), likeliest
+     * first: what stays on the strip in front of the next words when a lift
+     * finished [word] early (#1587). Narrower than [glideKin], whose shorter
+     * and looser neighbours would take those words' places. Empty on a
+     * phonetic layout, where a guess is never made.
+     */
+    fun glideForms(word: String, limit: Int): List<String> {
+        if (word.isEmpty() || limit <= 0 || !glideRomanization.isEmpty) return emptyList()
+        val lower = word.lowered()
+        val english = englishSources
+        val best = HashMap<String, Double>()
+        val stem = WordForms.stem(lower)
+        for (src in walkSources()) {
+            for (s in TrieCompleter.complete(src.walker, stem, GLIDE_KIN_SCAN)) {
+                val form = s.word.lowered()
+                if (!WordForms.isFormOf(form, lower, english) || suppressed(s.word)) continue
+                best.merge(s.word, src.rankScore(s.frequency) + rankOffset(s.word), ::maxOf)
+            }
+        }
+        return best.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
+            .map { displayForm(it.key) }
+            .distinct()
+            .take(limit)
+    }
+
+    /**
      * Lays [word] over [path] the way the decoder would and says where along
      * the stroke each of its keys was visited — what the hand model learns
      * from (issue #52). Against [keys] as handed in, which the caller makes
@@ -3642,6 +3677,9 @@ class SuggestionEngine(
          */
         private const val KNOWN_WORD_SLIP_POOL = 6
 
+        /** Chips it takes to show a completion, the word typed and its slip ([slipKeepsItsPlace]). */
+        private const val TYPED_AND_SLIP_CHIPS = 3
+
         /** Nats a known word's slip stays under it at best: ln 2, half as likely. */
         private val KNOWN_WORD_SLIP_GAP = ln(2.0)
 
@@ -4430,6 +4468,9 @@ class SuggestionEngine(
          */
         private const val OCTOPUS_CORRECTION_DEPTH = 5
 
+        /** How many readings of an ambiguous buffer dense mode fans out from. */
+        private const val OCTOPUS_AMBIGUOUS_HEADS = 3
+
         /** Dense-mode filler sits this far below the worst ranked candidate, so
          * the words the engine actually ranked keep their own keys and the fan
          * only fills what is left. */
@@ -4561,6 +4602,17 @@ class SuggestionEngine(
         }
         if (tails.isNotEmpty()) mergeCompoundTails(lower, tails, foundedCompounds, walked, merged)
         if (accented != null) merged.merge(accented.first, accented.second, ::maxOf)
+        // What a Vietnamese syllable could be with more marks on it (#1593):
+        // the walk has no place for the rarer ones, and does not read a letter
+        // with one mark as the same letter with two.
+        val toneForms = if (!ambiguous && primaryLanguageId == VietnameseForms.LANGUAGE) {
+            VietnameseForms.of(lower, walkSources())
+        } else {
+            emptyMap()
+        }
+        for ((word, score) in toneForms) merged.merge(word, score, ::maxOf)
+        val formsLead = toneFormsFirst && lower.length >= 2 && toneForms.isNotEmpty()
+        val isForm = { word: String -> word.lowercase() in toneForms }
         // A word the lists spell only in capitals, typed in small letters, is
         // more likely the start of a longer word than the acronym: Polish
         // `si` is się far oftener than SI, `ce` celu than CE. It stays on the
@@ -4737,7 +4789,7 @@ class SuggestionEngine(
                 // must never decide a tie.
                 compareByDescending<Pair<String, Double>> { it.second }.thenBy { it.first }
             )
-        val ranked = sorted
+        val ranked = (if (formsLead) sorted.partition { isForm(it.first) }.let { it.first + it.second } else sorted)
             .asSequence()
             .map { it.first }
             .filterNot(::suppressed)
@@ -4770,11 +4822,18 @@ class SuggestionEngine(
             null
         }
 
+        val typedWord = accented?.first?.lowercase() ?: lower
+        val slipped = slipKeepsItsPlace(
+            reordered ?: ranked, sorted.map { it.first }, typedWord, slips, minOf(limit, phoneticSlots),
+        )
         val order = completionStaysShown(
-            slipsStayBelow(reordered ?: ranked, accented?.first?.lowercase() ?: lower, slips, limit, phoneticSlots),
+            slipsStayBelow(slipped, typedWord, slips, limit, phoneticSlots),
             completion,
             phoneticSlots,
-        )
+        ).let { list ->
+            // Again after the model's pass, which may have moved them.
+            if (formsLead) list.partition(isForm).let { it.first + it.second } else list
+        }
         if (caseExact) {
             // Expanded before the slice: one key can be two words here, and a
             // key whose spellings all disagree with what was typed is none.
@@ -5019,6 +5078,38 @@ class SuggestionEngine(
     }
 
     /**
+     * [order], cut from [all], with a known word's best slip back on it when
+     * the words that start with it filled the list (#979): `mist` starts
+     * *mistake*, *mistakes* and *mister*, so neither it nor `most` was among
+     * the words kept, and the slip a shorter or commoner word always shows
+     * was missing for no reason but that.
+     *
+     * A slip has to stand behind the word typed ([slipsStayBelow]), so a word
+     * typed that missed all [visible] chips goes second, where the strip puts
+     * it anyway when the list has no chip for it. That takes three chips.
+     */
+    private fun slipKeepsItsPlace(
+        order: List<String>,
+        all: List<String>,
+        lower: String,
+        slips: Set<String>,
+        visible: Int,
+    ): List<String> {
+        if (slips.isEmpty()) return order
+        val placed = if (order.indexOfFirst { it.lowercase() == lower } in 0 until visible) {
+            order
+        } else {
+            val typed = all.firstOrNull { it.lowercase() == lower }
+            if (typed == null || visible < TYPED_AND_SLIP_CHIPS) return order
+            val rest = order.filterNot { it.lowercase() == lower }
+            rest.take(1) + typed + rest.drop(1)
+        }
+        if (placed.any { it.lowercase() in slips }) return placed
+        val slip = all.firstOrNull { it.lowercase() in slips && !suppressed(it) } ?: return placed
+        return placed + slip
+    }
+
+    /**
      * [order] with [slips] behind the word typed. A slip is on the strip as a
      * second thought, so context may not put it first: after `hello`, the word
      * `words` typed in full stays ahead of `world`, one letter off. The typed
@@ -5032,6 +5123,11 @@ class SuggestionEngine(
      * swipe for more suggestions on, [limit] is the whole pool the pages read,
      * and the slip went to the end of it, off the strip: a `thr` known as a
      * word showed *three* and *through* on three chips, never *the*.
+     *
+     * And behind a contraction that stands on those chips, the same letters
+     * with the apostrophe put back ([declaredReading]): two slips take two of
+     * three chips, which left `its` offering `it` and `is` but not `it's`,
+     * and `wed` no `we'd`.
      */
     private fun slipsStayBelow(
         order: List<String>,
@@ -5041,13 +5137,15 @@ class SuggestionEngine(
         visible: Int,
     ): List<String> {
         if (slips.isEmpty()) return order
-        val isSlip = { word: String -> word.lowercase() in slips && word.filter(Char::isLetterOrDigit).lowercase() != lower }
+        val sameLetters = { word: String -> word.filter(Char::isLetterOrDigit).lowercase() == lower }
+        val isSlip = { word: String -> word.lowercase() in slips && !sameLetters(word) }
         val moved = order.filter(isSlip)
         if (moved.isEmpty()) return order
         val rest = order.filterNot(isSlip)
         val typedAt = rest.indexOfFirst { it.lowercase() == lower }
         val shown = minOf(limit, visible.coerceAtLeast(1))
-        val at = maxOf(shown - moved.size, typedAt + 1).coerceIn(0, rest.size)
+        val offerAt = rest.take(shown).indexOfFirst { it.lowercase() != lower && sameLetters(it) }
+        val at = maxOf(shown - moved.size, typedAt + 1, offerAt + 1).coerceIn(0, rest.size)
         return rest.subList(0, at) + moved + rest.subList(at, rest.size)
     }
 
@@ -5286,11 +5384,29 @@ class SuggestionEngine(
         // reranker — and the walk alone is only its raw first half. Ranking the
         // keys off that half was the bug: the board disagreed with the strip
         // beside it, and the strip was the one that was right.
+        // With several letters to a key the buffer is anchor letters, so the
+        // keys say how much of a word is typed. The readings as long as the
+        // keys come out first: they have no next key, there are many of them,
+        // and their places pushed the words that do have one under the floor
+        // ([OCTOPUS_SCORE_SPREAD]) (#1572).
+        val ambiguous = keys?.isAmbiguous == true
+        val offered = if (ambiguous) {
+            pool.filter { octopusDivergence(composing, it, keys) < it.length }
+        } else {
+            pool
+        }
         val candidates = ArrayList<OctopusCandidate>()
-        for ((place, word) in pool.withIndex()) {
+        for ((place, word) in offered.withIndex()) {
             // A word that carries on from the buffer is a completion; one that
-            // does not is the engine offering a fix.
-            val kind = if (word.lowercase().startsWith(lower)) {
+            // does not is the engine offering a fix. Compared with the anchor
+            // letters, every word on such a board read as a fix: only the first
+            // five could float, and none with corrections off.
+            val continues = if (ambiguous) {
+                octopusDivergence(composing, word, keys) >= composing.length
+            } else {
+                word.lowercase().startsWith(lower)
+            }
+            val kind = if (continues) {
                 OctopusKind.COMPLETION
             } else {
                 OctopusKind.CORRECTION
@@ -5321,7 +5437,16 @@ class SuggestionEngine(
         // the whole engine. Dense mode is the one exception, and it is asking
         // for the board to be filled in so many words.
         if (dense && OctopusKind.COMPLETION in kinds && lower.length >= OCTOPUS_MIN_PREFIX) {
-            candidates.addAll(octopusFan(lower, candidates))
+            if (ambiguous) {
+                // Fanned from what the keys most likely spell, since the anchor
+                // letters are seldom the start of any word.
+                candidates.filter { it.kind == OctopusKind.COMPLETION }
+                    .mapTo(LinkedHashSet()) { it.word.take(lower.length).lowercase() }
+                    .take(OCTOPUS_AMBIGUOUS_HEADS)
+                    .forEach { head -> candidates.addAll(octopusFan(head, candidates)) }
+            } else {
+                candidates.addAll(octopusFan(lower, candidates))
+            }
         }
         if (candidates.isEmpty()) return emptyList()
         return assignOctopus(composing, candidates, keys, keyOf, limit, spread, perKey)

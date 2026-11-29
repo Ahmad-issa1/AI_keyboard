@@ -1,22 +1,9 @@
 package com.wasimaster.wmkeyboard.core.handwriting
 
 import android.content.Context
-import com.wasimaster.wmkeyboard.core.download.DownloadException
-import com.wasimaster.wmkeyboard.core.download.FileDownloader
-import com.wasimaster.wmkeyboard.core.endpoints.GitForge
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceRepo
-import com.wasimaster.wmkeyboard.core.modules.FeatureModules
-import com.wasimaster.wmkeyboard.core.modules.ModuleState
-import com.wasimaster.wmkeyboard.core.modules.NativeConsent
-import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
 import com.wasimaster.wmkeyboard.core.script.LanguageDef
 import com.wasimaster.wmkeyboard.core.script.ScriptId
-import com.wasimaster.wmkeyboard.intelligence.R
 import java.io.File
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
@@ -206,9 +193,7 @@ object InkOcrModels {
      * on GitHub.
      */
     fun url(part: Part): String? {
-        val repo = ServiceEndpoints.repo(ServiceRepo.DATA)
-        if (repo.forge != GitForge.GITHUB) return null
-        return "https://${repo.host}/${repo.owner}/${repo.repo}/releases/download/$RELEASE_TAG/${part.sha256}-${part.fileName}"
+        return null
     }
 
     /** Where [tag]'s files are published, for the offline import's list of links. */
@@ -216,16 +201,12 @@ object InkOcrModels {
 
     /** The part a file named [name] is, by its published name with or without the digest in front. */
     fun partOf(name: String): Part? {
-        val leaf = name.substringAfterLast('/')
-        return Pack.entries.flatMap { it.parts }.firstOrNull { leaf == it.fileName || leaf == "${it.sha256}-${it.fileName}" }
+        return null
     }
 
     /** The library is loadable and both of [tag]'s files are on disk. */
     suspend fun isDownloaded(tag: String): Boolean {
-        val pack = packFor(tag) ?: return false
-        if (!FeatureModules.imagegen.installed) return false
-        val dir = filesDir ?: return false
-        return withContext(Dispatchers.IO) { pack.parts.all { file(dir, it).isFile } }
+        return false
     }
 
     /**
@@ -236,44 +217,7 @@ object InkOcrModels {
      * [IOException] on any other failure.
      */
     suspend fun download(context: Context, tag: String, onProgress: (HandwritingDownloadProgress) -> Unit) {
-        val pack = packFor(tag) ?: throw IOException("No ink model for $tag")
-        val gate = FeatureModules.imagegen
-        if (!gate.installed) {
-            val here = HandwritingModels.awaitLibrary(gate, onProgress)
-            if (!here) {
-                val state = gate.state.value
-                if (state is ModuleState.Missing && state.consent != null) {
-                    val message = if (state.consent == NativeConsent.IMPORT) {
-                        R.string.core_intel_handwriting_inkocr_import_needed
-                    } else {
-                        R.string.core_intel_handwriting_inkocr_consent_needed
-                    }
-                    throw HandwritingDownloadException(context.getString(message))
-                }
-                throw IOException("The MNN library did not arrive")
-            }
-        }
-        val dir = dir(context.filesDir).apply { mkdirs() }
-        val missing = pack.parts.filter { !file(context.filesDir, it).isFile }
-        if (missing.isEmpty()) return
-        InternetPermission.check()
-        var done = pack.bytes - missing.sumOf { it.bytes }
-        for (part in missing) {
-            val url = url(part) ?: throw IOException("No download source for ${part.fileName}")
-            try {
-                FileDownloader.fetchVerified(
-                    url = url,
-                    target = File(dir, part.fileName),
-                    size = part.bytes,
-                    sha256 = part.sha256,
-                    source = NetSource.DOWNLOAD_HANDWRITING,
-                    what = part.fileName,
-                ) { written -> onProgress(HandwritingDownloadProgress(bytes = done + written, totalBytes = pack.bytes)) }
-            } catch (e: DownloadException) {
-                throw IOException("${part.fileName} did not download", e)
-            }
-            done += part.bytes
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -282,18 +226,7 @@ object InkOcrModels {
      * the caller's thread.
      */
     fun install(filesDir: File, part: Part, source: File): Boolean {
-        if (FileDownloader.sha256(source) != part.sha256) return false
-        val target = file(filesDir, part)
-        target.parentFile?.mkdirs()
-        val staged = File(target.parentFile, "${part.fileName}.part")
-        try {
-            source.inputStream().use { input -> staged.outputStream().use { input.copyTo(it) } }
-            target.delete()
-            check(staged.renameTo(target)) { "could not move the file into place" }
-        } finally {
-            staged.delete()
-        }
-        return true
+        return false
     }
 
     /** The pack whose file [part] is. */
@@ -301,21 +234,11 @@ object InkOcrModels {
 
     /** Removes [tag]'s files; the library stays, shared with the sticker generator and the scanner. */
     fun delete(tag: String) {
-        val dir = filesDir ?: return
-        val pack = packFor(tag) ?: return
-        pack.parts.forEach {
-            file(dir, it).delete()
-            FileDownloader.discard(File(dir(dir), "${it.fileName}.part"))
-        }
+        // Disabled in custom slim build
     }
 
     /** A recogniser over [tag]'s pack; null while the library or a file is missing. */
     internal fun recognizer(tag: String): InkOcrRecognizer? {
-        val pack = packFor(tag) ?: return null
-        val dir = filesDir ?: return null
-        val model = file(dir, pack.model)
-        val keys = file(dir, pack.keys)
-        if (!model.isFile || !keys.isFile) return null
-        return InkOcrRecognizer.open(pack, model, keys)
+        return null
     }
 }

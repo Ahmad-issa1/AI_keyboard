@@ -2,11 +2,7 @@ package com.wasimaster.wmkeyboard.core.localllm
 
 import android.content.Context
 import android.os.Build
-import android.system.Os
 import com.wasimaster.wmkeyboard.config.BuildConfig
-import com.wasimaster.wmkeyboard.core.modules.NativeDelivery
-import java.io.File
-import java.util.zip.ZipFile
 
 /**
  * llama.cpp on the Snapdragon NPU: [LlamaNative.LIBRARY_HEXAGON], ggml's
@@ -66,40 +62,7 @@ internal object LlamaHexagon {
      * caller loads a CPU build instead. Before the library is loaded.
      */
     fun prepare(context: Context): Boolean {
-        val arch = arch ?: return false
-        val dir = skelDirectory(context.applicationContext, skelName(arch)) ?: return false
-        return runCatching {
-            Os.setenv("ADSP_LIBRARY_PATH", (listOf(dir.path) + SYSTEM_DSP_DIRS).joinToString(";"), true)
-        }.isSuccess
-    }
-
-    private fun skelDirectory(app: Context, name: String): File? {
-        // A build with native delivery keeps the gate's files in its store.
-        if (NativeDelivery.gate(GATE) != null) {
-            return NativeDelivery.directoryFor(listOf(GATE))?.takeIf { File(it, name).isFile }
-        }
-        // An install that extracts its libraries has it in place.
-        app.applicationInfo.nativeLibraryDir?.let(::File)?.takeIf { File(it, name).isFile }?.let { return it }
-        // Play stores libraries uncompressed inside the APKs: copied out
-        // once per install of the app, renamed into place whole.
-        val dir = File(app.noBackupFilesDir, "llama-htp/${installStamp(app)}")
-        if (File(dir, name).isFile) return dir
-        File(app.noBackupFilesDir, "llama-htp").deleteRecursively()
-        val info = runCatching { app.packageManager.getApplicationInfo(app.packageName, 0) }.getOrNull() ?: return null
-        val apks = listOfNotNull(info.sourceDir) + info.splitSourceDirs.orEmpty()
-        for (apk in apks) {
-            val copied = runCatching {
-                ZipFile(apk).use { zip ->
-                    val entry = zip.getEntry("lib/arm64-v8a/$name") ?: return@use false
-                    dir.mkdirs()
-                    val part = File(dir, "$name.part")
-                    zip.getInputStream(entry).use { input -> part.outputStream().use { input.copyTo(it) } }
-                    part.renameTo(File(dir, name))
-                }
-            }.getOrDefault(false)
-            if (copied) return dir
-        }
-        return null
+        return false
     }
 
     private fun installStamp(app: Context): String = runCatching {

@@ -36,46 +36,7 @@ internal class ZinniaRecognizer private constructor(private var handle: Long) : 
 
     /** Candidate texts for [strokes], best first. Synchronous; [recognize] is the panel's way in. */
     fun read(strokes: List<HwStroke>, areaHeight: Float): List<String> {
-        val pieces = ZinniaInk.segment(strokes, areaHeight)
-        if (pieces.isEmpty()) return emptyList()
-        val minSide = ZinniaInk.minSideFor(areaHeight)
-        if (pieces.size == 1) return classify(pieces.single(), minSide).map(Scored::text)
-        if (pieces.size > MAX_PIECES) {
-            // Too long a line to weigh every way of joining it: read each
-            // piece as a character, which is what a line that long almost
-            // always is.
-            val each = pieces.map { classify(it, minSide) }
-            if (each.any { it.isEmpty() }) return emptyList()
-            return listOf(each.joinToString("") { it.first().text })
-        }
-
-        // A gap the segmenter cuts at can fall between two characters or
-        // between the two halves of one (石 and 艮 in 硍). Every way of
-        // joining neighbouring pieces back into characters is read, up to
-        // MAX_SPAN pieces to a character, and the one whose characters
-        // zinnia is surest of on average wins. The line read as a single
-        // character is one of those ways.
-        val sides = pieces.mapNotNull { ZinniaInk.boxOf(it)?.side }.sorted()
-        val charMinSide = max(minSide, sides[sides.size / 2] * NEIGHBOUR_SHARE)
-        val spans = HashMap<Long, List<Scored>>()
-        fun span(from: Int, to: Int): List<Scored> = spans.getOrPut(from.toLong() shl 32 or to.toLong()) {
-            val ink = pieces.subList(from, to).flatten()
-            classify(ink, if (from == 0 && to == pieces.size) minSide else charMinSide)
-        }
-        val readings = joinings(pieces.size).mapNotNull { cuts ->
-            val parts = cuts.zipWithNext { a, b -> span(a, b) }
-            if (parts.any { it.isEmpty() }) return@mapNotNull null
-            Reading(parts, parts.map { it.first().score }.average())
-        }.sortedByDescending(Reading::score)
-        if (readings.isEmpty()) return emptyList()
-
-        val best = readings.first()
-        val prefix = best.parts.dropLast(1).joinToString("") { it.first().text }
-        return (
-            listOf(best.text) +
-                readings.drop(1).take(ALTERNATE_READINGS).map(Reading::text) +
-                best.parts.last().drop(1).map { prefix + it.text }
-            ).distinct()
+        return emptyList()
     }
 
     /** One way of reading the line: a character per part, each part's labels best first. */
@@ -88,45 +49,11 @@ internal class ZinniaRecognizer private constructor(private var handle: Long) : 
      * as cut positions from 0 to [n]; the whole line as one run is always
      * among them.
      */
-    private fun joinings(n: Int): List<List<Int>> {
-        val out = mutableListOf(listOf(0, n))
-        fun walk(at: Int, cuts: MutableList<Int>) {
-            if (at == n) {
-                if (cuts.size > 2) out += cuts.toList()
-                return
-            }
-            for (len in 1..minOf(MAX_SPAN, n - at)) {
-                cuts += at + len
-                walk(at + len, cuts)
-                cuts.removeAt(cuts.lastIndex)
-            }
-        }
-        walk(0, mutableListOf(0))
-        return out.distinct()
-    }
-
-    private fun classify(ink: List<HwStroke>, minSide: Float): List<Scored> {
-        val encoded = ZinniaInk.fit(ink, minSide)
-        if (encoded.strokeEnds.isEmpty()) return emptyList()
-        val scores = FloatArray(NBEST)
-        val labels = synchronized(lock) {
-            if (handle == 0L) return emptyList()
-            ZinniaNative.nativeClassify(handle, ZinniaInk.BOX, encoded.points, encoded.strokeEnds, NBEST, scores)
-        } ?: return emptyList()
-        return labels.mapIndexedNotNull { i, bytes ->
-            val text = String(bytes, Charsets.UTF_8)
-            if (text.isEmpty()) null else Scored(text, scores.getOrElse(i) { 0f })
-        }
-    }
-
     /** How many characters the model knows; 0 once closed. */
     fun size(): Int = synchronized(lock) { if (handle == 0L) 0 else ZinniaNative.nativeSize(handle) }
 
     override fun close() {
-        synchronized(lock) {
-            if (handle != 0L) ZinniaNative.nativeClose(handle)
-            handle = 0L
-        }
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -147,9 +74,7 @@ internal class ZinniaRecognizer private constructor(private var handle: Long) : 
 
         /** Opens [model]; null when the library is not here or the file will not load. */
         fun open(model: File): ZinniaRecognizer? {
-            if (!ZinniaNative.available || !model.isFile) return null
-            val handle = ZinniaNative.nativeOpen(model.absolutePath)
-            return if (handle == 0L) null else ZinniaRecognizer(handle)
-        }
+        return null
+    }
     }
 }

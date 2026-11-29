@@ -105,24 +105,7 @@ internal object LlamaNative {
      * instruction the moment a thread landed there.
      */
     private fun load(): Boolean {
-        val v82 = gpuLibraryPossible
-        // A GPU build links to the vendor's libOpenCL.so or the system's
-        // libvulkan.so by name: a phone whose app namespace does not offer it
-        // fails this load cleanly.
-        val gpu = wantGpuLibrary
-        if (gpu != null) {
-            if (v82 && runCatching { FeatureModules.loadLibrary(gpu) }.isSuccess) {
-                gpuLibrary = true
-                loadedOnce = true
-                return true
-            }
-            gpuLibraryRefused = true
-        }
-        val ok = (i8mmPossible && runCatching { FeatureModules.loadLibrary(LIBRARY_I8MM) }.isSuccess) ||
-            (v82 && runCatching { FeatureModules.loadLibrary(LIBRARY_V82) }.isSuccess) ||
-            runCatching { FeatureModules.loadLibrary(LIBRARY) }.isSuccess
-        loadedOnce = ok
-        return ok
+        return false
     }
 
     private val v82Features = listOf("asimddp", "asimdhp", "fphp")

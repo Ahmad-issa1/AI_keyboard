@@ -117,25 +117,7 @@ object LottieDoc {
 
     /** Every text layer, top level first, then each precomp's; the first of any repeated name wins. */
     fun textLayers(root: JsonObject): List<TextLayerInfo> {
-        val out = ArrayList<TextLayerInfo>()
-        val seen = HashSet<String>()
-        fun scan(layers: JsonArray?, nested: Boolean) {
-            layers ?: return
-            for (element in layers) {
-                val layer = element as? JsonObject ?: continue
-                if (layer.int("ty") != TYPE_TEXT) continue
-                val name = layer.string("nm") ?: continue
-                val doc = firstDoc(layer)?.let(::readDoc) ?: continue
-                if (!seen.add(name)) continue
-                val animators = (layer.obj("t")?.get("a") as? JsonArray)?.isNotEmpty() == true
-                out += TextLayerInfo(name, doc, animators, nested)
-            }
-        }
-        scan(root["layers"] as? JsonArray, nested = false)
-        (root["assets"] as? JsonArray)?.forEach { asset ->
-            scan((asset as? JsonObject)?.get("layers") as? JsonArray, nested = true)
-        }
-        return out
+        return emptyList()
     }
 
     /** `metadata.customProps`, where templates keep their matching rules. */

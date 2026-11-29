@@ -192,7 +192,7 @@ internal fun PrivacySettings(
     ) {
         item(visible = !OfflineBuild.isThisBuild, level = SettingLevel.STANDARD, weight = 2, waitsOnSetting = false) { DownloadMirrorRow(repository, settings) }
         item(visible = !OfflineBuild.isThisBuild, level = SettingLevel.ADVANCED, waitsOnSetting = false) { VerifyChecksumsRow(repository, settings) }
-        item(visible = FeatureLibraryList.offered) { FeatureLibrariesNavRow() }
+        item(visible = FeatureLibraryList.offered, waitsOnSetting = false) { FeatureLibrariesNavRow() }
         item { FeatureLibrariesRows() }
     }
     SettingsGroup(stringResource(R.string.privacy_data_group_title)) {
@@ -458,6 +458,15 @@ internal fun VoiceSettings(repository: SettingsRepository, settings: LiveSetting
                     default = SettingsDefaults.voiceBar.stripLanguageChip,
                 ) { scope.launch { repository.setVoiceStripLanguageChip(it) } }
             }
+            item(level = SettingLevel.STANDARD) {
+                ToggleSetting(
+                    R.string.voice_strip_mic_right_title,
+                    stringResource(R.string.voice_strip_mic_right_subtitle),
+                    settings.watch { it.voiceBar.stripMicRight },
+                    info = stringResource(R.string.voice_strip_mic_right_info),
+                    default = SettingsDefaults.voiceBar.stripMicRight,
+                ) { scope.launch { repository.setVoiceStripMicRight(it) } }
+            }
         }
         item(level = SettingLevel.STANDARD) {
             // With only one block at a time on offer, the row says what brings
@@ -709,6 +718,24 @@ internal fun VoiceSettings(repository: SettingsRepository, settings: LiveSetting
                 info = stringResource(R.string.voice_mic_switch_info),
                 default = SettingsDefaults.voiceBar.micSwitch,
             ) { scope.launch { repository.setVoiceMicSwitch(it) } }
+        }
+        // Only the keyboard's own engines load a model here (#1610); Whistle's
+        // cannot be unloaded at all.
+        if (whisperListed || etListed.isNotEmpty()) item(level = SettingLevel.ADVANCED) {
+            ChoiceSetting(
+                R.string.voice_model_keep_title,
+                subtitle = stringResource(R.string.voice_model_keep_subtitle),
+                info = stringResource(R.string.voice_model_keep_info),
+                options = com.wasimaster.wmkeyboard.core.settings.VoiceBarSettings.MODEL_KEEP_CHOICES.map { minutes ->
+                    minutes to if (minutes == com.wasimaster.wmkeyboard.core.settings.VoiceBarSettings.MODEL_KEEP_UNTIL_NEEDED) {
+                        stringResource(R.string.voice_model_keep_until_needed)
+                    } else {
+                        pluralStringResource(R.plurals.voice_model_keep_minutes, minutes, minutes)
+                    }
+                },
+                selected = settings.watch { it.voiceBar.modelKeepMinutes },
+                default = SettingsDefaults.voiceBar.modelKeepMinutes,
+            ) { scope.launch { repository.setVoiceModelKeepMinutes(it) } }
         }
         // The pick behind the switch; read where the rest of the screen's
         // shape is decided, since this builder is not composable.
@@ -1786,6 +1813,17 @@ internal fun ClipboardRulesSettings(
                 route = "clipdetects",
                 onClick = { onNavigate("clipdetects") },
             )
+        }
+        // bun.sh and notes.md: a link or a file name (#612). It decides which
+        // clips are link clips too, so it is here with detection off as well.
+        item(level = SettingLevel.ADVANCED) {
+            ToggleSetting(
+                R.string.clipboard_file_ending_links_title,
+                stringResource(R.string.clipboard_file_ending_links_subtitle),
+                settings.watch { it.clipboard.fileEndingLinks },
+                info = stringResource(R.string.clipboard_file_ending_links_info),
+                default = SettingsDefaults.clipboard.fileEndingLinks,
+            ) { scope.launch { repository.setClipboardFileEndingLinks(it) } }
         }
     }
     SettingsGroup(stringResource(R.string.clipboard_sensitive_group)) {

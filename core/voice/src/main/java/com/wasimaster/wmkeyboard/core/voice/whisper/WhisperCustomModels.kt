@@ -54,24 +54,12 @@ object WhisperCustomModels {
 
     /** Reads the custom models from disk unless they have been read in this process. */
     fun ensure(filesDir: File) {
-        if (loaded == null) scan(filesDir)
+        // Disabled in custom slim build
     }
 
     /** Reads the custom models from disk again. */
     fun scan(filesDir: File) {
-        if (!WhisperCatalog.cppAvailable) {
-            loaded = emptyList()
-            return
-        }
-        loaded = WhisperStore.rootDir(filesDir).listFiles().orEmpty()
-            .filter { it.isDirectory && isCustom(it.name) }
-            .sortedBy { it.name }
-            .mapNotNull { dir ->
-                val file = dir.listFiles().orEmpty().firstOrNull { it.isFile && it.name.endsWith(".bin") }
-                    ?: return@mapNotNull null
-                val header = header(file) ?: return@mapNotNull null
-                modelOf(dir.name, file, header)
-            }
+        // Disabled in custom slim build
     }
 
     /**
@@ -127,15 +115,12 @@ object WhisperCustomModels {
 
     /** Forgets [id] after its directory went, so it is not offered as a download. */
     fun forget(id: String) {
-        loaded = loaded?.filterNot { it.id == id }
+        // Disabled in custom slim build
     }
 
     /** The id a file named [name] is kept under: its name without `ggml-` and `.bin`, in safe characters. */
     internal fun idFor(name: String): String {
-        val stem = name.substringAfterLast('/').removeSuffix(".bin").removeSuffix(".BIN")
-            .removePrefix("ggml-").lowercase()
-            .replace(Regex("[^a-z0-9._-]+"), "-").trim('-', '.')
-        return ID_PREFIX + stem.ifEmpty { "model" }.take(MAX_ID_CHARS)
+        return ""
     }
 
     private fun modelOf(id: String, file: File, header: Header): WhisperModel = WhisperModel(

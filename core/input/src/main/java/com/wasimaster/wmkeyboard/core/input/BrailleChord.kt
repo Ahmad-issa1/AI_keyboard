@@ -22,9 +22,7 @@ class BrailleChord {
 
     /** A dot key went down. [dot] outside 1..6 is ignored (a malformed layout). */
     fun down(dot: Int) {
-        if (dot !in 1..6) return
-        pending = pending or (1 shl (dot - 1))
-        held++
+        // Disabled in custom slim build
     }
 
     /**
@@ -33,11 +31,7 @@ class BrailleChord {
      * chord was empty — an up with no tracked down, after a [reset]).
      */
     fun up(): Int? {
-        if (held > 0) held--
-        if (held > 0) return null
-        val cell = pending
-        pending = 0
-        return cell.takeIf { it != 0 }
+        return null
     }
 
     /** Drops any half-typed chord: field change, layout switch, panel open. */
@@ -63,36 +57,12 @@ class BrailleGrade1 {
 
     /** The committed text for a finished [cell] mask, empty for a bare indicator. */
     fun decode(cell: Int): String {
-        when (cell) {
-            CAPITAL_INDICATOR -> {
-                capitalNext = true
-                return ""
-            }
-            NUMBER_INDICATOR -> {
-                numberMode = true
-                return ""
-            }
-        }
-        if (numberMode) {
-            val digit = DIGITS[cell]
-            if (digit != null) return digit
-            numberMode = false
-        }
-        val letter = LETTERS[cell]
-        if (letter != null) {
-            val out = if (capitalNext) letter.uppercase() else letter
-            capitalNext = false
-            return out
-        }
-        PUNCTUATION[cell]?.let { return it }
-        // Not Grade-1: commit the raw braille cell itself.
-        return ((BRAILLE_BLOCK_BASE + cell).toChar()).toString()
+        return ""
     }
 
     /** Clears the indicator latches: field change, layout switch. */
     fun reset() {
-        capitalNext = false
-        numberMode = false
+        // Disabled in custom slim build
     }
 
     companion object {

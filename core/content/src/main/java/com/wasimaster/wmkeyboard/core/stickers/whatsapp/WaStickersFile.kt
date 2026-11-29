@@ -11,7 +11,6 @@ import com.wasimaster.wmkeyboard.core.stickers.StickerPackStore
 import com.wasimaster.wmkeyboard.core.stickers.StagedStickerPack
 import com.wasimaster.wmkeyboard.core.stickers.StickerStageResult
 import java.io.InputStream
-import java.util.zip.ZipInputStream
 
 /**
  * A WhatsApp sticker pack as the sticker-maker apps export it: a `.wastickers`
@@ -84,9 +83,7 @@ object WaStickersFile {
      * own formats, whatever else is in it.
      */
     fun looksLikeWaStickers(entryNames: Collection<String>): Boolean {
-        val tails = entryNames.map { StickerArchive.tailOf(it).lowercase() }
-        if (StickerPackFile.MANIFEST in tails) return false
-        return tails.any { it in TEXT_ENTRIES }
+        return false
     }
 
     /**
@@ -95,26 +92,7 @@ object WaStickersFile {
      * `.wastickers`. Blocking; call off the main thread.
      */
     fun peek(input: InputStream): Header? {
-        val names = ArrayList<String>()
-        val texts = HashMap<String, String>()
-        runCatching {
-            ZipInputStream(input.buffered()).use { zip ->
-                var count = 0
-                while (count++ < StickerArchive.MAX_ENTRIES) {
-                    val entry = zip.nextEntry ?: break
-                    if (entry.isDirectory) continue
-                    names += entry.name
-                    val tail = StickerArchive.tailOf(entry.name).lowercase()
-                    if (tail in TEXT_ENTRIES) texts[tail] = readText(zip)
-                }
-            }
-        }
-        if (!looksLikeWaStickers(names)) return null
-        return Header(
-            title = titleOf(texts[TITLE_ENTRY]),
-            author = titleOf(texts[AUTHOR_ENTRY]),
-            stickerCount = stickerEntries(names).size,
-        )
+        return null
     }
 
     /**
@@ -194,13 +172,7 @@ object WaStickersFile {
      * small sticker rather than the pack losing a real one.
      */
     fun stickerEntries(entryNames: Collection<String>): List<String> {
-        val images = entryNames.filter { extensionOf(it) in IMAGE_EXTENSIONS }
-        val named = images.filterNot { baseNameOf(it) in TRAY_NAMES }
-        val pngs = named.filter { extensionOf(it) == "png" }
-        if (pngs.size == 1 && named.size > 1 && (named - pngs.single()).all { extensionOf(it) == "webp" }) {
-            return named - pngs.single()
-        }
-        return named
+        return emptyList()
     }
 
     private fun extensionOf(name: String): String =
@@ -210,18 +182,6 @@ object WaStickersFile {
         StickerArchive.tailOf(name).substringBeforeLast('.').lowercase()
 
     /** Enough of a text entry for a title; the rest of a bloated one is not read. */
-    private fun readText(zip: ZipInputStream): String {
-        val out = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(1024)
-        val limit = MAX_TITLE_LENGTH * 4
-        while (out.size() < limit) {
-            val n = zip.read(buffer, 0, minOf(buffer.size, limit - out.size()))
-            if (n <= 0) break
-            out.write(buffer, 0, n)
-        }
-        return out.toByteArray().decodeToString()
-    }
-
     /**
      * The first line of a text entry, trimmed and cut to a sane length. A
      * byte-order mark is trimmed too: Windows tools write one, and `trim()`

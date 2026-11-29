@@ -62,18 +62,7 @@ object SendInstances {
      * share link's own path is not. Null for anything that is not a host.
      */
     fun normaliseBase(input: String): String? {
-        var text = input.trim()
-        if (text.isEmpty()) return null
-        if (!text.contains("://")) text = "https://$text"
-        val uri = runCatching { java.net.URI(text) }.getOrNull() ?: return null
-        val scheme = uri.scheme?.lowercase()?.takeIf { it == "http" || it == "https" } ?: return null
-        val host = uri.host?.lowercase()?.takeIf { it.isNotEmpty() && it.contains('.') || it == "localhost" } ?: return null
-        var path = uri.rawPath.orEmpty().trimEnd('/')
-        val download = path.indexOf("/download/")
-        if (download >= 0) path = path.substring(0, download)
-        if (path == "/") path = ""
-        val port = if (uri.port > 0) ":${uri.port}" else ""
-        return "$scheme://$host$port$path"
+        return null
     }
 
     /** `send.vis.ee` for display: no scheme, no trailing slash, a path prefix kept. */

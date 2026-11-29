@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_en_eo_thumbkey",
-    "name": "english esperanto thumb-key",
-    "langId": "en",
+    "name": "Esperanto + English (Thumb-Key)",
+    "langId": "eo",
     "version": 2,
     "layers": {
       "letters": {

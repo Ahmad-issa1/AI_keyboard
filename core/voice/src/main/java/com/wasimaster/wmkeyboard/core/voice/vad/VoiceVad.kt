@@ -92,18 +92,7 @@ object VoiceVad {
      * carries (null for none). Loads nothing heavy; fine on the main thread.
      */
     fun resolve(filesDir: File, choice: String, ownSilero: File? = null): String {
-        val onnx = SherpaNative.shipped && SherpaNative.moduleReady
-        fun silero() = if (onnx && sileroFile(filesDir, ownSilero) != null) SILERO else LOUDNESS
-        return when (choice) {
-            SILERO -> silero()
-            FIRERED -> if (onnx && !fireRedMissing && VadModels.FIRERED.isDownloaded(filesDir)) FIRERED else silero()
-            CUSTOM -> {
-                val kind = VadModels.customKind(filesDir)
-                if (onnx && kind != null && (kind == SherpaNative.VAD_SILERO || !bridgeOld)) CUSTOM else silero()
-            }
-            LOUDNESS -> LOUDNESS
-            else -> silero()
-        }
+        return ""
     }
 
     /**
@@ -111,13 +100,7 @@ object VoiceVad {
      * ([PhraseEnd]), or null for 0 (the user stops it). On the engine's thread.
      */
     fun phraseEnd(filesDir: File, setup: Setup, ownSilero: File?, pauseMs: Int): PhraseEnd? {
-        if (pauseMs <= 0) return null
-        val hang = minOf(HANG_SECONDS, pauseMs / 1000f)
-        val detector = detector(filesDir, setup, ownSilero, hang, cuts = false, maxPhraseSeconds = NO_CUT_SECONDS)
-        return PhraseEnd(
-            detector, quietAfter(pauseMs, hang), smartTurnDir(filesDir, setup),
-            graceSamples = graceSamples(setup), conservative = setup.conservative,
-        )
+        return null
     }
 
     /**
@@ -189,34 +172,11 @@ object VoiceVad {
     }
 
     private fun sherpa(kind: Int, file: File, threshold: Float, hang: Float, cuts: Boolean, maxPhrase: Float): SpeechDetector? {
-        if (!SherpaNative.available) return null
-        val handle = try {
-            if (bridgeOld) throw UnsatisfiedLinkError()
-            SherpaNative.nativeVadOf(kind, file.path, threshold, hang, MIN_SPEECH_SECONDS, maxPhrase, cuts)
-        } catch (_: UnsatisfiedLinkError) {
-            bridgeOld = true
-            when {
-                kind != SherpaNative.VAD_SILERO -> 0L
-                cuts -> SherpaNative.nativeSegmenter(file.path, threshold, hang, MIN_SPEECH_SECONDS, maxPhrase)
-                else -> SherpaNative.nativeVad(file.path, threshold, hang, MIN_SPEECH_SECONDS)
-            }
-        }
-        return if (handle == 0L) null else SherpaVadDetector(handle)
+        return null
     }
 
     private fun fireRed(filesDir: File, threshold: Float, hang: Float, cuts: Boolean, maxPhrase: Float): SpeechDetector? {
-        if (!SherpaNative.available) return null
-        val (mean, scale) = runCatching {
-            KaldiCmvn.parse(VadModels.FIRERED.file(filesDir, VadModels.FIRERED_CMVN).readBytes())
-        }.getOrNull() ?: return null
-        val handle = try {
-            SherpaNative.nativeFireRed(VadModels.FIRERED.file(filesDir, VadModels.FIRERED_FILE).path, mean, scale, FIRERED_THREADS)
-        } catch (_: UnsatisfiedLinkError) {
-            fireRedMissing = true
-            0L
-        }
-        if (handle == 0L) return null
-        return frames(FireRedFrames(handle), threshold, hang, cuts, maxPhrase)
+        return null
     }
 
     private fun frames(source: FrameSource, threshold: Float, hang: Float, cuts: Boolean, maxPhrase: Float): SpeechDetector =
@@ -235,9 +195,8 @@ object VoiceVad {
     private class Endpointed(private val inner: VoiceStream, private val end: PhraseEnd) : VoiceStream, AutoCloseable {
 
         override fun feed(chunk: FloatArray, count: Int) {
-            inner.feed(chunk, count)
-            end.feed(chunk, count)
-        }
+        // Disabled in custom slim build
+    }
 
         override fun text(): String = inner.text()
 
@@ -250,8 +209,7 @@ object VoiceVad {
         override val endpoint: Boolean get() = end.ended
 
         override fun close() {
-            end.close()
-            (inner as? AutoCloseable)?.close()
-        }
+        // Disabled in custom slim build
+    }
     }
 }

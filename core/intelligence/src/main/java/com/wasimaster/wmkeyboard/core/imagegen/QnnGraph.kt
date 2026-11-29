@@ -24,16 +24,12 @@ internal object QnnRuntime {
     /** Opens the runtime in [runtimeDir] (NpuRuntime's directory for this chip), once per [release]. */
     @Synchronized
     fun acquire(runtimeDir: File) {
-        if (!QnnImageNative.available) throw IOException("the NPU runner is not here")
-        if (!QnnImageNative.nativeInit(runtimeDir.absolutePath)) throw IOException("the QNN runtime did not start")
-        users++
+        // Disabled in custom slim build
     }
 
     @Synchronized
     fun release() {
-        if (users == 0) return
-        users--
-        if (users == 0) QnnImageNative.nativeShutdown()
+        // Disabled in custom slim build
     }
 }
 
@@ -60,23 +56,16 @@ internal class QnnGraph private constructor(
 
     /** Raw bytes in, one array per input in [inputs]' order; the outputs' raw bytes back. */
     fun execute(input: List<ByteArray>): List<ByteArray> {
-        check(!closed) { "the graph is closed" }
-        val out = Array(outputs.size) { ByteArray(outputs[it].bytes) }
-        if (!QnnImageNative.nativeRun(handle, input.toTypedArray(), out)) throw IOException("the NPU refused the run")
-        return out.toList()
+        return emptyList()
     }
 
     /** [values] (one array per input) quantised into each input's type, and every output back as real values. */
     fun run(vararg values: FloatArray): List<FloatArray> {
-        require(values.size == inputs.size) { "${inputs.size} inputs, ${values.size} given" }
-        val raw = execute(inputs.mapIndexed { i, t -> encode(t, values[i]) })
-        return outputs.mapIndexed { i, t -> decode(t, raw[i]) }
+        return emptyList()
     }
 
     override fun close() {
-        if (closed) return
-        closed = true
-        QnnImageNative.nativeFree(handle)
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -115,28 +104,8 @@ internal class QnnGraph private constructor(
 
         /** Real values into a tensor's own type: q = round(v / scale) - offset for fixed point. */
         fun encode(t: Tensor, values: FloatArray): ByteArray {
-            val buffer = ByteBuffer.allocate(t.bytes).order(ByteOrder.LITTLE_ENDIAN)
-            val n = minOf(values.size, t.count)
-            for (i in 0 until n) {
-                val v = values[i]
-                when (t.type) {
-                    UFIXED_16, UINT_16 -> buffer.putShort(quant(t, v, 0, 65_535).toShort())
-                    SFIXED_16 -> buffer.putShort(quant(t, v, -32_768, 32_767).toShort())
-                    UFIXED_8 -> buffer.put(quant(t, v, 0, 255).toByte())
-                    SFIXED_8 -> buffer.put(quant(t, v, -128, 127).toByte())
-                    INT_32 -> buffer.putInt(v.toInt())
-                    FLOAT_32 -> buffer.putFloat(v)
-                    FLOAT_16 -> buffer.putShort(Half.fromFloat(v))
-                    else -> throw IOException("unsupported tensor type ${t.type}")
-                }
-            }
-            return buffer.array()
-        }
-
-        private fun quant(t: Tensor, v: Float, lo: Int, hi: Int): Int {
-            if (t.scale == 0f) return v.toInt().coerceIn(lo, hi)
-            return ((v / t.scale).roundToLong() - t.offset).coerceIn(lo.toLong(), hi.toLong()).toInt()
-        }
+        return ByteArray(0)
+    }
 
         /** A tensor's bytes as real values: (q + offset) × scale for fixed point. */
         fun decode(t: Tensor, bytes: ByteArray): FloatArray {
