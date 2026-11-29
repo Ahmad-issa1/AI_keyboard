@@ -7,29 +7,6 @@ name: Parakeet Ultra export
 # Hugging Face model repo, which the app then pins by revision.
 on:
   workflow_dispatch:
-    inputs:
-      hf_repo:
-        description: Hugging Face model repo to push to (empty = artifact only)
-        required: false
-        default: ''
-      source:
-        description: ultra (Moondream's weights) or v3 (NVIDIA's own)
-        type: choice
-        options: [ultra, v3]
-        default: ultra
-      backend:
-        description: xnnpack (CPU) or vulkan (phone GPU, libwmexecutorch_vulkan)
-        type: choice
-        options: [xnnpack, vulkan]
-        default: xnnpack
-      vulkan_fp16:
-        description: Vulkan computes in fp16
-        type: boolean
-        default: false
-      vad_head:
-        description: Only Ultra's voice-activity head (export_vad.py), into vad/
-        type: boolean
-        default: false
 
 jobs:
   export:

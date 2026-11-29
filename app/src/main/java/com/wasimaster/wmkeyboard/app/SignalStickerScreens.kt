@@ -68,12 +68,6 @@ internal const val SIGNAL_STICKERS_ROUTE = "signal_stickers"
  * read by the app: its terms ask that it is not built into other software, and
  * Signal and Molly send their users to it the same way.
  */
-private const val SIGNAL_GALLERY_URL = "https://signalstickers.org/"
-
-/**
- * The preview of one Signal pack. Both halves are lowercase hex, so neither
- * needs encoding to sit in a route.
- */
 internal fun signalPackRoute(packId: String, packKey: String): String = "signal_pack/$packId/$packKey"
 
 /**
@@ -94,98 +88,9 @@ internal fun signalPackRoute(packId: String, packKey: String): String = "signal_
  */
 @Composable
 internal fun SignalStickersScreen(onNavigate: (String) -> Unit) {
-    val context = LocalContext.current
-    var showLink by remember { mutableStateOf(false) }
-
-    SettingsGroup(
-        stringResource(R.string.import_signal_section_title),
-        info = stringResource(R.string.import_signal_caption),
-    ) {
-        item {
-            WmRow(
-                title = stringResource(R.string.import_signal_link_title),
-                subtitle = stringResource(R.string.import_signal_link_subtitle),
-                icon = Icons.Outlined.Link,
-                accent = routeAccent("sticker_packs"),
-                highlightKey = R.string.import_signal_link_title,
-                onClick = { showLink = true },
-            )
-        }
-        // The gallery is looked through where it lives. Its own "Add to
-        // Signal" button opens a sgnl://addstickers link, which this app
-        // answers beside Signal (see ImportLinkActivity in the manifest), so
-        // the way back from the browser is one press.
-        item {
-            WmRow(
-                title = stringResource(R.string.import_signal_gallery_title),
-                subtitle = stringResource(R.string.import_signal_gallery_subtitle),
-                icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                accent = routeAccent("sticker_packs"),
-                highlightKey = R.string.import_signal_gallery_title,
-                onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(SIGNAL_GALLERY_URL))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                },
-            )
-        }
-    }
-
-    if (showLink) {
-        SignalLinkDialog(
-            onDismiss = { showLink = false },
-            onOpen = { pack ->
-                showLink = false
-                onNavigate(signalPackRoute(pack.packId, pack.packKey))
-            },
-        )
-    }
+    // Disabled in custom slim build
 }
 
-@Composable
-private fun SignalLinkDialog(onDismiss: () -> Unit, onOpen: (ImportLink.Target.SignalStickers) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    val pack = remember(text) { ImportLink.signalStickers(text) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.import_signal_link_title)) },
-        text = {
-            Column {
-                Text(stringResource(R.string.import_signal_link_body))
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.import_link_field_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (text.isNotBlank() && pack == null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.import_signal_link_error),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { pack?.let(onOpen) }, enabled = pack != null) {
-                Text(stringResource(R.string.import_signal_open_pack))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(CommonR.string.common_cancel)) }
-        },
-    )
-}
-
-/** Where the preview has got to with the pack's manifest. */
 private sealed interface PackLoad {
     data object Waiting : PackLoad
     data object Loading : PackLoad

@@ -392,7 +392,17 @@ val NetworkOnlyTools: Set<ToolbarTool> = setOf(
 // so for any other language. So is the QR scanner, which reads with
 // zxing-cpp where ML Kit's barcode reader is not, and text scan, which reads
 // with PaddleOCR on MNN where neither ML Kit nor LiteRT is.
+/** Tools explicitly disabled in this clean custom build (Stickers, GIFs, AI, Voice-to-Text). */
+val RemovedCustomTools: Set<ToolbarTool> = setOf(
+    ToolbarTool.AI,
+    ToolbarTool.AI_REPLY,
+    ToolbarTool.GIF,
+    ToolbarTool.STICKER,
+    ToolbarTool.VOICE,
+)
+
 fun isSupportedTool(tool: ToolbarTool): Boolean = when {
+    tool in RemovedCustomTools -> false
     // Nothing but a connection to offer, so not in the offline build (#292).
     OfflineBuild.isThisBuild && tool in NetworkOnlyTools -> false
     !BuildConfig.ENABLE_GRAMMAR && tool == ToolbarTool.GRAMMAR -> false
@@ -438,7 +448,7 @@ val ActionOnlyTools: Set<ToolbarTool> =
  * compares the stored set against this one to tell an untouched default from
  * a user's own choice.
  */
-val EverythingTools: List<ToolbarTool> = ToolbarTool.entries.filterNot { it in OptInOnlyTools || it in ActionOnlyTools }
+val EverythingTools: List<ToolbarTool> = ToolbarTool.entries.filterNot {( it in OptInOnlyTools || it in ActionOnlyTools ) || it in RemovedCustomTools }
 
 /**
  * The onboarding starting selection for the "keep it simple" persona: what a

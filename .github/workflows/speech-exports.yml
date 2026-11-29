@@ -8,18 +8,6 @@ name: Speech model exports
 # which EtModels.kt then pins by revision.
 on:
   workflow_dispatch:
-    inputs:
-      family:
-        description: addis (Addis AI's Nemotron fine-tunes, for Offline Sherpa) or waxal (Omnilingual 300M fine-tunes, for Offline Omnilingual)
-        type: choice
-        options: [addis, waxal]
-        default: addis
-      only:
-        description: Comma-separated subset (addis tigrinya,oromo,swahili; waxal tir,amh,orm,...); empty = all
-        default: ''
-      hf_owner:
-        description: Hugging Face user or org to push to (empty = artifact only)
-        default: ''
 
 jobs:
   plan:
