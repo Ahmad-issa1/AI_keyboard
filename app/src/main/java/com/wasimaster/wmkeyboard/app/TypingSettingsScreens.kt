@@ -43,6 +43,7 @@ import com.wasimaster.wmkeyboard.core.tools.DefaultLeader
 import com.wasimaster.wmkeyboard.core.tools.DefaultToolLetters
 import com.wasimaster.wmkeyboard.core.tools.KeyChord
 import com.wasimaster.wmkeyboard.core.tools.LeaderTrigger
+import com.wasimaster.wmkeyboard.core.tools.NoteLineJoin
 import com.wasimaster.wmkeyboard.core.tools.ReservedChords
 import com.wasimaster.wmkeyboard.core.tools.ReservedLetters
 import com.wasimaster.wmkeyboard.core.tools.TapModifier
@@ -340,7 +341,6 @@ internal fun TypingCorrectionsSettings(
     val autocorrectOn = settings.watch { it.correction.enabled }
     val undoChipOn = settings.watch { it.suggestionStrip.undoCorrectionChip }
     val detectionOn = settings.watch { it.suggestionStrip.languageDetection }
-    val numberRowOn = settings.watch { it.numberRow }
     val neuralOn = settings.watch { it.suggestionStrip.neuralContext }
     SettingsGroup(stringResource(R.string.typing_group_corrections_title)) {
         item {
@@ -726,7 +726,9 @@ internal fun TypingCorrectionsSettings(
                 default = SettingsDefaults.suggestionStrip.languageDetectionByApp,
             ) { scope.launch { repository.setLanguageDetectionByApp(it) } }
         }
-        item(visible = numberRowOn, level = SettingLevel.ADVANCED) {
+        // Whatever the number row's own setting says: the digits may be in a
+        // row of the user's own (#970).
+        item(level = SettingLevel.ADVANCED) {
             ToggleSetting(
                 R.string.typing_number_row_corrections_title,
                 stringResource(R.string.typing_number_row_corrections_subtitle),
@@ -1024,7 +1026,7 @@ internal fun TypingWritingSettings(
                 if (it) PunctuationModelDownloadManager.start(filesDir)
             }
         }
-        item(visible = smartPunctuationOn && PunctuationModelCatalog.variants.size > 1, level = SettingLevel.STANDARD) {
+        item(visible = smartPunctuationOn && PunctuationModelCatalog.variants.size > 1, level = SettingLevel.STANDARD, waitsOnSetting = PunctuationModelCatalog.variants.size > 1) {
             // Which size to fetch; the choice is the marker the download
             // manager keeps, not a setting, the way the context model's is.
             val filesDir = context.filesDir
@@ -1604,7 +1606,7 @@ internal fun TypingSuggestionsSettings(
                 default = SettingsDefaults.suggestionSources.inlineEmojiSearch,
             ) { scope.launch { repository.setInlineEmojiSearch(it) } }
         }
-        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R, level = SettingLevel.STANDARD) {
+        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R, level = SettingLevel.STANDARD, waitsOnSetting = false) {
             ToggleSetting(
                 R.string.typing_inline_autofill_title,
                 stringResource(R.string.typing_inline_autofill_subtitle),
@@ -1613,7 +1615,7 @@ internal fun TypingSuggestionsSettings(
                 default = SettingsDefaults.suggestionSources.inlineAutofill,
             ) { scope.launch { repository.setInlineAutofill(it) } }
         }
-        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P, level = SettingLevel.STANDARD) {
+        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P, level = SettingLevel.STANDARD, waitsOnSetting = false) {
             ToggleSetting(
                 R.string.typing_password_manager_chip_title,
                 stringResource(R.string.typing_password_manager_chip_subtitle),
@@ -1622,7 +1624,7 @@ internal fun TypingSuggestionsSettings(
                 default = SettingsDefaults.suggestionSources.passwordManagerChip,
             ) { scope.launch { repository.setPasswordManagerChip(it) } }
         }
-        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P, level = SettingLevel.ADVANCED) {
+        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P, level = SettingLevel.ADVANCED, waitsOnSetting = false) {
             ToggleSetting(
                 R.string.typing_password_manager_chip_wm_pass_title,
                 stringResource(R.string.typing_password_manager_chip_wm_pass_subtitle),
@@ -1631,7 +1633,7 @@ internal fun TypingSuggestionsSettings(
                 default = SettingsDefaults.suggestionSources.passwordManagerChipWmPassTool,
             ) { scope.launch { repository.setPasswordManagerChipWmPassTool(it) } }
         }
-        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R, level = SettingLevel.STANDARD) {
+        item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R, level = SettingLevel.STANDARD, waitsOnSetting = false) {
             ToggleSetting(
                 R.string.typing_smart_replies_title,
                 stringResource(R.string.typing_smart_replies_subtitle),
@@ -2107,6 +2109,7 @@ internal fun TypingSmartChipsSettings(
     val coloursOn = settings.watch { it.smartChips.colours }
     val repeatsOn = settings.watch { it.smartChips.repeats }
     val contactsOn = settings.watch { it.smartChips.contacts }
+    val noteLinesOn = settings.watch { it.smartChips.noteLines }
     // The keyboard gates on the usable set, so the banners ask the same one.
     val usable = settings.watch { usableTools(it) }
     SettingsGroup(stringResource(R.string.typing_group_smart_chips_title)) {
@@ -2130,7 +2133,7 @@ internal fun TypingSmartChipsSettings(
                 ) { scope.launch { repository.setSmartCalc(it) } }
             }
             chipToolsOffItem(SmartSuggest.Family.CALC, calcOn, usable, repository)
-            item(visible = !OfflineBuild.isThisBuild, level = SettingLevel.STANDARD, waitsOnSetting = false) {
+            item(level = SettingLevel.STANDARD) {
                 ToggleSetting(
                     R.string.typing_smart_currency_title,
                     stringResource(R.string.typing_smart_currency_subtitle, settings.watch { it.currencyTo }),
@@ -2327,10 +2330,33 @@ internal fun TypingSmartChipsSettings(
                 ToggleSetting(
                     R.string.typing_smart_note_lines_title,
                     stringResource(R.string.typing_smart_note_lines_subtitle),
-                    settings.watch { it.smartChips.noteLines },
+                    noteLinesOn,
                     info = stringResource(R.string.typing_smart_note_lines_info),
                     default = SettingsDefaults.smartChips.noteLines,
                 ) { scope.launch { repository.setSmartChipNoteLines(it) } }
+            }
+            item(visible = noteLinesOn, level = SettingLevel.STANDARD) {
+                ChoiceSetting(
+                    title = R.string.typing_smart_note_line_join_title,
+                    subtitle = stringResource(R.string.typing_smart_note_line_join_subtitle),
+                    options = listOf(
+                        NoteLineJoin.OWN_LINE to stringResource(R.string.typing_smart_note_line_join_own),
+                        NoteLineJoin.SAME_LINE to stringResource(R.string.typing_smart_note_line_join_same),
+                        NoteLineJoin.AS_IN_NOTE to stringResource(R.string.typing_smart_note_line_join_note),
+                    ),
+                    selected = settings.watch { it.smartChips.noteLineJoin },
+                    onChange = { scope.launch { repository.setSmartChipNoteLineJoin(it) } },
+                    default = SettingsDefaults.smartChips.noteLineJoin,
+                    info = stringResource(R.string.typing_smart_note_line_join_info),
+                )
+            }
+            item(visible = noteLinesOn, level = SettingLevel.STANDARD) {
+                TextFieldSetting(
+                    label = stringResource(R.string.typing_smart_note_line_marks_title),
+                    value = settings.watch { it.smartChips.noteLineMarks },
+                    hint = stringResource(R.string.typing_smart_note_line_marks_hint),
+                    default = SettingsDefaults.smartChips.noteLineMarks,
+                ) { repository.setSmartChipNoteLineMarks(it) }
             }
             // The same text typed a few times in a row → the Text repeat tool,
             // opened on it with the count already set.
@@ -2637,8 +2663,8 @@ internal fun TypingGesturesSettings(
     settings: LiveSettings,
     onNavigate: (String) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val glideOn = settings.watch { it.gestureTyping }
+    val setGlide = rememberGlideTypingSwitch(repository, settings)
     // A hub of three pages (SETTINGS_REDESIGN.md §4). Glide typing's master
     // switch stays on its row here, so the one thing most people come to this
     // screen for is a press away, and the page behind it holds the rest.
@@ -2651,7 +2677,7 @@ internal fun TypingGesturesSettings(
                 route = "typing/gestures/glide",
                 info = stringResource(R.string.typing_glide_typing_info),
                 default = SettingsDefaults.gestureTyping,
-                onChange = { scope.launch { repository.setGestureTyping(it) } },
+                onChange = setGlide,
                 onOpen = { onNavigate("typing/gestures/glide") },
             )
         }
@@ -2686,6 +2712,7 @@ internal fun TypingGlideSettings(
     val scope = rememberCoroutineScope()
     // What decides which rows the groups hold; each row reads its own value.
     val glideOn = settings.watch { it.gestureTyping }
+    val setGlide = rememberGlideTypingSwitch(repository, settings)
     val swipeAction = settings.watch { it.letterSwipeAction }
     val shiftCapitals = settings.watch { it.gesture.shiftGlideCapitals }
     val twoThumb = settings.watch { it.gesture.twoThumbGlide }
@@ -2714,7 +2741,8 @@ internal fun TypingGlideSettings(
                 glideOn,
                 info = stringResource(R.string.typing_glide_typing_info),
                 default = SettingsDefaults.gestureTyping,
-            ) { scope.launch { repository.setGestureTyping(it) } }
+                onChange = setGlide,
+            )
         }
         // What a letter swipe does — glide a word, handwrite it (not on
         // F-Droid: it needs the ML Kit handwriting model), or slide to one key and

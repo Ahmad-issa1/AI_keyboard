@@ -26,32 +26,7 @@ internal object KmxString {
      *     early if a NUL appears inside the run.
      */
     fun next(s: String, i: Int): Int {
-        if (i >= s.length) return s.length
-        val c = s[i].code
-        if (c == 0) return s.length
-        if (c != KmxFormat.UC_SENTINEL) {
-            return if (Character.isHighSurrogate(s[i]) && i + 1 < s.length) i + 2 else i + 1
-        }
-        if (i + 1 >= s.length) return s.length
-        val code = s[i + 1].code
-        if (code == KmxFormat.CODE_EXTENDED) {
-            var j = i + 2
-            while (j < s.length && s[j].code != KmxFormat.UC_SENTINEL_EXTENDEDEND) {
-                if (s[j].code == 0) return s.length
-                j++
-            }
-            return (j + 1).coerceAtMost(s.length)
-        }
-        val operands = if (code in 0..KmxFormat.CODE_LAST) KmxFormat.CODE_OPERANDS[code] else -1
-        if (operands < 0) return i + 1
-        var j = i + 2
-        var left = operands
-        while (left > 0) {
-            if (j >= s.length || s[j].code == 0) return s.length
-            j++
-            left--
-        }
-        return j
+        return 0
     }
 
     /**
@@ -62,34 +37,12 @@ internal object KmxString {
      * operand from a character, since operands are ordinary code units.
      */
     fun prev(s: String, i: Int): Int {
-        if (i <= 0) return 0
-        var back = 1
-        val maxBack = MAX_ESCAPE_UNITS.coerceAtMost(i)
-        while (back <= maxBack) {
-            val at = i - back
-            if (s[at].code == KmxFormat.UC_SENTINEL && at + 1 < s.length) {
-                val code = s[at + 1].code
-                val operands = if (code in 0..KmxFormat.CODE_LAST) KmxFormat.CODE_OPERANDS[code] else -1
-                if (operands >= 0 && operands + 2 == back) return at
-            }
-            back++
-        }
-        // Not an escape: one character back, allowing for a surrogate pair.
-        if (i >= 2 && Character.isLowSurrogate(s[i - 1]) && Character.isHighSurrogate(s[i - 2])) {
-            return i - 2
-        }
-        return i - 1
+        return 0
     }
 
     /** Number of logical elements, counting each escape as one. */
     fun length(s: String): Int {
-        var n = 0
-        var i = 0
-        while (i < s.length && s[i].code != 0) {
-            i = next(s, i)
-            n++
-        }
-        return n
+        return 0
     }
 
     /**
@@ -99,22 +52,12 @@ internal object KmxString {
      * engine delete more of the user's text than the rule matched.
      */
     fun lengthIgnoringConditionals(s: String): Int {
-        var n = 0
-        var i = 0
-        while (i < s.length && s[i].code != 0) {
-            val isConditional = s[i].code == KmxFormat.UC_SENTINEL && i + 1 < s.length &&
-                (s[i + 1].code == KmxFormat.CODE_IFOPT || s[i + 1].code == KmxFormat.CODE_IFSYSTEMSTORE)
-            i = next(s, i)
-            if (!isConditional) n++
-        }
-        return n
+        return 0
     }
 
     /** The opcode at [i], or -1 when [i] is an ordinary character. */
     fun opcodeAt(s: String, i: Int): Int {
-        if (i + 1 >= s.length) return -1
-        if (s[i].code != KmxFormat.UC_SENTINEL) return -1
-        return s[i + 1].code
+        return 0
     }
 
     /**
@@ -123,8 +66,7 @@ internal object KmxString {
      * consumer subtracts one, so this returns the value the caller wants.
      */
     fun operandAt(s: String, i: Int, n: Int): Int {
-        val at = i + 2 + n
-        return if (at < s.length) s[at].code - 1 else -1
+        return 0
     }
 
     /**

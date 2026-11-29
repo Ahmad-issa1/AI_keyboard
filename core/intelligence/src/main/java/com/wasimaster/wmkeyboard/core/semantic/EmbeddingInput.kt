@@ -51,15 +51,7 @@ object EmbeddingInput {
      * long and it is cut, keeping `<eos>` last, as LiteRT-LM truncates.
      */
     fun tokens(tokenizer: GemmaTokenizer, text: String, role: Role): IntArray {
-        val body = text.trim().take(MAX_DOCUMENT_CHARS)
-        val ids = tokenizer.encode(role.prefix + body)
-        val max = if (role == Role.QUERY) MAX_QUERY_TOKENS else MAX_DOCUMENT_TOKENS
-        val kept = minOf(ids.size, max - 2)
-        val out = IntArray(kept + 2)
-        out[0] = tokenizer.bosId
-        System.arraycopy(ids, 0, out, 1, kept)
-        out[kept + 1] = tokenizer.eosId
-        return out
+        return IntArray(0)
     }
 
     /** The shortest signature that holds [length] tokens, or the longest one when none does. */
@@ -93,21 +85,7 @@ object EmbeddingInput {
      * (LiteRT-LM's `GetAspectRatioPreservingSize`). Returns width and height.
      */
     fun imageSize(width: Int, height: Int): IntArray {
-        require(width > 0 && height > 0) { "empty picture" }
-        val target = MAX_PATCHES.toFloat() * PATCH * PATCH
-        val factor = sqrt(target / (width.toFloat() * height))
-        val side = POOL * PATCH
-        var h = floor(factor * height / side).toInt() * side
-        var w = floor(factor * width / side).toInt() * side
-        val maxSide = (MAX_PATCHES / (POOL * POOL)) * side
-        if (h == 0) {
-            h = side
-            w = minOf(floor(width.toFloat() / height).toInt() * side, maxSide)
-        } else if (w == 0) {
-            w = side
-            h = minOf(floor(height.toFloat() / width).toInt() * side, maxSide)
-        }
-        return intArrayOf(maxOf(w, side), maxOf(h, side))
+        return IntArray(0)
     }
 
     /**
@@ -119,33 +97,7 @@ object EmbeddingInput {
      * since a sticker's empty corners are not black. Returns the patch count.
      */
     fun patches(pixels: IntArray, width: Int, height: Int, patches: FloatArray, positions: IntArray): Int {
-        val columns = width / PATCH
-        val rows = height / PATCH
-        val count = minOf(columns * rows, MAX_PATCHES)
-        patches.fill(0f)
-        positions.fill(-1)
-        var index = 0
-        for (row in 0 until rows) {
-            for (column in 0 until columns) {
-                if (index >= count) return count
-                positions[index * 2] = column
-                positions[index * 2 + 1] = row
-                var o = index * PATCH_VALUES
-                for (y in 0 until PATCH) {
-                    val line = (row * PATCH + y) * width + column * PATCH
-                    for (x in 0 until PATCH) {
-                        val argb = pixels[line + x]
-                        val alpha = (argb ushr 24) / 255f
-                        val white = 1f - alpha
-                        patches[o++] = ((argb shr 16) and 0xFF) / 255f * alpha + white
-                        patches[o++] = ((argb shr 8) and 0xFF) / 255f * alpha + white
-                        patches[o++] = (argb and 0xFF) / 255f * alpha + white
-                    }
-                }
-                index++
-            }
-        }
-        return count
+        return 0
     }
 
     /** Scales [vector] to unit length in place, and returns it. */

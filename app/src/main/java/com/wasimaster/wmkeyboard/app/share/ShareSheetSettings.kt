@@ -21,6 +21,7 @@ import com.wasimaster.wmkeyboard.app.SettingsGroup
 import com.wasimaster.wmkeyboard.app.ToggleSetting
 import com.wasimaster.wmkeyboard.core.settings.SettingsDefaults
 import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
+import com.wasimaster.wmkeyboard.core.util.AppName
 import kotlinx.coroutines.launch
 
 /** The route of Advanced › Share sheet (#970). */
@@ -66,12 +67,13 @@ internal fun ShareSheetSettingsScreen(
 
     SettingsGroup(info = stringResource(R.string.share_sheet_pins_info)) {
         // The order they sit in on the sheet (#970).
-        item(visible = share.enabled && share.pinned.size > 1) {
+        item(visible = share.enabled && share.pinned.size > 1, waitsOnSetting = share.pinned.size > 1) {
             val labels = remember(share.pinned) {
                 val pm = context.packageManager
                 share.pinned.associateWith { key ->
                     runCatching {
-                        pm.getActivityInfo(ComponentName.unflattenFromString(key)!!, 0).loadLabel(pm).toString()
+                        val component = AppName.current(context, ComponentName.unflattenFromString(key)!!)
+                        pm.getActivityInfo(component, 0).loadLabel(pm).toString()
                     }.getOrDefault(key.substringBefore('/'))
                 }
             }

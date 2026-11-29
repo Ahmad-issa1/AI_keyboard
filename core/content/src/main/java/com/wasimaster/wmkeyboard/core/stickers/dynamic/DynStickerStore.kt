@@ -123,8 +123,8 @@ class DynStickerStore(
 
         /** Re-points the shared store after a direct-boot unlock. */
         fun attach(context: android.content.Context) {
-            get(context).attach(dirFor(context.applicationContext))
-        }
+        // Disabled in custom slim build
+    }
 
         private fun dirFor(context: android.content.Context): File? =
             if (DirectBoot.isUserUnlocked(context)) File(context.filesDir, DIR_NAME) else null
@@ -191,25 +191,13 @@ class DynStickerStore(
     /** Every template, disabled ones included, in pack order. */
     @Synchronized
     fun allTemplates(): List<DynTemplate> {
-        resolved?.let { return it }
-        val out = ArrayList<DynTemplate>()
-        for (loaded in orderedPacks()) {
-            for (meta in loaded.meta.templates) {
-                val slots = meta.slots.ifEmpty { document(loaded, meta)?.let { TemplateProps.slots(it, TemplateProps.read(it)) }.orEmpty() }
-                if (slots.isEmpty()) continue
-                out += DynTemplate(loaded.meta.id, meta, slots, loaded.meta.source, meta.match.phrases.map(DynText::normalize).distinct())
-            }
-        }
-        resolved = out
-        return out
+        return emptyList()
     }
 
     /** The templates switched on, in packs switched on. */
     @Synchronized
     fun templates(): List<DynTemplate> {
-        val off = state.disabledTemplates.toHashSet()
-        val offPacks = state.disabledPacks.toHashSet()
-        return allTemplates().filter { it.packId !in offPacks && it.key !in off }
+        return emptyList()
     }
 
     @Synchronized
@@ -218,39 +206,14 @@ class DynStickerStore(
     /** [template]'s document, parsed (compiled from its scene when it has no file). Cached. */
     @Synchronized
     fun document(template: DynTemplate): JsonObject? {
-        val loaded = packs[template.packId] ?: return null
-        return document(loaded, template.meta)
+        return null
     }
 
     private fun document(loaded: Loaded, meta: TemplateMeta): JsonObject? {
-        val key = loaded.meta.id + "/" + meta.id
-        documents[key]?.let { return it.doc }
-        val doc = if (meta.file.isNotBlank()) {
-            readText(loaded, meta.file)?.let(LottieDoc::parse)
-        } else {
-            meta.scene?.let { readText(loaded, it) }?.let { compileScene(it, meta)?.document }
-        } ?: return null
-        rememberDocument(key, doc)
-        return doc
+        return null
     }
 
     /** Keeps [doc] under [key], letting the least recently used go past the budget. One bigger than all of it is not kept. */
-    private fun rememberDocument(key: String, doc: JsonObject) {
-        val weight = heapWeight(doc)
-        if (weight > DOC_BUDGET_BYTES) return
-        documents.put(key, CachedDocument(doc, weight))?.let { documentBytes -= it.weight }
-        documentBytes += weight
-        // Entries, not keys and a lookup: a get on an access-ordered map is a
-        // modification, and would end the iteration.
-        val it = documents.entries.iterator()
-        while (documentBytes > DOC_BUDGET_BYTES && it.hasNext()) {
-            val eldest = it.next()
-            if (eldest.key == key) continue
-            documentBytes -= eldest.value.weight
-            it.remove()
-        }
-    }
-
     /** Roughly what [element] takes on the heap as a parsed tree; shared subtrees count once per use. */
     private fun heapWeight(element: JsonElement): Long = when (element) {
         is JsonObject -> element.entries.fold(OBJECT_BYTES) { sum, (k, v) -> sum + ENTRY_BYTES + k.length + heapWeight(v) }
@@ -264,26 +227,18 @@ class DynStickerStore(
      * this once nothing on screen draws a dynamic sticker.
      */
     fun release() {
-        synchronized(this) {
-            documents.clear()
-            documentBytes = 0L
-        }
-        synchronized(artLock) { art = null }
+        // Disabled in custom slim build
     }
 
     /** The scene behind [template], for the builder, or null when it has none. */
     @Synchronized
     fun scene(template: DynTemplate): DynScene? {
-        val loaded = packs[template.packId] ?: return null
-        val path = template.meta.scene ?: return null
-        val text = readText(loaded, path) ?: return null
-        return runCatching { DynPackFile.json.decodeFromString(DynScene.serializer(), text) }.getOrNull()
+        return null
     }
 
     /** Compiles a scene's JSON with the art library, for [document] and the builder's preview. */
     fun compileScene(text: String, meta: TemplateMeta): SceneToLottie.Compiled? {
-        val scene = runCatching { DynPackFile.json.decodeFromString(DynScene.serializer(), text) }.getOrNull() ?: return null
-        return SceneToLottie.compile(scene, meta.name, meta.match, meta.altText, ::artFor)
+        return null
     }
 
     /** A drawing from the built-in art library. */
@@ -294,48 +249,25 @@ class DynStickerStore(
 
     /** Under [artLock]. */
     private fun artLibrary(): ArtLibrary? {
-        art?.let { return it }
-        val bytes = assets.open("$ART_DIR/art.json")?.use { it.readBytes() } ?: return null
-        return ArtLibrary(bytes).also { art = it }
+        return null
     }
 
     /** A font file a pack carries, by family or by file name; null when it carries none. */
     @Synchronized
     fun fontFile(packId: String, family: String): File? {
-        val loaded = packs[packId] ?: return null
-        val dir = loaded.dir ?: return null
-        val font = loaded.meta.fonts.firstOrNull { it.family.equals(family, ignoreCase = true) }
-            ?: loaded.meta.fonts.firstOrNull { it.file.substringAfterLast('/').substringBeforeLast('.').equals(family, ignoreCase = true) }
-            ?: return null
-        return DynPackFile.resolve(dir, font.file)?.takeIf { it.isFile }
+        return null
     }
 
     /** The bytes of a picture a template uses, from its pack's `images/` (or the built-in assets). */
     @Synchronized
     fun imageBytes(packId: String, name: String): ByteArray? {
-        val loaded = packs[packId] ?: return null
-        val clean = name.substringAfterLast('/')
-        if (clean.isBlank()) return null
-        return readBytes(loaded, "${DynPackFile.IMAGES_DIR}/$clean")
+        return null
     }
 
     private fun readText(loaded: Loaded, path: String): String? = readBytes(loaded, path)?.decodeToString()
 
     private fun readBytes(loaded: Loaded, path: String): ByteArray? {
-        val dir = loaded.dir
-        if (dir == null) {
-            if (path.contains("..")) return null
-            return assets.open("$BUILTIN_DIR/$path")?.use { it.readBytes() }
-        }
-        return DynPackFile.resolve(dir, path)?.takeIf { it.isFile }?.readBytes()
-    }
-
-    private fun orderedPacks(): List<Loaded> {
-        val order = state.order
-        val builtin = packs[BUILTIN_ID]
-        val others = packs.values.filter { it.meta.id != BUILTIN_ID }
-            .sortedBy { order.indexOf(it.meta.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }
-        return listOfNotNull(builtin) + others
+        return null
     }
 
     // ---- state -----------------------------------------------------------
@@ -363,9 +295,7 @@ class DynStickerStore(
         if (present) (list.filter { it != key } + key) else list.filter { it != key }
 
     private fun updateState(change: (State) -> State) {
-        state = change(state)
-        saveState()
-        bump()
+        // Disabled in custom slim build
     }
 
     // ---- importing -------------------------------------------------------
@@ -578,23 +508,7 @@ class DynStickerStore(
      * animation, not a template).
      */
     fun metaFor(doc: JsonObject, id: String, path: String): TemplateMeta? {
-        val props = TemplateProps.read(doc)
-        val slots = TemplateProps.slots(doc, props)
-        if (slots.isEmpty()) return null
-        val photos = TemplateProps.photos(doc)
-        val firstPhrase = props?.match?.phrases?.firstOrNull()
-        val name = firstPhrase?.replaceFirstChar { it.titlecase() }
-            ?: id.replace(VERSION_SUFFIX, "").replace('_', ' ').replaceFirstChar { it.titlecase() }
-        return TemplateMeta(
-            id = id,
-            name = name,
-            file = path,
-            kind = if (photos.isNotEmpty()) DynKind.MEME else DynKind.STICKER,
-            match = props?.match ?: DynMatch(),
-            slots = slots,
-            photos = photos,
-            altText = props?.altText.orEmpty(),
-        )
+        return null
     }
 
     private fun mergeDerived(meta: TemplateMeta, derived: TemplateMeta): TemplateMeta = meta.copy(
@@ -628,24 +542,12 @@ class DynStickerStore(
 
     /** The id an import lands under, or null when the pack limit is reached. */
     private fun targetId(wanted: String, source: PackSource, replaceId: String?): String? {
-        if (replaceId != null) return replaceId
-        val clean = templateId(wanted).ifBlank { "pack" }
-        val existing = packs[clean]
-        if (existing != null && existing.meta.source == source && existing.meta.id != BUILTIN_ID) return clean
-        if (packs.size >= MAX_PACKS) return null
-        var candidate = if (existing == null && clean != BUILTIN_ID) clean else "${clean}_2"
-        var n = 3
-        while (packs.containsKey(candidate)) candidate = "${clean}_${n++}"
-        return candidate
+        return null
     }
 
     /** A new empty staging directory a pack is assembled in before it replaces the old one. */
     private fun freshDir(id: String): File? {
-        val base = baseDir ?: return null
-        return File(base, "$STAGING_PREFIX$id-${UUID.randomUUID().toString().take(6)}").apply {
-            deleteRecursively()
-            mkdirs()
-        }
+        return null
     }
 
     private fun lookup(files: Map<String, File>, path: String): File? =
@@ -659,17 +561,7 @@ class DynStickerStore(
     fun createPack(name: String): DynPackMeta? = createPackInternal(name)?.meta
 
     private fun createPackInternal(name: String): Loaded? {
-        val id = targetId("my_${templateId(name).ifBlank { "pack" }}", PackSource.USER, null) ?: return null
-        val packsDir = packsDir() ?: return null
-        val dir = File(packsDir, id).apply { mkdirs() }
-        val meta = DynPackMeta(id = id, name = name.ifBlank { "My templates" }, source = PackSource.USER, updatedAt = System.currentTimeMillis())
-        if (!writeAtomically(File(dir, DynPackFile.MANIFEST), DynPackFile.writeManifest(meta))) return null
-        val loaded = Loaded(meta, dir)
-        packs[id] = loaded
-        state = state.copy(order = state.order + id)
-        saveState()
-        invalidate(id)
-        return loaded
+        return null
     }
 
     /**
@@ -682,57 +574,18 @@ class DynStickerStore(
         saveTemplateInternal(packId, meta, document, scene)
 
     private fun saveTemplateInternal(packId: String, meta: TemplateMeta, document: String?, scene: String?): TemplateMeta? {
-        val loaded = packs[packId] ?: return null
-        val dir = loaded.dir ?: return null
-        if (loaded.meta.source != PackSource.USER) return null
-        val id = templateId(meta.id).ifBlank { "t_${UUID.randomUUID().toString().take(8)}" }
-        var saved = meta.copy(id = id)
-        if (document != null) {
-            val path = "${DynPackFile.TEMPLATES_DIR}/$id.json"
-            val file = DynPackFile.resolve(dir, path) ?: return null
-            file.parentFile?.mkdirs()
-            if (!writeAtomically(file, document)) return null
-            saved = saved.copy(file = path)
-        }
-        if (scene != null) {
-            val path = "${DynPackFile.SCENES_DIR}/$id.json"
-            val file = DynPackFile.resolve(dir, path) ?: return null
-            file.parentFile?.mkdirs()
-            if (!writeAtomically(file, scene)) return null
-            saved = saved.copy(scene = path)
-        }
-        val list = loaded.meta.templates
-        val next = if (list.any { it.id == id }) list.map { if (it.id == id) saved else it } else list + saved
-        if (next.size > MAX_TEMPLATES) return null
-        return if (writePack(loaded, loaded.meta.copy(templates = next))) saved else null
+        return null
     }
 
     /** Copies a picture into a user pack's `images/`, returning the name a scene refers to it by. */
     @Synchronized
     fun addImage(packId: String, bytes: ByteArray, extension: String): String? {
-        val loaded = packs[packId] ?: return null
-        val dir = loaded.dir ?: return null
-        val name = "img_${UUID.randomUUID().toString().take(8)}.${extension.lowercase().ifBlank { "png" }}"
-        val file = DynPackFile.resolve(dir, "${DynPackFile.IMAGES_DIR}/$name") ?: return null
-        file.parentFile?.mkdirs()
-        return runCatching { file.writeBytes(bytes); name }.getOrNull()
+        return null
     }
 
     @Synchronized
     fun deleteTemplate(packId: String, templateId: String): Boolean {
-        val loaded = packs[packId] ?: return false
-        val dir = loaded.dir ?: return false
-        val meta = loaded.meta.templates.firstOrNull { it.id == templateId } ?: return false
-        meta.file.takeIf { it.isNotBlank() }?.let { DynPackFile.resolve(dir, it)?.delete() }
-        meta.scene?.let { DynPackFile.resolve(dir, it)?.delete() }
-        val key = "$packId/$templateId"
-        state = state.copy(
-            favourites = state.favourites - key,
-            disabledTemplates = state.disabledTemplates - key,
-            recents = state.recents - key,
-        )
-        saveState()
-        return writePack(loaded, loaded.meta.copy(templates = loaded.meta.templates.filter { it.id != templateId }))
+        return false
     }
 
     /**
@@ -741,81 +594,22 @@ class DynStickerStore(
      */
     @Synchronized
     fun duplicateTemplate(key: String, intoPackId: String): TemplateMeta? {
-        val template = allTemplates().firstOrNull { it.key == key } ?: return null
-        val from = packs[template.packId] ?: return null
-        val sceneText = template.meta.scene?.let { readText(from, it) }
-        val docText = if (template.meta.file.isNotBlank()) readText(from, template.meta.file) else null
-        val into = packs[intoPackId] ?: return null
-        var id = "${template.meta.id}_copy"
-        var n = 2
-        while (into.meta.templates.any { it.id == id }) id = "${template.meta.id}_copy$n".also { n++ }
-        // Pictures the copy refers to come along.
-        from.meta.fonts.forEach { font ->
-            val bytes = readBytes(from, font.file) ?: return@forEach
-            val dir = into.dir ?: return@forEach
-            val target = DynPackFile.resolve(dir, font.file) ?: return@forEach
-            if (!target.exists()) {
-                target.parentFile?.mkdirs()
-                target.writeBytes(bytes)
-            }
-            if (into.meta.fonts.none { it.file == font.file }) {
-                writePack(into, into.meta.copy(fonts = into.meta.fonts + font))
-            }
-        }
-        // And the pictures it draws: the scene's own, and the document's.
-        val pictures = LinkedHashSet<String>()
-        sceneText?.let { text ->
-            runCatching { DynPackFile.json.decodeFromString(DynScene.serializer(), text) }.getOrNull()
-                ?.elements?.mapNotNullTo(pictures) { it.image }
-        }
-        docText?.let(LottieDoc::parse)?.let { doc -> LottieDoc.imageAssets(doc).mapNotNullTo(pictures) { it.file } }
-        val intoDir = into.dir
-        if (intoDir != null) {
-            for (name in pictures) {
-                val clean = name.substringAfterLast('/')
-                val target = DynPackFile.resolve(intoDir, "${DynPackFile.IMAGES_DIR}/$clean") ?: continue
-                if (target.exists()) continue
-                val bytes = readBytes(from, "${DynPackFile.IMAGES_DIR}/$clean") ?: continue
-                target.parentFile?.mkdirs()
-                runCatching { target.writeBytes(bytes) }
-            }
-        }
-        val copy = template.meta.copy(id = id, name = template.name + " (copy)", file = "", scene = null)
-        return saveTemplateInternal(intoPackId, copy, docText, sceneText)
+        return null
     }
 
     @Synchronized
     fun renamePack(packId: String, name: String): Boolean {
-        val loaded = packs[packId] ?: return false
-        if (loaded.dir == null) return false
-        return writePack(loaded, loaded.meta.copy(name = name.ifBlank { loaded.meta.name }))
+        return false
     }
 
     @Synchronized
     fun reorderTemplates(packId: String, ids: List<String>): Boolean {
-        val loaded = packs[packId] ?: return false
-        if (loaded.dir == null) return false
-        val byId = loaded.meta.templates.associateBy { it.id }
-        val ordered = ids.mapNotNull { byId[it] } + loaded.meta.templates.filter { it.id !in ids }
-        return writePack(loaded, loaded.meta.copy(templates = ordered))
+        return false
     }
 
     @Synchronized
     fun deletePack(packId: String): Boolean {
-        if (packId == BUILTIN_ID) return false
-        val loaded = packs.remove(packId) ?: return false
-        loaded.dir?.deleteRecursively()
-        val prefix = "$packId/"
-        state = state.copy(
-            order = state.order - packId,
-            disabledPacks = state.disabledPacks - packId,
-            favourites = state.favourites.filterNot { it.startsWith(prefix) },
-            disabledTemplates = state.disabledTemplates.filterNot { it.startsWith(prefix) },
-            recents = state.recents.filterNot { it.startsWith(prefix) },
-        )
-        saveState()
-        invalidate(packId)
-        return true
+        return false
     }
 
     /** The packs a feed downloaded, for refreshing or removing it. */
@@ -825,36 +619,11 @@ class DynStickerStore(
     /** Writes a pack as a `.wmdynstickers` zip. The built-in pack cannot be exported (its scenes ship in the app). */
     @Synchronized
     fun export(packId: String, out: OutputStream): Boolean {
-        val loaded = packs[packId] ?: return false
-        val dir = loaded.dir ?: return false
-        return runCatching { DynPackFile.write(dir, loaded.meta, out); true }.getOrDefault(false)
-    }
-
-    private fun writePack(loaded: Loaded, meta: DynPackMeta): Boolean {
-        val dir = loaded.dir ?: return false
-        val stamped = meta.copy(updatedAt = System.currentTimeMillis())
-        if (!writeAtomically(File(dir, DynPackFile.MANIFEST), DynPackFile.writeManifest(stamped))) return false
-        packs[meta.id] = Loaded(stamped, dir)
-        invalidate(meta.id)
-        return true
+        return false
     }
 
     private fun invalidate(packId: String) {
-        resolved = null
-        val prefix = "$packId/"
-        val it = documents.entries.iterator()
-        while (it.hasNext()) {
-            val entry = it.next()
-            if (entry.key.startsWith(prefix)) {
-                documentBytes -= entry.value.weight
-                it.remove()
-            }
-        }
-        bump()
-    }
-
-    private fun bump() {
-        _revision.value++
+        // Disabled in custom slim build
     }
 
     // ---- persistence -------------------------------------------------------
@@ -863,54 +632,17 @@ class DynStickerStore(
 
     @Synchronized
     fun attach(dir: File?) {
-        if (dir?.absolutePath == baseDir?.absolutePath) return
-        baseDir = dir
-        reload()
+        // Disabled in custom slim build
     }
 
     @Synchronized
     fun reload() {
-        packs.clear()
-        documents.clear()
-        documentBytes = 0L
-        resolved = null
-        loadBuiltin()?.let { packs[BUILTIN_ID] = Loaded(it, null) }
-        val base = baseDir
-        if (base != null) {
-            state = File(base, STATE_FILE).takeIf { it.isFile }?.let { file ->
-                runCatching { DynPackFile.json.decodeFromString(State.serializer(), file.readText()) }.getOrNull()
-            } ?: State()
-            File(base, PACKS_DIR).listFiles().orEmpty().filter { it.isDirectory && !it.name.startsWith(".") }
-                .sortedBy { it.name }
-                .forEach { dir ->
-                    val meta = File(dir, DynPackFile.MANIFEST).takeIf { it.isFile }
-                        ?.let { runCatching { DynPackFile.readManifest(it.readText()) }.getOrNull() }
-                        ?: return@forEach
-                    // The directory name is the id; a hand-edited manifest cannot move a pack.
-                    packs[dir.name] = Loaded(meta.copy(id = dir.name), dir)
-                }
-            sweepStaging(base)
-        }
-        bump()
-    }
-
-    private fun loadBuiltin(): DynPackMeta? {
-        val text = assets.open("$BUILTIN_DIR/${DynPackFile.MANIFEST}")?.use { it.readBytes().decodeToString() } ?: return null
-        return DynPackFile.readManifest(text)?.copy(id = BUILTIN_ID, source = PackSource.BUILTIN)
+        // Disabled in custom slim build
     }
 
     /** Staging directories an interrupted import left behind, once they are a day old. */
-    private fun sweepStaging(base: File) {
-        val now = System.currentTimeMillis()
-        val dirs = base.listFiles().orEmpty().toList() + File(base, PACKS_DIR).listFiles().orEmpty().toList()
-        dirs.filter { it.isDirectory && (it.name.startsWith(STAGING_PREFIX) || it.name.startsWith(".old_")) }
-            .filter { now - it.lastModified() > DAY_MS }
-            .forEach { it.deleteRecursively() }
-    }
-
     private fun saveState() {
-        val base = baseDir ?: return
-        writeAtomically(File(base, STATE_FILE), DynPackFile.json.encodeToString(State.serializer(), state))
+        // Disabled in custom slim build
     }
 
     private fun writeAtomically(file: File, text: String): Boolean = runCatching {

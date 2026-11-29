@@ -1,21 +1,14 @@
 package com.wasimaster.wmkeyboard.core.ocr
 
-import android.os.StatFs
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.common.R as CommonR
-import com.wasimaster.wmkeyboard.core.download.DownloadException
-import com.wasimaster.wmkeyboard.core.download.FileDownloader
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules.awaitInstalled
 import com.wasimaster.wmkeyboard.core.modules.ModuleFailure
 import com.wasimaster.wmkeyboard.core.modules.ModuleState
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
-import com.wasimaster.wmkeyboard.intelligence.R
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,46 +87,11 @@ object OcrPacks {
 
     /** Seeds [states] from disk for [packs]; call when a list of packs appears. */
     fun refresh(filesDir: File, packs: Collection<String>) {
-        _states.update { current ->
-            current + packs.associateWith { pack ->
-                val active = current[pack]
-                when {
-                    synchronized(jobs) { jobs[pack]?.isActive == true } && active != null -> active
-                    isDownloaded(filesDir, pack) -> Status.Downloaded
-                    else -> Status.NotDownloaded
-                }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     fun start(filesDir: File, pack: String) {
-        synchronized(jobs) {
-            if (jobs[pack]?.isActive == true) return
-            set(pack, Status.Downloading(0, OcrLanguages.sizeOf(pack)))
-            // Tesseract itself is the on-demand :feature:ocr split on Play (and
-            // Paddle's runtime :feature:litert, or the imagegen gate's MNN),
-            // asked for alongside the first pack so both arrive together. A
-            // no-op wherever the library is in the APK.
-            val module = moduleFor(pack)
-            module.requestInstall()
-            jobs[pack] = scope.launch {
-                try {
-                    // A pack already on disk only waits for the library.
-                    if (!isDownloaded(filesDir, pack)) {
-                        if (pack == PaddleOcrModel.PACK) downloadPaddle(filesDir) else download(filesDir, pack)
-                    }
-                    if (!module.awaitInstalled()) throw libraryFailed(module.state.value, R.string.core_intel_ocr_module_error)
-                    set(pack, Status.Downloaded)
-                } catch (e: CancellationException) {
-                    set(pack, Status.NotDownloaded)
-                    throw e
-                } catch (e: FailedException) {
-                    set(pack, Status.Failed(e.messageRes, e.messageArg))
-                } catch (_: Exception) {
-                    set(pack, Status.Failed(OfflineBuild.download(CommonR.string.common_error_network)))
-                }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** The pack a `<pack>.traineddata` file named [name] is, or null for any other file. */
@@ -147,18 +105,7 @@ object OcrPacks {
      * [markBroken], as a bad download would be. Runs on the caller's thread.
      */
     fun install(filesDir: File, pack: String, source: File) {
-        cancel(pack)
-        val part = partFile(filesDir, pack)
-        part.parentFile?.mkdirs()
-        try {
-            source.inputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-            val target = file(filesDir, pack)
-            target.delete()
-            check(part.renameTo(target)) { "could not move the pack into place" }
-            set(pack, Status.Downloaded)
-        } finally {
-            part.delete()
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -168,46 +115,15 @@ object OcrPacks {
      * caller's thread.
      */
     fun installPaddle(filesDir: File, part: PaddleOcrModel.Part, source: File): Boolean {
-        if (FileDownloader.sha256(source) != part.sha256) return false
-        cancel(PaddleOcrModel.PACK)
-        val staged = paddlePartFile(filesDir, part)
-        staged.parentFile?.mkdirs()
-        try {
-            source.inputStream().use { input -> staged.outputStream().use { input.copyTo(it) } }
-            val target = PaddleOcrModel.file(filesDir, part)
-            target.delete()
-            check(staged.renameTo(target)) { "could not move the file into place" }
-        } finally {
-            staged.delete()
-        }
-        set(
-            PaddleOcrModel.PACK,
-            if (PaddleOcrModel.isDownloaded(filesDir)) Status.Downloaded else Status.NotDownloaded,
-        )
-        return true
+        return false
     }
 
     fun cancel(pack: String) {
-        synchronized(jobs) { jobs[pack]?.cancel() }
+        // Disabled in custom slim build
     }
 
     fun delete(filesDir: File, pack: String) {
-        cancel(pack)
-        deleteFiles(filesDir, pack)
-        set(pack, Status.NotDownloaded)
-    }
-
-    private fun deleteFiles(filesDir: File, pack: String) {
-        if (pack == PaddleOcrModel.PACK) {
-            // Both runtimes' files: a backup restored from another build may hold the other pair.
-            PaddleOcrModel.Part.entries.forEach {
-                PaddleOcrModel.file(filesDir, it).delete()
-                FileDownloader.discard(paddlePartFile(filesDir, it))
-            }
-        } else {
-            file(filesDir, pack).delete()
-            FileDownloader.discard(partFile(filesDir, pack))
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -216,12 +132,7 @@ object OcrPacks {
      * the download again instead of reading nothing with it.
      */
     fun markBroken(filesDir: File, pack: String) {
-        deleteFiles(filesDir, pack)
-        set(pack, Status.Failed(R.string.core_intel_ocr_pack_error_broken))
-    }
-
-    private fun set(pack: String, status: Status) {
-        _states.update { it + (pack to status) }
+        // Disabled in custom slim build
     }
 
     private fun partFile(filesDir: File, pack: String): File =
@@ -239,23 +150,11 @@ object OcrPacks {
         IOException()
 
     private fun checkSpace(dir: File, expected: Long) {
-        if (StatFs(dir.path).availableBytes < expected + SPACE_MARGIN_BYTES) {
-            val neededMb = ((expected + SPACE_MARGIN_BYTES) / 1e6).roundToInt()
-            throw FailedException(R.string.core_intel_ocr_download_error_no_space, neededMb.toString())
-        }
+        // Disabled in custom slim build
     }
 
     private suspend fun download(filesDir: File, pack: String) {
-        val dir = dataDir(filesDir).apply { mkdirs() }
-        val expected = OcrLanguages.sizeOf(pack)
-        checkSpace(dir, expected)
-        val part = partFile(filesDir, pack)
-        // Tesseract's files carry no pin here: the server's length is the
-        // file's, and a pack Tesseract cannot load is caught by markBroken.
-        fetch(OcrLanguages.downloadUrl(pack), part, null) { written ->
-            set(pack, Status.Downloading(written, expected))
-        }
-        check(part.renameTo(file(filesDir, pack))) { "could not move the finished download into place" }
+        // Disabled in custom slim build
     }
 
     /**
@@ -263,39 +162,5 @@ object OcrPacks {
      * digest before it is moved into place. A file already there from an
      * earlier, interrupted run is kept.
      */
-    private suspend fun downloadPaddle(filesDir: File) {
-        val dir = PaddleOcrModel.dir(filesDir).apply { mkdirs() }
-        val missing = PaddleOcrModel.parts().filter { !PaddleOcrModel.file(filesDir, it).isFile }
-        checkSpace(dir, missing.sumOf { it.bytes })
-        val total = PaddleOcrModel.totalBytes
-        var done = total - missing.sumOf { it.bytes }
-        for (part in missing) {
-            val url = PaddleOcrModel.url(part) ?: throw FailedException(R.string.core_intel_semantic_no_source)
-            try {
-                FileDownloader.fetchVerified(
-                    url = url,
-                    target = PaddleOcrModel.file(filesDir, part),
-                    size = part.bytes,
-                    sha256 = part.sha256,
-                    source = NetSource.DOWNLOAD_OCR,
-                    part = paddlePartFile(filesDir, part),
-                    what = part.fileName,
-                ) { written -> set(PaddleOcrModel.PACK, Status.Downloading(done + written, total)) }
-            } catch (e: DownloadException) {
-                val (res, arg) = e.screenText()
-                throw FailedException(res, arg)
-            }
-            done += part.bytes
-        }
-    }
-
     /** Fetches [url] into [target], [size] bytes long or as long as the server says. */
-    private suspend fun fetch(url: String, target: File, size: Long?, onProgress: (Long) -> Unit) {
-        try {
-            FileDownloader.fetch(url, target, size, NetSource.DOWNLOAD_OCR, onBytes = onProgress)
-        } catch (e: DownloadException) {
-            val (res, arg) = e.screenText()
-            throw FailedException(res, arg)
-        }
-    }
 }

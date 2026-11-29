@@ -27,32 +27,8 @@ object ChatReplay {
      * With no history it is just [user].
      */
     fun replayMessage(history: List<Turn>, user: String): String {
-        val kept = recentTurns(history)
-        if (kept.isEmpty()) return user
-        return buildString {
-            append("The session restarted, so here is our conversation so far:\n\n")
-            for (turn in kept) {
-                append(if (turn.fromUser) "User: " else "Assistant: ")
-                append(turn.text.trim())
-                append("\n\n")
-            }
-            append("That is the end of the transcript. ")
-            append("Continue the conversation naturally. My next message:\n\n")
-            append(user)
-        }
+        return ""
     }
 
     /** The newest turns that fit [MAX_REPLAY_CHARS], oldest first. */
-    private fun recentTurns(history: List<Turn>): List<Turn> {
-        var budget = MAX_REPLAY_CHARS
-        val kept = ArrayList<Turn>()
-        for (turn in history.asReversed()) {
-            val text = turn.text.trim()
-            if (text.isEmpty()) continue
-            if (text.length > budget) break
-            budget -= text.length
-            kept.add(turn)
-        }
-        return kept.asReversed()
-    }
 }

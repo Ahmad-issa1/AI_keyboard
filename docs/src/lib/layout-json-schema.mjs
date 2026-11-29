@@ -40,6 +40,7 @@ const FILES = {
 	spec: `${CORE}layout/LayoutSpec.kt`,
 	sequence: `${CORE}layout/SequenceRules.kt`,
 	keyboard: `${CORE}layout/KeyboardLayout.kt`,
+	shiftHints: `${CORE}layout/ShiftHints.kt`,
 	actions: `${CORE}layout/KeyActions.kt`,
 	panel: `${CORE}layout/PanelLayoutSpec.kt`,
 	inputMethod: `${CORE}layout/InputMethodLayout.kt`,
@@ -206,7 +207,8 @@ function jsonDefault(value, constants) {
 function parseDataClass(src, name, constants) {
 	const at = must(src.match(new RegExp(`data class ${name}\\(`)), `data class ${name}`);
 	const params = splitTop(stripLineComments(balanced(src, at.index + at[0].length - 1)).replace(/\/\*[\s\S]*?\*\//g, ''));
-	return params.map((param) => {
+	// A @Transient parameter is not in the file.
+	return params.filter((param) => !param.startsWith('@Transient')).map((param) => {
 		const m = must(
 			param.match(/^(?:@SerialName\("([^"]+)"\)\s*)?val\s+(\w+):\s*([^=]+?)(?:\s*=\s*([\s\S]+))?$/),
 			`a parameter of ${name}: ${param}`,
@@ -331,10 +333,29 @@ export function layoutJsonSchema() {
 			}))
 			.filter((p) => !hints.hidden.has(p.docKey));
 
+	// `KeyTexts`: a longPress entry or a flick may be an object with a label of
+	// its own. No class has that shape; the key's serializer reads it.
+	const labelled = { text: 'string or {label, text}', ref: 'LabelledText' };
+	const keyObject = objectOf('Key', src.keyboard).map((p) => {
+		if (p.name === 'longPress') return { ...p, json: { ...labelled, text: `list of ${labelled.text}` } };
+		if (p.name !== 'flick' && p.name !== 'flickShift') return p;
+		return { ...p, json: { ...labelled, text: `map of FlickDirection → ${labelled.text}` } };
+	});
+	const labelledText = ['label', 'text'].map((name) => ({
+		name,
+		required: false,
+		default: null,
+		docKey: `LabelledText.${name}`,
+		json: { text: 'string', ref: null },
+		doc: must(docs[`LabelledText.${name}`], `the paragraph of LabelledText.${name}`),
+		range: null,
+	}));
+
 	const objects = {
 		LayoutSpec: objectOf('LayoutSpec', src.spec),
 		LayerSpec: objectOf('LayerSpec', src.spec).filter((p) => p.name !== 'keymanFrames'),
-		Key: objectOf('Key', src.keyboard),
+		Key: keyObject,
+		LabelledText: labelledText,
 		KeyAlternate: objectOf('KeyAlternate', src.actions),
 		LayoutAppearance: objectOf('LayoutAppearance', src.spec),
 		PanelLayoutSpec: objectOf('PanelLayoutSpec', src.panel),
@@ -376,6 +397,7 @@ export function layoutJsonSchema() {
 		ClipboardKeyAction: parseEnum(src.actions, 'ClipboardKeyAction'),
 		KeyRole: parseEnum(src.actions, 'KeyRole'),
 		FlickDirection: parseEnum(src.keyboard, 'FlickDirection'),
+		ShiftHintMode: parseEnum(src.shiftHints, 'ShiftHintMode'),
 		InputMethodKind: parseEnum(src.inputMethod, 'InputMethodKind'),
 		ComposerType: parseEnum(src.script, 'ComposerType'),
 		ScriptId: parseEnum(src.script, 'ScriptId'),

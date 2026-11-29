@@ -1,8 +1,5 @@
 package com.wasimaster.wmkeyboard.core.imagegen
 
-import com.wasimaster.wmkeyboard.core.endpoints.GitForge
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceRepo
 import com.wasimaster.wmkeyboard.core.localllm.NpuSupport
 import com.wasimaster.wmkeyboard.core.modules.NativeConsent
 import java.io.File
@@ -250,10 +247,7 @@ object ImageGenModels {
 
     /** Whether [model] is whole on disk for this phone: every part at its pinned length, and the NPU files unpacked. */
     fun isDownloaded(noBackupFilesDir: File, model: Catalog): Boolean {
-        val dir = dir(noBackupFilesDir, model)
-        if (!model.parts.all { File(dir, it.fileName).let { f -> f.isFile && f.length() == it.bytes } }) return false
-        val npu = model.npuBuild() ?: return model.runtime == ImageRuntime.MNN
-        return File(dir, npu.soc).let { d -> npu.entries.all { File(d, it).isFile } && File(d, STAMP).isFile }
+        return false
     }
 
     fun safetyDownloaded(noBackupFilesDir: File): Boolean =
@@ -264,10 +258,7 @@ object ImageGenModels {
 
     /** A `models` release asset, or null when the data repository is not on GitHub. */
     fun url(part: Part): String? {
-        part.url?.let { return it }
-        val repo = ServiceEndpoints.repo(ServiceRepo.DATA)
-        if (repo.forge != GitForge.GITHUB) return null
-        return "https://${repo.host}/${repo.owner}/${repo.repo}/releases/download/$RELEASE_TAG/${part.sha256}-${part.fileName}"
+        return null
     }
 
     /** Every byte the generator keeps on disk, for the storage screen. */

@@ -51,8 +51,7 @@ object Qwen3Languages {
      * apart by itself) or for a language it does not list.
      */
     fun promptName(languageIds: List<String>): String? {
-        val bases = languageIds.map(::base).distinct()
-        return bases.singleOrNull()?.let(names::get)
+        return null
     }
 
     private fun base(id: String): String = id.trim().lowercase().substringBefore('-').substringBefore('_')

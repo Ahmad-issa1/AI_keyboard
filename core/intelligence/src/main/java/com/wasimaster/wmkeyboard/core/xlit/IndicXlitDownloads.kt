@@ -1,24 +1,17 @@
 package com.wasimaster.wmkeyboard.core.xlit
 
 import android.content.Context
-import android.os.StatFs
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.common.R as CommonR
-import com.wasimaster.wmkeyboard.core.download.DownloadException
-import com.wasimaster.wmkeyboard.core.download.FileDownloader
 import com.wasimaster.wmkeyboard.core.modules.DownloadedModuleGate
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules.awaitInstalled
 import com.wasimaster.wmkeyboard.core.modules.ModuleFailure
 import com.wasimaster.wmkeyboard.core.modules.ModuleState
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
 import com.wasimaster.wmkeyboard.core.ocr.screenText
-import com.wasimaster.wmkeyboard.intelligence.R
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,12 +59,7 @@ sealed class XlitDownloads(private val pack: IndicXlitModels.Pack) {
 
     /** Seeds [status] from disk; call when a screen that shows it appears. */
     fun refresh(context: Context) {
-        val running = synchronized(this) { job?.isActive == true }
-        if (running) return
-        _status.value = when {
-            pack.isDownloaded(context.noBackupFilesDir) -> Status.Downloaded
-            else -> _status.value as? Status.Failed ?: Status.NotDownloaded
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -98,40 +86,7 @@ sealed class XlitDownloads(private val pack: IndicXlitModels.Pack) {
 
     /** Downloads the pack and the runtime. Idempotent. */
     fun start(context: Context) {
-        val dir = context.applicationContext.noBackupFilesDir
-        synchronized(this) {
-            if (job?.isActive == true) return
-            val missing = pack.parts.filter {
-                pack.file(dir, it).let { f -> !f.isFile || f.length() != it.bytes }
-            }
-            val modelBytes = missing.sumOf { it.bytes }
-            // The runtime comes first and the model after it, under one bar:
-            // the model's bytes are counted on top of the runtime's, so the
-            // bar never runs back to the start when the second part begins.
-            var runtimeBytes = runtimeBytesToFetch()
-            _status.value = Status.Downloading(0, runtimeBytes + modelBytes)
-            FeatureModules.onnx.requestInstall()
-            job = scope.launch {
-                try {
-                    val moduleHere = FeatureModules.onnx.awaitInstalled { bytes, total ->
-                        if (total > 0) {
-                            runtimeBytes = total
-                            _status.value = Status.Downloading(bytes, total + modelBytes)
-                        }
-                    }
-                    if (!moduleHere) throw libraryFailed(FeatureModules.onnx.state.value, R.string.core_intel_xlit_module_error)
-                    download(dir, missing, alreadyFetched = runtimeBytes)
-                    _status.value = Status.Downloaded
-                } catch (e: CancellationException) {
-                    _status.value = Status.NotDownloaded
-                    throw e
-                } catch (e: FailedException) {
-                    _status.value = Status.Failed(e.messageRes, e.messageArg)
-                } catch (_: Exception) {
-                    _status.value = Status.Failed(OfflineBuild.download(CommonR.string.common_error_network))
-                }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -140,33 +95,12 @@ sealed class XlitDownloads(private val pack: IndicXlitModels.Pack) {
      * [part]'s bytes. Blocking.
      */
     fun install(context: Context, part: IndicXlitModels.Part, source: File): Boolean {
-        if (source.length() != part.bytes || !FileDownloader.sha256(source).equals(part.sha256, ignoreCase = true)) {
-            return false
-        }
-        val dir = context.noBackupFilesDir
-        val target = pack.file(dir, part)
-        target.parentFile?.mkdirs()
-        val staged = File(target.parentFile, target.name + ".import")
-        try {
-            source.inputStream().use { input -> staged.outputStream().use { input.copyTo(it) } }
-            target.delete()
-            if (!staged.renameTo(target)) throw IOException("could not move $target into place")
-        } finally {
-            staged.delete()
-        }
-        refresh(context)
-        return true
+        return false
     }
 
     /** Deletes the pack, for the storage screen; the keyboard drops what it read with it. */
     fun delete(context: Context) {
-        synchronized(this) { job?.cancel() }
-        val dir = context.noBackupFilesDir
-        for (part in pack.parts) {
-            pack.file(dir, part).delete()
-            FileDownloader.discard(pack.partFile(dir, part))
-        }
-        _status.value = Status.NotDownloaded
+        // Disabled in custom slim build
     }
 
     /** The failure of [online]'s library, saying why when the connection is not the reason. */
@@ -181,32 +115,6 @@ sealed class XlitDownloads(private val pack: IndicXlitModels.Pack) {
 
     /** Fetches [parts], reporting them after the [alreadyFetched] bytes of the runtime. */
     private suspend fun download(dir: File, parts: List<IndicXlitModels.Part>, alreadyFetched: Long) {
-        val folder = pack.dir(dir).apply { mkdirs() }
-        val total = parts.sumOf { it.bytes }
-        val staged = parts.sumOf { FileDownloader.bytesDone(pack.partFile(dir, it)).coerceAtMost(it.bytes) }
-        if (StatFs(folder.path).availableBytes < total - staged + SPACE_MARGIN_BYTES) {
-            val neededMb = ((total - staged + SPACE_MARGIN_BYTES) / 1e6).roundToInt()
-            throw FailedException(R.string.core_intel_ocr_download_error_no_space, neededMb.toString())
-        }
-        var done = alreadyFetched
-        val grandTotal = alreadyFetched + total
-        for (part in parts) {
-            val url = IndicXlitModels.url(part) ?: throw FailedException(R.string.core_intel_semantic_no_source)
-            try {
-                FileDownloader.fetchVerified(
-                    url = url,
-                    target = pack.file(dir, part),
-                    size = part.bytes,
-                    sha256 = part.sha256,
-                    source = NetSource.DOWNLOAD_XLIT,
-                    part = pack.partFile(dir, part),
-                    what = part.fileName,
-                ) { written -> _status.value = Status.Downloading(done + written, grandTotal) }
-            } catch (e: DownloadException) {
-                val (res, arg) = e.screenText()
-                throw FailedException(res, arg)
-            }
-            done += part.bytes
-        }
+        // Disabled in custom slim build
     }
 }

@@ -139,11 +139,7 @@ object KmxParser {
      * because `COMP_KEYBOARD.StartGroup[]` only has two slots.
      */
     private fun entryPointStore(stores: List<KmxStore>, systemId: Int, groupCount: Int): Int {
-        val s = stores.firstOrNull { it.systemId == systemId }?.value ?: return -1
-        if (s.length != 3) return -1
-        if (s[0].code != KmxFormat.UC_SENTINEL || s[1].code != KmxFormat.CODE_USE) return -1
-        val index = s[2].code - 1
-        return if (index in 0 until groupCount) index else -1
+        return 0
     }
 
     /**
@@ -163,20 +159,7 @@ object KmxParser {
      * twice is how the first version of this refused Khmer Angkor.
      */
     private fun indicesResolve(s: String, storeCount: Int, groupCount: Int): Boolean {
-        KmxString.forEachOpcode(s) { code, operands ->
-            val ok = when (code) {
-                KmxFormat.CODE_ANY,
-                KmxFormat.CODE_NOTANY,
-                KmxFormat.CODE_INDEX,
-                -> operands[0] in 0 until storeCount
-
-                KmxFormat.CODE_USE -> operands[0] in 0 until groupCount
-
-                else -> true
-            }
-            if (!ok) return false
-        }
-        return true
+        return false
     }
 
     /** Bounds-checked little-endian view over the file. */
@@ -185,17 +168,12 @@ object KmxParser {
             offset >= 0 && length >= 0 && offset.toLong() + length <= b.size
 
         fun u32(at: Int): Int {
-            if (!fits(at, 4)) return 0
-            return (b[at].toInt() and 0xFF) or
-                ((b[at + 1].toInt() and 0xFF) shl 8) or
-                ((b[at + 2].toInt() and 0xFF) shl 16) or
-                ((b[at + 3].toInt() and 0xFF) shl 24)
-        }
+        return 0
+    }
 
         fun u16(at: Int): Int {
-            if (!fits(at, 2)) return 0
-            return (b[at].toInt() and 0xFF) or ((b[at + 1].toInt() and 0xFF) shl 8)
-        }
+        return 0
+    }
 
         /**
          * A UTF-16LE null-terminated string. Offset 0 is null, which the format
@@ -204,17 +182,7 @@ object KmxParser {
          * end of the file without a terminator.
          */
         fun string(at: Int): String? {
-            if (at == 0) return ""
-            if (at < 0 || at >= b.size) return null
-            val sb = StringBuilder()
-            var i = at
-            while (i + 1 < b.size) {
-                val unit = u16(i)
-                if (unit == 0) return sb.toString()
-                sb.append(unit.toChar())
-                i += 2
-            }
-            return null
-        }
+        return null
+    }
     }
 }

@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_en_cs_thumbkey",
-    "name": "english čeština thumb-key",
-    "langId": "en",
+    "name": "Čeština + English (Thumb-Key)",
+    "langId": "cs",
     "version": 2,
     "layers": {
       "letters": {

@@ -9,29 +9,6 @@ name: NPU speech export
 # `<sha256>-<name>` and pinned in EtNpuModels.kt.
 on:
   workflow_dispatch:
-    inputs:
-      model:
-        description: parakeet-aux (CPU parts, once), parakeet or moonshine (an NPU encoder)
-        type: choice
-        options: [parakeet, moonshine, parakeet-aux]
-        default: parakeet
-      delegate:
-        description: qnn (Snapdragon) or neuron (Dimensity)
-        type: choice
-        options: [qnn, neuron]
-        default: neuron
-      socs:
-        description: Comma-separated chips (SM8550,SM8650,SM8750,SM8850 or MT6989,MT6991)
-        default: MT6989,MT6991
-      seconds:
-        description: Comma-separated clip lengths the encoder is compiled for
-        default: '10,30'
-      precision:
-        description: Empty for the default (16a8w / a16w8 for Parakeet, fp16 for Moonshine)
-        default: ''
-      qnn_version:
-        description: QAIRT SDK version; empty = 2.37.0.250724 (ExecuTorch's pin), 2.40.0.251030 for SM8850
-        default: ''
 
 jobs:
   plan:

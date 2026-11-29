@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_en_nb_thumbkey",
-    "name": "english norsk thumb-key",
-    "langId": "en",
+    "name": "Norsk + English (Thumb-Key)",
+    "langId": "nb",
     "version": 2,
     "layers": {
       "letters": {

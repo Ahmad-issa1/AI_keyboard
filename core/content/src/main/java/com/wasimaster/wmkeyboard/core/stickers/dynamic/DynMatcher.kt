@@ -70,56 +70,7 @@ class DynMatcher(templates: List<DynTemplate>) {
      * with what 🍕 means there.
      */
     fun match(text: String, options: Options, conceptsOf: (String) -> Collection<String> = { emptyList() }): List<Hit> {
-        val normalized = DynText.normalize(text)
-        val display = DynText.display(text)
-        val words = normalized.split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty() || words.size > options.maxWords || display.isEmpty()) return emptyList()
-
-        val chosen = LinkedHashMap<String, Hit>()
-        val seed = normalized.hashCode()
-        fun offer(candidates: Collection<DynTemplate>, tier: Tier) {
-            if (tier !in options.tiers || chosen.size >= options.limit) return
-            val usable = candidates.filter { usable(it, options, words.size) && it.key !in chosen }
-            for (template in order(usable, options.favourites, seed)) {
-                if (chosen.size >= options.limit) return
-                val fill = fillFor(template, text) ?: continue
-                chosen[template.key] = Hit(template, tier, fill)
-            }
-        }
-
-        offer(byPhrase[normalized].orEmpty(), Tier.PHRASE)
-        if (Tier.INSIDE in options.tiers && words.size > 1) {
-            val inside = LinkedHashSet<DynTemplate>()
-            // Every run of words shorter than the whole message, longest first.
-            for (length in minOf(words.size - 1, longestPhrase) downTo 1) {
-                for (start in 0..words.size - length) {
-                    val key = words.subList(start, start + length).joinToString(" ")
-                    byPhrase[key]?.let { inside += it }
-                }
-            }
-            offer(inside, Tier.INSIDE)
-        }
-        if (Tier.CONCEPT in options.tiers) {
-            val concepts = LinkedHashSet<String>()
-            DynText.emoji(text).forEach { concepts += EmojiConcepts.of(it) }
-            for (word in words) {
-                concepts += EmojiConcepts.ofWord(word)
-                conceptsOf(word).forEach { concepts += EmojiConcepts.canonical(it) }
-            }
-            val found = LinkedHashSet<DynTemplate>()
-            for (concept in concepts) byConcept[concept]?.let { found += it }
-            offer(found, Tier.CONCEPT)
-        }
-        offer(generic, Tier.GENERIC)
-        return chosen.values.toList()
-    }
-
-    private fun usable(template: DynTemplate, options: Options, wordCount: Int): Boolean {
-        if (template.key in options.disabled) return false
-        if (template.kind == DynKind.MEME && !options.memes) return false
-        if (template.meta.photos.isNotEmpty() && !options.photos) return false
-        val cap = template.meta.match.maxWords
-        return cap <= 0 || wordCount <= cap
+        return emptyList()
     }
 
     companion object {
@@ -135,30 +86,13 @@ class DynMatcher(templates: List<DynTemplate>) {
          * slot and the others keep the template's own words.
          */
         fun fillFor(template: DynTemplate, text: String): DynFill? {
-            val slots = template.slots
-            if (slots.isEmpty()) return null
-            val parts = text.split('\n', '|').map { DynText.display(it) }.filter { it.isNotEmpty() }
-            val texts = LinkedHashMap<String, String>()
-            if (parts.size > 1 && slots.size > 1) {
-                slots.forEachIndexed { i, slot -> parts.getOrNull(i)?.let { texts[slot.id] = it } }
-            } else {
-                val main = template.mainSlot ?: return null
-                texts[main.id] = DynText.display(text)
-            }
-            for ((slotId, value) in texts) {
-                val slot = slots.first { it.id == slotId }
-                if (!fits(slot, value)) return null
-            }
-            return DynFill(texts)
-        }
+        return null
+    }
 
         /** Whether [text] can be laid over [slot]'s lines within their character limits. */
         fun fits(slot: TextSlot, text: String): Boolean {
-            val words = DynText.words(text)
-            if (words.isEmpty()) return false
-            val lineCount = slot.layers.size.coerceAtLeast(1)
-            return TextFit.splitLines(words, lineCount, slot::rule) != null
-        }
+        return false
+    }
 
         /**
          * [templates] with [favourites] first, each group in an order fixed by
@@ -172,13 +106,8 @@ class DynMatcher(templates: List<DynTemplate>) {
 
         /** A cheap integer mix, so keys that differ by a letter do not sort side by side. */
         private fun mix(value: Int): Int {
-            var h = value
-            h = h xor (h ushr SHIFT_A)
-            h *= MIX_A
-            h = h xor (h ushr SHIFT_B)
-            h *= MIX_B
-            return h xor (h ushr SHIFT_A)
-        }
+        return 0
+    }
 
         private const val SHIFT_A = 16
         private const val SHIFT_B = 13
@@ -206,8 +135,7 @@ object EmojiConcepts {
      * "starstuck", "explossion") folded into the right one.
      */
     fun canonical(concept: String): String {
-        val clean = concept.trim().lowercase().replace(' ', '_').replace('-', '_')
-        return ALIASES[clean] ?: clean
+        return ""
     }
 
     private fun strip(emoji: String): String = buildString {
@@ -235,12 +163,7 @@ object EmojiConcepts {
     )
 
     private fun table(vararg rows: Pair<String, String>): Map<String, List<String>> {
-        val out = HashMap<String, MutableList<String>>()
-        for ((keys, concepts) in rows) {
-            val list = concepts.split(' ')
-            for (key in keys.split(' ')) if (key.isNotEmpty()) out.getOrPut(key) { ArrayList() } += list
-        }
-        return out
+        return emptyMap()
     }
 
     private val BY_EMOJI: Map<String, List<String>> = table(

@@ -3,7 +3,6 @@ package com.wasimaster.wmkeyboard.core.voice.executorch
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.common.R as CommonR
 import com.wasimaster.wmkeyboard.core.download.DownloadException
-import com.wasimaster.wmkeyboard.core.download.FileDownloader
 import com.wasimaster.wmkeyboard.core.netlog.NetSource
 import com.wasimaster.wmkeyboard.voice.R
 import java.io.File
@@ -35,11 +34,7 @@ internal object PinnedDownload {
         source: NetSource,
         onProgress: (Long) -> Unit,
     ) {
-        try {
-            FileDownloader.fetchVerified(url, target, bytes, sha256, source, what = path, onBytes = onProgress)
-        } catch (e: DownloadException) {
-            throw failure(e)
-        }
+        // Disabled in custom slim build
     }
 
     /** The screen's words for [e]. */

@@ -5,9 +5,7 @@ import android.media.Image
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
-import android.media.MediaFormat
 import android.os.Build
-import com.wasimaster.wmkeyboard.core.engine.NativeEngine
 import java.io.Closeable
 
 /**
@@ -54,37 +52,7 @@ object WebmFrames {
 
     @Suppress("ReturnCount")
     private fun decode(bytes: ByteArray, maxFrames: Int, onFrame: (Bitmap, Int) -> Unit): Int {
-        val video = WebmVideo.parse(bytes) ?: return 0
-        val mime = when (video.codec) {
-            "V_VP9" -> MediaFormat.MIMETYPE_VIDEO_VP9
-            "V_VP8" -> MediaFormat.MIMETYPE_VIDEO_VP8
-            else -> return 0
-        }
-        if (video.frames.size > maxFrames) return 0
-        // An alpha stream with a hole in it cannot be decoded past the hole:
-        // every alpha frame after a key frame is a difference from the last.
-        if (video.hasAlpha && video.frames.any { it.alpha == null }) return 0
-
-        val color = Decoder.open(mime, video.width, video.height) ?: return 0
-        color.use {
-            val alpha = if (video.hasAlpha) Decoder.open(mime, video.width, video.height) ?: return 0 else null
-            alpha.use {
-                val run = Run(video.width, video.height, video.hasAlpha, video.durationsMs(), onFrame)
-                try {
-                    video.frames.forEachIndexed { index, frame ->
-                        color.queue(index, frame.data) { i, image -> run.color(i, image) }
-                        alpha?.queue(index, frame.alpha!!) { i, image -> run.alpha(i, image) }
-                        run.emitReady()
-                    }
-                    color.finish { i, image -> run.color(i, image) }
-                    alpha?.finish { i, image -> run.alpha(i, image) }
-                    run.emitReady()
-                    return run.flush()
-                } finally {
-                    run.recycle()
-                }
-            }
-        }
+        return 0
     }
 
     /**
@@ -117,71 +85,28 @@ object WebmFrames {
         private var heldMs = 0
 
         fun color(index: Int, image: Image) {
-            colors[index] = rgbOf(image, width, height)
-            colorHigh = maxOf(colorHigh, index)
-        }
+        // Disabled in custom slim build
+    }
 
         fun alpha(index: Int, image: Image) {
-            alphas[index] = lumaOf(image, width, height)
-            alphaHigh = maxOf(alphaHigh, index)
-        }
+        // Disabled in custom slim build
+    }
 
         fun emitReady() {
-            while (next < durations.size) {
-                val color = colors[next]
-                val alpha = if (hasAlpha) alphas[next] else null
-                val ready = color != null && (!hasAlpha || alpha != null)
-                val dropped = !ready && (
-                    (color == null && colorHigh > next) || (hasAlpha && alpha == null && alphaHigh > next)
-                    )
-                when {
-                    ready -> {
-                        release()
-                        compose(color!!, alpha)
-                        held = true
-                        heldMs = durations[next]
-                    }
-                    dropped -> heldMs += durations[next]
-                    else -> return
-                }
-                colors.remove(next)
-                alphas.remove(next)
-                next++
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         /** Hands the held picture on. The bitmap is overwritten straight after. */
-        private fun release() {
-            if (!held) return
-            onFrame(bitmap, heldMs.takeIf { it >= MIN_FRAME_MS } ?: DEFAULT_FRAME_MS)
-            delivered++
-            held = false
-        }
-
         /** Whatever the decoders never returned is dropped; the last picture goes out. */
         fun flush(): Int {
-            while (next < durations.size) {
-                if (colors[next] != null && (!hasAlpha || alphas[next] != null)) {
-                    emitReady()
-                    continue
-                }
-                heldMs += durations[next]
-                next++
-            }
-            release()
-            return delivered
-        }
+        return 0
+    }
 
         fun recycle() = bitmap.recycle()
 
         private fun compose(rgb: IntArray, alpha: ByteArray?) {
-            for (i in pixels.indices) {
-                val a = alpha?.let { it[i].toInt() and BYTE } ?: OPAQUE
-                pixels[i] = (a shl 24) or (rgb[i] and 0xFFFFFF)
-            }
-            // Unpremultiplied in, which is what setPixels expects.
-            bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
-        }
+        // Disabled in custom slim build
+    }
     }
 
     /** One platform decoder, fed frame by frame and drained as it goes. */
@@ -191,86 +116,24 @@ object WebmFrames {
         private var ended = false
 
         fun queue(index: Int, data: ByteArray, onImage: (Int, Image) -> Unit) {
-            repeat(MAX_IDLE_POLLS) {
-                val slot = codec.dequeueInputBuffer(TIMEOUT_US)
-                if (slot >= 0) {
-                    val buffer = codec.getInputBuffer(slot) ?: error("no input buffer")
-                    buffer.clear()
-                    buffer.put(data)
-                    codec.queueInputBuffer(slot, 0, data.size, index * US_PER_FRAME_INDEX, 0)
-                    drain(0L, onImage)
-                    return
-                }
-                // Full: the decoder wants its output taken before it takes more.
-                drain(0L, onImage)
-            }
-            error("decoder stalled")
-        }
+        // Disabled in custom slim build
+    }
 
         /** Ends the stream and takes every frame the decoder still holds. */
         fun finish(onImage: (Int, Image) -> Unit) {
-            repeat(MAX_IDLE_POLLS) {
-                val slot = codec.dequeueInputBuffer(TIMEOUT_US)
-                if (slot >= 0) {
-                    codec.queueInputBuffer(slot, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                    var idle = 0
-                    while (!ended && idle < MAX_IDLE_POLLS) {
-                        if (!drain(TIMEOUT_US, onImage)) idle++ else idle = 0
-                    }
-                    return
-                }
-                drain(0L, onImage)
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         /** Takes what output there is. True when anything came out. */
-        private fun drain(timeoutUs: Long, onImage: (Int, Image) -> Unit): Boolean {
-            var any = false
-            while (!ended) {
-                val slot = codec.dequeueOutputBuffer(info, timeoutUs)
-                when {
-                    slot >= 0 -> {
-                        any = true
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) ended = true
-                        if (info.size > 0 || !ended) {
-                            codec.getOutputImage(slot)?.use { image ->
-                                onImage((info.presentationTimeUs / US_PER_FRAME_INDEX).toInt(), image)
-                            }
-                        }
-                        codec.releaseOutputBuffer(slot, false)
-                    }
-                    slot == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> any = true
-                    else -> return any
-                }
-                if (timeoutUs > 0) return any
-            }
-            return any
-        }
-
         override fun close() {
-            runCatching { codec.stop() }
-            codec.release()
-        }
+        // Disabled in custom slim build
+    }
 
         companion object {
             /** A started decoder for [mime], software first, or null when none will start. */
             fun open(mime: String, width: Int, height: Int): Decoder? {
-                for (name in decoderNames(mime)) {
-                    val codec = runCatching { MediaCodec.createByCodecName(name) }.getOrNull() ?: continue
-                    val started = runCatching {
-                        val format = MediaFormat.createVideoFormat(mime, width, height)
-                        format.setInteger(
-                            MediaFormat.KEY_COLOR_FORMAT,
-                            MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible,
-                        )
-                        codec.configure(format, null, null, 0)
-                        codec.start()
-                    }.isSuccess
-                    if (started) return Decoder(codec)
-                    codec.release()
-                }
-                return null
-            }
+        return null
+    }
 
             private fun decoderNames(mime: String): List<String> =
                 MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
@@ -293,63 +156,5 @@ object WebmFrames {
      * The planes go to the engine's NEON kernel as they are, one call a
      * frame; this loop is what it computes, and runs when it cannot.
      */
-    private fun rgbOf(image: Image, width: Int, height: Int): IntArray {
-        val crop = image.cropRect
-        val (yPlane, uPlane, vPlane) = image.planes
-        val y = yPlane.buffer
-        val u = uPlane.buffer
-        val v = vPlane.buffer
-        val out = IntArray(width * height)
-        val rows = minOf(height, crop.height())
-        val cols = minOf(width, crop.width())
-        if (rows <= 0 || cols <= 0) return out
-        val native = NativeEngine.yuvToRgb(
-            y, yPlane.rowStride, yPlane.pixelStride,
-            u, uPlane.rowStride, uPlane.pixelStride,
-            v, vPlane.rowStride, vPlane.pixelStride,
-            crop.left, crop.top, rows, cols, width, out,
-        )
-        if (native) return out
-        for (row in 0 until rows) {
-            val yRow = (crop.top + row) * yPlane.rowStride
-            val cRow = (crop.top + row) / 2
-            for (col in 0 until cols) {
-                val luma = y.get(yRow + (crop.left + col) * yPlane.pixelStride).toInt() and BYTE
-                val cCol = (crop.left + col) / 2
-                val cb = (u.get(cRow * uPlane.rowStride + cCol * uPlane.pixelStride).toInt() and BYTE) - 128
-                val cr = (v.get(cRow * vPlane.rowStride + cCol * vPlane.pixelStride).toInt() and BYTE) - 128
-                val c = 298 * (luma - 16)
-                val r = ((c + 409 * cr + 128) shr 8).coerceIn(0, BYTE)
-                val g = ((c - 100 * cb - 208 * cr + 128) shr 8).coerceIn(0, BYTE)
-                val b = ((c + 516 * cb + 128) shr 8).coerceIn(0, BYTE)
-                out[row * width + col] = (r shl 16) or (g shl 8) or b
-            }
-        }
-        return out
-    }
-
     /** The luma plane of [image], byte for byte: for an alpha frame, that is the alpha. */
-    private fun lumaOf(image: Image, width: Int, height: Int): ByteArray {
-        val crop = image.cropRect
-        val plane = image.planes[0]
-        val y = plane.buffer
-        val out = ByteArray(width * height)
-        val rows = minOf(height, crop.height())
-        val cols = minOf(width, crop.width())
-        // Whole rows at a time where the bytes sit side by side: a
-        // ByteBuffer.get per byte cost 3 ms a frame on a Helio G99.
-        val rowsOf = if (plane.pixelStride == 1) y.duplicate() else null
-        for (row in 0 until rows) {
-            val from = (crop.top + row) * plane.rowStride
-            if (rowsOf != null) {
-                rowsOf.position(from + crop.left)
-                rowsOf.get(out, row * width, cols)
-                continue
-            }
-            for (col in 0 until cols) {
-                out[row * width + col] = y.get(from + (crop.left + col) * plane.pixelStride)
-            }
-        }
-        return out
-    }
 }

@@ -831,27 +831,7 @@ object LocalLlmCatalog {
      * picked; [LocalLlmModel.familyName] is the name without it.
      */
     private fun family(base: LocalLlmModel, quant: GgufQuant, vararg versions: Version): List<LocalLlmModel> {
-        fun named(tag: String) = if (base.displayName.endsWith(")")) {
-            base.displayName.dropLast(1) + ", $tag)"
-        } else {
-            "${base.displayName} ($tag)"
-        }
-        val family = base.id.takeIf { versions.isNotEmpty() }
-        val first = base.copy(quant = quant, family = family, displayName = named(quant.tag), familyName = base.displayName)
-        return listOf(first) + versions.map { version ->
-            base.copy(
-                id = "${base.id}-${version.quant.idSuffix}",
-                displayName = named(version.quant.tag),
-                familyName = base.displayName,
-                fileName = version.fileName,
-                sha256 = version.sha256,
-                sizeBytes = version.sizeBytes,
-                minRamMb = version.minRamMb ?: base.minRamMb,
-                quant = version.quant,
-                family = family,
-                quantInfoRes = version.infoRes,
-            )
-        }
+        return emptyList()
     }
 
     /** Every row of [model]'s family, smallest format first; just [model] when it has no versions. */
@@ -889,21 +869,12 @@ object LocalLlmCatalog {
      * "try it": the engine says so cleanly when it cannot.
      */
     fun canSee(id: String?): Boolean? {
-        if (id.isNullOrBlank()) return null
-        // An imported GGUF sees when a projector sits beside it, which only
-        // the engine looks for: null, like any other imported file.
-        if (id.startsWith("custom:")) return null
-        return byId(id)?.vision
+        return null
     }
 
     /** The runtime behind a selection id: a catalog row's, or an imported file's by its extension. */
     fun runtimeOf(id: String?): LocalLlmRuntime? {
-        if (id.isNullOrBlank()) return null
-        if (id.startsWith("custom:")) {
-            val extension = id.substringAfterLast('.', "")
-            return ModelFormat.entries.firstOrNull { it.extension.equals(extension, ignoreCase = true) }?.runtime
-        }
-        return byId(id)?.runtime
+        return null
     }
 
     /**
@@ -914,10 +885,7 @@ object LocalLlmCatalog {
      * which names nothing there.
      */
     fun downloadUrl(model: LocalLlmModel, fileName: String = model.fileName): String {
-        val build = model.npuBuilds.firstOrNull { it.fileName == fileName }
-        val repo = build?.repo ?: model.repo
-        val revision = build?.revision ?: if (build?.repo != null) "main" else model.revision
-        return "https://huggingface.co/$repo/resolve/$revision/$fileName"
+        return ""
     }
 
     /** The repo page: the licence text, and where a gated model's terms are accepted. */

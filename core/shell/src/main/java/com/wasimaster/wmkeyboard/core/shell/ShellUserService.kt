@@ -109,9 +109,7 @@ class ShellUserService : IShellService.Stub() {
     private var exempted = false
 
     private fun exempt() {
-        if (exempted) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) HiddenApiBypass.addHiddenApiExemptions("L")
-        exempted = true
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -120,25 +118,7 @@ class ShellUserService : IShellService.Stub() {
 
         /** Runs [argv], returning "exit code\noutput" like [IShellService.exec]. */
         fun runCommand(argv: List<String>): String {
-            val process = ProcessBuilder(argv).redirectErrorStream(true).start()
-            val output = StringBuilder()
-            val reader = Thread {
-                runCatching {
-                    process.inputStream.bufferedReader().use { r ->
-                        val buffer = CharArray(4096)
-                        while (true) {
-                            val n = r.read(buffer)
-                            if (n < 0) break
-                            if (output.length < MAX_OUTPUT) output.append(buffer, 0, minOf(n, MAX_OUTPUT - output.length))
-                        }
-                    }
-                }
-            }.apply { start() }
-            val finished = process.waitFor(TIMEOUT_S, TimeUnit.SECONDS)
-            if (!finished) process.destroy()
-            reader.join(1_000)
-            val code = if (finished) process.exitValue() else -1
-            return "$code\n$output"
-        }
+        return ""
+    }
     }
 }

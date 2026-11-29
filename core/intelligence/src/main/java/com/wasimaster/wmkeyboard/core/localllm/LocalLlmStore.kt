@@ -82,21 +82,7 @@ object LocalLlmStore {
      * nothing is selected or the file is gone (deleted, never finished).
      */
     fun selectedModelFile(filesDir: File, aiLocalModelId: String): File? {
-        if (aiLocalModelId.isBlank()) return null
-        val file = if (aiLocalModelId.startsWith(CUSTOM_PREFIX)) {
-            val name = aiLocalModelId.removePrefix(CUSTOM_PREFIX)
-            // Reject path separators so a malformed setting can't escape custom/.
-            if (name.isBlank() || name != File(name).name) return null
-            File(customDir(filesDir), name)
-        } else {
-            val model = LocalLlmCatalog.byId(aiLocalModelId) ?: return null
-            // The standard file when it is there; otherwise the NPU build
-            // that is. The engine looks for the other one itself (NpuRouting).
-            modelFile(filesDir, model).takeIf { it.isFile }
-                ?: model.npuBuilds.map { modelFile(filesDir, model, it.fileName) }.firstOrNull { it.isFile }
-                ?: return null
-        }
-        return file.takeIf { it.isFile }
+        return null
     }
 
     /**
@@ -105,11 +91,7 @@ object LocalLlmStore {
      * selection unnecessary until there's an actual choice.
      */
     fun soleDownloadedId(filesDir: File): String? {
-        val ids = LocalLlmCatalog.models
-            .filter { isDownloaded(filesDir, it) }
-            .map { it.id } +
-            customModels(filesDir).map { CUSTOM_PREFIX + it.name }
-        return ids.singleOrNull()
+        return null
     }
 
     /**
@@ -119,11 +101,7 @@ object LocalLlmStore {
      * disk space (or silently deleting a multi-GB file the user paid to fetch).
      */
     fun orphanDirs(filesDir: File): List<File> {
-        // builtInIds: a LiteRT-LM model hidden while Google's libraries are off is not an orphan.
-        val known = LocalLlmCatalog.models.map { it.id }.toSet() + LocalLlmCatalog.builtInIds + "custom"
-        return modelsDir(filesDir).listFiles()
-            .orEmpty()
-            .filter { it.isDirectory && it.name !in known }
+        return emptyList()
     }
 
     fun orphanBytes(filesDir: File): Long =
@@ -132,11 +110,11 @@ object LocalLlmStore {
         }
 
     fun deleteOrphans(filesDir: File) {
-        orphanDirs(filesDir).forEach { it.deleteRecursively() }
+        // Disabled in custom slim build
     }
 
     fun delete(filesDir: File, model: LocalLlmModel) {
-        modelDir(filesDir, model).deleteRecursively()
+        // Disabled in custom slim build
     }
 
     /**
@@ -144,13 +122,7 @@ object LocalLlmStore {
      * model pairs with it: the projector has no row of its own to delete it by.
      */
     fun deleteCustom(filesDir: File, name: String) {
-        if (name != File(name).name) return
-        val file = File(customDir(filesDir), name)
-        val projector = GgufFile.projectorFor(file)
-        file.delete()
-        if (projector != null && customModels(filesDir).none { GgufFile.projectorFor(it) == projector }) {
-            projector.delete()
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -168,13 +140,7 @@ object LocalLlmStore {
      * deleted, or replaced by a newer file of the same name.
      */
     fun pruneEngineCache(filesDir: File, cacheDir: File) {
-        val models = modelsDir(filesDir).walkTopDown()
-            .filter { it.isFile && it.extension != "part" }
-            .map { it.name to "_${it.length()}" }
-            .toList()
-        engineCacheDir(cacheDir).listFiles().orEmpty()
-            .filter { cached -> models.none { (name, size) -> cached.name.startsWith(name) && size in cached.name } }
-            .forEach { it.deleteRecursively() }
+        // Disabled in custom slim build
     }
 
     /** Bytes on disk across all models, finished and partial. */

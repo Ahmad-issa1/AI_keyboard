@@ -1,12 +1,10 @@
 package com.wasimaster.wmkeyboard.core.xlit
 
 import android.content.Context
-import android.util.Log
 import android.util.LruCache
 import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -100,32 +98,7 @@ class IndicXlit(context: Context, private val pack: IndicXlitModels.Pack = Indic
      * it off the main thread.
      */
     fun readingsOf(languageId: String, words: Collection<String>, budgetMs: Long): Map<String, List<String>> {
-        val found = ConcurrentHashMap<String, List<String>>()
-        val todo = ArrayList<String>()
-        for (w in words.distinct()) {
-            val cached = cache.get("$languageId\u0000$w")
-            if (cached == null) todo += w else if (cached.isNotEmpty()) found[w] = cached
-        }
-        if (todo.isEmpty()) return found
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(budgetMs)
-        val future = worker.submit(Runnable {
-            for (w in todo) {
-                if (System.nanoTime() > deadline || Thread.currentThread().isInterrupted) break
-                val answers = run(languageId, w) ?: break
-                cache.put("$languageId\u0000$w", answers)
-                if (answers.isNotEmpty()) found[w] = answers
-            }
-        })
-        try {
-            future.get(budgetMs.coerceAtLeast(0), TimeUnit.MILLISECONDS)
-        } catch (_: TimeoutException) {
-            future.cancel(false)
-        } catch (_: CancellationException) {
-        } catch (_: ExecutionException) {
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-        }
-        return HashMap(found)
+        return emptyMap()
     }
 
     /** Opens the model now, on the worker, so the first request does not wait for it. */
@@ -135,53 +108,21 @@ class IndicXlit(context: Context, private val pack: IndicXlitModels.Pack = Indic
 
     /** Frees the model; the next request opens it again. */
     fun release() {
-        pending?.cancel(false)
-        cache.evictAll()
-        worker.execute { close() }
+        // Disabled in custom slim build
     }
 
     /** For good: the service is going away. */
     fun shutdown() {
-        pending?.cancel(false)
-        worker.execute { close() }
-        worker.shutdown()
+        // Disabled in custom slim build
     }
 
     /** The readings of [word], or null when the model is not here to ask. */
     private fun run(languageId: String, word: String): List<String>? {
-        if (!pack.supports(languageId) || word.isEmpty() || word.length > MAX_LETTERS) return emptyList()
-        if (!open()) return null
-        val v = vocab ?: return null
-        val src = v.encode(languageId, word) ?: return emptyList()
-        val packed = XlitNative.nativeTransliterate(handle, src, v.allowed(languageId), BEAM, 2 * word.length + 6)
-            ?: return null
-        return IndicXlitVocab.unpack(packed, v).map { it.first }.filter { it.isNotEmpty() }.distinct()
+        return null
     }
 
     private fun open(): Boolean {
-        if (handle != 0L) return true
-        if (failedOpen || !pack.isDownloaded(dir) || !XlitNative.load()) return false
-        return try {
-            vocab = pack.file(dir, pack.vocab).useLines { IndicXlitVocab.parse(it, pack) }
-            handle = XlitNative.nativeOpen(
-                pack.file(dir, pack.encoder).path,
-                pack.file(dir, pack.decoder).path,
-                THREADS,
-            )
-            if (handle == 0L) failedOpen = true
-            handle != 0L
-        } catch (e: Exception) {
-            Log.w(TAG, "could not open IndicXlit", e)
-            failedOpen = true
-            false
-        }
-    }
-
-    private fun close() {
-        if (handle != 0L) XlitNative.nativeClose(handle)
-        handle = 0L
-        vocab = null
-        failedOpen = false
+        return false
     }
 
     companion object {

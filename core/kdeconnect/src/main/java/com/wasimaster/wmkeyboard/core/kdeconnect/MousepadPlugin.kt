@@ -31,13 +31,11 @@ class MousepadPlugin internal constructor(host: KdePluginHost) : KdePlugin(host)
     // ---- out: pointer ----
 
     fun move(deviceId: String, dx: Double, dy: Double): Boolean {
-        if (dx == 0.0 && dy == 0.0) return true
-        return host.send(deviceId, MousepadPackets.move(dx, dy))
+        return false
     }
 
     fun scroll(deviceId: String, dx: Double, dy: Double): Boolean {
-        if (dx == 0.0 && dy == 0.0) return true
-        return host.send(deviceId, request { put("scroll", true); put("dx", dx); put("dy", dy) })
+        return false
     }
 
     fun click(deviceId: String, click: KdeClick): Boolean = host.send(
@@ -63,26 +61,16 @@ class MousepadPlugin internal constructor(host: KdePluginHost) : KdePlugin(host)
 
     /** Text of any length in one packet; the desktop types it as written. */
     fun text(deviceId: String, text: String): Boolean {
-        val clean = text.replace(NUL, "")
-        if (clean.isEmpty()) return true
-        return host.send(deviceId, request { put("key", clean) })
+        return false
     }
 
     /** One character with modifiers held around it: Ctrl+C, Alt+Tab's cousin Alt+x. */
     fun chord(deviceId: String, key: String, modifiers: KdeModifiers): Boolean {
-        if (key.isEmpty()) return true
-        // Shift alone is not a chord: the character already carries it.
-        if (!modifiers.ctrl && !modifiers.alt && !modifiers.meta) return text(deviceId, key)
-        // A chord names the key, not the character shift would make of it.
-        return host.send(deviceId, request { put("key", key.lowercase()); modifiers(modifiers) })
+        return false
     }
 
     fun special(deviceId: String, key: KdeSpecialKey, modifiers: KdeModifiers = KdeModifiers.None, times: Int = 1): Boolean {
-        var ok = true
-        repeat(times.coerceIn(1, MAX_REPEAT)) {
-            ok = host.send(deviceId, request { put("specialKey", key.code); modifiers(modifiers) }) && ok
-        }
-        return ok
+        return false
     }
 
     // ---- in: the PC's keyboard ----
@@ -93,10 +81,7 @@ class MousepadPlugin internal constructor(host: KdePluginHost) : KdePlugin(host)
      * and hides with it.
      */
     fun setKeyboardReady(ready: Boolean) {
-        val effective = ready && host.config.remoteTyping
-        if (keyboardReady == effective) return
-        keyboardReady = effective
-        for (id in host.connectedIds()) sendKeyboardState(id)
+        // Disabled in custom slim build
     }
 
     override fun onConnected(deviceId: String) {
@@ -104,8 +89,7 @@ class MousepadPlugin internal constructor(host: KdePluginHost) : KdePlugin(host)
     }
 
     private fun sendKeyboardState(deviceId: String) {
-        val ready = keyboardReady && host.device(deviceId)?.disabled?.contains(KdePluginKeys.REMOTE_TYPING) != true
-        host.send(deviceId, kdePacket(KdeTypes.MOUSEPAD_KEYBOARDSTATE) { put("state", ready) })
+        // Disabled in custom slim build
     }
 
     override fun onPacket(deviceId: String, packet: KdePacket) {
@@ -148,10 +132,7 @@ class MousepadPlugin internal constructor(host: KdePluginHost) : KdePlugin(host)
     private inline fun request(build: JsonObjectBuilder.() -> Unit): KdePacket = kdePacket(KdeTypes.MOUSEPAD_REQUEST, build)
 
     private fun JsonObjectBuilder.modifiers(m: KdeModifiers) {
-        if (m.shift) put("shift", true)
-        if (m.ctrl) put("ctrl", true)
-        if (m.alt) put("alt", true)
-        if (m.meta) put("super", true)
+        // Disabled in custom slim build
     }
 
     private companion object {
@@ -178,10 +159,6 @@ internal object MousepadPackets {
      * and their count is part of how it feels.
      */
     fun mergeMoves(a: KdePacket, b: KdePacket): KdePacket? {
-        if (!isPureMove(a) || !isPureMove(b)) return null
-        return move(
-            (a.double("dx") ?: 0.0) + (b.double("dx") ?: 0.0),
-            (a.double("dy") ?: 0.0) + (b.double("dy") ?: 0.0),
-        )
+        return null
     }
 }

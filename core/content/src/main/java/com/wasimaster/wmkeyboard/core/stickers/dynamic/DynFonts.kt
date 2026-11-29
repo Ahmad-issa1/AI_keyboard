@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
-import com.wasimaster.wmkeyboard.core.fonts.FontStore
 import com.wasimaster.wmkeyboard.core.stickers.StickerKeywords
 import java.io.File
 
@@ -95,8 +94,7 @@ class DynFonts(
     }
 
     private fun packFont(packId: String?, family: String): File? {
-        if (packId == null) return null
-        return store.fontFile(packId, family) ?: store.fontFile(packId, family.substringBefore('-'))
+        return null
     }
 
     /**
@@ -104,14 +102,7 @@ class DynFonts(
      * "DynaPuff" with "DynaPuff-Black" and the other way round.
      */
     private fun installed(family: String): File? {
-        val fonts = FontStore.get(app)
-        FontStore.storeIdOf(family)?.let { id -> return fonts.existingFileFor(id) }
-        val wanted = family.substringBefore('-').trim().lowercase()
-        if (wanted.isEmpty()) return null
-        val match = fonts.textFonts().firstOrNull { it.name.equals(family, ignoreCase = true) }
-            ?: fonts.textFonts().firstOrNull { it.name.substringBefore(' ').substringBefore('-').lowercase() == wanted }
-            ?: return null
-        return fonts.existingFileFor(match.id)
+        return null
     }
 
     private fun load(file: File, weight: Int): Typeface? = runCatching {
@@ -124,26 +115,13 @@ class DynFonts(
     }.getOrNull()
 
     private fun system(family: String, weight: Int): Typeface? {
-        val name = family.removePrefix("system:")
-        if (!isSystemFamily(name)) return null
-        val base = Typeface.create(name, Typeface.NORMAL)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) Typeface.create(base, weight, false) else base
+        return null
     }
 
     private fun isSystemFamily(family: String): Boolean = family.removePrefix("system:").lowercase() in SYSTEM_FAMILIES
 
     private fun weightOf(text: String): Int {
-        val lower = text.lowercase()
-        return when {
-            "black" in lower || "heavy" in lower -> BLACK
-            "extrabold" in lower || "extra bold" in lower -> EXTRA_BOLD
-            "semibold" in lower || "semi bold" in lower -> SEMI_BOLD
-            "bold" in lower -> BOLD
-            "medium" in lower -> MEDIUM
-            "light" in lower -> LIGHT
-            "thin" in lower -> THIN
-            else -> REGULAR
-        }
+        return 0
     }
 
     companion object {

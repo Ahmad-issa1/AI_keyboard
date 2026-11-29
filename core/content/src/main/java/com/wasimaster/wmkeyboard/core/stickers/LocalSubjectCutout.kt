@@ -3,11 +3,7 @@ package com.wasimaster.wmkeyboard.core.stickers
 import android.content.Context
 import android.graphics.Bitmap
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules
-import com.wasimaster.wmkeyboard.core.modules.NativeDelivery
 import com.wasimaster.wmkeyboard.core.modules.FeatureModules.awaitInstalled
-import com.wasimaster.wmkeyboard.core.download.DownloadException
-import com.wasimaster.wmkeyboard.core.download.FileDownloader
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
 import com.wasimaster.wmkeyboard.core.util.runCancellable
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -52,20 +48,7 @@ internal object LocalSubjectCutout {
      * had: no network, no room, or a file at the address that is not the model.
      */
     suspend fun ensureModel(context: Context, onProgress: (Float) -> Unit = {}): Boolean {
-        val filesDir = context.filesDir
-        return downloading.withLock {
-            val moduleShare = if (FeatureModules.litert.installed) 0f else MODULE_SHARE
-            val moduleHere = FeatureModules.litert.awaitInstalled { bytes, total ->
-                if (total > 0L) onProgress((bytes.toFloat() / total * moduleShare).coerceIn(0f, moduleShare))
-            }
-            if (!moduleHere) return@withLock false
-            if (CutoutModel.isDownloaded(filesDir)) return@withLock true
-            withContext(Dispatchers.IO) {
-                runCancellable {
-                    download(filesDir) { onProgress(moduleShare + it * (1f - moduleShare)) }
-                }.getOrDefault(false)
-            }
-        }
+        return false
     }
 
     /**
@@ -76,33 +59,11 @@ internal object LocalSubjectCutout {
      * install completes.
      */
     private fun runtime(context: Context): CutoutRuntime? {
-        runtime?.let { return it }
-        if (!FeatureModules.litert.installed) return null
-        // LiteRT loads its library by name; a delivered one goes in first.
-        if (!NativeDelivery.preloadLitert()) return null
-        return runCancellable {
-            FeatureModules.load<CutoutRuntime>(CutoutModule.BRIDGE_CLASS, context.classLoader)
-        }.onSuccess { runtime = it }.getOrNull()
+        return null
     }
 
     private suspend fun download(filesDir: File, onProgress: (Float) -> Unit): Boolean {
-        CutoutModel.dir(filesDir).mkdirs()
-        val part = CutoutModel.partFile(filesDir)
-        return try {
-            FileDownloader.fetchVerified(
-                url = CutoutModel.url,
-                target = CutoutModel.file(filesDir),
-                size = CutoutModel.SIZE_BYTES,
-                sha256 = CutoutModel.SHA256,
-                source = NetSource.DOWNLOAD_CUTOUT,
-                part = part,
-                what = CutoutModel.FILE_NAME,
-            ) { written -> onProgress((written.toFloat() / CutoutModel.SIZE_BYTES).coerceIn(0f, 1f)) }
-            true
-        } catch (_: DownloadException) {
-            // Short or held keeps the part for the next try; a wrong file was deleted.
-            false
-        }
+        return false
     }
 
     /**

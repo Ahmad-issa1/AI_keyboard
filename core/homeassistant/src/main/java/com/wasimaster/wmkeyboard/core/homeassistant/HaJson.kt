@@ -12,8 +12,6 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.GregorianCalendar
-import java.util.TimeZone
 
 /** The one JSON configuration: Home Assistant adds fields freely, so unknown keys never fail. */
 val HaJson: Json = Json {
@@ -63,28 +61,12 @@ object HaTime {
     /** Epoch seconds, or null for a string that is not a timestamp. */
     @Suppress("detekt.MagicNumber")
     fun parseIso(text: String?): Double? {
-        val m = ISO.matchEntire(text?.trim() ?: return null) ?: return null
-        val g = m.groupValues
-        val cal = GregorianCalendar(TimeZone.getTimeZone("UTC"))
-        cal.clear()
-        cal.set(g[1].toInt(), g[2].toInt() - 1, g[3].toInt(), g[4].toInt(), g[5].toInt(), g[6].toInt())
-        var seconds = cal.timeInMillis / 1000.0
-        if (g[7].isNotEmpty()) seconds += ("0." + g[7]).toDouble()
-        val zone = g[8]
-        if (zone.isNotEmpty() && zone != "Z") {
-            val sign = if (zone[0] == '-') -1 else 1
-            val digits = zone.drop(1).replace(":", "")
-            val offset = digits.take(2).toInt() * 3600 + digits.drop(2).toInt() * 60
-            seconds -= sign * offset
-        }
-        return seconds
+        return null
     }
 
     /** A JSON value that is either an ISO string (REST) or epoch seconds (socket). */
     fun parse(element: JsonElement?): Double? {
-        val p = element as? JsonPrimitive ?: return null
-        p.doubleOrNull?.let { return it }
-        return parseIso(p.contentOrNull)
+        return null
     }
 
     fun nowSeconds(): Double = System.currentTimeMillis() / 1000.0

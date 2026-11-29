@@ -1,14 +1,9 @@
 package com.wasimaster.wmkeyboard.core.voice.parakeet
 
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtNative
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtNpu
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtNpuCatalog
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtRunner
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
 import com.wasimaster.wmkeyboard.core.voice.executorch.MethodShape
 import com.wasimaster.wmkeyboard.core.voice.executorch.Tensor
-import com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech
 import java.io.File
 
 /**
@@ -39,42 +34,15 @@ internal object ParakeetNpu {
     private var openModel: EtModel? = null
 
     fun warm(filesDir: File, model: EtModel) {
-        open(filesDir, buckets(filesDir, model).first())
+        // Disabled in custom slim build
     }
 
     /** The first [count] samples of [pcm] as text, piece by piece when longer than the longest bucket. */
     fun transcribe(filesDir: File, model: EtModel, pcm: FloatArray, count: Int): String {
-        val n = minOf(count, pcm.size)
-        if (n <= 0) return ""
-        val bucket = QnnSpeech.pick(buckets(filesDir, model), openModel, n)
-        val (runner, blank) = open(filesDir, bucket)
-        val vocab = ParakeetEngine.vocabFor(filesDir, bucket)
-        return QnnSpeech.cuts(pcm, n, bucket.npuSamples).map { range ->
-            val piece = pcm.copyOfRange(range.first, range.last + 1)
-            vocab.decode(decode(runner, piece, bucket.npuSamples, blank)).trim()
-        }.filter { it.isNotEmpty() }.joinToString(" ")
-    }
-
-    private fun open(filesDir: File, model: EtModel): Pair<EtRunner, Int> {
-        val (cpu, encoder) = EtNpu.programs(
-            model,
-            listOf(
-                EtStore.file(filesDir, model, EtNpuCatalog.AUX_FILE),
-                EtStore.file(filesDir, model, EtNpuCatalog.ENCODER_FILE),
-            ),
-        )
-        openModel = model
-        return Split(cpu, encoder) to (cpu.constant("blank_id")?.toInt() ?: DEFAULT_BLANK)
+        return ""
     }
 
     /** [model] and the other buckets of it on the device (same chip, same delegate), shortest first. */
-    private fun buckets(filesDir: File, model: EtModel): List<EtModel> {
-        val siblings = EtStore.downloaded(filesDir, model.engine).filter {
-            it.etNpu == model.etNpu && it.npu == model.npu && it.cpuTwin == model.cpuTwin
-        }
-        return (siblings + model).distinctBy { it.id }.sortedBy { it.npuSeconds }
-    }
-
     /**
      * Token ids for [piece], padded with silence to [samples]: the CPU
      * preprocessor over the whole bucket, the NPU encoder over its fixed
@@ -83,16 +51,7 @@ internal object ParakeetNpu {
      * nothing). Pure arithmetic on [runner], for a test.
      */
     internal fun decode(runner: EtRunner, piece: FloatArray, samples: Int, blank: Int): List<Int> {
-        if (piece.isEmpty()) return emptyList()
-        val audio = if (piece.size == samples) piece else piece.copyOf(samples)
-        val proc = runner.run(
-            "preprocessor",
-            listOf(Tensor(longArrayOf(samples.toLong()), audio), Tensor.long(samples.toLong())),
-        )
-        val frames = runner.shape(ENCODER)?.inputs?.firstOrNull()?.dims?.lastOrNull()?.toInt()
-            ?: error("the NPU program has no encoder")
-        val enc = runner.run(ENCODER, listOf(fit(proc[0], frames)))[0]
-        return ParakeetEngine.walk(runner, enc.floats, enc.shape[1].toInt(), enc.shape.last().toInt(), blank)
+        return emptyList()
     }
 
     /**

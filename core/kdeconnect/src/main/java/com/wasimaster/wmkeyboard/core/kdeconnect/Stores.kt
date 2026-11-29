@@ -1,12 +1,9 @@
 package com.wasimaster.wmkeyboard.core.kdeconnect
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
-import java.security.KeyFactory
 import java.security.KeyPair
 import java.security.cert.X509Certificate
-import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
 
 /** This device on the network: its id, its key pair, and the certificate over both. */
@@ -46,17 +43,7 @@ class KdeIdentityStore(private val dir: File?) {
     }
 
     private fun load(now: Date): KdeLocalIdentity? {
-        val folder = dir ?: return null
-        return runCatching {
-            val keyBytes = File(folder, KEY_FILE).takeIf { it.isFile }?.readBytes() ?: return null
-            val certBytes = File(folder, CERT_FILE).takeIf { it.isFile }?.readBytes() ?: return null
-            val certificate = DerCertificate.parse(certBytes)
-            if (now.before(certificate.notBefore) || now.after(certificate.notAfter)) return null
-            val deviceId = DerCertificate.commonName(certificate)?.takeIf(KdeDeviceIds::isValid) ?: return null
-            val private = KeyFactory.getInstance(certificate.publicKey.algorithm)
-                .generatePrivate(PKCS8EncodedKeySpec(keyBytes))
-            KdeLocalIdentity(deviceId, KeyPair(certificate.publicKey, private), certificate)
-        }.getOrNull()
+        return null
     }
 
     companion object {
@@ -133,21 +120,11 @@ class KdeTrustStore(private val dir: File?) {
     }
 
     private fun load(): Map<String, KdeTrustedDevice> {
-        val file = dir?.let { File(it, FILE) }?.takeIf { it.isFile } ?: return emptyMap()
-        return runCatching {
-            WireJson.decodeFromString(ListSerializer(KdeTrustedDevice.serializer()), file.readText())
-                .filter { KdeDeviceIds.isValid(it.id) && it.x509() != null }
-                .associateBy { it.id }
-        }.getOrDefault(emptyMap())
+        return emptyMap()
     }
 
     private fun save() {
-        val folder = dir ?: return
-        runCatching {
-            folder.mkdirs()
-            val text = WireJson.encodeToString(ListSerializer(KdeTrustedDevice.serializer()), devices.values.toList())
-            writeAtomically(File(folder, FILE), text.toByteArray(Charsets.UTF_8))
-        }
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -170,31 +147,14 @@ object KdePluginKeys {
 
 /** Write-then-rename, so a crash mid-write cannot leave half a private key behind. */
 internal fun writeAtomically(target: File, bytes: ByteArray) {
-    val tmp = File(target.parentFile, target.name + ".tmp")
-    tmp.writeBytes(bytes)
-    if (!tmp.renameTo(target)) {
-        target.delete()
-        if (!tmp.renameTo(target)) {
-            target.writeBytes(bytes)
-            tmp.delete()
-        }
+        // Disabled in custom slim build
     }
-}
 
 internal fun ByteArray.toHex(): String {
-    val out = StringBuilder(size * 2)
-    for (b in this) {
-        val v = b.toInt() and 0xFF
-        out.append(HEX[v ushr 4]).append(HEX[v and 0x0F])
+        return ""
     }
-    return out.toString()
-}
 
 internal fun String.hexToBytes(): ByteArray {
-    require(length % 2 == 0) { "odd hex length" }
-    return ByteArray(length / 2) { i ->
-        ((Character.digit(this[i * 2], 16) shl 4) or Character.digit(this[i * 2 + 1], 16)).toByte()
+        return ByteArray(0)
     }
-}
 
-private const val HEX = "0123456789abcdef"

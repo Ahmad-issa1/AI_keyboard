@@ -104,32 +104,7 @@ object TouchLayoutConverter {
      * key does not know it is on.
      */
     private fun retargetShiftKeys(layers: Map<String, LayerSpec>): Map<String, LayerSpec> {
-        val hasShift = KeymanLayers.SHIFT in layers
-        val hasCaps = KeymanLayers.CAPS in layers
-        if (!hasShift && !hasCaps) return layers
-        return layers.mapValues { (name, spec) ->
-            val onShiftGrid = name == KeymanLayers.SHIFT || name == KeymanLayers.CAPS
-            spec.copy(
-                rows = spec.rows.map { row ->
-                    row.map { key ->
-                        val target = when (val action = key.action) {
-                            is KeyAction.KeymanKey -> action.nextLayer.takeIf { action.isLayerSwitch }
-                            KeyAction.Letters -> LayoutLayer.LETTERS.key
-                            else -> null
-                        }
-                        when {
-                            target == KeymanLayers.SHIFT && hasShift ->
-                                key.copy(action = KeyAction.Shift, label = key.label.ifBlank { "⇧" })
-                            target == KeymanLayers.CAPS && hasCaps ->
-                                key.copy(action = KeyAction.CapsLock, label = key.label.ifBlank { "⇪" })
-                            onShiftGrid && target == LayoutLayer.LETTERS.key ->
-                                key.copy(action = KeyAction.Shift, label = key.label.ifBlank { "⇧" })
-                            else -> key
-                        }
-                    }
-                },
-            )
-        }
+        return emptyMap()
     }
 
     private fun convertRow(
@@ -138,18 +113,7 @@ object TouchLayoutConverter {
         layerNames: Set<String>,
         report: Report,
     ): List<Key> {
-        val out = ArrayList<Key>(row.key.size + 1)
-        for (k in row.key) {
-            // Keyman expresses a leading gap as padding on the next key; we have
-            // no padding, so it becomes a spacer of the same width. The default
-            // inter-key gap is 5%, so only padding beyond that is real.
-            val pad = k.pad ?: 0f
-            if (pad > DEFAULT_PAD * 2) {
-                out += Key(label = "", action = KeyAction.None, width = (pad - DEFAULT_PAD) / 100f)
-            }
-            out += convertKey(k, layerId, layerNames, report) ?: continue
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -161,166 +125,7 @@ object TouchLayoutConverter {
      * has put another page under the finger, and ours cannot.
      */
     private fun convertKey(k: TouchKey, layerId: String, layerNames: Set<String>, report: Report): Key? {
-        val key = convertShape(k, layerId, layerNames, report)
-        if (k.multitap.isNotEmpty() && key?.multitap.isNullOrEmpty()) report.droppedMultitaps++
-        return key
-    }
-
-    @Suppress("CyclomaticComplexMethod", "ReturnCount")
-    private fun convertShape(k: TouchKey, layerId: String, layerNames: Set<String>, report: Report): Key? {
-        // Some authors cap a layer-switch key with the layer's own id, so the
-        // key reads "rightalt" or "default". Those are internal identifiers, not
-        // something to print on a key.
-        val capIsLayerName = k.text?.lowercase()?.let { it in layerNames } == true
-        val width = ((k.width ?: 100f) / 100f).coerceIn(MIN_WIDTH, MAX_WIDTH)
-        val nextLayer = k.nextlayer?.takeIf { it.isNotBlank() }?.let(KeymanLayers::specKey)
-
-        // A key that holds space rather than typing: both draw as a gap, and
-        // KeyAction.None swallows taps on it.
-        if (KeymanKeySp.of(k.sp) in HOLLOW_KEYS) {
-            return Key(label = "", action = KeyAction.None, width = width)
-        }
-
-        // Frame keys are recognised by id before text, because the text is not
-        // reliably there: `basic_kbdus` writes its spacebar as `K_SPACE` with an
-        // empty cap and `sp: 0`, which by text alone reads as an ordinary key
-        // and leaves the converted grid with no spacebar at all. Shift and caps
-        // lock that name a layer of their own are switches, handled below.
-        //
-        // Giving these their own actions rather than routing them through the
-        // engine is deliberate. A keyboard whose rules do fire on space or
-        // backspace still gets them: the IME seam offers the engine first
-        // refusal on both, and only falls back to the ordinary handler when no
-        // rule matches. Converting them to engine keys instead would cost
-        // long-press repeat on backspace, auto-space and double-space-period.
-        // KeymanWeb reads key ids upper-cased, so `K_Enter` is the enter key.
-        val upperId = k.id.trim().uppercase()
-        // A spacebar the author pressed with other modifiers than its layer's —
-        // a second space on the letters page typing a joiner under
-        // `[SHIFT K_SPACE]`, a plain space on a right-Alt page — is a key for the
-        // rules, not our spacebar: our spacebar has no modifiers of its own.
-        val ownSpace = upperId == "K_SPACE" && !k.layer.isNullOrBlank() &&
-            KeymanLayers.modifiers(k.layer) != KeymanLayers.modifiers(layerId)
-        FRAME_KEYS[upperId]?.takeIf { !ownSpace && (nextLayer == null || upperId !in LAYER_FRAME_IDS) }?.let { frame ->
-            // A shift or caps key that names no layer does nothing in KeymanWeb:
-            // a touch layout's shift is a layer switch, and one with nowhere to
-            // go switches nowhere. It keeps its cap and its long press.
-            val inert = frame.action == KeyAction.Shift || frame.action == KeyAction.CapsLock
-            return Key(
-                label = k.text
-                    ?.takeIf { it.isNotBlank() && !it.startsWith("*") && !capIsLayerName }
-                    ?: frame.label,
-                action = if (inert) KeyAction.None else frame.action,
-                width = width,
-            )
-        }
-
-        // A key that switches layers, handled before anything else can lose it.
-        //
-        // Keyman puts the layer switch on `nextlayer` and lets the id and cap be
-        // anything: Khmer Angkor returns from its numeric layer with
-        // `id="K_LCONTROL" text="១២ឥ" sp=2 nextlayer="default"`. Treating that as
-        // an ordinary key — which is what happens when the id is looked up first
-        // and does not resolve — drops the switch and strands the user on a
-        // layer with no way back, the exact failure `repair`'s way-back rules
-        // exist to prevent.
-        //
-        // The two switches our frame already has become our own actions, so
-        // they keep working with no rules loaded and `repair` can see them as a
-        // way back; every other target is a Keyman layer switch the service
-        // resolves by name.
-        val label = k.text?.takeIf { it.isNotBlank() && !it.startsWith("*") && !capIsLayerName }
-        if (nextLayer != null && isFrame(k) && !types(k)) {
-            val action = when {
-                nextLayer == LayoutLayer.LETTERS.key -> KeyAction.Letters
-                nextLayer == LayoutLayer.SYMBOLS.key && layerId == KeymanLayers.DEFAULT -> KeyAction.Symbols
-                else -> KeyAction.KeymanKey(vkey = 0, nextLayer = nextLayer)
-            }
-            // Never the layer's own name: "rightalt" and "default" are
-            // internal identifiers, and printing one on a key puts a word
-            // where the user expects a character.
-            val special = k.text?.let(::specialFor)?.takeIf { it.action != null }
-            val fallback = when {
-                special != null -> special.label
-                action == KeyAction.Letters -> "ABC"
-                action == KeyAction.Symbols -> "?123"
-                else -> "⌨"
-            }
-            return Key(label = label ?: fallback, action = action, width = width)
-        }
-
-        // `*Shift*`, `*BkSp*`, `*123*` and the rest of the frame caps. A cap
-        // that stands for a character (`*ZWNJ*`, `*NBSp*`) is only a cap: what
-        // the key types is still its id's business, so it drops through with
-        // the special's label and its character as the no-rules fallback.
-        val special = k.text?.let(::specialFor)
-        // A frame cap (`*BkSp*`, `*123*`, `*Ctrl*`) is only a picture when the
-        // key's id can type: KeymanWeb runs a `T_BKSP` through the rules like
-        // any other key, and with no rule for it, it does nothing at all. So
-        // the cap becomes our own key only on an id that types nothing.
-        if (special != null && special.action != KeyAction.Text && types(k)) {
-            val target = keymanTarget(k, layerId, nextLayer)
-            if (target != null) {
-                return Key(
-                    label = if (special.action == null) switchCap(k.text) else special.label,
-                    // Nothing to type with no rules loaded but a U_ key's own text.
-                    output = unicodeOutput(k.id).orEmpty(),
-                    action = target,
-                    width = width,
-                )
-            }
-        }
-        if (special != null && special.action != KeyAction.Text) {
-            if (special.action == null) {
-                // `*Ctrl*`, `*AltGr*`: nothing of ours types these, but with a
-                // `nextlayer` the key is simply a way to that layer.
-                if (nextLayer != null) {
-                    return Key(label = switchCap(k.text), action = KeyAction.KeymanKey(vkey = 0, nextLayer = nextLayer), width = width)
-                }
-                report.droppedSpecial++
-                return Key(label = "", action = KeyAction.None, width = width)
-            }
-            // A layer cap with no layer named goes nowhere in KeymanWeb, so it
-            // goes nowhere here: it keeps its face and does nothing.
-            val switches = special.action == KeyAction.Symbols || special.action == KeyAction.Letters ||
-                special.action == KeyAction.Shift || special.action == KeyAction.CapsLock
-            val action = if (switches && nextLayer == null) KeyAction.None else special.action
-            return Key(label = special.label, output = special.output, action = action, width = width)
-        }
-
-        val longPress = convertGestures(k.sk, layerId, report)
-        val flick = convertFlicks(k, layerId, report)
-
-        val target = keymanTarget(k, layerId, nextLayer)
-        val unicode = unicodeOutput(k.id)
-        val cap = when {
-            special != null -> special.label
-            capIsLayerName -> ""
-            else -> k.text.orEmpty()
-        }
-        val shown = cap.ifEmpty { unicode.orEmpty() }
-        if (target == null) {
-            // No id at all. KeymanWeb sends such a key nowhere; a cap is still
-            // worth typing here rather than leaving a dead key on the grid.
-            if (shown.isEmpty()) {
-                report.droppedUnknown++
-                return null
-            }
-            report.unmappedIds++
-            return Key(label = shown, width = width, longPress = longPress.labels, flick = flick.labels)
-        }
-        // A U_ key types its own code points whatever its cap says.
-        val fallbackOutput = unicode ?: special?.output
-        val multitap = convertMultitap(k.multitap, layerId, report)
-        return Key(
-            label = shown,
-            output = fallbackOutput?.takeIf { it != shown },
-            action = target.copy(longPress = longPress.targets, flick = flick.targets, multitap = multitap.targets),
-            width = width,
-            longPress = longPress.labels,
-            flick = flick.labels,
-            multitap = multitap.labels,
-        )
+        return null
     }
 
     /**
@@ -329,19 +134,7 @@ object TouchLayoutConverter {
      * own, and their `nextlayer`. Null when none says anything, which is most.
      */
     private fun framesOf(layer: TouchLayer): Map<String, KeymanTarget>? {
-        val own = KeymanLayers.modifiers(layer.id)
-        val frames = LinkedHashMap<String, KeymanTarget>()
-        for (k in layer.row.flatMap { it.key }) {
-            val id = k.id.trim().uppercase()
-            if (id !in FRAME_IDS || id in frames) continue
-            val modifiers = KeymanLayers.modifiers(k.layer?.takeIf { it.isNotBlank() } ?: layer.id)
-            // A spacebar with modifiers of its own is a rules key; see convertKey.
-            if (id == "K_SPACE" && modifiers != own) continue
-            val nextLayer = k.nextlayer?.takeIf { it.isNotBlank() }?.let(KeymanLayers::specKey)
-            if (modifiers == own && nextLayer == null) continue
-            frames[id] = KeymanTarget(vkey = VirtualKeys.byName(id) ?: 0, modifiers = modifiers, nextLayer = nextLayer)
-        }
-        return frames.takeIf { it.isNotEmpty() }
+        return null
     }
 
     /** The names a cap may not be printed as, for [convertKeyForTest]. */
@@ -367,39 +160,13 @@ object TouchLayoutConverter {
      * back to the letters. Only a `K_` key with no US character (shift, the
      * option keys, the layer-switch codes) is a layer switch and nothing else.
      */
-    private fun types(k: TouchKey): Boolean {
-        val id = k.id.trim().uppercase()
-        if (id.isEmpty()) return false
-        val vkey = VirtualKeys.byName(id) ?: return true
-        return VirtualKeys.toChar(vkey, 0) != '\u0000'
-    }
-
     /** True for the `sp` values KeymanWeb draws as frame keys. */
-    private fun isFrame(k: TouchKey): Boolean {
-        val sp = KeymanKeySp.of(k.sp)
-        return sp == KeymanKeySp.SPECIAL || sp == KeymanKeySp.SPECIAL_ACTIVE ||
-            k.id.trim().uppercase() in LAYER_FRAME_IDS ||
-            (VirtualKeys.byName(k.id.trim()) ?: 0) >= VirtualKeys.FIRST_FRAME_CODE
-    }
-
     /**
      * The Keyman key [k] is, as the rules will see it: a US virtual key, or the
      * author's own `T_`/`U_` name for the engine to look up. The modifiers are
      * those of the key's `layer` attribute, else of the layer it sits on — both
      * read the way KeymanWeb reads a layer name. Null for a key with no id.
      */
-    private fun keymanTarget(k: TouchKey, layerId: String, nextLayer: String?): KeyAction.KeymanKey? {
-        val id = k.id.trim()
-        if (id.isEmpty()) return null
-        val modifiers = KeymanLayers.modifiers(k.layer?.takeIf { it.isNotBlank() } ?: layerId)
-        val vkey = VirtualKeys.byName(id.uppercase())
-        return if (vkey != null) {
-            KeyAction.KeymanKey(vkey = vkey, modifiers = modifiers, nextLayer = nextLayer)
-        } else {
-            KeyAction.KeymanKey(vkey = 0, modifiers = modifiers, nextLayer = nextLayer, id = id.uppercase())
-        }
-    }
-
     private class LongPress(val labels: List<String>, val targets: List<KeymanTarget>)
 
     private class Flicks(val labels: Map<FlickDirection, String>, val targets: Map<FlickDirection, KeymanTarget>)
@@ -409,39 +176,12 @@ object TouchLayoutConverter {
      * with nothing to show are dropped together with their key, so the two
      * lists stay parallel — that alignment is how a pick finds its key.
      */
-    private fun convertGestures(sk: List<TouchKey>, layerId: String, report: Report): LongPress {
-        val labels = ArrayList<String>(sk.size)
-        val targets = ArrayList<KeymanTarget>(sk.size)
-        val seen = HashSet<Pair<String, KeymanTarget?>>()
-        for (sub in sk) {
-            val (label, target) = gestureKey(sub, layerId) ?: continue
-            if (!seen.add(label to target)) continue
-            labels += label
-            targets += target ?: KeymanTarget(text = label).also { report.unmappedIds++ }
-        }
-        return LongPress(labels, targets)
-    }
-
     /**
      * A key's repeated-tap cycle, each step as the text to show and the key it
      * is, parallel like [convertGestures]. All or nothing: a step with nothing
      * to show dropped on its own would move every later step onto the wrong
      * tap, so the whole cycle goes, and [convertKey] counts it.
      */
-    private fun convertMultitap(steps: List<TouchKey>, layerId: String, report: Report): LongPress {
-        if (steps.isEmpty()) return LongPress(emptyList(), emptyList())
-        val labels = ArrayList<String>(steps.size)
-        val targets = ArrayList<KeymanTarget>(steps.size)
-        var unmapped = 0
-        for (sub in steps) {
-            val (label, target) = gestureKey(sub, layerId) ?: return LongPress(emptyList(), emptyList())
-            labels += label
-            targets += target ?: KeymanTarget(text = label).also { unmapped++ }
-        }
-        report.unmappedIds += unmapped
-        return LongPress(labels, targets)
-    }
-
     /**
      * Keyman's eight compass flicks map one to one onto [FlickDirection] since
      * the diagonals arrived (issue #410). A name that is none of the eight is
@@ -449,33 +189,6 @@ object TouchLayoutConverter {
      * user aims one way landing on another key's output is a worse outcome
      * than the gesture doing nothing.
      */
-    private fun convertFlicks(k: TouchKey, layerId: String, report: Report): Flicks {
-        if (k.flick.isEmpty()) return Flicks(emptyMap(), emptyMap())
-        val labels = LinkedHashMap<FlickDirection, String>()
-        val targets = LinkedHashMap<FlickDirection, KeymanTarget>()
-        for ((direction, sub) in k.flick) {
-            val mapped = when (direction.lowercase()) {
-                "n" -> FlickDirection.UP
-                "s" -> FlickDirection.DOWN
-                "e" -> FlickDirection.RIGHT
-                "w" -> FlickDirection.LEFT
-                "ne" -> FlickDirection.UP_RIGHT
-                "nw" -> FlickDirection.UP_LEFT
-                "se" -> FlickDirection.DOWN_RIGHT
-                "sw" -> FlickDirection.DOWN_LEFT
-                else -> null
-            }
-            if (mapped == null) {
-                report.droppedFlicks++
-                continue
-            }
-            val (label, target) = gestureKey(sub, layerId) ?: continue
-            labels[mapped] = label
-            targets[mapped] = target ?: KeymanTarget(text = label).also { report.unmappedIds++ }
-        }
-        return Flicks(labels, targets)
-    }
-
     /**
      * A gesture's subkey as (what to show, the key it is). The key carries its
      * own no-rules fallback in [KeymanTarget.text] where that is not simply what
@@ -483,31 +196,7 @@ object TouchLayoutConverter {
      * there is nothing to show.
      */
     private fun gestureKey(sub: TouchKey, layerId: String): Pair<String, KeymanTarget?>? {
-        val special = sub.text?.let(::specialFor)
-        val unicode = unicodeOutput(sub.id)
-        val nextLayer = sub.nextlayer?.takeIf { it.isNotBlank() }?.let(KeymanLayers::specKey)
-        val label = when {
-            // A modifier cap with somewhere to go is a way to that layer.
-            special != null && special.action == null && nextLayer != null ->
-                return switchCap(sub.text) to KeymanTarget(nextLayer = nextLayer)
-            special != null && special.action == null -> return null
-            special != null -> special.label
-            !sub.text.isNullOrEmpty() -> sub.text
-            unicode != null -> unicode
-            else -> return null
-        }
-        val target = keymanTarget(sub, layerId, nextLayer)?.let { key ->
-            KeymanTarget(
-                vkey = key.vkey,
-                modifiers = key.modifiers,
-                nextLayer = key.nextLayer,
-                id = key.id,
-                // Only where it differs from what the entry shows: a popup
-                // entry already types its label when nothing else is said.
-                text = (unicode ?: special?.output)?.takeIf { it != label },
-            )
-        }
-        return label to target
+        return null
     }
 
     /** What a modifier cap we have no key for reads as on a layer switch: `*AltGr*` as "AltGr". */
@@ -515,20 +204,6 @@ object TouchLayoutConverter {
         text?.trim('*')?.takeIf { it.isNotBlank() && it.lowercase() !in MODIFIER_LAYER_NAMES } ?: "⌨"
 
     /** `U_0259` or `U_0041_0301` to the text it emits, or null. */
-    private fun unicodeOutput(id: String): String? {
-        if (!id.startsWith("U_") && !id.startsWith("u_")) return null
-        val parts = id.substring(2).split('_')
-        if (parts.isEmpty()) return null
-        val sb = StringBuilder()
-        for (part in parts) {
-            val cp = part.toIntOrNull(16) ?: return null
-            // KeymanWeb refuses the C0 and C1 controls here, and so do we.
-            if (cp !in 0..0x10FFFF || cp in 0..0x1F || cp in 0x80..0x9F) continue
-            sb.appendCodePoint(cp)
-        }
-        return sb.toString().takeIf { it.isNotEmpty() }
-    }
-
     /**
      * The [Special] a cap names, whether or not the author starred it.
      *
@@ -537,13 +212,6 @@ object TouchLayoutConverter {
      * become the key's visible label — a word sitting on a key where a character
      * belongs, and no zero-width joiner actually typed.
      */
-    private fun specialFor(text: String): Special? {
-        SPECIAL_KEYS[text]?.let { return it }
-        val bare = text.trim('*')
-        if (bare.isEmpty()) return null
-        return SPECIAL_KEYS["*$bare*"] ?: SPECIAL_BY_BARE_NAME[bare.lowercase()]
-    }
-
     private class Special(
         val label: String,
         val action: KeyAction?,

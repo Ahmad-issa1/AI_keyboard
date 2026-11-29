@@ -1,8 +1,5 @@
 package com.wasimaster.wmkeyboard.core.localllm
 
-import com.wasimaster.wmkeyboard.core.settings.AiProvider
-import com.wasimaster.wmkeyboard.core.settings.AiProviders
-import com.wasimaster.wmkeyboard.core.settings.KeyboardSettings
 import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
 import com.wasimaster.wmkeyboard.core.settings.aiRows
 import com.wasimaster.wmkeyboard.core.settings.through
@@ -49,24 +46,7 @@ object LocalLlmSampling {
 
     /** Follows the On-device AI row's values for the life of the process. */
     fun start(repository: SettingsRepository) {
-        if (started) return
-        started = true
-        scope.launch {
-            repository.settings
-                .map { onDeviceRow(it) }
-                .distinctUntilChanged()
-                .collect { (temperature, topP) ->
-                    temperatureSet = temperature
-                    topPSet = topP
-                }
-        }
+        // Disabled in custom slim build
     }
 
-    private fun onDeviceRow(settings: KeyboardSettings): Pair<Double?, Double?> {
-        val row = runCatching {
-            settings.aiRows().firstOrNull { AiProviders.of(it.typeId) == AiProvider.ON_DEVICE }
-        }.getOrNull() ?: return null to null
-        val through = settings.ai.through(row)
-        return through.temperature to through.topP
-    }
 }

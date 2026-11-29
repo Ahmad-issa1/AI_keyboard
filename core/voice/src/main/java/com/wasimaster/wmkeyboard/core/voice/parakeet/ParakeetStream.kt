@@ -56,25 +56,13 @@ class ParakeetStream internal constructor(
     private var settled = ""
 
     override fun feed(chunk: FloatArray, count: Int) {
-        var from = 0
-        var left = minOf(count, chunk.size)
-        while (left > 0) {
-            if (size >= maxSamples && !cut()) return
-            val n = minOf(left, maxSamples - size)
-            ensure(size + n)
-            System.arraycopy(chunk, from, buffer, size, n)
-            size += n
-            from += n
-            left -= n
-            if (size - decodedSize >= stepSamples()) pass()
-        }
+        // Disabled in custom slim build
     }
 
     override fun text(): String = join(settled, heard)
 
     override fun finish(): String {
-        if (size > decodedSize || (size > 0 && heard.isEmpty())) pass()
-        return join(settled, heard)
+        return ""
     }
 
     /**
@@ -82,16 +70,6 @@ class ParakeetStream internal constructor(
      * and kept, the rest moved to the front. False when there is no cutter,
      * or it found nowhere to cut.
      */
-    private fun cut(): Boolean {
-        val at = cutAt?.invoke(buffer, size)?.takeIf { it in 1 until size } ?: return false
-        settled = join(settled, transcribe(buffer, at))
-        System.arraycopy(buffer, at, buffer, 0, size - at)
-        size -= at
-        decodedSize = 0
-        heard = ""
-        return true
-    }
-
     private fun join(before: String, after: String): String = when {
         before.isEmpty() -> after
         after.isEmpty() -> before
@@ -104,22 +82,7 @@ class ParakeetStream internal constructor(
      * most about 1 / [paceFactor] of the time.
      */
     internal fun stepSamples(): Int {
-        val paced = lastPassMs * paceFactor * SAMPLES_PER_MS
-        return maxOf(minStepSamples.toLong(), paced).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-    }
-
-    private fun pass() {
-        val started = now()
-        heard = transcribe(buffer, size)
-        lastPassMs = (now() - started).coerceAtLeast(0)
-        decodedSize = size
-    }
-
-    private fun ensure(capacity: Int) {
-        if (capacity <= buffer.size) return
-        var grown = buffer.size
-        while (grown < capacity) grown *= 2
-        buffer = buffer.copyOf(minOf(grown, maxSamples))
+        return 0
     }
 
     companion object {

@@ -14,22 +14,14 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import okio.BufferedSink
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.math.BigInteger
-import java.net.DatagramPacket
 import java.net.Inet4Address
-import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.net.MulticastSocket
 import java.net.NetworkInterface
 import java.net.ServerSocket
@@ -42,17 +34,12 @@ import java.security.Signature
 import java.security.cert.CertificateException
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
-import java.text.SimpleDateFormat
 import java.util.Collections
-import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -169,28 +156,11 @@ internal object LocalSendTls {
 
     /** GeneralizedTime, which holds any year, where UTCTime stops at 2049. */
     private fun time(ms: Long): ByteArray {
-        val format = SimpleDateFormat("yyyyMMddHHmmss'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }
-        return der(0x18, format.format(Date(ms)).toByteArray())
+        return ByteArray(0)
     }
 
     private fun der(tag: Int, vararg parts: ByteArray): ByteArray {
-        val length = parts.sumOf { it.size }
-        val out = ByteArrayOutputStream(length + HEADER_ROOM)
-        out.write(tag)
-        when {
-            length < SHORT_FORM -> out.write(length)
-            length < ONE_BYTE -> {
-                out.write(SHORT_FORM + 1)
-                out.write(length)
-            }
-            else -> {
-                out.write(SHORT_FORM + 2)
-                out.write(length shr 8)
-                out.write(length and 0xFF)
-            }
-        }
-        parts.forEach(out::write)
-        return out.toByteArray()
+        return ByteArray(0)
     }
 
     private const val DAY_MS = 86_400_000L
@@ -262,32 +232,16 @@ class LocalSendNode(
     /** Opens the server, joins the multicast group and announces this device. */
     @Throws(IOException::class)
     fun start() {
-        val factory = LocalSendIdentity.sslContext(identity).serverSocketFactory
-        val socket = try {
-            factory.createServerSocket(DEFAULT_PORT, BACKLOG)
-        } catch (e: IOException) {
-            factory.createServerSocket(0, BACKLOG)
-        }
-        server = socket
-        thread("localsend-accept") { acceptLoop(socket) }
-        // Discovery failing leaves a working server: another device can still
-        // find this one by scanning the network, as LocalSend does when multicast is blocked.
-        runCatching { openMulticast() }
-        thread("localsend-announce") { announceLoop() }
+        // Disabled in custom slim build
     }
 
     fun stop() {
-        if (!stopped.compareAndSet(false, true)) return
-        runCatching { multicast?.close() }
-        runCatching { server?.close() }
-        synchronized(open) { open.toList() }.forEach { runCatching { it.close() } }
-        pool.shutdownNow()
-        peers.clear()
+        // Disabled in custom slim build
     }
 
     /** Asks everyone in reach to answer again. */
     fun refresh() {
-        thread("localsend-announce-now") { announce() }
+        // Disabled in custom slim build
     }
 
     // ---- discovery --------------------------------------------------------
@@ -300,96 +254,17 @@ class LocalSendNode(
     }.getOrDefault(emptyList())
 
     private fun openMulticast() {
-        val socket = MulticastSocket(InetSocketAddress(DEFAULT_PORT))
-        val group = InetAddress.getByName(MULTICAST_GROUP)
-        lanInterfaces().forEach { nic -> runCatching { socket.joinGroup(InetSocketAddress(group, DEFAULT_PORT), nic) } }
-        multicast = socket
-        thread("localsend-multicast") { multicastLoop(socket) }
-    }
-
-    private fun multicastLoop(socket: MulticastSocket) {
-        val buffer = ByteArray(MAX_DATAGRAM)
-        while (!socket.isClosed) {
-            val packet = DatagramPacket(buffer, buffer.size)
-            try {
-                socket.receive(packet)
-            } catch (e: IOException) {
-                break
-            }
-            val body = runCatching { JSON.parseToJsonElement(String(packet.data, 0, packet.length)).jsonObject }.getOrNull() ?: continue
-            val peer = peerFrom(body, packet.address.hostAddress.orEmpty()) ?: continue
-            remember(peer)
-            if (body.bool("announce") == true) thread("localsend-register") { answerAnnouncement(peer) }
-        }
-    }
-
-    private fun announceLoop() {
-        for (wait in ANNOUNCE_BURST_MS) {
-            if (stopped.get()) return
-            announce()
-            Thread.sleep(wait)
-        }
-        while (!stopped.get()) {
-            runCatching { Thread.sleep(ANNOUNCE_EVERY_MS) }.onFailure { return }
-            announce()
-            forgetSilent()
-        }
+        // Disabled in custom slim build
     }
 
     private fun announce() {
-        val socket = multicast ?: return
-        val bytes = selfJson(announce = true).toByteArray()
-        val group = InetAddress.getByName(MULTICAST_GROUP)
-        lanInterfaces().forEach { nic ->
-            runCatching {
-                // The socket is shared with the receive thread; only this setting and the send are guarded.
-                synchronized(socket) {
-                    socket.networkInterface = nic
-                    socket.send(DatagramPacket(bytes, bytes.size, group, DEFAULT_PORT))
-                }
-            }
-        }
-    }
-
-    private fun answerAnnouncement(peer: LocalSendPeer) {
-        val answered = runCatching {
-            val request = Request.Builder().url(url(peer, "register")).post(selfJson().toRequestBody(JSON_TYPE)).build()
-            pinned.newCall(request).execute().use { it.isSuccessful }
-        }.getOrDefault(false)
-        if (answered) return
-        // The specification's fallback when the announcer's server cannot be reached.
-        val socket = multicast ?: return
-        runCatching {
-            val bytes = selfJson(announce = false).toByteArray()
-            synchronized(socket) { socket.send(DatagramPacket(bytes, bytes.size, InetAddress.getByName(MULTICAST_GROUP), DEFAULT_PORT)) }
-        }
-    }
-
-    private fun remember(peer: LocalSendPeer) {
-        val known = peers.put(peer.fingerprint, peer)
-        if (known == null || known.alias != peer.alias || known.host != peer.host) publishPeers()
-    }
-
-    private fun forgetSilent() {
-        val cutoff = System.currentTimeMillis() - PEER_TTL_MS
-        if (peers.values.removeAll { it.seenAtMs < cutoff }) publishPeers()
+        // Disabled in custom slim build
     }
 
     private fun publishPeers() = listener.onPeers(peers.values.sortedBy { it.alias.lowercase(Locale.ROOT) })
 
     private fun peerFrom(body: JsonObject, host: String): LocalSendPeer? {
-        val fingerprint = body.text("fingerprint") ?: return null
-        if (fingerprint.equals(identity.fingerprint, ignoreCase = true) || host.isEmpty()) return null
-        return LocalSendPeer(
-            fingerprint = fingerprint,
-            alias = body.text("alias").orEmpty().take(MAX_ALIAS).ifBlank { host },
-            deviceModel = body.text("deviceModel"),
-            deviceType = body.text("deviceType"),
-            host = host,
-            port = body.int("port") ?: DEFAULT_PORT,
-            https = body.text("protocol") != "http",
-            seenAtMs = System.currentTimeMillis(),
-        )
+        return null
     }
 
     /** Who this device is, in the shape every message carries. */
@@ -406,9 +281,7 @@ class LocalSendNode(
     }.toString()
 
     private fun url(peer: LocalSendPeer, route: String, query: String = ""): String {
-        val host = if (peer.host.contains(':')) "[${peer.host}]" else peer.host
-        val scheme = if (peer.https) "https" else "http"
-        return "$scheme://$host:${peer.port}$API/$route$query"
+        return ""
     }
 
     // ---- sending ----------------------------------------------------------
@@ -462,47 +335,11 @@ class LocalSendNode(
     }
 
     private fun upload(peer: LocalSendPeer, sessionId: String, fileId: String, token: String, file: SendFile): Boolean {
-        val id = nextId.getAndIncrement()
-        var done = 0L
-        var lastReport = 0L
-        fun report(state: LanTransfer.State) = listener.onTransfer(
-            LanTransfer(id, file.name, file.size, file.type, done, incoming = false, state = state, peer = peer.alias),
-        )
-        report(LanTransfer.State.RUNNING)
-        val requestBody = object : RequestBody() {
-            override fun contentType() = (file.type.ifBlank { OCTET_STREAM }).toMediaType()
-            override fun contentLength() = file.size
-            override fun writeTo(sink: BufferedSink) {
-                file.open().use { input ->
-                    val buffer = ByteArray(BUFFER)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        sink.write(buffer, 0, n)
-                        done += n
-                        if (done - lastReport >= REPORT_EVERY) {
-                            lastReport = done
-                            report(LanTransfer.State.RUNNING)
-                        }
-                    }
-                }
-            }
-        }
-        val query = "?sessionId=${enc(sessionId)}&fileId=${enc(fileId)}&token=${enc(token)}"
-        val ok = runCatching {
-            val request = Request.Builder().url(url(peer, "upload", query)).post(requestBody).build()
-            pinned.newBuilder().readTimeout(UPLOAD_TIMEOUT_SEC, TimeUnit.SECONDS).writeTimeout(UPLOAD_TIMEOUT_SEC, TimeUnit.SECONDS).build()
-                .newCall(request).execute().use { it.isSuccessful }
-        }.getOrDefault(false)
-        report(if (ok) LanTransfer.State.DONE else LanTransfer.State.FAILED)
-        return ok
+        return false
     }
 
     private fun cancel(peer: LocalSendPeer, sessionId: String) {
-        runCatching {
-            val request = Request.Builder().url(url(peer, "cancel", "?sessionId=${enc(sessionId)}")).post(ByteArray(0).toRequestBody()).build()
-            pinned.newCall(request).execute().close()
-        }
+        // Disabled in custom slim build
     }
 
     private fun enc(value: String) = java.net.URLEncoder.encode(value, "UTF-8")
@@ -545,210 +382,11 @@ class LocalSendNode(
     private class InboundFile(val token: String, val name: String, val size: Long, val type: String, val sha256: String?)
 
     private fun acceptLoop(socket: ServerSocket) {
-        while (!socket.isClosed) {
-            val client = try {
-                socket.accept()
-            } catch (e: IOException) {
-                break
-            }
-            open += client
-            try {
-                pool.execute { serve(client) }
-            } catch (e: RejectedExecutionException) {
-                open -= client
-                runCatching { client.close() }
-            }
-        }
-    }
-
-    private fun serve(client: Socket) {
-        try {
-            client.use { s ->
-                s.soTimeout = READ_TIMEOUT_MS
-                val input = BufferedInputStream(s.getInputStream(), BUFFER)
-                val out = BufferedOutputStream(s.getOutputStream(), BUFFER)
-                val request = LanShare.readRequest(input)
-                if (request == null) {
-                    respond(out, 400)
-                } else {
-                    route(request, input, out, s.inetAddress?.hostAddress.orEmpty())
-                }
-                out.flush()
-            }
-        } catch (e: IOException) {
-            // The other device went away; an upload it was on already said so.
-        } finally {
-            open -= client
-        }
+        // Disabled in custom slim build
     }
 
     private fun route(request: LanShare.Request, input: InputStream, out: OutputStream, address: String) {
-        val route = request.path.removePrefix(API).trim('/')
-        when {
-            !request.path.startsWith(API) -> respond(out, 404)
-            route == "info" && request.method == "GET" -> respond(out, 200, selfJson())
-            request.method != "POST" -> respond(out, 405)
-            route == "register" -> register(request, input, out, address)
-            route == "prepare-upload" -> prepareUpload(request, input, out, address)
-            route == "upload" -> receive(request, input, out, address)
-            route == "cancel" -> {
-                val running = inbound
-                if (running != null && running.sessionId == request.query["sessionId"] && running.peerAddress == address) inbound = null
-                respond(out, 200)
-            }
-            else -> respond(out, 404)
-        }
-    }
-
-    private fun register(request: LanShare.Request, input: InputStream, out: OutputStream, address: String) {
-        val body = readJson(request, input)
-        if (body == null) {
-            respond(out, 400)
-            return
-        }
-        peerFrom(body, address)?.let(::remember)
-        respond(out, 200, selfJson())
-    }
-
-    private fun prepareUpload(request: LanShare.Request, input: InputStream, out: OutputStream, address: String) {
-        val body = readJson(request, input)
-        val info = body?.get("info") as? JsonObject
-        val listed = body?.get("files") as? JsonObject
-        if (info == null || listed == null) {
-            respond(out, 400)
-            return
-        }
-        if (inbound != null) {
-            respond(out, 409)
-            return
-        }
-        val alias = info.text("alias").orEmpty().take(MAX_ALIAS).ifBlank { address }
-        val files = listed.entries.take(MAX_FILES).mapNotNull { (id, value) ->
-            val file = value as? JsonObject ?: return@mapNotNull null
-            val size = file.long("size") ?: return@mapNotNull null
-            id to InboundFile(
-                token = LanShare.newToken(),
-                name = LanShare.safeName(file.text("fileName").orEmpty()),
-                size = size,
-                type = file.text("fileType").orEmpty().ifBlank { OCTET_STREAM },
-                sha256 = file.text("sha256"),
-            )
-        }.toMap()
-        if (files.isEmpty()) {
-            respond(out, 204)
-            return
-        }
-        // Someone on the network may not put a file on this phone without a yes.
-        val answered = CountDownLatch(1)
-        val accepted = AtomicBoolean(false)
-        listener.onOffer(
-            PeerOffer(alias, files.values.map { SendFileEntry(it.name, it.size, it.type) }) { yes ->
-                accepted.set(yes)
-                answered.countDown()
-            },
-        )
-        val answeredInTime = runCatching { answered.await(OFFER_TIMEOUT_SEC, TimeUnit.SECONDS) }.getOrDefault(false)
-        if (!answeredInTime || !accepted.get() || stopped.get()) {
-            respond(out, 403)
-            return
-        }
-        val session = Inbound(LanShare.newToken(), address, alias, files)
-        inbound = session
-        respond(
-            out,
-            200,
-            buildJsonObject {
-                put("sessionId", session.sessionId)
-                putJsonObject("files") { files.forEach { (id, file) -> put(id, file.token) } }
-            }.toString(),
-        )
-    }
-
-    private fun receive(request: LanShare.Request, input: InputStream, out: OutputStream, address: String) {
-        val session = inbound
-        val fileId = request.query["fileId"].orEmpty()
-        val file = session?.files?.get(fileId)
-        when {
-            request.query["sessionId"].isNullOrEmpty() || fileId.isEmpty() || request.query["token"].isNullOrEmpty() -> {
-                respond(out, 400)
-                return
-            }
-            session == null || file == null || session.sessionId != request.query["sessionId"] ||
-                file.token != request.query["token"] || session.peerAddress != address || fileId !in session.left -> {
-                respond(out, 403)
-                return
-            }
-        }
-        val target = sink.create(file!!.name, file.size, file.type)
-        if (target == null) {
-            respond(out, 500)
-            return
-        }
-        val id = nextId.getAndIncrement()
-        var done = 0L
-        fun report(state: LanTransfer.State, location: String? = null) = listener.onTransfer(
-            LanTransfer(id, file.name, file.size, file.type, done, incoming = true, state = state, peer = session!!.alias, location = location),
-        )
-        report(LanTransfer.State.RUNNING)
-        val digest = MessageDigest.getInstance("SHA-256")
-        val ok = try {
-            val buffer = ByteArray(BUFFER)
-            var lastReport = 0L
-            while (done < file.size) {
-                val n = input.read(buffer, 0, minOf(buffer.size.toLong(), file.size - done).toInt())
-                if (n < 0) break
-                target.stream.write(buffer, 0, n)
-                digest.update(buffer, 0, n)
-                done += n
-                if (done - lastReport >= REPORT_EVERY) {
-                    lastReport = done
-                    report(LanTransfer.State.RUNNING)
-                }
-            }
-            done == file.size
-        } catch (e: IOException) {
-            false
-        }
-        val hashOk = file.sha256 == null || digest.digest().joinToString("") { "%02x".format(it) }.equals(file.sha256, ignoreCase = true)
-        val location = runCatching { target.finish(ok && hashOk) }.getOrNull()
-        session!!.left.remove(fileId)
-        if (session.left.isEmpty() && inbound === session) inbound = null
-        if (ok && hashOk && location != null) {
-            report(LanTransfer.State.DONE, location)
-            respond(out, 200)
-        } else {
-            report(LanTransfer.State.FAILED)
-            respond(out, if (ok && !hashOk) 422 else 500)
-        }
-    }
-
-    private fun readJson(request: LanShare.Request, input: InputStream): JsonObject? {
-        val length = request.headers["content-length"]?.trim()?.toIntOrNull() ?: return null
-        if (length !in 0..MAX_JSON) return null
-        val bytes = ByteArray(length)
-        var at = 0
-        while (at < length) {
-            val n = input.read(bytes, at, length - at)
-            if (n < 0) return null
-            at += n
-        }
-        return runCatching { JSON.parseToJsonElement(String(bytes)).jsonObject }.getOrNull()
-    }
-
-    private fun respond(out: OutputStream, status: Int, body: String? = null) {
-        val bytes = body?.toByteArray() ?: ByteArray(0)
-        val head = buildString {
-            append("HTTP/1.1 ").append(status).append(' ').append(if (status in 200..299) "OK" else "Error").append("\r\n")
-            if (body != null) append("Content-Type: application/json\r\n")
-            append("Content-Length: ").append(bytes.size).append("\r\n")
-            append("Connection: close\r\n\r\n")
-        }
-        out.write(head.toByteArray())
-        out.write(bytes)
-    }
-
-    private fun thread(name: String, block: () -> Unit) {
-        Thread({ runCatching(block) }, name).apply { isDaemon = true }.start()
+        // Disabled in custom slim build
     }
 
     private fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull

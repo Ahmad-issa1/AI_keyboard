@@ -4,8 +4,6 @@ import android.content.Context
 import com.wasimaster.wmkeyboard.core.localllm.AcceleratorVerdicts
 import com.wasimaster.wmkeyboard.core.modules.LitertNpu
 import com.wasimaster.wmkeyboard.core.modules.NpuModelBuild
-import com.wasimaster.wmkeyboard.core.modules.NpuModelDownloads
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
 import java.io.File
 
 /**
@@ -61,15 +59,12 @@ object WhisperNpu {
     }
 
     fun start(context: Context) {
-        val build = build() ?: return
-        NpuModelDownloads.start(build, file(context.filesDir, build.soc), NetSource.DOWNLOAD_WHISPER)
+        // Disabled in custom slim build
     }
 
     /** Whether this phone's build failed on its NPU, as stored. */
     fun failedHere(context: Context): Boolean {
-        val soc = LitertNpu.soc() ?: return false
-        val target = file(context.filesDir, soc).takeIf { it.isFile } ?: return false
-        return AcceleratorVerdicts.key(context, target) in AcceleratorVerdicts.storedFailures(context, FAILED_FILE)
+        return false
     }
 
     /** What [WhisperEngine] runs instead of [modelFile]: the build, its dispatch directory, its verdict key. */
@@ -84,18 +79,7 @@ object WhisperNpu {
      */
     @Synchronized
     fun plan(modelFile: File): Plan? {
-        val context = LitertNpu.context ?: return null
-        val soc = LitertNpu.soc() ?: return null
-        if (build(soc) == null) return null
-        val model = WhisperCatalog.byId(MODEL_ID) ?: return null
-        if (modelFile.path != WhisperStore.modelFile(context.filesDir, model).path) return null
-        val target = file(context.filesDir, soc).takeIf { it.isFile } ?: return null
-        verdicts.load(context)
-        val key = AcceleratorVerdicts.key(context, target)
-        if (key in verdicts) return null
-        val dispatch = LitertNpu.runtime() ?: return null
-        verdicts.begin(context, key)
-        return Plan(target, dispatch, key)
+        return null
     }
 
     /** The build answered, or was let go of in an orderly way. */
@@ -105,8 +89,7 @@ object WhisperNpu {
     /** The build did not load or stopped: the CPU from now on, on this phone. */
     @Synchronized
     fun markFailed(key: String) {
-        val context = LitertNpu.context ?: return
-        verdicts.markFailed(context, key)
+        // Disabled in custom slim build
     }
 
     private fun aot(soc: String, name: String, bytes: Long, sha256: String) = NpuModelBuild(

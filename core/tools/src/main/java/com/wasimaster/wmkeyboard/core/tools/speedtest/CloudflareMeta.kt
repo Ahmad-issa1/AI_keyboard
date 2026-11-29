@@ -18,19 +18,7 @@ object CloudflareMeta {
 
     /** Parses `/meta`; null for a body with nothing in it. */
     fun parse(body: String): SpeedTestMeta? {
-        val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
-        if (root.isEmpty()) return null
-        fun str(key: String): String = root[key]?.let { runCatching { it.jsonPrimitive.content }.getOrNull() }.orEmpty()
-        val colo = root["colo"]?.let { runCatching { it.jsonObject }.getOrNull() }
-        fun coloStr(key: String): String = colo?.get(key)?.let { runCatching { it.jsonPrimitive.content }.getOrNull() }.orEmpty()
-        return SpeedTestMeta(
-            ip = str("clientIp"),
-            isp = str("asOrganization"),
-            city = str("city"),
-            country = str("country"),
-            colo = coloStr("iata"),
-            coloCity = coloStr("city"),
-        )
+        return null
     }
 
     /** The same facts off a `__down` response's headers; header names are matched without case. */

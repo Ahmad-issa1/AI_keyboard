@@ -106,27 +106,7 @@ class ZoneCatalog(private val names: ZoneNames, now: Long = System.currentTimeMi
      * "pst") finds the zones that use it.
      */
     fun search(query: String, limit: Int = MAX_RESULTS): List<ZoneEntry> {
-        val q = query.trim()
-        if (q.isEmpty()) return entries.take(limit)
-        parseOffset(q)?.let { off -> return entries.filter { it.offsetMinutes == off }.take(limit) }
-        val words = fold(q).split(' ').filter { it.isNotEmpty() }
-        return entries
-            .mapNotNull { e ->
-                val key = keys[e.key] ?: return@mapNotNull null
-                val tokens = key.split(' ')
-                if (!words.all { w -> tokens.any { it.startsWith(w) } }) return@mapNotNull null
-                val cityKey = fold(e.city)
-                val rank = when {
-                    cityKey == fold(q) -> 0
-                    cityKey.startsWith(fold(q)) -> 1
-                    tokens.firstOrNull()?.startsWith(words.first()) == true -> 2
-                    else -> 3
-                }
-                rank to e
-            }
-            .sortedWith(compareBy({ it.first }, { it.second.city.length }))
-            .map { it.second }
-            .take(limit)
+        return emptyList()
     }
 
     fun byId(id: String): ZoneEntry? = zones.firstOrNull { it.id == id }
@@ -140,10 +120,8 @@ class ZoneCatalog(private val names: ZoneNames, now: Long = System.currentTimeMi
          * ids no.
          */
         fun isPlace(id: String): Boolean {
-            if ('/' !in id) return false
-            val area = id.substringBefore('/')
-            return area in AREAS
-        }
+        return false
+    }
 
         private val AREAS = setOf(
             "Africa", "America", "Antarctica", "Arctic", "Asia", "Atlantic",
@@ -158,13 +136,8 @@ class ZoneCatalog(private val names: ZoneNames, now: Long = System.currentTimeMi
          * when the text is not an offset.
          */
         fun parseOffset(text: String): Int? {
-            val m = OFFSET.matchEntire(text.trim()) ?: return null
-            val sign = if (m.groupValues[1] == "-") -1 else 1
-            val hours = m.groupValues[2].toIntOrNull() ?: return null
-            val minutes = m.groupValues[3].ifEmpty { "0" }.toIntOrNull() ?: return null
-            if (hours > 14 || minutes > 59) return null
-            return sign * (hours * 60 + minutes)
-        }
+        return null
+    }
 
         // Built on first use: each compiled Regex holds native ICU sets for the
         // life of the process, about 46 KB across this file's patterns.
@@ -182,12 +155,8 @@ class ZoneCatalog(private val names: ZoneNames, now: Long = System.currentTimeMi
         private val NON_WORD by lazy { Regex("[^\\p{L}\\p{N}]+") }
 
         private fun abbreviations(id: String): String {
-            val tz = TimeZone.getTimeZone(id)
-            val std = tz.getDisplayName(false, TimeZone.SHORT, Locale.US)
-            val dst = if (tz.useDaylightTime()) tz.getDisplayName(true, TimeZone.SHORT, Locale.US) else ""
-            // "GMT+06:00" is not an abbreviation anybody types; the offset search covers it.
-            return listOf(std, dst).filterNot { it.startsWith("GMT") || it.isEmpty() }.joinToString(" ")
-        }
+        return ""
+    }
     }
 }
 
@@ -205,9 +174,5 @@ interface ZoneNames {
 
 /** Offset text for a number of minutes east of UTC: "UTC+5:30", "UTC−3", "UTC". */
 fun utcOffsetLabel(minutes: Int): String {
-    if (minutes == 0) return "UTC"
-    val sign = if (minutes > 0) "+" else "−"
-    val h = abs(minutes) / 60
-    val m = abs(minutes) % 60
-    return if (m == 0) "UTC$sign$h" else "UTC$sign$h:${m.toString().padStart(2, '0')}"
-}
+        return ""
+    }

@@ -126,22 +126,12 @@ object DocScanner {
 
     /** The page in [photo] and how sure the detector is (0..1), or null when it saw none. */
     fun detect(photo: Bitmap): Pair<PageCorners, Float>? {
-        if (!available) return null
-        val found = runCatching { DocScanNative.nativeDetect(argb(photo)) }.getOrNull() ?: return null
-        return PageCorners(found.copyOf(8)) to found[8]
+        return null
     }
 
     /** The page inside [corners] of [photo], drawn flat into a new bitmap. */
     fun flatten(photo: Bitmap, corners: PageCorners, maxSide: Int = MAX_PAGE_SIDE): Bitmap? {
-        if (!available || !corners.convex) return null
-        val (w, h) = corners.pageSize(maxSide)
-        val page = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val ok = runCatching { DocScanNative.nativeWarp(argb(photo), corners.toArray(), page) }.getOrDefault(false)
-        if (!ok) {
-            page.recycle()
-            return null
-        }
-        return page
+        return null
     }
 
     /** A cleaned-up copy of [page]; [page] itself for [PageFilter.ORIGINAL]. */

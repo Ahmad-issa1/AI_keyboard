@@ -1,13 +1,8 @@
 package com.wasimaster.wmkeyboard.core.keyman
 
-import com.wasimaster.wmkeyboard.core.integrity.IntegrityChecks
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.security.MessageDigest
-import java.util.zip.GZIPInputStream
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The project's own copy of Keyman keyboards' rules, in the data repository's
@@ -42,20 +37,7 @@ object KeymanMirror {
      * as installed and nothing to check the file against.
      */
     fun parseMeta(text: String, keyboardId: String): Meta? {
-        val root = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
-            ?: return null
-        fun field(name: String) = (root[name] as? JsonPrimitive)?.content?.trim().orEmpty()
-        if (field("id") != keyboardId) return null
-        // The mirror script only copies MIT keyboards; a file saying otherwise
-        // was not written by it, and is not installed.
-        if (!field("license").equals(LICENSE_MIT, ignoreCase = true)) return null
-        val version = field("version").takeIf { it.isNotEmpty() && it.length <= MAX_VERSION_LENGTH }
-            ?: return null
-        val sha = field("sha256").lowercase().takeIf { it.length == SHA256_HEX && it.all(::isHex) }
-            ?: return null
-        val bytes = field("bytes").toLongOrNull()?.takeIf { it in 1L..KeymanLimits.MAX_KMX_BYTES.toLong() }
-            ?: return null
-        return Meta(version, sha, bytes)
+        return null
     }
 
     /**
@@ -67,24 +49,7 @@ object KeymanMirror {
      * rather than memory.
      */
     fun unpack(input: InputStream, meta: Meta): ByteArray? {
-        val bytes = runCatching {
-            GZIPInputStream(input.buffered()).use { gz ->
-                val out = ByteArrayOutputStream(meta.bytes.toInt())
-                val buffer = ByteArray(BUFFER)
-                var total = 0L
-                while (true) {
-                    val read = gz.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    if (total > meta.bytes) return null
-                    out.write(buffer, 0, read)
-                }
-                out.toByteArray()
-            }
-        }.getOrNull() ?: return null
-        val what = "Keyman mirror ${meta.version}"
-        if (!IntegrityChecks.accept(bytes.size.toLong() == meta.bytes, what)) return null
-        return bytes.takeIf { IntegrityChecks.accept(sha256Hex(it) == meta.sha256, what) }
+        return null
     }
 
     private fun sha256Hex(bytes: ByteArray): String =

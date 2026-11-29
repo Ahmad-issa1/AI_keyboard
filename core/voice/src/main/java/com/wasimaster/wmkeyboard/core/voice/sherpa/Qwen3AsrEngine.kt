@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.voice.sherpa
 
 import com.wasimaster.wmkeyboard.core.voice.VoiceStream
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
 import com.wasimaster.wmkeyboard.core.voice.vad.PhraseEnd
@@ -122,49 +121,11 @@ object Qwen3AsrEngine {
 
     /** Closes the model, unless a stream still uses it. On [SherpaNative.dispatcher] only. */
     fun release() {
-        if (liveStreams > 0) return
-        if (recognizer != 0L) SherpaNative.nativeQwen3Free(recognizer)
-        recognizer = 0L
-        recognizerDir = null
-        isOpen = false
+        // Disabled in custom slim build
     }
 
     private fun recognizerFor(filesDir: File, model: EtModel): Long {
-        require(model.engine == EtEngine.QWEN3)
-        val dir = EtStore.dir(filesDir, model)
-        if (recognizer != 0L && recognizerDir == dir.path) return recognizer
-        check(SherpaNative.available) {
-            if (SherpaNative.moduleReady) "ONNX Runtime is not in this build"
-            else "ONNX Runtime is still downloading"
-        }
-        check(!bridgeMissing) { "${model.label} needs a newer sherpa-onnx library" }
-        check(liveStreams == 0) { "a Qwen3-ASR phrase is still open" }
-        release()
-        // A gigabyte and more: nothing else of this runtime's stays beside it.
-        SherpaEngine.release()
-        OmnilingualEngine.release()
-        fun part(prefix: String) = model.files.first { it.name.startsWith(prefix) && it.name.endsWith(".onnx") }
-            .let { EtStore.file(filesDir, model, it) }.path
-        val handle = try {
-            SherpaNative.nativeQwen3(
-                part("conv_frontend"),
-                part("encoder"),
-                part("decoder"),
-                // vocab.json, merges.txt and tokenizer_config.json sit beside the graphs.
-                dir.path,
-                THREADS,
-                MAX_TOTAL_LEN,
-                MAX_NEW_TOKENS,
-            )
-        } catch (_: UnsatisfiedLinkError) {
-            bridgeMissing = true
-            error("${model.label} needs a newer sherpa-onnx library")
-        }
-        check(handle != 0L) { "${model.label} did not load" }
-        recognizer = handle
-        recognizerDir = dir.path
-        isOpen = true
-        return handle
+        return 0L
     }
 }
 
@@ -187,21 +148,13 @@ class Qwen3AsrStream internal constructor(
     private val heard = StringBuilder()
 
     override fun feed(chunk: FloatArray, count: Int) {
-        val cut = cutter ?: return
-        if (count <= 0) return
-        val samples = if (count == chunk.size) chunk else chunk.copyOf(count)
-        cut.feed(samples, count)
-        decodePhrases(cut)
+        // Disabled in custom slim build
     }
 
     override fun text(): String = heard.toString()
 
     override fun finish(): String {
-        val cut = cutter ?: return text()
-        cut.detector.flush()
-        decodePhrases(cut)
-        close()
-        return text()
+        return ""
     }
 
     /** The detector heard speech, then quiet for the pause set in "Stop after a pause". */
@@ -209,27 +162,7 @@ class Qwen3AsrStream internal constructor(
         get() = cutter?.ended == true
 
     override fun close() {
-        val cut = cutter ?: return
-        cutter = null
-        cut.close()
-        onClose()
-    }
-
-    private fun decodePhrases(cut: PhraseEnd) {
-        while (true) {
-            val phrase = cut.detector.phrase() ?: return
-            if (phrase.isEmpty()) continue
-            val words = SherpaNative.nativeQwen3Decode(
-                recognizer, phrase, phrase.size, language, hotwords, Qwen3AsrEngine.maxTokensFor(phrase.size),
-            )
-            append(String(words, Charsets.UTF_8).trim())
-        }
-    }
-
-    private fun append(words: String) {
-        if (words.isEmpty()) return
-        if (heard.isNotEmpty() && !unspaced(heard.last()) && !unspaced(words.first())) heard.append(' ')
-        heard.append(words)
+        // Disabled in custom slim build
     }
 
     private companion object {

@@ -1,11 +1,11 @@
 package com.wasimaster.wmkeyboard.app
 
+import androidx.compose.material.icons.outlined.Settings
+
 import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import com.wasimaster.wmkeyboard.core.icons.symbols.outlined.Memory
-import com.wasimaster.wmkeyboard.core.icons.symbols.outlined.Speed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -96,7 +96,7 @@ internal fun NpuBuildChoice(
             ),
             selected = npu,
             default = false,
-            detail = { choice -> ChoiceDetail(icon = if (choice) Icons.Outlined.Speed else Icons.Outlined.Memory) },
+            detail = { choice -> ChoiceDetail(icon = if (choice) Icons.Outlined.Settings else Icons.Outlined.Settings) },
         ) { pickNpu ->
             if (!pickNpu) {
                 NpuModelDownloads.delete(target)

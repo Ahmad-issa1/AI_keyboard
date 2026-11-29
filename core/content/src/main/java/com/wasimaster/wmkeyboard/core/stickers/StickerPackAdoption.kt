@@ -125,36 +125,6 @@ object StickerPackAdoption {
         normalize: (ByteArray) -> ProcessedSticker?,
         repairs: MutableList<ContentText>,
     ): CustomSticker? {
-        item.problem?.let {
-            repairs += it
-            return null
-        }
-        val bytes = item.read()
-        if (bytes == null) {
-            repairs += ContentText(R.string.core_content_sticker_repair_image_missing, args = listOf(item.label))
-            return null
-        }
-        val processed = normalize(bytes)
-        if (processed == null) {
-            repairs += ContentText(R.string.core_content_sticker_repair_image_unreadable, args = listOf(item.label))
-            return null
-        }
-        val id = StickerPackStore.newStickerId()
-        val fileName = StickerPackStore.fileNameFor(id, processed.mime)
-        val ok = runCatching { File(packDir, fileName).writeBytes(processed.bytes); true }.getOrDefault(false)
-        if (!ok) {
-            repairs += ContentText(R.string.core_content_sticker_repair_not_saved, args = listOf(item.label))
-            return null
-        }
-        return CustomSticker(
-            id = id,
-            fileName = fileName,
-            mime = processed.mime,
-            name = item.name.trim(),
-            keywords = item.emojis,
-            animated = processed.animated,
-            aspectRatio = processed.aspectRatio,
-            addedAt = if (item.addedAt > 0) item.addedAt else now,
-        )
+        return null
     }
 }

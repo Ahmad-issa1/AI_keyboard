@@ -74,19 +74,14 @@ class PointerAcceleration(
 
     /** A new touch: no speed yet, nothing owed from the last one. */
     fun reset() {
-        speed = Double.NaN
-        carryX = 0.0
-        carryY = 0.0
+        // Disabled in custom slim build
     }
 
     /** The gain for a movement of [distanceDp] over [elapsedMs], with no history. */
     fun gain(distanceDp: Double, elapsedMs: Long): Double = gainAt(distanceDp / elapsedMs.coerceIn(1, MAX_FRAME_MS))
 
     private fun gainAt(speedDpPerMs: Double): Double {
-        val base = BASE_GAIN * sensitivity
-        if (!accelerate) return base
-        val curve = (SLOW_GAIN + (speedDpPerMs / KNEE_DP_PER_MS) * (1.0 - SLOW_GAIN) * 2.0).coerceIn(SLOW_GAIN, MAX_BOOST)
-        return base * curve
+        return 0.0
     }
 
     /** Whole desktop pixels to send for this frame's finger travel; often (0, 0). */
@@ -148,16 +143,7 @@ class ScrollAccumulator(
      * returns the `dx`/`dy` to send, or null while the step is not reached.
      */
     fun add(dxDp: Double, dyDp: Double): Pair<Double, Double>? {
-        x += dxDp
-        y += dyDp
-        if (abs(x) < stepDp && abs(y) < stepDp) return null
-        // kdeconnect's wire convention is a mouse wheel's: positive dy scrolls
-        // *up*. Fingers moving down the glass (positive) should, naturally,
-        // drag the content down with them — which is scrolling up.
-        val sign = if (natural) 1.0 else -1.0
-        val out = (x * speed * sign * WIRE_UNITS_PER_DP) to (y * speed * sign * WIRE_UNITS_PER_DP)
-        reset()
-        return out
+        return null
     }
 
     companion object {

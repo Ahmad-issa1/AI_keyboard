@@ -3,8 +3,8 @@
   "version": 1,
   "layout": {
     "id": "asset_fi_et_messagease",
-    "name": "suomi eesti messagease",
-    "langId": "fi",
+    "name": "Eesti + Suomi (MessagEase)",
+    "langId": "et",
     "version": 2,
     "layers": {
       "letters": {

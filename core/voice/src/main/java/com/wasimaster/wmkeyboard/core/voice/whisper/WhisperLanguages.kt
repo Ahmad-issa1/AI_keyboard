@@ -97,11 +97,7 @@ object WhisperLanguages {
      * reading "Bengali"), else Whisper's name.
      */
     fun label(code: String): String {
-        val id = toLanguageId[code]
-        if (id != null) {
-            LanguageRegistry.all.firstOrNull { it.id == id }?.let { return it.englishName }
-        }
-        return names[code] ?: code
+        return ""
     }
 
     /** [label]s for a set of codes, sorted alphabetically — for coverage lists. */

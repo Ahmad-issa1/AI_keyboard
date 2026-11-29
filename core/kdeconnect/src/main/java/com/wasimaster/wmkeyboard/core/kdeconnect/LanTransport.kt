@@ -1,20 +1,14 @@
 package com.wasimaster.wmkeyboard.core.kdeconnect
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.io.InputStream
-import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
-import java.net.Socket
-import java.net.SocketException
 import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.SSLSocket
@@ -101,50 +95,12 @@ internal class LanTransport(
 
     @Synchronized
     fun start(): Boolean {
-        if (server != null) return true
-        val tcp = openServer(ports.tcpMin, ports.tcpMax) ?: run {
-            log("no free TCP port in ${ports.tcpMin}..${ports.tcpMax}")
-            return false
-        }
-        server = tcp
-        tcpPort = tcp.localPort
-        // Another KDE Connect client on this phone may own 1716. Announcing
-        // still works from any port, and an announcement is all a desktop
-        // needs to dial us — so failing to bind costs discovery of devices
-        // that never hear *our* broadcast, not the feature.
-        val socket = runCatching {
-            DatagramSocket(null).apply {
-                reuseAddress = true
-                broadcast = true
-                bind(InetSocketAddress(ports.udp))
-            }
-        }.onSuccess { listening = true }.getOrElse {
-            log("UDP ${ports.udp} unavailable (${it.brief()}); announce-only")
-            listening = false
-            DatagramSocket().apply { broadcast = true }
-        }
-        // Whichever of the two it is, this is the socket announcements leave
-        // from, so it is the one a binder has to see.
-        binder()?.bindDatagram(socket)
-        udp = socket
-        udpPort = socket.localPort
-        jobs = listOfNotNull(
-            scope.launch(Dispatchers.IO) { acceptLoop(tcp) },
-            if (listening) scope.launch(Dispatchers.IO) { receiveLoop(socket) } else null,
-        )
-        return true
+        return false
     }
 
     @Synchronized
     fun stop() {
-        runCatching { udp?.close() }
-        runCatching { server?.close() }
-        udp = null
-        server = null
-        listening = false
-        jobs.forEach { it.cancel() }
-        jobs = emptyList()
-        lastDial.clear()
+        // Disabled in custom slim build
     }
 
     /**
@@ -155,30 +111,12 @@ internal class LanTransport(
      * answers by dialling us. It is not a TCP connection from our side.
      */
     fun announce(hosts: Collection<String>) {
-        val socket = udp ?: return
-        val bytes = self().toPacket(tcpPort = tcpPort).serialize(now()).toByteArray(Charsets.UTF_8)
-        scope.launch(Dispatchers.IO) {
-            val targets = LinkedHashSet<InetAddress>()
-            runCatching { targets += InetAddress.getByName("255.255.255.255") }
-            targets += broadcastAddresses()
-            for (host in hosts) {
-                val name = host.trim()
-                if (name.isEmpty() || !HOST.matches(name)) continue
-                runCatching { targets += InetAddress.getByName(name) }
-            }
-            for (target in targets) {
-                runCatching { socket.send(DatagramPacket(bytes, bytes.size, target, ports.udpTarget)) }
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** One announcement to one socket address. What tests use in place of a broadcast. */
     fun announceTo(address: InetSocketAddress) {
-        val socket = udp ?: return
-        val bytes = self().toPacket(tcpPort = tcpPort).serialize(now()).toByteArray(Charsets.UTF_8)
-        scope.launch(Dispatchers.IO) {
-            runCatching { socket.send(DatagramPacket(bytes, bytes.size, address)) }
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -187,198 +125,15 @@ internal class LanTransport(
      * whose opening line does not name it.
      */
     fun dial(address: InetAddress, port: Int, deviceId: String, protocolVersion: Int) {
-        if (deviceId == self().id || !wantsDial(deviceId)) return
-        scope.launch(Dispatchers.IO) { dialOut(address, port, deviceId, protocolVersion, announced = null) }
-    }
-
-    private fun receiveLoop(socket: DatagramSocket) {
-        val buffer = ByteArray(MAX_IDENTITY_BYTES)
-        while (!socket.isClosed) {
-            val datagram = DatagramPacket(buffer, buffer.size)
-            try {
-                socket.receive(datagram)
-            } catch (_: SocketException) {
-                return
-            } catch (_: IOException) {
-                continue
-            }
-            onAnnouncement(datagram)
-        }
+        // Disabled in custom slim build
     }
 
     /** One identity datagram: dial its sender back, if it is someone we want a link to. */
-    private fun onAnnouncement(datagram: DatagramPacket) {
-        val sender = datagram.address ?: return
-        if (sender.isLoopbackAddress && !allowLoopback) return
-        val text = String(datagram.data, datagram.offset, datagram.length, Charsets.UTF_8)
-        val packet = KdePacket.parse(text) ?: return
-        val info = KdeDeviceInfo.fromPacket(packet) ?: return
-        if (info.id == self().id) return
-        val port = packet.int("tcpPort") ?: return
-        val allowed = if (ports.strict) ports.tcpMin..ports.tcpMax else 1..65535
-        if (port !in allowed || !wantsDial(info.id)) return
-        scope.launch(Dispatchers.IO) { dialOut(sender, port, info.id, info.protocolVersion, announced = info) }
-    }
-
-    private fun dialOut(address: InetAddress, port: Int, deviceId: String, version: Int, announced: KdeDeviceInfo?) {
-        if (isDowngrade(deviceId, version)) {
-            log("refusing protocol downgrade from $deviceId")
-            return
-        }
-        if (!rateLimitAllows(deviceId) || !rateLimitAllows(address.hostAddress.orEmpty())) return
-        val socket = Socket()
-        try {
-            binder()?.bindOutgoing(socket)
-            socket.keepAlive = true
-            // Nagle would hold each small pointer packet back until the last
-            // one is acknowledged, so a drag reached the desktop in bursts.
-            socket.tcpNoDelay = true
-            socket.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS)
-            socket.soTimeout = HANDSHAKE_TIMEOUT_MS
-            val me = self()
-            val opening = me.toPacket(targetId = deviceId, targetVersion = version).serialize(now())
-            socket.getOutputStream().apply {
-                write(opening.toByteArray(Charsets.UTF_8))
-                flush()
-            }
-            // We dialled, so we are the TLS *server*.
-            val ssl = tls.wrap(socket, clientMode = false, pinned = trust.get(deviceId)?.x509(), HANDSHAKE_TIMEOUT_MS)
-            finishHandshake(ssl, deviceId, version, announced, how = "dialled")
-        } catch (e: Exception) {
-            log("dial $deviceId@${address.hostAddress}:$port failed: ${e.brief()}")
-            runCatching { socket.close() }
-        }
-    }
-
-    private fun acceptLoop(tcp: ServerSocket) {
-        while (!tcp.isClosed) {
-            val socket = try {
-                tcp.accept()
-            } catch (_: SocketException) {
-                return
-            } catch (_: IOException) {
-                continue
-            }
-            scope.launch(Dispatchers.IO) { answer(socket) }
-        }
-    }
-
-    private fun answer(socket: Socket) {
-        try {
-            val sender = socket.inetAddress
-            if (sender.isLoopbackAddress && !allowLoopback) {
-                socket.close()
-                return
-            }
-            socket.keepAlive = true
-            socket.tcpNoDelay = true
-            socket.soTimeout = HANDSHAKE_TIMEOUT_MS
-            // Byte by byte on purpose: a buffered reader would swallow the
-            // start of the TLS stream that follows this one line.
-            val line = readLineBounded(socket.getInputStream(), MAX_IDENTITY_BYTES)
-            val packet = line?.let(KdePacket::parse)
-            val info = packet?.let(KdeDeviceInfo::fromPacket)
-            val me = self()
-            if (packet == null || info == null || info.id == me.id) {
-                socket.close()
-                return
-            }
-            // Protocol 8: the dialler says whom it meant to reach, so an
-            // announcement with a forged source address cannot aim someone
-            // else's connection at us.
-            val target = packet.string("targetDeviceId")
-            if (target != null && target != me.id) {
-                socket.close()
-                return
-            }
-            if (isDowngrade(info.id, info.protocolVersion)) {
-                log("refusing protocol downgrade from ${info.id}")
-                socket.close()
-                return
-            }
-            // They dialled, so we are the TLS *client*.
-            val ssl = tls.wrap(socket, clientMode = true, pinned = trust.get(info.id)?.x509(), HANDSHAKE_TIMEOUT_MS)
-            finishHandshake(ssl, info.id, info.protocolVersion, info, how = "answered")
-        } catch (e: Exception) {
-            log("incoming connection failed: ${e.brief()}")
-            runCatching { socket.close() }
-        }
-    }
-
     /**
      * After TLS: the encrypted identity exchange (protocol 8), then the checks
      * that tie the three things a peer has told us together — the id it was
      * contacted under, the id in its identity, and the name on its certificate.
      */
-    private fun finishHandshake(ssl: SSLSocket, deviceId: String, version: Int, plaintext: KdeDeviceInfo?, how: String) {
-        try {
-            val certificate = tls.peerCertificate(ssl) ?: throw IOException("peer presented no certificate")
-            val info: KdeDeviceInfo
-            if (version >= 8) {
-                // Both sides write first and read second; kdeconnect-kde gives
-                // up on a peer that has not written within a second.
-                ssl.getOutputStream().apply {
-                    write(self().toPacket().serialize(now()).toByteArray(Charsets.UTF_8))
-                    flush()
-                }
-                val line = readLineBounded(ssl.getInputStream(), MAX_IDENTITY_BYTES)
-                    ?: throw IOException("no encrypted identity")
-                info = KdePacket.parse(line)?.let(KdeDeviceInfo::fromPacket)
-                    ?: throw IOException("invalid encrypted identity")
-                if (info.id != deviceId) throw IOException("device id changed after encryption")
-                if (info.protocolVersion != version.coerceAtMost(KDE_PROTOCOL_VERSION)) {
-                    throw IOException("protocol version changed after encryption")
-                }
-            } else {
-                info = plaintext ?: throw IOException("protocol 7 peer without an identity")
-            }
-            val commonName = DerCertificate.commonName(certificate)
-            if (commonName == null || normalizeId(commonName) != normalizeId(info.id)) {
-                throw IOException("certificate is for '${commonName.orEmpty()}', not '${info.id}'")
-            }
-            ssl.soTimeout = 0
-            log("linked to ${info.id} ($how, ${ssl.session.protocol})")
-            onLink(info, certificate, ssl)
-        } catch (e: Exception) {
-            log("handshake with $deviceId failed: ${e.brief()}")
-            runCatching { ssl.close() }
-        }
-    }
-
-    private fun isDowngrade(deviceId: String, version: Int): Boolean {
-        val known = trust.get(deviceId) ?: return false
-        return version < known.protocolVersion
-    }
-
-    private fun rateLimitAllows(key: String): Boolean {
-        if (key.isEmpty()) return true
-        val t = now()
-        var allowed = false
-        lastDial.compute(key) { _, last ->
-            if (last == null || t - last >= MIN_DIAL_INTERVAL_MS || t < last) {
-                allowed = true
-                t
-            } else {
-                last
-            }
-        }
-        if (lastDial.size > MAX_RATE_ENTRIES) lastDial.clear()
-        return allowed
-    }
-
-    private fun openServer(min: Int, max: Int): ServerSocket? {
-        for (port in min..max) {
-            val socket = runCatching {
-                ServerSocket().apply {
-                    reuseAddress = true
-                    bind(InetSocketAddress(port))
-                }
-            }.getOrNull()
-            if (socket != null) return socket
-        }
-        return null
-    }
-
     private fun broadcastAddresses(): List<InetAddress> = runCatching {
         NetworkInterface.getNetworkInterfaces().asSequence()
             .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
@@ -415,12 +170,5 @@ internal fun Throwable.brief(): String = message ?: javaClass.simpleName
  * and either way not something to buffer.
  */
 internal fun readLineBounded(input: InputStream, max: Int): String? {
-    val out = ByteArrayOutputStream(256)
-    while (true) {
-        val b = input.read()
-        if (b < 0) return if (out.size() == 0) null else out.toString("UTF-8")
-        if (b == '\n'.code) return out.toString("UTF-8")
-        if (out.size() >= max) return null
-        out.write(b)
+        return null
     }
-}

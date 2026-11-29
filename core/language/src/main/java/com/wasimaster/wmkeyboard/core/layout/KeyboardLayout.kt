@@ -4,8 +4,11 @@ import com.wasimaster.wmkeyboard.core.settings.TextEditAction
 import com.wasimaster.wmkeyboard.core.settings.repeats
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * The eight flick directions a key reads off a swipe: the four edges a 12-key
@@ -80,10 +83,13 @@ enum class FlickDirection(
  * Because this is a Compose parameter, everything reachable from it has to stay
  * stable — see the `@Immutable` annotation on [KeyAction].
  */
-@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+@KeepGeneratedSerializer
+@Serializable(with = KeySerializer::class)
 data class Key(
     val label: String,
     val output: String? = null,
+    /** What the key draws while Shift is on, and types unless [shiftText] says something else. */
     val shiftLabel: String? = null,
     val action: KeyAction = KeyAction.Text,
     val width: Float = 1f,
@@ -433,6 +439,40 @@ data class Key(
      * holds, so it does nothing on those; see [canHoldAction].
      */
     val holdAction: KeyAlternate? = null,
+    /**
+     * What the key types while Shift is on, when that is not the [shiftLabel]
+     * it draws: what [output] is to [label] (issue #1609). An Urdu key can draw
+     * its shifted letter in its joined form, with the joiner that takes, and
+     * type the letter alone. With no [shiftLabel] the key draws this too.
+     *
+     * Read through [shiftTyped] and [shiftDrawn].
+     */
+    val shiftText: String? = null,
+    /**
+     * This key's popup is what the layout wrote, in the order it wrote it, and
+     * nothing else (issue #1612). What the keyboard otherwise adds to a popup
+     * as it draws the key stays off it: the hold shortcuts, the letters of the
+     * user's other languages, the accents, their hold symbols, the marks on
+     * the full stop and the rest, along with anything that sorts the entries.
+     * Several of those are on for someone who never changed a setting, and
+     * this is how a layout says no to them one key at a time.
+     *
+     * Two things still reach the popup, since they change the key and not only
+     * its hold: the entries an address field puts first ([KeyRole.Plain] keeps
+     * those away), and a character the keyboard moves off the key onto its
+     * hold, such as the comma of a comma key that opens emoji.
+     *
+     * Additive and defaulted, so no format-version bump.
+     */
+    val holdAsLaidOut: Boolean = false,
+    /**
+     * What the key draws for a text of its [longPress], [flick] or
+     * [flickShift], by that text, where the layout wrote a label for it. Not a
+     * property of its own in a file: it is the `label` of a
+     * `{"label", "text"}` entry. See [KeyTexts], and read it with [labelOf].
+     */
+    @Transient
+    val textLabels: Map<String, String> = emptyMap(),
 )
 
 /** What a [Key.kanaVariantWhileComposing] key draws while it is the 小゛゜ key. */
@@ -448,6 +488,7 @@ fun Key.asKanaVariantKey(): Key = copy(
     label = KanaVariantKeyLabel,
     output = null,
     shiftLabel = null,
+    shiftText = null,
     action = KeyAction.KanaVariant,
     longPress = emptyList(),
     actionAlternates = emptyList(),
@@ -762,7 +803,12 @@ fun Key.flickKey(direction: FlickDirection): Key? {
                 // The cycle stays with the tap: a flicked kana is its own text,
                 // so two quick flicks to い type いい rather than stepping い's
                 // tap cycle (the flick pad's toggle input, gap list item 17).
-                ?: return copy(output = arm.text, shiftLabel = flickShift[direction], multitap = emptyList())
+                ?: return copy(
+                    output = arm.text,
+                    shiftLabel = flickShift[direction],
+                    shiftText = null,
+                    multitap = emptyList(),
+                )
             return Key(label = arm.text, output = target.text, action = target.toAction())
         }
     }
@@ -788,7 +834,7 @@ fun Key.flickReturnKey(direction: FlickDirection): Key? {
 fun Key.multitapKey(step: Int): Key {
     val text = multitap.getOrNull(step - 1) ?: return this
     val target = (action as? KeyAction.KeymanKey)?.multitap?.takeIf { it.size == multitap.size }?.get(step - 1)
-        ?: return copy(output = text, shiftLabel = null, multitap = emptyList())
+        ?: return copy(output = text, shiftLabel = null, shiftText = null, multitap = emptyList())
     return Key(label = text, output = target.text, action = target.toAction(), width = width)
 }
 
@@ -801,13 +847,31 @@ fun Key.multitapKey(step: Int): Key {
  */
 val KeyLabelScaleRange = 0.3f..2f
 
-/** Whether this layout's letters page starts with a row of digits it drew itself. */
-fun LayoutSpec.hasDigitRowOfItsOwn(): Boolean =
-    (
-        layer(LayoutLayer.LETTERS)?.rows?.firstOrNull()?.count { key ->
-            key.action == KeyAction.Text && (key.output ?: key.label).singleOrNull()?.isDigit() == true
-        } ?: 0
-        ) >= 5
+/** Whether these keys make a number row: five of them or more type one digit. */
+fun List<Key>.isRowOfDigits(): Boolean = count { key ->
+    key.action == KeyAction.Text && (key.output ?: key.label).singleOrNull()?.isDigit() == true
+} >= DIGIT_ROW_MIN
+
+/** Whether these keys are a row of letters, the kind a digit row can be hit instead of. */
+private fun List<Key>.isRowOfLetters(): Boolean = count { key ->
+    key.action == KeyAction.Text && (key.output ?: key.label).any { it.isLetter() }
+} >= LETTER_ROW_MIN
+
+/**
+ * Whether this layout's letters page has a row of digits of its own with
+ * letters right above or below it, wherever on the page it is (#970): first,
+ * under a row of other keys, or under the letters.
+ */
+fun LayoutSpec.hasDigitRowOfItsOwn(): Boolean {
+    val rows = layer(LayoutLayer.LETTERS)?.rows ?: return false
+    return rows.indices.any { i ->
+        rows[i].isRowOfDigits() &&
+            (rows.getOrNull(i - 1)?.isRowOfLetters() == true || rows.getOrNull(i + 1)?.isRowOfLetters() == true)
+    }
+}
+
+private const val DIGIT_ROW_MIN = 5
+private const val LETTER_ROW_MIN = 3
 
 /** What a [Key.hintScale] is honoured at. */
 val KeyHintScaleRange = 0.5f..3f
@@ -882,6 +946,8 @@ data class KeyboardLayout(
     val themeId: String? = null,
     /** [LayerSpec.flickHints], carried onto the grid on screen; null follows the setting. */
     val flickHints: Boolean? = null,
+    /** The layer's [LayerSpec.shiftCornerHintMode], else the layout's; null follows the setting. */
+    val shiftCornerHintMode: ShiftHintMode? = null,
     /** [LayerSpec.keymanFrames], carried onto the grid on screen. */
     val keymanFrames: Map<String, KeymanTarget> = emptyMap(),
     /** [LayerSpec.direct], carried onto the grid on screen: its keys skip the composer. */

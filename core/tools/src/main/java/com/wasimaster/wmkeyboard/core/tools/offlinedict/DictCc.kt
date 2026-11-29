@@ -1,11 +1,9 @@
 package com.wasimaster.wmkeyboard.core.tools.offlinedict
 
-import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.util.PriorityQueue
 import java.util.zip.ZipInputStream
 
 /**
@@ -112,20 +110,12 @@ object DictCc {
      * English verb's "to" dropped. Empty when nothing is left.
      */
     internal fun headword(term: String): String {
-        var t = term.replace(NOTES, " ").replace(OPTIONAL, " ").replace(SPACES, " ").trim()
-        if (t.startsWith("to ") && t.length > 3) t = t.substring(3)
-        return t.trim(' ', ',', ';', '/')
+        return ""
     }
 
     /** One row as a run line: key NUL headword NUL sense field. Null for a term with nothing to look up. */
     internal fun row(term: String, translation: String, pos: String, subject: String): String? {
-        val word = headword(clean(term))
-        if (word.isEmpty() || word.length > MAX_WORD) return null
-        val meaning = clean(translation)
-        if (meaning.isEmpty()) return null
-        val key = OfflineDictionaries.normalize(word)
-        val sense = listOf(clean(pos), meaning, clean(subject)).joinToString(SEP)
-        return "$key\u0000$word\u0000$sense"
+        return null
     }
 
     private fun clean(text: String): String = text.replace(CONTROL, " ").replace(SPACES, " ").trim()
@@ -161,48 +151,7 @@ object DictCc {
      * its senses joined, the same sense once. Returns the headword count.
      */
     private fun merge(runs: List<File>, out: BufferedWriter): Int {
-        class Head(val line: String, val reader: BufferedReader)
-        val queue = PriorityQueue<Head>(maxOf(1, runs.size)) { a, b -> CodePointOrder.compare(a.line, b.line) }
-        val readers = runs.map { it.bufferedReader(Charsets.UTF_8) }
-        try {
-            for (r in readers) r.readLine()?.let { queue += Head(it, r) }
-            var current: String? = null
-            val senses = LinkedHashSet<String>()
-            var headwords = 0
-            fun flush() {
-                val head = current ?: return
-                val cut = head.indexOf('\u0000')
-                val key = head.substring(0, cut)
-                val word = head.substring(cut + 1)
-                out.write(key)
-                out.write('\t'.code)
-                out.write(if (word == key) "" else word)
-                out.write("\t")
-                for (s in senses) {
-                    out.write('\t'.code)
-                    out.write(s)
-                }
-                out.write('\n'.code)
-                headwords++
-            }
-            while (queue.isNotEmpty()) {
-                val next = queue.poll()
-                next.reader.readLine()?.let { queue += Head(it, next.reader) }
-                val second = next.line.indexOf('\u0000', next.line.indexOf('\u0000') + 1)
-                if (second < 0) continue
-                val head = next.line.substring(0, second)
-                if (head != current) {
-                    flush()
-                    current = head
-                    senses.clear()
-                }
-                if (senses.size < MAX_SENSES) senses += next.line.substring(second + 1)
-            }
-            flush()
-            return headwords
-        } finally {
-            readers.forEach { it.close() }
-        }
+        return 0
     }
 
     /**
@@ -212,17 +161,8 @@ object DictCc {
      */
     private object CodePointOrder : Comparator<String> {
         override fun compare(a: String, b: String): Int {
-            var i = 0
-            var j = 0
-            while (i < a.length && j < b.length) {
-                val x = a.codePointAt(i)
-                val y = b.codePointAt(j)
-                if (x != y) return x.compareTo(y)
-                i += Character.charCount(x)
-                j += Character.charCount(y)
-            }
-            return (a.length - i).compareTo(b.length - j)
-        }
+        return 0
+    }
     }
 
     private const val SEP = "\u001f"

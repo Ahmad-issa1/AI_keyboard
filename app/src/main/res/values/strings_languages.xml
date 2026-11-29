@@ -267,6 +267,18 @@
     <string name="languages_vietnamese_strict_tones_title">Only tone real syllables</string>
     <string name="languages_vietnamese_strict_tones_subtitle">A tone key is a letter unless the word is one the language spells</string>
     <string name="languages_vietnamese_strict_tones_info">Telex and VNI mark a tone whenever the vowels allow it, so typing fas gives fá even though f is not a Vietnamese onset and there is no word there. With this on, a tone key that would land on something that is not a word is typed as the letter it is drawn as instead, and only a syllable the language actually spells takes a tone. mix is still mĩ, because that is a word.</string>
+    <string name="languages_vietnamese_bare_w_title">Telex w on its own</string>
+    <string name="languages_vietnamese_bare_w_subtitle">What w types when there is no a, o or u for it to mark</string>
+    <string name="languages_vietnamese_bare_w_info">Telex writes ư for a w with no letter to mark, so tw is tư. Keep it as a w at the start of a word and the rest of that word is typed as plain letters too, since no Vietnamese word starts with w: week, was and Windows come out as you type them. You can also keep it as a w everywhere. ư is still uw, and a w after a, o or u still marks it.</string>
+    <string name="languages_vietnamese_bare_w_horn_title">ư</string>
+    <string name="languages_vietnamese_bare_w_horn_subtitle">w is ư and tw is tư, as Telex has it</string>
+    <string name="languages_vietnamese_bare_w_start_title">w to start a word</string>
+    <string name="languages_vietnamese_bare_w_start_subtitle">A word that starts with w is typed as plain letters. tw is still tư.</string>
+    <string name="languages_vietnamese_bare_w_letter_title">Always w</string>
+    <string name="languages_vietnamese_bare_w_letter_subtitle">w only marks an a, o or u you have typed. Type uw for ư.</string>
+    <string name="languages_vietnamese_forms_first_title">Suggest marked forms first</string>
+    <string name="languages_vietnamese_forms_first_subtitle">For ban, show bản, bán, bạn and bắn before longer words like bằng</string>
+    <string name="languages_vietnamese_forms_first_info">The suggestions always include the words your letters could be with their marks on. Normally they are ranked together with longer words, which finds a word in fewer keys. Turn this on if you type words without marks and pick the right one: every form of the letters you typed comes first, the commonest in front, and longer words come after. Needs the Vietnamese word list.</string>
     <string name="languages_vietnamese_restore_marks_title">Fill in left-out marks</string>
     <string name="languages_vietnamese_restore_marks_subtitle">With the Vietnamese word list, tieng becomes tiếng when it can only be one word</string>
     <string name="languages_vietnamese_restore_marks_info">Telex and VNI type only the marks you spell. With this on, a word you finish without one of its marks gets it from the Vietnamese word list, but only when the list has one way to read it: tieng becomes tiếng and duong becomes đường. A word the list already has is never changed, and a spelling like toan, which can be toàn, toán or toản, stays as you typed it. One backspace takes the change back. This needs autocorrect on and the Vietnamese word list on the device.</string>
@@ -447,7 +459,7 @@ With this on, the keyboard draws Burmese in its own copy of Noto Sans Myanmar, a
     <!-- Under the word list of a language that ships one in the app. -->
     <string name="languages_words_builtin">Built-in list</string>
     <string name="languages_words_builtin_more">Built-in list. A bigger list is available.</string>
-    <string name="languages_words_stands_in">In use: this language is set to your own word lists, and none are imported or turned on, so the keyboard reads this list until you add one.</string>
+    <string name="languages_words_stands_in">In use: this language is set to your own word lists, and the keyboard cannot get any words from them, so it reads this list until it can.</string>
     <string name="languages_words_missing">For suggestions, autocorrect and glide typing</string>
     <!-- Dialog that opens from Download on the word list. -->
     <string name="languages_words_download_title">Download a word list</string>
@@ -695,6 +707,21 @@ With this on, the keyboard draws Burmese in its own copy of Noto Sans Myanmar, a
     <string name="languages_mozc_clear_title">Forget what Mozc learned</string>
     <string name="languages_mozc_clear_subtitle">Clears the conversions, predictions and reading boundaries Mozc learned from your picks. The dictionary stays.</string>
     <string name="languages_mozc_clear_done">Cleared.</string>
+    <string name="languages_mozc_dictionary_title">Mozc dictionary</string>
+    <string name="languages_mozc_dictionary_subtitle">Standard has Mozc\'s own words. Extended adds about two million more: places, titles and newer words.</string>
+    <string name="languages_mozc_dictionary_standard">Standard</string>
+    <string name="languages_mozc_dictionary_extended">Extended</string>
+    <string name="languages_mozc_dictionary_info">Standard is Mozc\'s open-source dictionary, which leaves out the words Google mined from the web for Google Japanese Input. Extended adds about two million words from the Mozc UT dictionaries: Japanese Wikipedia\'s titles, SudachiDict, NEologd, EDICT2 and place names. It is a larger download. Mozc keeps converting with the dictionary you have until the one you picked is downloaded.</string>
+    <string name="languages_mozc_numbers_title">Numbers in the reading</string>
+    <string name="languages_mozc_numbers_subtitle">Digits join the reading and convert: 2026 offers ２０２６ and 二〇二六, and a postal code like 100-0001 its address.</string>
+    <string name="languages_mozc_numbers_info">On, digits you type on a Japanese layout become part of the reading, so Mozc converts them like any other: full-width and kanji numerals, and a seven-digit postal code typed with its hyphen to the address Japan Post files it under. Off, digits are typed as they are and end the reading, as with the built-in engine.</string>
+    <string name="languages_mozc_zenz_title">Neural conversion</string>
+    <string name="languages_mozc_zenz_subtitle">A small language model converts the whole reading too, and its answer comes first. Needs a 21 MB model and llama.cpp.</string>
+    <string name="languages_mozc_zenz_info">Open-source Mozc has no neural model. This adds zenz, Keita Miwa\'s kana-kanji model from azooKey, run on the phone with llama.cpp. It reads the text before the caret and the reading, writes its own conversion, and puts it first, with Mozc\'s list after it. It can be wrong in ways Mozc is not, since it writes freely. It appears a moment after Mozc\'s list, so typing never waits on it, and it is used only for readings of four kana or more. Nothing leaves the phone.</string>
+    <string name="languages_mozc_zenz_library_missing">Neural conversion runs on llama.cpp, which is not on this phone yet.</string>
+    <string name="languages_mozc_zenz_library_installing">Downloading llama.cpp: <xliff:g id="done" example="1.2 MB">%1$s</xliff:g> of <xliff:g id="total" example="9.8 MB">%2$s</xliff:g></string>
+    <string name="languages_mozc_zenz_library_installing_unsized">Downloading llama.cpp…</string>
+    <string name="languages_mozc_zenz_library_failed">llama.cpp did not download.</string>
 
     <!-- The Chewing engine for Zhuyin (libchewing, 新酷音). Chewing is the
          engine's name and stays in Latin letters; Zhuyin is the input method. -->

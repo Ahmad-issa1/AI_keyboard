@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.stickers.telegram
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -82,54 +81,13 @@ data class TelegramStickerSet(
 
         /** The set in a `getStickerSet` answer, or null when [body] is not one. */
         fun parse(body: String): TelegramStickerSet? {
-            val result = runCatching { JSON.parseToJsonElement(body) }.getOrNull()
-                ?.objectOrNull()?.get("result")?.objectOrNull() ?: return null
-            val name = result.text("name")
-            if (!isSetName(name)) return null
-            val stickers = (result["stickers"] as? JsonArray).orEmpty()
-                .mapNotNull { it.objectOrNull()?.let(::sticker) }
-                // Listed twice is downloaded twice and added twice.
-                .distinctBy { it.uniqueId }
-            return TelegramStickerSet(
-                name = name,
-                title = result.text("title").trim(),
-                type = result.text("sticker_type").ifBlank { "regular" },
-                stickers = stickers,
-            )
-        }
+        return null
+    }
 
         /** The `file_path` in a `getFile` answer, or null when there is none. */
         fun filePath(body: String): String? {
-            val result = runCatching { JSON.parseToJsonElement(body) }.getOrNull()
-                ?.objectOrNull()?.get("result")?.objectOrNull() ?: return null
-            // A relative path under the bot's file root, which this app puts
-            // into an address: nothing that could climb out of it.
-            return result.text("file_path").takeIf { path ->
-                path.isNotBlank() && !path.startsWith("/") && path.split('/').none { it == ".." || it.isEmpty() }
-            }
-        }
-
-        private fun sticker(json: JsonObject): TelegramSticker? {
-            val fileId = json.text("file_id")
-            val uniqueId = json.text("file_unique_id")
-            if (fileId.isBlank() || !isSafeId(uniqueId)) return null
-            val format = when {
-                json.flag("is_video") -> TelegramStickerFormat.VIDEO
-                json.flag("is_animated") -> TelegramStickerFormat.ANIMATED
-                else -> TelegramStickerFormat.STATIC
-            }
-            // "thumb" is what the Bot API called it before 6.6.
-            val thumb = (json["thumbnail"] ?: json["thumb"])?.objectOrNull()
-            val thumbUnique = thumb?.text("file_unique_id").orEmpty()
-            return TelegramSticker(
-                fileId = fileId,
-                uniqueId = uniqueId,
-                format = format,
-                emoji = json.text("emoji").trim(),
-                thumbId = thumb?.text("file_id").orEmpty().takeIf { isSafeId(thumbUnique) }.orEmpty(),
-                thumbUniqueId = thumbUnique.takeIf(::isSafeId).orEmpty(),
-            )
-        }
+        return null
+    }
 
         /**
          * A unique id names a file in the cache, so it is held to the

@@ -1,19 +1,13 @@
 package com.wasimaster.wmkeyboard.core.voice.vad
 
-import android.os.StatFs
 import com.wasimaster.wmkeyboard.common.R as CommonR
 import com.wasimaster.wmkeyboard.core.download.FileDownloader
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtCatalog
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager.Status
-import com.wasimaster.wmkeyboard.core.voice.executorch.PinnedDownload
 import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative
-import com.wasimaster.wmkeyboard.voice.R
 import java.io.File
 import java.io.InputStream
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -130,50 +124,12 @@ object VadModels {
 
         /** Seeds [status] from disk; call when the screen appears. */
         fun refresh(filesDir: File) {
-            if (isBusy) return
-            val have = onDisk(filesDir)
-            _status.value = when {
-                isDownloaded(filesDir) -> Status.Downloaded
-                have > 0 -> Status.Paused(have, bytes)
-                else -> Status.NotDownloaded
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         fun download(filesDir: File) {
-            if (isBusy || isDownloaded(filesDir)) return
-            _status.value = Status.Downloading(onDisk(filesDir), bytes)
-            job = scope.launch {
-                try {
-                    val dir = dir(filesDir).apply { mkdirs() }
-                    val needed = bytes - onDisk(filesDir) + SPACE_MARGIN_BYTES
-                    if (StatFs(dir.path).availableBytes < needed) {
-                        throw PinnedDownload.FailedException(
-                            R.string.core_voice_download_space_error,
-                            (needed / 1e6).roundToInt().toString(),
-                        )
-                    }
-                    var done = 0L
-                    for (f in files) {
-                        val target = file(filesDir, f.name)
-                        if (target.length() != f.bytes) {
-                            PinnedDownload.fetch(f.url, target, f.bytes, f.sha256, "$DIR/$id/${f.name}", NetSource.DOWNLOAD_WHISPER) {
-                                _status.value = Status.Downloading(done + it, bytes)
-                            }
-                        }
-                        done += f.bytes
-                    }
-                    _status.value = Status.Downloaded
-                } catch (e: CancellationException) {
-                    val have = onDisk(filesDir)
-                    _status.value = if (have > 0) Status.Paused(have, bytes) else Status.NotDownloaded
-                    throw e
-                } catch (e: PinnedDownload.FailedException) {
-                    _status.value = Status.Failed(e.messageRes, e.messageArg)
-                } catch (_: Exception) {
-                    _status.value = Status.Failed(OfflineBuild.download(CommonR.string.common_error_network))
-                }
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         fun cancel() {
             job?.cancel()
@@ -181,11 +137,8 @@ object VadModels {
 
         /** Deletes the files; a dictation already running keeps what it loaded. */
         fun delete(filesDir: File) {
-            cancel()
-            if (this === SMART_TURN) SmartTurn.release()
-            dir(filesDir).deleteRecursively()
-            _status.value = Status.NotDownloaded
-        }
+        // Disabled in custom slim build
+    }
     }
 
     // ---- A model of the user's own ----------------------------------------
@@ -203,10 +156,7 @@ object VadModels {
 
     /** The imported model's family, [SherpaNative.VAD_SILERO] or [SherpaNative.VAD_TEN]; null when there is none. */
     fun customKind(filesDir: File): Int? {
-        if (!customFile(filesDir).isFile) return null
-        return File(customFile(filesDir).parentFile, CUSTOM_KIND).takeIf { it.isFile }
-            ?.readText()?.trim()?.toIntOrNull()
-            ?.takeIf { it == SherpaNative.VAD_SILERO || it == SherpaNative.VAD_TEN }
+        return null
     }
 
     /** How an import went. */
@@ -256,12 +206,11 @@ object VadModels {
     }
 
     fun deleteCustom(filesDir: File) {
-        File(rootDir(filesDir), CUSTOM_DIR).deleteRecursively()
+        // Disabled in custom slim build
     }
 
     /** Deletes every download and the imported model. */
     fun deleteAll(filesDir: File) {
-        listOf(SILERO, FIRERED, SMART_TURN).forEach { it.delete(filesDir) }
-        rootDir(filesDir).deleteRecursively()
+        // Disabled in custom slim build
     }
 }

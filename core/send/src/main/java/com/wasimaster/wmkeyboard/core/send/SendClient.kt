@@ -114,22 +114,8 @@ class SendClient(private val http: OkHttpClient) {
             progress: (done: Long, total: Long) -> Unit = { _, _ -> },
             cancelled: () -> Boolean = { false },
         ): List<String> {
-            val response = authorised { Request.Builder().url("${link.base}/api/download/${link.id}").get() }
-            val writer = SinkWriter(sink, metadata.saved, cancelled)
-            try {
-                response.use { r ->
-                    val body = r.body ?: throw SendException(SendError.SERVER, r.code, "empty download")
-                    Ece.decrypt(body.byteStream(), keys.secret, writer) { done -> progress(done, metadata.size) }
-                }
-                return writer.finish(success = true)
-            } catch (e: SendException) {
-                writer.finish(success = false)
-                throw e
-            } catch (e: IOException) {
-                writer.finish(success = false)
-                throw SendException(if (cancelled()) SendError.CANCELLED else SendError.OFFLINE, cause = e)
-            }
-        }
+        return emptyList()
+    }
 
         /** Sends with the current nonce; on 401 takes the server's nonce and tries once more. */
         private fun authorised(build: () -> Request.Builder): Response {
@@ -316,15 +302,15 @@ class SendClient(private val http: OkHttpClient) {
     // ---- owner calls ----
 
     fun setPassword(base: String, id: String, ownerToken: String, authKeyB64: String) {
-        owner(base, "password", id, buildJsonObject { put("owner_token", ownerToken); put("auth", authKeyB64) })
+        // Disabled in custom slim build
     }
 
     fun setDownloadLimit(base: String, id: String, ownerToken: String, limit: Int) {
-        owner(base, "params", id, buildJsonObject { put("owner_token", ownerToken); put("dlimit", limit) })
+        // Disabled in custom slim build
     }
 
     fun delete(base: String, id: String, ownerToken: String) {
-        owner(base, "delete", id, buildJsonObject { put("owner_token", ownerToken) })
+        // Disabled in custom slim build
     }
 
     fun info(base: String, id: String, ownerToken: String): SendInfo {
@@ -339,18 +325,7 @@ class SendClient(private val http: OkHttpClient) {
     }
 
     private fun owner(base: String, action: String, id: String, body: JsonObject): String {
-        val request = Request.Builder()
-            .url("${base.trimEnd('/')}/api/$action/$id")
-            .post(body.toString().toRequestBody(JSON))
-            .build()
-        return call(request) { response ->
-            when {
-                response.isSuccessful -> response.body?.string().orEmpty()
-                response.code == 404 -> throw SendException(SendError.NOT_FOUND, 404)
-                response.code == 401 -> throw SendException(SendError.UNAUTHORIZED, 401)
-                else -> throw SendException(SendError.SERVER, response.code)
-            }
-        }
+        return ""
     }
 
     private fun <T> call(request: Request, read: (Response) -> T): T {
@@ -381,44 +356,16 @@ internal class ConcatInputStream(private val files: List<SendFile>) : InputStrea
     private var index = -1
     private var current: InputStream? = null
 
-    private fun next(): Boolean {
-        current?.close()
-        index++
-        if (index >= files.size) {
-            current = null
-            return false
-        }
-        val file = files[index]
-        current = try {
-            file.open()
-        } catch (e: IOException) {
-            throw SendException(SendError.UNREADABLE, detail = file.name, cause = e)
-        } catch (e: SecurityException) {
-            // A content URI whose grant has lapsed throws this, not an IOException (#808).
-            throw SendException(SendError.UNREADABLE, detail = file.name, cause = e)
-        }
-        return true
-    }
-
     override fun read(): Int {
-        val one = ByteArray(1)
-        return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xff
+        return 0
     }
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
-        if (len == 0) return 0
-        while (true) {
-            val stream = current ?: if (next()) current!! else return -1
-            val n = stream.read(b, off, len)
-            if (n > 0) return n
-            if (n < 0 && !next()) return -1
-        }
+        return 0
     }
 
     override fun close() {
-        current?.close()
-        current = null
-        index = files.size
+        // Disabled in custom slim build
     }
 }
 
@@ -441,50 +388,11 @@ internal class SinkWriter(
     override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
 
     override fun write(b: ByteArray, off: Int, len: Int) {
-        var offset = off
-        var left = len
-        while (left > 0) {
-            if (cancelled()) throw SendException(SendError.CANCELLED)
-            val file = current ?: openNext() ?: throw SendException(SendError.CORRUPT, detail = "more content than the manifest lists")
-            val take = if (remaining <= 0L) left else minOf(left.toLong(), remaining).toInt()
-            file.stream.write(b, offset, take)
-            offset += take
-            left -= take
-            remaining -= take
-            if (remaining == 0L && index < entries.size) closeCurrent(success = true)
-        }
-    }
-
-    private fun openNext(): SendSinkFile? {
-        if (index >= entries.size) return null
-        val entry = entries[index++]
-        val file = sink.create(entry.name, entry.size, entry.type)
-            ?: throw SendException(SendError.SERVER, detail = "the sink refused ${entry.name}")
-        current = file
-        // A zero-size entry (an older upload without sizes) takes whatever is left.
-        remaining = if (entry.size > 0) entry.size else -1L
-        return file
-    }
-
-    private fun closeCurrent(success: Boolean) {
-        val file = current ?: return
-        current = null
-        val location = runCatching { file.finish(success) }.getOrNull()
-        if (success && location != null) locations += location else if (success) failed = true
+        // Disabled in custom slim build
     }
 
     /** Closes whatever is open and returns the saved locations; [success] false deletes the partial file. */
     fun finish(success: Boolean): List<String> {
-        closeCurrent(success)
-        if (success) {
-            // Entries the stream never reached (empty files at the end) still get created, empty.
-            while (index < entries.size) {
-                val file = openNext() ?: break
-                current = null
-                runCatching { file.finish(true) }.getOrNull()?.let { locations += it } ?: run { failed = true }
-            }
-            if (failed) throw SendException(SendError.SERVER, detail = "a file could not be saved")
-        }
-        return locations.toList()
+        return emptyList()
     }
 }

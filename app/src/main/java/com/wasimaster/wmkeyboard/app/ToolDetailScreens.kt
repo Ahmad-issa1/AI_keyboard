@@ -32,6 +32,7 @@ import com.wasimaster.wmkeyboard.app.media.MusicApps
 import com.wasimaster.wmkeyboard.app.launcher.LauncherAppIcons
 import com.wasimaster.wmkeyboard.app.launcher.LauncherCombos
 import com.wasimaster.wmkeyboard.core.settings.SearchResultTap
+import com.wasimaster.wmkeyboard.core.settings.WikiSource
 import com.wasimaster.wmkeyboard.core.settings.PrivacyShadeSettings
 import com.wasimaster.wmkeyboard.core.settings.PrivacyShadeStyle
 import com.wasimaster.wmkeyboard.core.settings.LauncherOpenMode
@@ -140,6 +141,8 @@ import com.wasimaster.wmkeyboard.core.settings.MediaSendMode
 import com.wasimaster.wmkeyboard.core.settings.QrEccLevel
 import com.wasimaster.wmkeyboard.core.settings.StickerSuggestStyle
 import com.wasimaster.wmkeyboard.core.settings.StickerTriggerAction
+import com.wasimaster.wmkeyboard.core.settings.offersStickerTray
+import com.wasimaster.wmkeyboard.core.settings.offersStickersWhileTyping
 import com.wasimaster.wmkeyboard.core.tools.AltCalendar
 import com.wasimaster.wmkeyboard.core.tools.DeviceCalendar
 import com.wasimaster.wmkeyboard.core.settings.CalendarSaveMode
@@ -660,7 +663,7 @@ internal fun ToolDetailSettings(
         // over a text box of its own otherwise, its own screen for the clock,
         // the notes and the to-do list.
         val launchable = ToolLaunch.launchable(tool)
-        item(visible = launchable) {
+        item(visible = launchable, waitsOnSetting = false) {
             val context = LocalContext.current
             ActionRow(
                 R.string.tool_open_title,
@@ -676,13 +679,13 @@ internal fun ToolDetailSettings(
         }
         // Any tool with a panel can go on the home screen (#970). The clock,
         // notes and to-do list pin their own screens instead, further down.
-        item(visible = launchable && tool !in ScreenShortcutTools, level = SettingLevel.STANDARD) {
+        item(visible = launchable && tool !in ScreenShortcutTools, level = SettingLevel.STANDARD, waitsOnSetting = false) {
             ToolHomeScreenShortcutRow(tool)
         }
         // An entry of its own in the app list, and a line in the menu a press
         // and hold on the app icon opens: Tools › Shortcuts to tools has them
         // for every tool at once.
-        item(visible = launchable, level = SettingLevel.STANDARD) {
+        item(visible = launchable, level = SettingLevel.STANDARD, waitsOnSetting = false) {
             val context = LocalContext.current
             var listed by remember(tool) { mutableStateOf(ToolAppList.isShown(context, tool)) }
             ToggleSetting(
@@ -694,7 +697,7 @@ internal fun ToolDetailSettings(
                 listed = on
             }
         }
-        item(visible = launchable, level = SettingLevel.STANDARD) {
+        item(visible = launchable, level = SettingLevel.STANDARD, waitsOnSetting = false) {
             val context = LocalContext.current
             var inMenu by remember(tool) { mutableStateOf(AppIconMenu.contains(context, tool)) }
             ToggleSetting(
@@ -858,6 +861,7 @@ internal fun ToolDetailSettings(
                 item(
                     visible = ChannelFeatures.SPLIT_SCREEN_HELPER && AppLaunchModes.splitHelperApplies,
                     level = SettingLevel.ADVANCED,
+                    waitsOnSetting = false,
                 ) {
                     NavRow(
                         R.string.tooldetail_launcher_split_helper_title,
@@ -906,7 +910,7 @@ internal fun ToolDetailSettings(
                 item(level = SettingLevel.ADVANCED) {
                     LauncherShizukuRow()
                 }
-                item(visible = ShellAccess.suPresent, level = SettingLevel.ADVANCED) {
+                item(visible = ShellAccess.suPresent, level = SettingLevel.ADVANCED, waitsOnSetting = false) {
                     ToggleSetting(
                         R.string.tooldetail_launcher_root_title,
                         stringResource(R.string.tooldetail_launcher_root_subtitle),
@@ -1352,6 +1356,15 @@ internal fun ToolDetailSettings(
                         default = SettingsDefaults.weather.autoFetch,
                     ) { scope.launch { repository.setWeatherAutoFetch(it) } }
                 }
+                item(level = SettingLevel.STANDARD) {
+                    ToggleSetting(
+                        R.string.tooldetail_weather_moon_title,
+                        stringResource(R.string.tooldetail_weather_moon_subtitle),
+                        settings.watch { it.weather.showMoon },
+                        info = stringResource(R.string.tooldetail_weather_moon_info),
+                        default = SettingsDefaults.weather.showMoon,
+                    ) { scope.launch { repository.setWeatherShowMoon(it) } }
+                }
                 item(level = SettingLevel.ADVANCED) {
                     val weatherMinutesFormat = stringResource(R.string.values_minutes)
                     SliderSetting(
@@ -1440,6 +1453,8 @@ internal fun ToolDetailSettings(
                     ) { scope.launch { repository.setHijriAdjustDays(it.roundToInt()) } }
                 }
             }
+            CalendarHolidaysGroup(repository, settings)
+            CalendarOnThisDayGroup(repository, settings)
             CalendarNewEventRows(repository, settings)
             WmCalendarLinkGroup()
             // The forecast is fetched, so the offline build leaves the group out.
@@ -1625,7 +1640,7 @@ internal fun ToolDetailSettings(
                         },
                     ) { scope.launch { repository.setCameraSearchWith(it) } }
                 }
-                item(visible = onWeb && !OfflineBuild.isThisBuild) {
+                item(visible = onWeb && !OfflineBuild.isThisBuild, waitsOnSetting = !OfflineBuild.isThisBuild) {
                     ChoiceSetting(
                         R.string.tooldetail_camera_search_engine_title,
                         info = stringResource(R.string.tooldetail_camera_search_engine_info),
@@ -2609,7 +2624,7 @@ internal fun ToolDetailSettings(
                 }
                 // Only a choice where ML Kit is in the build: without it
                 // zinnia is all Chinese and Japanese have.
-                item(visible = HandwritingModels.mlKitInBuild, level = SettingLevel.ADVANCED) {
+                item(visible = HandwritingModels.mlKitInBuild, level = SettingLevel.ADVANCED, waitsOnSetting = false) {
                     ToggleSetting(
                         R.string.tooldetail_handwriting_zinnia_title,
                         stringResource(R.string.tooldetail_handwriting_zinnia_subtitle),
@@ -2700,7 +2715,7 @@ internal fun ToolDetailSettings(
                 // Issue #386. Automatic rides on Android's own stylus
                 // handwriting, which only exists from Android 14; below that
                 // the row would offer a choice of one.
-                item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE, waitsOnSetting = false) {
                     ChoiceSetting(
                         title = R.string.tooldetail_handwriting_full_screen_title,
                         subtitle = stringResource(R.string.tooldetail_handwriting_full_screen_subtitle),
@@ -2804,6 +2819,25 @@ internal fun ToolDetailSettings(
             WmTranslateLinkGroup()
             SettingsGroup(stringResource(R.string.tooldetail_options_group)) {
                 item { TranslateLanguageSetting(repository, settings) }
+                // Issue #1624: no Insert to press, and half the height while typing.
+                item {
+                    ToggleSetting(
+                        R.string.tooldetail_translate_type_into_field_title,
+                        stringResource(R.string.tooldetail_translate_type_into_field_subtitle),
+                        settings.watch { it.translate.typeIntoField },
+                        default = SettingsDefaults.translate.typeIntoField,
+                        info = stringResource(R.string.tooldetail_translate_type_into_field_info),
+                    ) { scope.launch { repository.setTranslateTypeIntoField(it) } }
+                }
+                item {
+                    ToggleSetting(
+                        R.string.tooldetail_translate_small_panel_title,
+                        stringResource(R.string.tooldetail_translate_small_panel_subtitle),
+                        settings.watch { it.translate.smallPanel },
+                        default = SettingsDefaults.translate.smallPanel,
+                        info = stringResource(R.string.tooldetail_translate_small_panel_info),
+                    ) { scope.launch { repository.setTranslateSmallPanel(it) } }
+                }
                 item {
                     ToggleSetting(
                         R.string.tooldetail_translate_clear_on_insert_title,
@@ -2938,6 +2972,7 @@ internal fun ToolDetailSettings(
                 // Decides which rows the suggest group holds; the rows read
                 // everything else.
                 val stickerSuggest = settings.watch { it.gif.stickerSuggest }
+                val stickerTiming = settings.watch { it.offersStickersWhileTyping to it.offersStickerTray }
                 SettingsGroup(stringResource(R.string.tooldetail_sticker_packs_group)) {
                     item {
                         NavRow(
@@ -3036,6 +3071,7 @@ internal fun ToolDetailSettings(
                             ) { scope.launch { repository.setStickerSuggestMagnify(it) } }
                         }
                     }
+                    stickerTimingRows(repository, settings, scope, waits = stickerTiming.first, tray = stickerTiming.second)
                 }
             }
             SettingsGroup(stringResource(R.string.tooldetail_media_layout_group), level = SettingLevel.STANDARD) {
@@ -3618,7 +3654,7 @@ internal fun ToolDetailSettings(
                             onClick = { openSpellCheckerSettings(context) },
                         )
                     }
-                    item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, level = SettingLevel.ADVANCED) {
+                    item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, level = SettingLevel.ADVANCED, waitsOnSetting = false) {
                         ToggleSetting(
                             R.string.tooldetail_grammar_no_suggestions_title,
                             stringResource(
@@ -3641,7 +3677,22 @@ internal fun ToolDetailSettings(
                 stringResource(R.string.tooldetail_options_group),
                 info = stringResource(R.string.tooldetail_wiki_info),
             ) {
-                item {
+                item(visible = !OfflineBuild.isThisBuild, waitsOnSetting = false) {
+                    ChoiceSetting(
+                        R.string.tooldetail_wiki_source_title,
+                        subtitle = stringResource(R.string.tooldetail_wiki_source_subtitle),
+                        options = listOf(
+                            WikiSource.ONLINE to stringResource(R.string.tooldetail_wiki_source_online),
+                            WikiSource.ONLINE_THEN_FILES to stringResource(R.string.tooldetail_wiki_source_online_files),
+                            WikiSource.FILES_THEN_ONLINE to stringResource(R.string.tooldetail_wiki_source_files_online),
+                            WikiSource.FILES to stringResource(R.string.tooldetail_wiki_source_files),
+                        ),
+                        selected = settings.watch { it.webSearch.wikiSource },
+                        default = SettingsDefaults.webSearch.wikiSource,
+                        info = stringResource(R.string.tooldetail_wiki_source_info),
+                    ) { scope.launch { repository.setWikiSource(it) } }
+                }
+                item(visible = !OfflineBuild.isThisBuild, waitsOnSetting = false) {
                     TextFieldSetting(
                         label = stringResource(R.string.tooldetail_wiki_language_label),
                         value = settings.watch { it.webSearch.wikiLanguage },
@@ -3674,6 +3725,7 @@ internal fun ToolDetailSettings(
                     }
                 }
             }
+            ZimFilesGroup()
         }
         ToolbarTool.SYMBOLS -> {
             SettingsGroup(
@@ -3728,6 +3780,15 @@ internal fun ToolDetailSettings(
                     default = SettingsDefaults.calcPhoneLayout,
                     info = stringResource(R.string.tooldetail_calc_phone_layout_info),
                 ) { scope.launch { repository.setCalcPhoneLayout(it) } }
+            }
+            item(level = SettingLevel.STANDARD) {
+                ToggleSetting(
+                    R.string.tooldetail_calc_paper_title,
+                    stringResource(R.string.tooldetail_calc_paper_subtitle),
+                    settings.watch { it.toolbox.calcPaper },
+                    default = SettingsDefaults.toolbox.calcPaper,
+                    info = stringResource(R.string.tooldetail_calc_paper_info),
+                ) { scope.launch { repository.setCalcPaper(it) } }
             }
             item(level = SettingLevel.ADVANCED) {
                 SliderSetting(
@@ -3794,7 +3855,7 @@ internal fun ToolDetailSettings(
                         onClick = { onNavigate("typing/chips") },
                     )
                 }
-                item(level = SettingLevel.STANDARD) {
+                item(visible = !OfflineBuild.isThisBuild, level = SettingLevel.STANDARD, waitsOnSetting = false) {
                     ToggleSetting(
                         R.string.tooldetail_currency_auto_fetch_title,
                         stringResource(R.string.tooldetail_currency_auto_fetch_subtitle),
@@ -3839,7 +3900,7 @@ internal fun ToolDetailSettings(
                         default = SettingsDefaults.currencyLabel,
                     ) { scope.launch { repository.setCurrencyLabel(it) } }
                 }
-                item(level = SettingLevel.ADVANCED) {
+                item(visible = !OfflineBuild.isThisBuild, level = SettingLevel.ADVANCED, waitsOnSetting = false) {
                     SliderSetting(
                         R.string.tooldetail_currency_refresh_title,
                         subtitle = stringResource(R.string.tooldetail_currency_refresh_subtitle),
@@ -3851,6 +3912,7 @@ internal fun ToolDetailSettings(
                     ) { scope.launch { repository.setCurrencyCacheHours(it.toInt()) } }
                 }
             }
+            RatesPasteGroup()
             // Where rates come from, best first; the next is asked when one fails.
             ProvidersGroup(
                 repository,
@@ -3890,7 +3952,7 @@ internal fun ToolDetailSettings(
                             info = stringResource(R.string.tooldetail_crypto_decimals_info),
                         ) { scope.launch { repository.setCryptoDecimals(it.toInt()) } }
                     }
-                    item(level = SettingLevel.ADVANCED) {
+                    item(visible = !OfflineBuild.isThisBuild, level = SettingLevel.ADVANCED, waitsOnSetting = false) {
                         SliderSetting(
                             R.string.tooldetail_crypto_refresh_title,
                             subtitle = stringResource(R.string.tooldetail_crypto_refresh_subtitle),
@@ -4348,7 +4410,7 @@ internal fun ToolDetailSettings(
         item { ToolSwipeRow(repository, settings, tool, up = true) }
         item { ToolSwipeRow(repository, settings, tool, up = false) }
         // A tap that opens the tool in its floating box (#1259), for a tool that has one.
-        item(visible = tool.floats) {
+        item(visible = tool.floats, waitsOnSetting = false) {
             ToggleSetting(
                 title = R.string.tooldetail_float_on_tap_title,
                 subtitle = stringResource(R.string.tooldetail_float_on_tap_subtitle),
@@ -4359,7 +4421,7 @@ internal fun ToolDetailSettings(
             )
         }
         // This tool's box on a tap outside it (#1262), set apart from every other box's.
-        item(visible = tool.floats) {
+        item(visible = tool.floats, waitsOnSetting = false) {
             ToggleSetting(
                 title = R.string.tooldetail_box_close_outside_title,
                 subtitle = stringResource(R.string.tooldetail_box_close_outside_subtitle),
@@ -4950,7 +5012,7 @@ private fun ToolKeywordSetting(
                 ),
             ) { scope.launch { repository.setToolKeywordCaseSensitive(tool, it) } }
         }
-        item(visible = saved != defaults) {
+        item(visible = saved != defaults, waitsOnSetting = false) {
             WmRow(
                 title = stringResource(CommonR.string.common_reset_defaults),
                 subtitle = defaults.joinToString(", "),
@@ -6189,7 +6251,7 @@ private fun TrackpadMouseSettings(repository: SettingsRepository, settings: Live
         }
         // Shizuku's door, for anyone who has it: the master switch and the
         // row that gets, starts or allows it, as on the permissions page.
-        item(visible = enabled && ShellFeatures.offered) {
+        item(visible = enabled && ShellFeatures.offered, waitsOnSetting = ShellFeatures.offered) {
             ToggleSetting(
                 R.string.tooldetail_trackpad_mouse_shizuku_title,
                 stringResource(R.string.tooldetail_trackpad_mouse_shizuku_subtitle),
@@ -6200,7 +6262,7 @@ private fun TrackpadMouseSettings(repository: SettingsRepository, settings: Live
                 ShellFeatures.setEnabled(context, it)
             }
         }
-        item(visible = enabled && ShellFeatures.offered && shellOn) { LauncherShizukuRow() }
+        item(visible = enabled && ShellFeatures.offered && shellOn, waitsOnSetting = ShellFeatures.offered) { LauncherShizukuRow() }
         item(visible = enabled) {
             SliderSetting(
                 R.string.tooldetail_trackpad_pointer_speed_title,

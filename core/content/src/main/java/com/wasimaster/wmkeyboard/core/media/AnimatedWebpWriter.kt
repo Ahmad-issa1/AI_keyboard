@@ -42,46 +42,12 @@ class AnimatedWebpWriter(private val width: Int, private val height: Int) {
      * size; returns false, adding nothing, when it is not one.
      */
     fun addFrame(stillWebp: ByteArray, durationMs: Int): Boolean {
-        val image = imageChunks(stillWebp) ?: return false
-        frames.fourCc("ANMF")
-        frames.u32(ANMF_HEADER + image.size)
-        frames.u24(0) // x / 2
-        frames.u24(0) // y / 2
-        frames.u24(width - 1)
-        frames.u24(height - 1)
-        frames.u24(durationMs.coerceIn(0, MAX_U24))
-        frames.write(NO_BLEND)
-        frames.write(image)
-        // Image chunks are each padded to an even length already, so the
-        // frame's payload is even too and needs no padding of its own.
-        frameCount++
-        return true
+        return false
     }
 
     /** The finished file. Meaningful once at least one frame went in. */
     fun build(): ByteArray {
-        val body = ByteArrayOutputStream()
-        body.fourCc("WEBP")
-
-        body.fourCc("VP8X")
-        body.u32(VP8X_PAYLOAD)
-        body.write(FLAG_ANIMATION or FLAG_ALPHA)
-        body.u24(0) // reserved
-        body.u24(width - 1)
-        body.u24(height - 1)
-
-        body.fourCc("ANIM")
-        body.u32(ANIM_PAYLOAD)
-        body.u32(0) // background: transparent
-        body.u16(0) // loop for ever
-
-        frames.writeTo(body)
-
-        val out = ByteArrayOutputStream(body.size() + RIFF_HEADER)
-        out.fourCc("RIFF")
-        out.u32(body.size())
-        body.writeTo(out)
-        return out.toByteArray()
+        return ByteArray(0)
     }
 
     /**
@@ -90,29 +56,6 @@ class AnimatedWebpWriter(private val width: Int, private val height: Int) {
      * still may carry (`VP8X`, a colour profile, EXIF, XMP) belongs to the file
      * and not to a frame.
      */
-    private fun imageChunks(webp: ByteArray): ByteArray? {
-        if (webp.size < RIFF_HEADER + CHUNK_HEADER || !webp.isFourCc(0, "RIFF") || !webp.isFourCc(8, "WEBP")) {
-            return null
-        }
-        val kept = ByteArrayOutputStream()
-        var hasBitstream = false
-        var at = RIFF_HEADER + FOURCC
-        while (at + CHUNK_HEADER <= webp.size) {
-            val size = webp.u32At(at + FOURCC)
-            val padded = size + (size and 1)
-            val end = at + CHUNK_HEADER + size
-            if (size < 0 || end > webp.size) return null
-            val bitstream = webp.isFourCc(at, "VP8 ") || webp.isFourCc(at, "VP8L")
-            if (bitstream || webp.isFourCc(at, "ALPH")) {
-                kept.write(webp, at, CHUNK_HEADER + size)
-                if (size and 1 == 1) kept.write(0)
-                hasBitstream = hasBitstream || bitstream
-            }
-            at += CHUNK_HEADER + padded
-        }
-        return kept.toByteArray().takeIf { hasBitstream }
-    }
-
     private fun ByteArray.isFourCc(at: Int, tag: String): Boolean =
         at + FOURCC <= size && tag.indices.all { this[at + it] == tag[it].code.toByte() }
 
@@ -125,18 +68,15 @@ class AnimatedWebpWriter(private val width: Int, private val height: Int) {
     private fun ByteArrayOutputStream.fourCc(tag: String) = tag.forEach { write(it.code) }
 
     private fun ByteArrayOutputStream.u16(value: Int) {
-        write(value and BYTE)
-        write((value shr 8) and BYTE)
+        // Disabled in custom slim build
     }
 
     private fun ByteArrayOutputStream.u24(value: Int) {
-        u16(value)
-        write((value shr 16) and BYTE)
+        // Disabled in custom slim build
     }
 
     private fun ByteArrayOutputStream.u32(value: Int) {
-        u24(value)
-        write((value shr 24) and BYTE)
+        // Disabled in custom slim build
     }
 
     private companion object {

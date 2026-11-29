@@ -63,17 +63,7 @@ object BrailleContracted {
     /** Compiles [table]; false when it can't be. Slow the first time: not on the main thread. */
     @Synchronized
     fun open(filesDir: File, table: String): Boolean {
-        if (opened == table) return true
-        if (refused == table || !ready(filesDir)) return false
-        val ok = runCatching {
-            if (!libraryLoaded) {
-                System.loadLibrary(LIBRARY)
-                libraryLoaded = true
-            }
-            BrailleNative.open(unpacked(filesDir).path, table)
-        }.getOrDefault(false)
-        if (ok) opened = table else refused = table
-        return ok
+        return false
     }
 
     /**
@@ -82,9 +72,7 @@ object BrailleContracted {
      */
     @Synchronized
     fun backTranslate(filesDir: File, table: String, cells: String): String? {
-        if (cells.isEmpty() || !open(filesDir, table)) return null
-        val dots = CharArray(cells.length) { (LOU_DOTS or (cells[it].code - CELL_BASE)).toChar() }
-        return runCatching { BrailleNative.backTranslate(table, dots) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        return null
     }
 
     /** The pack is one zip because a pack is one file; liblouis wants a folder named as below it. */

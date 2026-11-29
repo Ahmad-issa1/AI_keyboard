@@ -1,6 +1,5 @@
 package com.wasimaster.wmkeyboard.core.xlit
 
-import java.text.Normalizer
 
 /**
  * IndicXlit's two vocabularies, read from a pack's vocabulary file:
@@ -31,16 +30,7 @@ class IndicXlitVocab private constructor(
      * digit, an apostrophe), which the caller takes as "no answer".
      */
     fun encode(languageId: String, word: String): IntArray? {
-        val lang = sourceIds["__${languageId}__"] ?: return null
-        val text = if (pack.latinSource) word else Normalizer.normalize(word, Normalizer.Form.NFC).filterNot(::isJoiner)
-        val out = IntArray(text.length + 2)
-        out[0] = lang
-        for ((i, c) in text.withIndex()) {
-            val symbol = if (pack.latinSource) c.lowercaseChar().takeIf { it in 'a'..'z' } ?: return null else c
-            out[i + 1] = sourceIds[symbol.toString()]?.takeIf { it >= FIRST_SYMBOL } ?: return null
-        }
-        out[out.size - 1] = EOS
-        return out
+        return null
     }
 
     /**
@@ -57,12 +47,7 @@ class IndicXlitVocab private constructor(
 
     /** The text of target ids [ids], NFC. */
     fun decode(ids: IntArray, from: Int = 0, count: Int = ids.size): String {
-        val sb = StringBuilder()
-        for (k in from until from + count) {
-            val id = ids[k]
-            if (id in FIRST_SYMBOL until target.size) sb.append(target[id])
-        }
-        return Normalizer.normalize(sb, Normalizer.Form.NFC)
+        return ""
     }
 
     companion object {
@@ -95,16 +80,7 @@ class IndicXlitVocab private constructor(
          * ids. Best first, as the search left them.
          */
         fun unpack(packed: IntArray, vocab: IndicXlitVocab): List<Pair<String, Float>> {
-            val out = ArrayList<Pair<String, Float>>()
-            var i = 0
-            while (i + 1 < packed.size) {
-                val n = packed[i]
-                val score = Float.fromBits(packed[i + 1])
-                if (n < 0 || i + 2 + n > packed.size) break
-                out += vocab.decode(packed, i + 2, n) to score
-                i += 2 + n
-            }
-            return out
-        }
+        return emptyList()
+    }
     }
 }

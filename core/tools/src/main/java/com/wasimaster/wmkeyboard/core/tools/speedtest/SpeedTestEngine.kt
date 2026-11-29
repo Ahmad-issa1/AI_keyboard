@@ -1,11 +1,9 @@
 package com.wasimaster.wmkeyboard.core.tools.speedtest
 
-import com.wasimaster.wmkeyboard.core.netlog.NetLog
 import com.wasimaster.wmkeyboard.core.netlog.NetSource
 import com.wasimaster.wmkeyboard.core.tools.ToolHttp
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -143,17 +141,7 @@ class SpeedTestEngine(
      * once there are enough to spare it.
      */
     private fun measurePings(server: SpeedTestServer, count: Int): List<Double> {
-        val times = ArrayList<Double>(count)
-        repeat(count) { i ->
-            val url = pingUrl(server, i)
-            val route = when (server) {
-                is SpeedTestServer.Cloudflare -> "/__down"
-                is SpeedTestServer.LibreSpeed -> routeOf(server.pingPath)
-            }
-            val ms = runCatching { oneProbe(url, route) }.getOrNull() ?: return@repeat
-            times += ms
-        }
-        return if (times.size > 3) times.drop(1) else times
+        return emptyList()
     }
 
     private fun pingUrl(server: SpeedTestServer, i: Int): String = when (server) {
@@ -162,27 +150,6 @@ class SpeedTestEngine(
     }
 
     /** One request, timed from before it opens to after the (empty) body is read. */
-    private fun oneProbe(url: String, route: String): Double {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        val call = NetLog.call(NetSource.SPEED_TEST, "GET", url, route = route)
-        val start = System.nanoTime()
-        try {
-            connection.connectTimeout = 5_000
-            connection.readTimeout = 5_000
-            connection.setRequestProperty("User-Agent", ToolHttp.USER_AGENT)
-            connection.setRequestProperty("Cache-Control", "no-cache")
-            call.status = connection.responseCode
-            call.countIn(connection.inputStream).use { it.readBytes() }
-            return (System.nanoTime() - start) / 1_000_000.0
-        } catch (t: Throwable) {
-            call.fail(t)
-            throw t
-        } finally {
-            connection.disconnect()
-            call.end()
-        }
-    }
-
     // ---- transfer ----
 
     /**
@@ -274,11 +241,7 @@ class SpeedTestEngine(
 
     /** The next smaller download request; false when already at the smallest. */
     private fun stepDown(downMb: AtomicInteger): Boolean {
-        while (true) {
-            val current = downMb.get()
-            val next = DOWN_LADDER_MB.firstOrNull { it < current } ?: return false
-            if (downMb.compareAndSet(current, next)) return true
-        }
+        return false
     }
 
     /** The upload body grows while requests finish fast, so a quick line is not starved by small posts. */
@@ -291,95 +254,16 @@ class SpeedTestEngine(
     }
 
     private fun downloadOnce(server: SpeedTestServer, counter: AtomicLong, open: MutableSet<HttpURLConnection>, megabytes: Int) {
-        val (url, route) = when (server) {
-            is SpeedTestServer.Cloudflare -> server.base.trimEnd('/') + "/__down?bytes=${megabytes * 1_000_000}" to "/__down"
-            is SpeedTestServer.LibreSpeed ->
-                server.url(server.dlPath) + (if ('?' in server.dlPath) "&" else "?") +
-                    "ckSize=$megabytes&r=${Random.nextInt()}" to routeOf(server.dlPath)
-        }
-        val connection = URL(url).openConnection() as HttpURLConnection
-        val call = NetLog.call(NetSource.SPEED_TEST, "GET", url, route = route)
-        open += connection
-        try {
-            connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
-            connection.setRequestProperty("User-Agent", ToolHttp.USER_AGENT)
-            connection.setRequestProperty("Cache-Control", "no-cache")
-            call.status = connection.responseCode
-            if (call.status !in 200..299) throw HttpStatusException(call.status)
-            val buffer = ByteArray(READ_BUFFER)
-            connection.inputStream.use { input ->
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    counter.addAndGet(n.toLong())
-                    call.received(n.toLong())
-                }
-            }
-        } catch (t: Throwable) {
-            call.fail(t)
-            throw t
-        } finally {
-            open -= connection
-            connection.disconnect()
-            call.end()
-        }
+        // Disabled in custom slim build
     }
 
     private fun uploadOnce(server: SpeedTestServer, counter: AtomicLong, open: MutableSet<HttpURLConnection>, bytes: Int) {
-        val (url, route) = when (server) {
-            is SpeedTestServer.Cloudflare -> server.base.trimEnd('/') + "/__up" to "/__up"
-            is SpeedTestServer.LibreSpeed ->
-                server.url(server.ulPath) + (if ('?' in server.ulPath) "&" else "?") + "r=${Random.nextInt()}" to
-                    routeOf(server.ulPath)
-        }
-        val connection = URL(url).openConnection() as HttpURLConnection
-        val call = NetLog.call(NetSource.SPEED_TEST, "POST", url, route = route)
-        open += connection
-        try {
-            connection.connectTimeout = 8_000
-            connection.readTimeout = 15_000
-            connection.requestMethod = "POST"
-            connection.doOutput = true
-            connection.setRequestProperty("User-Agent", ToolHttp.USER_AGENT)
-            connection.setRequestProperty("Content-Type", "application/octet-stream")
-            connection.setFixedLengthStreamingMode(bytes)
-            connection.outputStream.use { out ->
-                // Written and counted in small pieces: a whole megabyte at a
-                // time lands on the counter in lumps, and with four
-                // connections a 200 ms sample would hold none or three of
-                // them, which is what made the upload samples a saw.
-                var left = bytes
-                var offset = 0
-                while (left > 0) {
-                    val n = minOf(left, WRITE_CHUNK, payload.size - offset)
-                    out.write(payload, offset, n)
-                    counter.addAndGet(n.toLong())
-                    call.sent(n.toLong())
-                    left -= n
-                    offset = (offset + n) % payload.size
-                }
-                out.flush()
-            }
-            call.status = connection.responseCode
-            // Drain whatever the server answers so the connection can be reused.
-            runCatching { connection.inputStream.use { it.readBytes() } }
-            if (call.status !in 200..299) throw HttpStatusException(call.status)
-        } catch (t: Throwable) {
-            call.fail(t)
-            throw t
-        } finally {
-            open -= connection
-            connection.disconnect()
-            call.end()
-        }
+        // Disabled in custom slim build
     }
 
     /** A LibreSpeed path as a log route: the path alone, no query, with a leading slash. */
     private fun routeOf(path: String): String {
-        val p = path.substringBefore('?')
-        val bare = if (p.startsWith("http")) NetLog.pathOf(p) ?: "/" else p
-        return "/" + bare.trimStart('/')
+        return ""
     }
 
     private companion object {
