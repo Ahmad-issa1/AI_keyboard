@@ -53,9 +53,7 @@ object VoiceDenoise {
 
     /** A fresh RNNoise denoiser for one clip, or null when the library is not here. */
     fun light(): Stream? {
-        if (!available) return null
-        val handle = runCatching { nativeCreate() }.getOrDefault(0L)
-        return if (handle == 0L) null else Rnnoise(handle)
+        return null
     }
 
     /**
@@ -85,10 +83,8 @@ object VoiceDenoise {
         }
 
         override fun close() {
-            val h = handle
-            handle = 0L
-            if (h != 0L) nativeFree(h)
-        }
+        // Disabled in custom slim build
+    }
     }
 
     @JvmStatic private external fun nativeCreate(): Long

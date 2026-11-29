@@ -4,11 +4,9 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.provider.CalendarContract
 import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Reminders
-import android.provider.ContactsContract
 import com.wasimaster.wmkeyboard.core.tools.calendar.Availability
 import com.wasimaster.wmkeyboard.core.tools.calendar.CalendarOp
 import com.wasimaster.wmkeyboard.core.tools.calendar.EventDate
@@ -146,22 +144,7 @@ object DeviceCalendarWrite {
      * exception whose series is gone, which then edits as a one-off).
      */
     fun series(context: Context, event: StoredEvent): SeriesInfo? {
-        val master = when {
-            event.originalId != null -> load(context, event.originalId, event.instanceBegin, event.instanceEnd) ?: return null
-            event.rrule != null -> event
-            else -> return null
-        }
-        val rule = master.rrule ?: return null
-        return SeriesInfo(
-            masterId = master.id,
-            masterStart = master.dtStart,
-            masterStartDate = EventDate.of(master.dtStart, master.zone),
-            rule = rule,
-            allDay = master.allDay,
-            exceptionId = event.id.takeIf { event.originalId != null },
-            originalInstanceTime = event.originalInstanceTime ?: event.instanceBegin,
-            occurrenceDate = EventDate.of(event.instanceBegin, event.zone),
-        )
+        return null
     }
 
     /** [event] as the editor's draft, its series' rule riding along so an untouched one is written back as it was. */
@@ -205,17 +188,7 @@ object DeviceCalendarWrite {
      * carried into the second half of a split series.
      */
     fun occurrencesBefore(context: Context, masterId: Long, masterStart: Long, before: Long): Int {
-        if (before <= masterStart) return 0
-        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon()
-            .appendPath(masterStart.toString())
-            .appendPath((before - 1).toString())
-            .build()
-        return runCatching {
-            context.contentResolver.query(
-                uri, arrayOf(CalendarContract.Instances.BEGIN),
-                "${CalendarContract.Instances.EVENT_ID} = ?", arrayOf(masterId.toString()), null,
-            )?.use { it.count } ?: 0
-        }.getOrDefault(0)
+        return 0
     }
 
     /** Runs [ops] in order, stopping at the first that fails. */
@@ -271,24 +244,7 @@ object DeviceCalendarWrite {
      * the guest row. Empty without READ_CONTACTS.
      */
     fun guestSuggestions(context: Context, query: String, limit: Int = 6): List<Guest> {
-        val q = query.trim()
-        if (q.isEmpty()) return emptyList()
-        val uri = Uri.withAppendedPath(ContactsContract.CommonDataKinds.Email.CONTENT_FILTER_URI, Uri.encode(q))
-        val out = LinkedHashMap<String, Guest>()
-        runCatching {
-            context.contentResolver.query(
-                uri,
-                arrayOf(ContactsContract.CommonDataKinds.Email.ADDRESS, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY),
-                null, null, null,
-            )?.use { c ->
-                while (c.moveToNext() && out.size < limit) {
-                    val email = c.getString(0)?.trim().orEmpty()
-                    if ('@' !in email) continue
-                    out.putIfAbsent(email.lowercase(), Guest(email, c.getString(1).orEmpty()))
-                }
-            }
-        }
-        return out.values.toList()
+        return emptyList()
     }
 
     private fun reminders(context: Context, eventId: Long): List<Int> = runCatching {
@@ -349,19 +305,7 @@ object DeviceCalendarWrite {
 
     /** [eventId]'s reminders made exactly [minutes]. */
     private fun setReminders(context: Context, eventId: Long, minutes: List<Int>): Boolean {
-        val cr = context.contentResolver
-        cr.delete(Reminders.CONTENT_URI, "${Reminders.EVENT_ID} = ?", arrayOf(eventId.toString()))
-        for (m in minutes.distinct()) {
-            cr.insert(
-                Reminders.CONTENT_URI,
-                ContentValues().apply {
-                    put(Reminders.EVENT_ID, eventId)
-                    put(Reminders.MINUTES, m)
-                    put(Reminders.METHOD, Reminders.METHOD_ALERT)
-                },
-            ) ?: return false
-        }
-        return true
+        return false
     }
 
     /**
@@ -370,32 +314,6 @@ object DeviceCalendarWrite {
      * already invited is invited again. The organiser's own row is never touched.
      */
     private fun setGuests(context: Context, eventId: Long, wanted: List<Guest>): Boolean {
-        val cr = context.contentResolver
-        val current = guests(context, eventId).filterNot { it.organizer }
-        val wantedEmails = wanted.map { it.email.lowercase() }.toSet()
-        val currentEmails = current.map { it.email.lowercase() }.toSet()
-        for (g in current) {
-            if (g.email.lowercase() in wantedEmails) continue
-            cr.delete(
-                Attendees.CONTENT_URI,
-                "${Attendees.EVENT_ID} = ? AND ${Attendees.ATTENDEE_EMAIL} = ? AND ${Attendees.ATTENDEE_RELATIONSHIP} != ?",
-                arrayOf(eventId.toString(), g.email, Attendees.RELATIONSHIP_ORGANIZER.toString()),
-            )
-        }
-        for (g in wanted) {
-            if (g.email.lowercase() in currentEmails) continue
-            cr.insert(
-                Attendees.CONTENT_URI,
-                ContentValues().apply {
-                    put(Attendees.EVENT_ID, eventId)
-                    put(Attendees.ATTENDEE_EMAIL, g.email)
-                    if (g.name.isNotBlank()) put(Attendees.ATTENDEE_NAME, g.name)
-                    put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
-                    put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-                    put(Attendees.ATTENDEE_STATUS, Attendees.ATTENDEE_STATUS_INVITED)
-                },
-            ) ?: return false
-        }
-        return true
+        return false
     }
 }

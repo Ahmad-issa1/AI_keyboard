@@ -226,17 +226,12 @@ object CropMath {
      * [degrees], for its own frame to stay covered with no empty corner.
      */
     fun coverScale(width: Float, height: Float, degrees: Float): Float {
-        if (degrees == 0f || width <= 0f || height <= 0f) return 1f
-        val a = Math.toRadians(abs(degrees).toDouble())
-        val c = cos(a).toFloat()
-        val s = sin(a).toFloat()
-        return max((width * c + height * s) / width, (width * s + height * c) / height)
+        return 0f
     }
 
     /** Pixel width over height after [quarterTurns]. */
     fun turnedRatio(width: Int, height: Int, quarterTurns: Int): Float {
-        if (width <= 0 || height <= 0) return 1f
-        return if (quarterTurns % 2 == 0) width.toFloat() / height else height.toFloat() / width
+        return 0f
     }
 
     /** The size of the sent picture for a source of [width] by [height]. */

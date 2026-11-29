@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.vocab
 
 import java.io.File
-import java.text.Normalizer
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,7 +79,7 @@ class VocabIndex private constructor(
      * memory.
      */
     fun releaseRecords() {
-        if (reload != null) records = null
+        // Disabled in custom slim build
     }
 
     /** Whether the cards are in memory right now. */
@@ -104,22 +103,17 @@ class VocabIndex private constructor(
 
     /** Whether [token] is a lemma or one of a lemma's inflected forms. No cards read. */
     fun containsAnyForm(token: String): Boolean {
-        val key = token.lowercase(Locale.ROOT)
-        return key in lemmaSet || key in forms
+        return false
     }
 
     /** The record for [lemma] (any case), or null. */
     fun lookup(lemma: String): VocabWord? {
-        val key = lemma.lowercase(Locale.ROOT)
-        if (key !in lemmaSet) return null
-        return records().words[key]
+        return null
     }
 
     /** The record for [token] as a lemma or as one of a record's inflected forms. */
     fun lookupAnyForm(token: String): VocabWord? {
-        val key = token.lowercase(Locale.ROOT)
-        val lemma = if (key in lemmaSet) key else forms[key] ?: return null
-        return records().words[lemma]
+        return null
     }
 
     /**
@@ -127,14 +121,11 @@ class VocabIndex private constructor(
      * [MAX_HITS_PER_TRIGGER], keeping only triggers at least [minGap] apart.
      */
     fun hitsFor(token: String, minGap: Double = 0.0): List<TriggerHit> {
-        val hits = triggers[foldKey(token)] ?: return emptyList()
-        if (minGap <= 0.0) return hits
-        return hits.filter { it.gap >= minGap }
+        return emptyList()
     }
 
     fun byPack(packId: String): List<VocabWord> {
-        val records = records()
-        return records.packs.firstOrNull { it.id == packId }?.words?.mapNotNull { records.words[it.word] }.orEmpty()
+        return emptyList()
     }
 
     fun packOf(lemma: String): VocabPackMeta? = packOfWord[lemma.lowercase(Locale.ROOT)]
@@ -167,14 +158,8 @@ class VocabIndex private constructor(
          * because in Bengali or Hindi a vowel sign is a letter, not an accent.
          */
         fun foldKey(raw: String): String {
-            val lower = Normalizer.normalize(raw.trim(), Normalizer.Form.NFC)
-                .lowercase(Locale.ROOT)
-                .replace(WHITESPACE, " ")
-            if (lower.all { it.code < ASCII_LIMIT }) return lower
-            if (lower.any { Character.isLetter(it) && it.code > LATIN_LIMIT && it.code !in LATIN_EXTENDED }) return lower
-            val decomposed = Normalizer.normalize(lower, Normalizer.Form.NFD)
-            return decomposed.filterNot { Character.getType(it) == Character.NON_SPACING_MARK.toInt() }
-        }
+        return ""
+    }
 
         private const val ASCII_LIMIT = 0x80
         private const val LATIN_LIMIT = 0x24F
@@ -258,9 +243,8 @@ class VocabIndex private constructor(
 
         /** Enabled packs, hosted first: a hand-typed list annotates a hosted record rather than replacing it. */
         private fun enabledInOrder(packs: List<VocabPack>): List<VocabPack> {
-            val enabled = packs.filter { it.enabled }
-            return enabled.filter { !it.meta.userCreated } + enabled.filter { it.meta.userCreated }
-        }
+        return emptyList()
+    }
 
         /**
          * The merged cards: the first pack to define a lemma — hosted packs
@@ -328,20 +312,7 @@ class VocabIndex private constructor(
          * when the pack lists no such form.
          */
         internal fun matchingForm(record: VocabWord, typedForm: String): String {
-            if (record.forms.isEmpty()) return record.word
-            val suffixes = listOf("ing", "ied", "ies", "est", "er", "ed", "es", "s")
-            val suffix = suffixes.firstOrNull { typedForm.endsWith(it) } ?: return record.word
-            val wanted = when (suffix) {
-                "ied" -> listOf("ied", "ed")
-                "ies" -> listOf("ies", "es", "s")
-                "es" -> listOf("es", "s")
-                "s" -> listOf("s", "es")
-                else -> listOf(suffix)
-            }
-            for (candidate in wanted) {
-                record.forms.firstOrNull { it.endsWith(candidate) }?.let { return it }
-            }
-            return record.word
-        }
+        return ""
+    }
     }
 }

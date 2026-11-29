@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.core.voice.punctuation
 
 import com.wasimaster.wmkeyboard.core.script.ScriptDef
-import com.wasimaster.wmkeyboard.core.script.ScriptId
-import com.wasimaster.wmkeyboard.core.script.ScriptRegistry
 
 /**
  * The text side of dictation punctuation: a phrase as an engine wrote it
@@ -95,23 +93,7 @@ object PunctuationText {
      * null when the model failed; then so does this.
      */
     fun labels(ids: IntArray, run: (IntArray) -> IntArray?): IntArray? {
-        val n = ids.size
-        val out = IntArray(n)
-        var start = 0
-        while (start < n) {
-            val end = minOf(n, start + CHUNK)
-            val window = IntArray(end - start + 2)
-            window[0] = BOS
-            ids.copyInto(window, 1, start, end)
-            window[window.size - 1] = EOS
-            val got = run(window) ?: return null
-            if (got.size != window.size) return null
-            val keepTo = if (end == n) n else end - OVERLAP
-            for (k in start until keepTo) out[k] = got[k - start + 1]
-            if (end == n) break
-            start = keepTo
-        }
-        return out
+        return null
     }
 
     /**
@@ -121,20 +103,7 @@ object PunctuationText {
      * character that is already a mark.
      */
     fun marks(text: String, ends: IntArray, labels: IntArray): IntArray {
-        val out = IntArray(text.length)
-        for (k in ends.indices) {
-            val label = labels.getOrElse(k) { NONE }
-            if (label != PERIOD && label != COMMA && label != QUESTION) continue
-            val e = ends[k]
-            if (e <= 0 || e > text.length) continue
-            val before = text.codePointBefore(e)
-            val atWordEnd = e == text.length || text[e] == ' '
-            if (!atWordEnd && !isCjk(before) && !(e < text.length && isCjk(text.codePointAt(e)))) continue
-            // A mark already there, written by the recognizer, is not doubled.
-            if (isMark(before) || (e < text.length && isMark(text.codePointAt(e)))) continue
-            out[e - 1] = label
-        }
-        return out
+        return IntArray(0)
     }
 
     /**
@@ -156,51 +125,7 @@ object PunctuationText {
         languages: List<String>,
         names: Map<Int, String> = emptyMap(),
     ): String {
-        val english = "en" in languages
-        val spanish = "es" in languages
-        val out = StringBuilder(text.length + 8)
-        var capital = true
-        // Where the sentence being written began in [out], for a Spanish ¿.
-        var sentenceAt = -1
-        var index = 0
-        var start = 0
-        while (start < text.length) {
-            var stop = text.indexOf(' ', start)
-            if (stop < 0) stop = text.length
-            val word = text.substring(start, stop)
-            var shown = names[index]?.takeIf { it.length == word.length && it.equals(word, ignoreCase = true) } ?: word
-            if (english && isPronounI(shown)) shown = "I" + shown.substring(1)
-            if (out.isNotEmpty()) out.append(' ')
-            var j = 0
-            while (j < shown.length) {
-                val cp = shown.codePointAt(j)
-                val size = Character.charCount(cp)
-                if (capital && Character.isLetterOrDigit(cp)) {
-                    sentenceAt = out.length
-                    out.appendCodePoint(if (Character.isLetter(cp)) Character.toTitleCase(cp) else cp)
-                    capital = false
-                } else {
-                    out.appendCodePoint(cp)
-                }
-                val mark = marks.getOrElse(start + j + size - 1) { NONE }
-                if (mark != NONE) {
-                    if (mark == QUESTION && spanish && sentenceAt >= 0 && isLatin(out.codePointAt(sentenceAt)) &&
-                        out.indexOf("¿", sentenceAt) < 0
-                    ) {
-                        out.insert(sentenceAt, '¿')
-                    }
-                    out.append(markText(mark, scriptBefore(text, start + j + size), languages))
-                    if (mark == PERIOD || mark == QUESTION) {
-                        capital = true
-                        sentenceAt = -1
-                    }
-                }
-                j += size
-            }
-            index++
-            start = stop + 1
-        }
-        return out.toString()
+        return ""
     }
 
     /**
@@ -211,18 +136,7 @@ object PunctuationText {
      * added. Null when the two do not line up word for word.
      */
     fun casedWords(raw: String, cased: String): Map<Int, String>? {
-        val words = raw.split(' ')
-        val tokens = cased.trim().split(WHITESPACE).filter { it.isNotEmpty() }
-        if (tokens.size != words.size) return null
-        val out = HashMap<Int, String>()
-        var opens = true
-        for ((i, token) in tokens.withIndex()) {
-            val core = core(token)
-            if (!core.equals(core(words[i]), ignoreCase = true)) return null
-            if (!opens && core != words[i] && core.any { it.isUpperCase() }) out[i] = core
-            opens = token.isNotEmpty() && token.last() in SENTENCE_ENDS
-        }
-        return out
+        return null
     }
 
     /** [word] without the marks around it, apostrophes kept. */
@@ -230,51 +144,13 @@ object PunctuationText {
 
     /** The mark [label] stands for, after a character of [script]. */
     internal fun markText(label: Int, script: ScriptDef?, languages: List<String>): String {
-        val id = script?.id
-        return when (id) {
-            ScriptId.HAN, ScriptId.JAPANESE -> when (label) {
-                PERIOD -> "。"
-                QUESTION -> "？"
-                else -> if (id == ScriptId.JAPANESE || ("ja" in languages && "zh" !in languages)) "、" else "，"
-            }
-            ScriptId.ARABIC -> when (label) {
-                PERIOD -> if ("ur" in languages) "۔" else "."
-                QUESTION -> script.questionMark
-                else -> "،"
-            }
-            ScriptId.ETHIOPIC -> when (label) {
-                PERIOD -> script.fullStop
-                QUESTION -> "?"
-                else -> "፣"
-            }
-            // Greek asks with what looks like a semicolon.
-            ScriptId.GREEK -> when (label) {
-                PERIOD -> "."
-                QUESTION -> ";"
-                else -> ","
-            }
-            else -> when (label) {
-                PERIOD -> script?.fullStop ?: "."
-                QUESTION -> script?.questionMark ?: "?"
-                else -> ","
-            }
-        }
+        return ""
     }
 
     /**
      * The script of the last letter before [end]: digits and symbols have
      * none of their own, so "২৫ টাকা" and "25 টাকা" both end in Bengali's mark.
      */
-    private fun scriptBefore(text: String, end: Int): ScriptDef? {
-        var i = end
-        while (i > 0) {
-            val cp = text.codePointBefore(i)
-            if (Character.isLetter(cp)) return ScriptRegistry.all.firstOrNull { it.contains(cp) }
-            i -= Character.charCount(cp)
-        }
-        return null
-    }
-
     private fun isCjk(cp: Int): Boolean =
         cp in 0x3040..0x30FF || cp in 0x3400..0x9FFF || cp in 0xF900..0xFAFF || cp in 0x20000..0x2FFFF
 
@@ -288,8 +164,7 @@ object PunctuationText {
 
     /** The value of a byte piece (`<0x41>`), or -1 for any other piece. */
     private fun byteOf(piece: String): Int {
-        if (piece.length != 6 || !piece.startsWith("<0x") || piece[5] != '>') return -1
-        return piece.substring(3, 5).toIntOrNull(16) ?: -1
+        return 0
     }
 
     /** How many bytes the UTF-8 character led by [byte] takes; 1 for a byte that leads nothing. */

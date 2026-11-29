@@ -25,18 +25,6 @@
        photo picker instead, which needs none of them. ChannelFeatures in
        :core:common hides the matching settings rows.
     -->
-    <uses-permission
-        android:name="android.permission.READ_MEDIA_IMAGES"
-        tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.READ_MEDIA_VIDEO"
-        tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
-        tools:node="remove" />
 
     <!--
        The keyboard's file manager. Play keeps All files access for apps whose
@@ -47,10 +35,6 @@
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28"
-        tools:replace="android:maxSdkVersion" />
 
     <!--
        The clock tool's ring service. Play keeps the systemExempted

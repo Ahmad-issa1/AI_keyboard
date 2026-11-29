@@ -2,17 +2,10 @@ package com.wasimaster.wmkeyboard.core.voice.futoswipe
 
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.common.R as CommonR
-import com.wasimaster.wmkeyboard.core.download.DownloadException
-import com.wasimaster.wmkeyboard.core.download.FileDownloader
-import com.wasimaster.wmkeyboard.core.modules.NativeConsent
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtNative
 import com.wasimaster.wmkeyboard.core.voice.executorch.Tensor
-import com.wasimaster.wmkeyboard.voice.R
 import java.io.File
 import java.io.IOException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -103,19 +96,7 @@ object FutoSwipe {
      * with the built-in decoder. Opens the programs once and keeps them.
      */
     fun model(filesDir: File): FutoSwipeModel? {
-        loaded?.let { return it }
-        if (!NativeConsent.has(NativeConsent.FUTO) || !isDownloaded(filesDir) || !EtNative.available) return null
-        synchronized(this) {
-            loaded?.let { return it }
-            val dir = dir(filesDir)
-            val encoder = runCatching { EtNative.open(File(dir, ENCODER.name)) }.getOrNull() ?: return null
-            val decoder = runCatching { EtNative.open(File(dir, DECODER.name)) }.getOrNull()
-            if (decoder == null) {
-                encoder.close()
-                return null
-            }
-            return FutoSwipeModel(encoder, decoder).also { loaded = it }
-        }
+        return null
     }
 
     /** Closes the programs; the next [model] opens them again. */
@@ -123,10 +104,7 @@ object FutoSwipe {
     val isLoaded: Boolean get() = loaded != null
 
     fun release() {
-        synchronized(this) {
-            loaded?.close()
-            loaded = null
-        }
+        // Disabled in custom slim build
     }
 
     // ---- downloads ----
@@ -145,30 +123,12 @@ object FutoSwipe {
     val status: StateFlow<Status> = _status.asStateFlow()
 
     fun refresh(filesDir: File) {
-        if (job?.isActive == true) return
-        _status.value = if (isDownloaded(filesDir)) Status.Downloaded else Status.NotDownloaded
+        // Disabled in custom slim build
     }
 
     /** Fetches whatever is missing, once the licence has been agreed to. */
     fun start(filesDir: File) {
-        if (job?.isActive == true || !NativeConsent.has(NativeConsent.FUTO)) return
-        if (isDownloaded(filesDir)) {
-            _status.value = Status.Downloaded
-            return
-        }
-        _status.value = Status.Downloading(0L, bytes)
-        job = scope.launch {
-            _status.value = try {
-                download(filesDir)
-                Status.Downloaded
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Failed) {
-                Status.Failed(e.messageRes, e.messageArg)
-            } catch (_: Exception) {
-                Status.Failed(OfflineBuild.download(CommonR.string.common_error_network))
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -185,61 +145,19 @@ object FutoSwipe {
      * model runs. Blocking.
      */
     fun install(filesDir: File, source: File): Boolean {
-        val size = source.length()
-        val candidates = files.filter { it.bytes == size }
-        if (candidates.isEmpty()) return false
-        val digest = FileDownloader.sha256(source)
-        val file = candidates.firstOrNull { it.sha256.equals(digest, ignoreCase = true) } ?: return false
-        val dir = dir(filesDir).apply { mkdirs() }
-        val target = File(dir, file.name)
-        val staged = File(dir, file.name + ".import")
-        try {
-            source.inputStream().use { input -> staged.outputStream().use { input.copyTo(it) } }
-            target.delete()
-            if (!staged.renameTo(target)) throw IOException("could not move $target into place")
-        } finally {
-            staged.delete()
-        }
-        release()
-        refresh(filesDir)
-        return true
+        return false
     }
 
     fun delete(filesDir: File) {
-        job?.cancel()
-        release()
-        rootDir(filesDir).deleteRecursively()
-        _status.value = Status.NotDownloaded
+        // Disabled in custom slim build
     }
 
     private class Failed(@StringRes val messageRes: Int, val messageArg: String = "") : IOException()
 
     private suspend fun download(filesDir: File) {
-        val dir = dir(filesDir).apply { mkdirs() }
-        // An older revision's folder is dead weight once this one is complete.
-        dir.parentFile?.listFiles()?.filter { it != dir }?.forEach { it.deleteRecursively() }
-        var done = 0L
-        for (f in files) {
-            val target = File(dir, f.name)
-            if (!(target.isFile && target.length() == f.bytes)) fetch(f, target, done)
-            done += f.bytes
-        }
+        // Disabled in custom slim build
     }
 
-    private suspend fun fetch(f: ModelFile, target: File, base: Long) {
-        try {
-            FileDownloader.fetchVerified(f.url, target, f.bytes, f.sha256, NetSource.DOWNLOAD_GLIDE, what = f.path) { written ->
-                _status.value = Status.Downloading(base + written, bytes)
-            }
-        } catch (e: DownloadException) {
-            throw when (e) {
-                is DownloadException.Http -> Failed(R.string.core_voice_download_http_error, e.status.toString())
-                is DownloadException.Interrupted -> Failed(R.string.core_voice_download_interrupted_error)
-                is DownloadException.Blocked -> Failed(CommonR.string.common_error_download_held)
-                is DownloadException.WrongSize, is DownloadException.Mismatch -> Failed(R.string.core_voice_whistle_checksum_error)
-            }
-        }
-    }
 }
 
 /**
@@ -306,8 +224,7 @@ class FutoSwipeModel internal constructor(
     }.getOrNull()
 
     override fun close() {
-        encoder.close()
-        decoder.close()
+        // Disabled in custom slim build
     }
 
     private companion object {

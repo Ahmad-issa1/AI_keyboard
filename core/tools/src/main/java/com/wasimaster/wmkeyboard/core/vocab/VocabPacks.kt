@@ -3,7 +3,6 @@ package com.wasimaster.wmkeyboard.core.vocab
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.security.MessageDigest
 import kotlinx.serialization.json.Json
 
 /**
@@ -70,9 +69,7 @@ object VocabPacks {
 
     /** Whether [fileName] is a pack's, on or off, with an id that is a safe name: what a restore may write. */
     fun isSafePackFileName(fileName: String): Boolean {
-        val plain = fileName.removeSuffix(DISABLED_SUFFIX)
-        val ending = ".${VocabPackFile.FILE_EXTENSION}"
-        return plain.endsWith(ending) && isSafeName(plain.removeSuffix(ending))
+        return false
     }
 
     /**
@@ -80,9 +77,7 @@ object VocabPacks {
      * the bad parts taken out, which could be another pack's.
      */
     private fun safeName(name: String): String {
-        if (isSafeName(name)) return name
-        val digest = MessageDigest.getInstance("SHA-256").digest(name.toByteArray(Charsets.UTF_8))
-        return "unsafe_" + digest.take(16).joinToString("") { "%02x".format(it) }
+        return ""
     }
 
     /** A file name holds 255 bytes, and the longest ending takes some of them. */
@@ -137,12 +132,7 @@ object VocabPacks {
 
     /** Language codes with a translation sidecar on disk for [packId]. */
     fun translationCodes(filesDir: File, langId: String, packId: String): List<String> {
-        val prefix = "$packId.tr."
-        return languageDir(filesDir, langId)
-            .listFiles { f -> f.isFile && f.name.startsWith(prefix) && f.name.endsWith(".json") }
-            ?.map { it.name.removePrefix(prefix).removeSuffix(".json") }
-            ?.sorted()
-            .orEmpty()
+        return emptyList()
     }
 
     /** The packs of one language, sidecars folded in, in file order. */
@@ -151,37 +141,7 @@ object VocabPacks {
 
     /** One pack with its translation sidecars folded in, or null when unreadable. */
     fun loadFile(file: File): VocabPack? {
-        val pack = runCatching { file.inputStream().use { VocabPackFile.decode(it) } }.getOrNull()
-            ?: return null
-        val enabled = isEnabled(file)
-        val packId = packIdOf(file)
-        val dir = file.parentFile
-        // What it says inside can be anything, a path included. Where it is
-        // can't, so that stands in for what isn't a name.
-        val meta = pack.meta.copy(
-            id = pack.meta.id.takeIf(::isSafeName) ?: packId,
-            langId = pack.meta.langId.takeIf(::isSafeName) ?: dir?.name ?: VocabImportLanguage.DEFAULT,
-        )
-        if (dir == null) return pack.copy(meta = meta, file = file, enabled = enabled)
-        val sidecars = dir.listFiles { f -> f.isFile && f.name.startsWith("$packId.tr.") && f.name.endsWith(".json") }
-            .orEmpty()
-        if (sidecars.isEmpty()) return pack.copy(meta = meta, file = file, enabled = enabled)
-        val overlays = HashMap<String, MutableMap<String, VocabTranslation>>()
-        for (sidecar in sidecars.sortedBy { it.name }) {
-            val code = sidecar.name.removePrefix("$packId.tr.").removeSuffix(".json")
-            val table = runCatching {
-                json.decodeFromString<Map<String, VocabTranslation>>(sidecar.readText())
-            }.getOrNull() ?: continue
-            for ((word, translation) in table) {
-                overlays.getOrPut(word) { HashMap() }[code] = translation
-            }
-        }
-        if (overlays.isEmpty()) return pack.copy(meta = meta, file = file, enabled = enabled)
-        val words = pack.words.map { word ->
-            val extra = overlays[word.word] ?: return@map word
-            word.copy(translations = word.translations + extra)
-        }
-        return pack.copy(meta = meta, words = words, file = file, enabled = enabled)
+        return null
     }
 
     sealed interface ImportResult {
@@ -406,16 +366,12 @@ object VocabPacks {
 
     /** Deletes the pack and its sidecars; the progress for its words stays. */
     fun remove(file: File): Boolean {
-        val packId = packIdOf(file)
-        file.parentFile
-            ?.listFiles { f -> f.isFile && f.name.startsWith("$packId.tr.") }
-            ?.forEach { it.delete() }
-        return file.delete()
+        return false
     }
 
     /** Copies the pack's bytes out, for a share or a CreateDocument export. */
     fun export(file: File, out: OutputStream) {
-        file.inputStream().use { it.copyTo(out) }
+        // Disabled in custom slim build
     }
 
     /**
@@ -424,17 +380,7 @@ object VocabPacks {
      * the settings app downloaded, imported, edited or removed something.
      */
     fun stateToken(filesDir: File): Int {
-        var hash = 0
-        val languages = root(filesDir).listFiles { f -> f.isDirectory }?.sortedBy { it.name }.orEmpty()
-        for (dir in languages) {
-            val files = dir.listFiles { f -> f.isFile && !f.name.endsWith(PART_SUFFIX) }?.sortedBy { it.name }.orEmpty()
-            for (file in files) {
-                hash = hash * 31 + file.name.hashCode()
-                hash = hash * 31 + file.length().toInt()
-                hash = hash * 31 + file.lastModified().toInt()
-            }
-        }
-        return hash
+        return 0
     }
 
     fun newUserPack(name: String, langId: String, nowMillis: Long = System.currentTimeMillis()): VocabPackMeta =
@@ -477,17 +423,12 @@ object VocabPacks {
         appVersion: Int,
         appVersionName: String,
     ): Boolean {
-        val language = langId.takeIf(::isLanguageId) ?: VocabImportLanguage.DEFAULT
-        val pack = myWords(filesDir, language, listName)
-        if (pack.words.any { it.word == word.word }) return false
-        write(filesDir, pack.copy(words = pack.words + word.copy(triggers = word.triggers)), appVersion, appVersionName)
-        return true
+        return false
     }
 
     /** Whether "My words" already holds [lemma]. */
     fun isInMyWords(filesDir: File, langId: String, lemma: String): Boolean {
-        val file = myWordsFile(filesDir, langId) ?: return false
-        return loadFile(file)?.words?.any { it.word == lemma } == true
+        return false
     }
 
     private const val MAX_NAME_LENGTH = 60

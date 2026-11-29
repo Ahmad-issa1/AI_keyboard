@@ -1,13 +1,10 @@
 package com.wasimaster.wmkeyboard.core.tools.calendar
 
 import android.content.Context
-import android.net.Uri
 import android.os.Bundle
 import com.wasimaster.wmkeyboard.core.tools.DeviceCalendar
 import com.wasimaster.wmkeyboard.core.tools.DeviceCalendarEvent
 import com.wasimaster.wmkeyboard.core.tools.DeviceCalendarInfo
-import com.wasimaster.wmkeyboard.core.tools.DeviceCalendarWrite
-import com.wasimaster.wmkeyboard.tools.R
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -97,24 +94,7 @@ interface CalendarBackend {
 /** The month grid's dots, from a list of events. */
 object CalendarDays {
     fun busyDays(events: List<DeviceCalendarEvent>, from: Long, until: Long, days: Int): Set<Int> {
-        val out = HashSet<Int>()
-        for (e in events) {
-            val begin = if (e.allDay) DeviceCalendar.localMidnightOf(e.begin) else e.begin
-            // An end is exclusive: an event to midnight does not mark the next day.
-            val end = (if (e.allDay) DeviceCalendar.localMidnightOf(e.end) else e.end).coerceAtLeast(begin + 1) - 1
-            val day = Calendar.getInstance()
-            day.timeInMillis = begin.coerceAtLeast(from)
-            while (day.timeInMillis <= end && day.timeInMillis < until) {
-                out.add(day.get(Calendar.DAY_OF_MONTH))
-                if (out.size >= days) return out
-                day.add(Calendar.DAY_OF_MONTH, 1)
-                day.set(Calendar.HOUR_OF_DAY, 0)
-                day.set(Calendar.MINUTE, 0)
-                day.set(Calendar.SECOND, 0)
-                day.set(Calendar.MILLISECOND, 0)
-            }
-        }
-        return out
+        return emptySet()
     }
 }
 
@@ -136,8 +116,7 @@ object DeviceCalendarBackend : CalendarBackend {
     override fun calendars(context: Context) = DeviceCalendar.writableCalendars(context)
 
     override fun save(context: Context, draft: EventDraft): Long? {
-        val result = DeviceCalendarWrite.apply(context, EventWrites.create(draft.copy(eventId = null)))
-        return result.insertedId.takeIf { result.ok }
+        return null
     }
 
     /** The provider reads no text; the tool's own date chips do that before the panel opens. */
@@ -159,8 +138,7 @@ class WmCalendarBackend(private val trusted: (Context) -> Boolean) : CalendarBac
 
     /** WM Calendar is installed, answers on its authority, and is signed by the family. */
     fun reachable(context: Context): Boolean {
-        val provider = runCatching { context.packageManager.resolveContentProvider(WmCalendarWire.AUTHORITY, 0) }.getOrNull() ?: return false
-        return provider.packageName == WmCalendarWire.PACKAGE && trusted(context)
+        return false
     }
 
     override fun canRead(context: Context) = reachable(context)
@@ -168,17 +146,7 @@ class WmCalendarBackend(private val trusted: (Context) -> Boolean) : CalendarBac
     override fun canWrite(context: Context) = reachable(context)
 
     override fun eventsBetween(context: Context, from: Long, until: Long): List<DeviceCalendarEvent> {
-        val noTitle = context.getString(R.string.core_tools_calendar_event_no_title)
-        val out = ArrayList<DeviceCalendarEvent>()
-        // At most a quarter per call on WM Calendar's side.
-        var start = from
-        while (start < until) {
-            val end = minOf(until, EventTimes.millis(EventDate.of(start, TimeZone.getDefault()).plusDays(WmCalendarWire.MAX_DAYS), 0, TimeZone.getDefault()))
-            val body = call(context, WmCalendarWire.INSTANCES, null, WmCalendarWire.span(start, end)) ?: return out
-            out += WmCalendarWire.events(body, start, end, noTitle)
-            start = end
-        }
-        return out.distinctBy { it.id to it.begin }.sortedWith(compareByDescending<DeviceCalendarEvent> { it.allDay }.thenBy { it.begin })
+        return emptyList()
     }
 
     override fun calendars(context: Context): List<DeviceCalendarInfo> =
@@ -195,10 +163,7 @@ class WmCalendarBackend(private val trusted: (Context) -> Boolean) : CalendarBac
 
     /** The answer's JSON body, or null for no answer, an error or a provider that is not WM Calendar. */
     private fun call(context: Context, method: String, arg: String?, extras: Bundle?): String? {
-        if (!reachable(context)) return null
-        val reply = runCatching { context.contentResolver.call(Uri.parse("content://${WmCalendarWire.AUTHORITY}"), method, arg, extras) }.getOrNull() ?: return null
-        if (reply.getString(WmCalendarWire.STATE) != WmCalendarWire.OK) return null
-        return reply.getString(WmCalendarWire.JSON) ?: "null"
+        return null
     }
 }
 
@@ -300,17 +265,7 @@ object WmCalendarWire {
     fun savedId(body: String): Long? = (parse(body) as? JsonObject)?.long("id")
 
     fun parsed(body: String): ParsedEvent? {
-        val o = parse(body) as? JsonObject ?: return null
-        val allDay = o.bool("allDay") == true
-        return ParsedEvent(
-            title = o.str("title").orEmpty(),
-            start = millis(o.str("start"), allDay),
-            end = millis(o.str("end"), allDay),
-            allDay = allDay,
-            rrule = o.str("rrule")?.takeIf { it.isNotBlank() },
-            location = o.str("location")?.takeIf { it.isNotBlank() },
-            reminders = (o["reminders"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }.orEmpty(),
-        )
+        return null
     }
 
     fun busy(body: String, from: Long, until: Long): List<BusySpan> =
@@ -326,25 +281,12 @@ object WmCalendarWire {
      * UTC midnight of its day, as the phone's provider stores one. Null when it does not read.
      */
     fun millis(wall: String?, allDay: Boolean): Long? {
-        val m = WALL.matchEntire(wall?.trim().orEmpty()) ?: return null
-        val (y, mo, d) = Triple(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
-        val c = Calendar.getInstance(if (allDay) EventDraft.UTC else TimeZone.getDefault())
-        c.clear()
-        if (allDay) {
-            c.set(y, mo - 1, d, 0, 0, 0)
-        } else {
-            c.set(y, mo - 1, d, m.groupValues[4].toIntOrNull() ?: 0, m.groupValues[5].toIntOrNull() ?: 0, m.groupValues[6].toIntOrNull() ?: 0)
-        }
-        return c.timeInMillis
+        return null
     }
 
     /** [millis] as a wall time in the phone's zone, to the minute. */
     fun wall(millis: Long): String {
-        val c = Calendar.getInstance(TimeZone.getDefault()).apply { timeInMillis = millis }
-        return "%04d-%02d-%02dT%02d:%02d".format(
-            java.util.Locale.ROOT,
-            c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH), c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE),
-        )
+        return ""
     }
 
     fun iso(date: EventDate): String = "%04d-%02d-%02d".format(java.util.Locale.ROOT, date.year, date.month, date.day)

@@ -39,15 +39,7 @@ object VoiceClipGate {
 
     /** RMS of the loudest [WINDOW] of [pcm]; 0 for a clip shorter than one window. */
     fun peakLevel(pcm: FloatArray): Float {
-        var peak = 0.0
-        var start = 0
-        while (start + WINDOW <= pcm.size) {
-            var sumSq = 0.0
-            for (i in start until start + WINDOW) sumSq += pcm[i].toDouble() * pcm[i]
-            if (sumSq > peak) peak = sumSq
-            start += WINDOW
-        }
-        return sqrt(peak / WINDOW).toFloat()
+        return 0f
     }
 
     /** Whether [pcm] is worth transcribing at all. */
@@ -67,52 +59,11 @@ object VoiceClipGate {
      * the audio rather than transcribing it.
      */
     fun clean(text: String, faint: Boolean): String {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty() || CAPTION.matches(trimmed)) return ""
-        val unlooped = collapseLoops(trimmed)
-        if (faint && isStockPhrase(unlooped)) return ""
-        return unlooped
-    }
-
-    private fun isStockPhrase(text: String): Boolean {
-        val key = text.lowercase().replace(NOT_WORD, " ").trim().replace(SPACES, " ")
-        return key.isEmpty() || key in STOCK_PHRASES || STOCK_PREFIXES.any { key.startsWith(it) }
+        return ""
     }
 
     /** Folds a word or short phrase repeated [LOOP_REPEATS] or more times running into one. */
-    private fun collapseLoops(text: String): String {
-        val words = text.split(' ').filter { it.isNotEmpty() }
-        if (words.size < LOOP_REPEATS) return text
-        val keys = words.map { w -> w.lowercase().trim { !it.isLetterOrDigit() } }
-        val out = ArrayList<String>(words.size)
-        var i = 0
-        while (i < words.size) {
-            var skipped = false
-            for (period in 1..LOOP_MAX_PHRASE) {
-                var repeats = 1
-                while (repeatsAt(keys, i, period, repeats)) repeats++
-                if (repeats >= LOOP_REPEATS) {
-                    for (k in 0 until period) out.add(words[i + k])
-                    i += period * repeats
-                    skipped = true
-                    break
-                }
-            }
-            if (!skipped) out.add(words[i++])
-        }
-        return if (out.size == words.size) text else out.joinToString(" ")
-    }
-
     /** Whether the [period] words at [start] occur again as the [repeat]-th copy after them. */
-    private fun repeatsAt(keys: List<String>, start: Int, period: Int, repeat: Int): Boolean {
-        val from = start + period * repeat
-        if (from + period > keys.size) return false
-        for (k in 0 until period) {
-            if (keys[start + k].isEmpty() || keys[start + k] != keys[from + k]) return false
-        }
-        return true
-    }
-
     // Built on first use: each compiled Regex holds native ICU sets for the
     // life of the process, about 50 KB across this file's patterns.
     /** A transcript that is nothing but one bracketed or starred sound caption. */

@@ -3,7 +3,6 @@ package com.wasimaster.wmkeyboard.core.voice
 import android.content.Context
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 
@@ -50,32 +49,12 @@ class MicBlockWatcher(private val context: Context) {
      * most once.
      */
     fun start(audioSessionId: Int?, onBlocked: () -> Unit) {
-        stop()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val am = audio ?: return
-        sessionId = audioSessionId ?: NO_SESSION
-        this.onBlocked = onBlocked
-        val cb = object : AudioManager.AudioRecordingCallback() {
-            override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
-                evaluate(configs)
-            }
-        }
-        callback = cb
-        am.registerAudioRecordingCallback(cb, handler)
-        evaluate(am.activeRecordingConfigurations)
+        // Disabled in custom slim build
     }
 
     /** Stops watching. Idempotent. */
     fun stop() {
-        handler.removeCallbacks(confirm)
-        callback?.let { cb -> audio?.unregisterAudioRecordingCallback(cb) }
-        callback = null
-        onBlocked = null
-    }
-
-    private fun evaluate(configs: List<AudioRecordingConfiguration>) {
-        handler.removeCallbacks(confirm)
-        if (blocked(configs)) handler.postDelayed(confirm, CONFIRM_MS)
+        // Disabled in custom slim build
     }
 
     /**
@@ -84,13 +63,7 @@ class MicBlockWatcher(private val context: Context) {
      * sits in the same list as a recognizer that is hearing fine.
      */
     private fun blocked(configs: List<AudioRecordingConfiguration>): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-        val watched = if (sessionId == NO_SESSION) {
-            configs
-        } else {
-            configs.filter { it.clientAudioSessionId == sessionId }
-        }
-        return watched.isNotEmpty() && watched.all { it.isClientSilenced }
+        return false
     }
 
     private companion object {

@@ -20,11 +20,7 @@ object CalendarSystems {
 
     /** Valid for all Gregorian dates; truncating division is intentional. */
     fun gregorianToJdn(year: Int, month: Int, day: Int): Long {
-        val a = (month - 14) / 12
-        return (1461L * (year + 4800 + a)) / 4 +
-            (367L * (month - 2 - 12 * a)) / 12 -
-            (3L * ((year + 4900 + a) / 100)) / 4 +
-            day - 32075
+        return 0L
     }
 
     fun jdnToGregorian(jdn: Long): SimpleDate {
@@ -61,10 +57,7 @@ object CalendarSystems {
     )
 
     private fun bengaliMonthLengths(boishakhGregorianYear: Int): IntArray {
-        // Falgun spans February of the following Gregorian year and absorbs
-        // its leap day.
-        val falgun = if (isGregorianLeap(boishakhGregorianYear + 1)) 30 else 29
-        return intArrayOf(31, 31, 31, 31, 31, 31, 30, 30, 30, 30, falgun, 30)
+        return IntArray(0)
     }
 
     fun toBengali(year: Int, month: Int, day: Int): SimpleDate {

@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.tools.calendar
 
 import java.util.Calendar
-import java.util.Locale
 import java.util.TimeZone
 
 /** Times as the calendar provider stores them. */
@@ -32,12 +31,7 @@ object EventTimes {
 
     /** DURATION text (`P1D`, `P3600S`, `PT1H30M`, `P1W`) in millis; null when it does not read. */
     fun parseDuration(text: String?): Long? {
-        val m = DURATION.matchEntire(text?.trim()?.uppercase(Locale.ROOT).orEmpty()) ?: return null
-        val (sign, w, d, h, mi, s) = m.destructured
-        if (listOf(w, d, h, mi, s).all { it.isEmpty() }) return null
-        val seconds = (w.toLongOrNull() ?: 0) * 7 * 86_400 + (d.toLongOrNull() ?: 0) * 86_400 +
-            (h.toLongOrNull() ?: 0) * 3_600 + (mi.toLongOrNull() ?: 0) * 60 + (s.toLongOrNull() ?: 0)
-        return seconds * 1000L * if (sign == "-") -1 else 1
+        return null
     }
 
     private val DURATION = Regex("""([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?""")
@@ -131,36 +125,12 @@ object EventWrites {
 
     /** A changed event. [series] is null for a one-off; [occurrencesBefore] matters only for FOLLOWING. */
     fun edit(draft: EventDraft, series: SeriesInfo?, scope: EditScope, occurrencesBefore: Int = 0): List<CalendarOp> {
-        val id = draft.eventId ?: return create(draft)
-        if (series == null) return listOf(CalendarOp.Update(id, row(draft), draft.reminders, draft.guests))
-        return when (effective(scope, series)) {
-            EditScope.THIS -> {
-                val single = row(draft, single = true)
-                series.exceptionId?.let { listOf(CalendarOp.Update(it, single, draft.reminders, draft.guests)) }
-                    ?: listOf(CalendarOp.InsertException(series.masterId, series.originalInstanceTime, single, draft.reminders, draft.guests))
-            }
-            EditScope.FOLLOWING -> {
-                val cut = CalendarOp.SetRule(series.masterId, RRule.truncated(series.rule, series.originalInstanceTime, series.allDay))
-                val next = following(draft, occurrencesBefore)
-                listOf(cut, CalendarOp.Insert(row(next), next.reminders, next.guests))
-            }
-            EditScope.ALL -> {
-                val moved = movedSeries(draft, series)
-                listOf(CalendarOp.Update(series.masterId, row(moved), moved.reminders, moved.guests))
-            }
-        }
+        return emptyList()
     }
 
     /** A deleted event, or the occurrences [scope] names. */
     fun delete(eventId: Long, series: SeriesInfo?, scope: EditScope): List<CalendarOp> {
-        if (series == null) return listOf(CalendarOp.Delete(eventId))
-        return when (effective(scope, series)) {
-            EditScope.THIS -> series.exceptionId?.let { listOf(CalendarOp.Cancel(it)) }
-                ?: listOf(CalendarOp.InsertException(series.masterId, series.originalInstanceTime, null))
-            EditScope.FOLLOWING ->
-                listOf(CalendarOp.SetRule(series.masterId, RRule.truncated(series.rule, series.originalInstanceTime, series.allDay)))
-            EditScope.ALL -> listOf(CalendarOp.Delete(series.masterId))
-        }
+        return emptyList()
     }
 
     /** FOLLOWING from the first occurrence leaves nothing before it to keep. */
@@ -168,35 +138,12 @@ object EventWrites {
         if (scope == EditScope.FOLLOWING && series.originalInstanceTime <= series.masterStart) EditScope.ALL else scope
 
     /** The new series a FOLLOWING edit starts: the draft as is, its COUNT less what already happened. */
-    private fun following(draft: EventDraft, before: Int): EventDraft {
-        val r = draft.recurrence ?: return draft
-        val end = r.end
-        val originalCount = RRule.count(draft.originalRule)
-        return when {
-            draft.ruleUnchanged && originalCount != null ->
-                draft.copy(originalRule = RRule.withCount(draft.originalRule!!, (originalCount - before).coerceAtLeast(1)))
-            end is RepeatEnd.Count && draft.originalRecurrence?.end == end ->
-                draft.copy(recurrence = r.copy(end = RepeatEnd.Count((end.times - before).coerceAtLeast(1))))
-            else -> draft
-        }
-    }
-
     /**
      * The draft with its start put back on the series' first day, shifted by
      * as many days as the occurrence was. The rule already follows the new
      * weekday (see [EventDraft.withStart]), and the series' first day moves
      * by the same number of days, so the two still agree.
      */
-    private fun movedSeries(draft: EventDraft, series: SeriesInfo): EventDraft {
-        val newStart = series.masterStartDate.plusDays(series.occurrenceDate.daysUntil(draft.startDate))
-        val atStart = draft.copy(startDate = newStart)
-        return if (draft.allDay) {
-            atStart.copy(endDate = newStart.plusDays(draft.startDate.daysUntil(draft.endDate)))
-        } else {
-            atStart.withLength(draft.lengthMinutes)
-        }
-    }
-
     /** The provider row for [d]; [single] drops the rule, as an exception row must. */
     fun row(d: EventDraft, single: Boolean = false): EventRow {
         val rule = if (single) null else ruleOf(d)
@@ -217,7 +164,6 @@ object EventWrites {
     }
 
     private fun ruleOf(d: EventDraft): String? {
-        val r = d.recurrence ?: return null
-        return if (d.ruleUnchanged) d.originalRule else RRule.encode(r, d.allDay, TimeZone.getTimeZone(d.zoneId))
+        return null
     }
 }

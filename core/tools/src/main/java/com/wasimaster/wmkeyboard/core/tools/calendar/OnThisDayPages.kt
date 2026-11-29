@@ -1,8 +1,5 @@
 package com.wasimaster.wmkeyboard.core.tools.calendar
 
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoint
-import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
-import com.wasimaster.wmkeyboard.core.tools.ToolHttp
 
 /**
  * Where the "On this day" feed (#1589) takes a day's events from in each
@@ -25,9 +22,8 @@ internal object OnThisDayPages {
         private val months = months.split(',')
 
         fun page(month: Int, day: Int, selected: Boolean): String {
-            val name = months[month - 1]
-            return if (selected) picked(name, day, month) else article(name, day)
-        }
+        return ""
+    }
     }
 
     private val wikis: Map<String, Wiki> = mapOf(
@@ -112,9 +108,6 @@ internal object OnThisDayPages {
      * credits the page its text was written on.
      */
     fun url(language: String, month: Int, day: Int, selected: Boolean): String {
-        val site = ServiceEndpoints.expandLang(ServiceEndpoint.WIKIPEDIA.default, language)
-        val page = wikis[language]?.page(month, day, selected) ?: return site
-        // Colons and slashes are left as they are, as in the wiki's own links.
-        return "$site/wiki/" + ToolHttp.encode(page).replace("%3A", ":").replace("%2F", "/")
+        return ""
     }
 }

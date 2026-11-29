@@ -36,16 +36,7 @@ object EventWeatherRules {
      * Country" the town again), then the parts before it, then the last.
      */
     fun placeQueries(location: String?): List<String> {
-        val raw = location?.trim().orEmpty()
-        if (raw.isEmpty() || NOT_A_PLACE.containsMatchIn(raw)) return emptyList()
-        val parts = raw.split(',', ';', '\n', '|').map(::clean)
-        val ordered = if (parts.size == 1) {
-            parts
-        } else {
-            val n = parts.size
-            (n - 2 downTo 0).map { parts[it] } + parts[n - 1]
-        }
-        return ordered.filter(::searchable).distinctBy { it.lowercase() }.take(MAX_QUERIES)
+        return emptyList()
     }
 
     /** One part of an address without its numbers: "12 Oxford Street" is "Oxford Street", "W1A 1AA" is nothing. */
@@ -79,19 +70,7 @@ object EventWeatherRules {
         zone: TimeZone = TimeZone.getDefault(),
         forecastDays: Int = WeatherClient.FORECAST_DAYS,
     ): Long? {
-        val today = midnight(now, zone)
-        val horizon = today + forecastDays * DAY_MS
-        val target = if (allDay) {
-            val first = dateMidnight(begin, zone)
-            val afterLast = dateMidnight(end, zone).coerceAtLeast(first + DAY_MS)
-            if (afterLast <= today) return null
-            maxOf(first, today) + 12 * HOUR_MS
-        } else {
-            val over = if (end > begin) end else begin + HOUR_MS
-            if (over <= now) return null
-            maxOf(begin, now)
-        }
-        return target.takeIf { it < horizon }
+        return null
     }
 
     /** The local midnight starting the day [millis] falls on. */
@@ -105,11 +84,4 @@ object EventWeatherRules {
         }.timeInMillis
 
     /** The local midnight of the date a UTC midnight names, as an all-day event stores it. */
-    private fun dateMidnight(utcMidnight: Long, zone: TimeZone): Long {
-        val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMidnight }
-        return Calendar.getInstance(zone).apply {
-            clear()
-            set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
-        }.timeInMillis
-    }
 }

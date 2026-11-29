@@ -3,8 +3,6 @@ package com.wasimaster.wmkeyboard.core.voice.speech
 import com.wasimaster.wmkeyboard.core.download.FileDownloader
 import android.content.Context
 import java.io.File
-import java.util.Locale
-import java.util.MissingResourceException
 
 /**
  * One of Meta's MMS-TTS voices: a VITS model for one language, [code] being
@@ -66,25 +64,11 @@ object MmsVoices {
 
     /** The catalog, read once. */
     fun all(context: Context): Map<String, MmsVoice> {
-        loaded?.let { return it }
-        val parsed = runCatching {
-            context.applicationContext.assets.open("speech/mms_tts.tsv").bufferedReader().use { parse(it.readText()) }
-        }.getOrDefault(emptyMap())
-        loaded = parsed
-        return parsed
+        return emptyMap()
     }
 
     internal fun parse(text: String): Map<String, MmsVoice> {
-        val out = LinkedHashMap<String, MmsVoice>()
-        for (line in text.lineSequence()) {
-            if (line.isBlank() || line.startsWith("#")) continue
-            val f = line.split('\t')
-            if (f.size < 5) continue
-            val modelBytes = f[1].toLongOrNull() ?: continue
-            val tokensBytes = f[3].toLongOrNull() ?: continue
-            out[f[0]] = MmsVoice(f[0], modelBytes, f[2], tokensBytes, f[4])
-        }
-        return out
+        return emptyMap()
     }
 
     /**
@@ -94,16 +78,7 @@ object MmsVoices {
      * language part.
      */
     fun codeFor(languageTag: String): String? {
-        val base = languageTag.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
-        if (base.isEmpty()) return null
-        aliases[base]?.let { return it }
-        if (base.length == 3) return base
-        val iso3 = try {
-            Locale(base).isO3Language
-        } catch (_: MissingResourceException) {
-            return null
-        }
-        return aliases[iso3] ?: iso3.ifEmpty { null }
+        return null
     }
 
     /** The voice for [languageTag], whether or not it is downloaded; null when Meta has none. */
@@ -119,9 +94,7 @@ object MmsVoices {
 
     /** The voices on the device, by code. Lists one folder; cheap enough to ask per tap. */
     fun downloaded(context: Context): List<MmsVoice> {
-        val root = File(context.filesDir, DIR)
-        val catalog = all(context)
-        return root.list().orEmpty().mapNotNull { catalog[it] }.filter { isDownloaded(context.filesDir, it) }
+        return emptyList()
     }
 
     fun bytesOnDisk(filesDir: File, voice: MmsVoice): Long =

@@ -2,7 +2,6 @@ package com.wasimaster.wmkeyboard.core.tools.pronounce
 
 import android.content.Context
 import com.wasimaster.wmkeyboard.core.vocab.VocabSpeaker
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -30,21 +29,7 @@ class PronunciationPlayer(context: Context, private val speaker: VocabSpeaker) {
      * nobody has recorded the word.
      */
     suspend fun voices(word: String, language: String, options: Options): List<Recording> {
-        if (!options.enabled || word.isBlank()) return emptyList()
-        return withContext(Dispatchers.IO) {
-            val store = PronunciationStore.open(appContext, options.keep)
-            if (!options.online) return@withContext store.remembered(word, language)
-            try {
-                Pronunciations.fetch(word, language, options.forvoKey).also { found ->
-                    if (found.isNotEmpty()) store.remember(word, language, found)
-                }
-            } catch (e: java.io.IOException) {
-                // HTTP failures too: ToolHttpException is one.
-                store.remembered(word, language)
-            } catch (e: kotlinx.serialization.SerializationException) {
-                store.remembered(word, language)
-            }
-        }
+        return emptyList()
     }
 
     /**
@@ -61,10 +46,6 @@ class PronunciationPlayer(context: Context, private val speaker: VocabSpeaker) {
         pitch: Float = 1f,
         onDone: (() -> Unit)? = null,
     ) {
-        val file = withContext(Dispatchers.IO) {
-            val store = PronunciationStore.open(appContext, options.keep)
-            store.local(recording) ?: if (options.online) runCatching { store.fetch(recording) }.getOrNull() else null
-        }
-        speaker.speak(word, file?.path, rate, pitch, locale, onDone)
+        // Disabled in custom slim build
     }
 }

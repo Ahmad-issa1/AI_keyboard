@@ -66,6 +66,7 @@ import com.wasimaster.wmkeyboard.core.input.rime.RimeRuntime
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmCatalog
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmDownloadManager
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmStore
+import com.wasimaster.wmkeyboard.core.localllm.NextWordModelDownloads
 import com.wasimaster.wmkeyboard.core.modules.NativeDelivery
 import com.wasimaster.wmkeyboard.core.modules.NativePin
 import com.wasimaster.wmkeyboard.core.netlog.NetLog
@@ -78,6 +79,7 @@ import com.wasimaster.wmkeyboard.core.script.LanguageRegistry
 import com.wasimaster.wmkeyboard.core.semantic.SemanticDownloads
 import com.wasimaster.wmkeyboard.core.semantic.SemanticModels
 import com.wasimaster.wmkeyboard.core.settings.LockedSettings
+import com.wasimaster.wmkeyboard.core.settings.NextWordModelChoice
 import com.wasimaster.wmkeyboard.core.settings.PrivacyShadePhoto
 import com.wasimaster.wmkeyboard.core.settings.SemanticSearchMode
 import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
@@ -743,6 +745,37 @@ internal object StorageCategories {
                 aiModelDirs(env.roots.files).forEach { it.deleteRecursively() }
                 LocalLlmDownloadManager.refresh(env.roots.files)
             },
+        ),
+        // "Larger next-word model": its models, or what a download has of one.
+        StorageCategory(
+            id = "next_word_model",
+            title = R.string.storage_next_word_model_title,
+            subtitle = R.string.storage_next_word_model_subtitle,
+            icon = Icons.Outlined.Psychology,
+            accent = Color(0xFF7E57C2),
+            group = StorageGroup.DOWNLOADS,
+            danger = Danger.REDOWNLOAD,
+            manageRoute = "typing/corrections",
+            note = R.string.storage_note_mapped,
+            pathsOf = { listOf(NextWordModelDownloads.dir(it.files)) },
+            countOf = { roots -> NextWordModelChoice.entries.count { NextWordModelDownloads.modelFile(roots.files, it).isFile } },
+            itemsOf = { env ->
+                NextWordModelChoice.entries.mapNotNull { model ->
+                    val files = NextWordModelDownloads.filesOf(env.roots.files, model).filter { it.isFile }
+                    if (files.isEmpty()) return@mapNotNull null
+                    StorageItem(
+                        id = model.name,
+                        label = model.label,
+                        bytes = files.sumOf { diskUsage(it, env.roots.blockSize) },
+                        files = files,
+                    )
+                }
+            },
+            deleteOne = { env, item ->
+                NextWordModelChoice.entries.firstOrNull { it.name == item.id }
+                    ?.let { NextWordModelDownloads.delete(env.roots.files, it) }
+            },
+            clearOf = { env -> NextWordModelChoice.entries.forEach { NextWordModelDownloads.delete(env.roots.files, it) } },
         ),
         // The smart punctuation key's model (#1513). It lives under models/,
         // where it used to show as a bare "punct" inside AI models.

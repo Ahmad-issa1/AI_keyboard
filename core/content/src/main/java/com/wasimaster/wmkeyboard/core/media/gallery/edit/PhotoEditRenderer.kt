@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.core.media.gallery.edit
 
 import android.graphics.Bitmap
-import android.graphics.BitmapShader
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
@@ -10,16 +8,12 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import com.wasimaster.wmkeyboard.core.engine.NativeEngine
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -136,33 +130,12 @@ object PhotoEditRenderer {
         private var blocks: Bitmap? = null
 
         fun shader(kind: BrushKind): Shader? {
-            val short = min(base.width, base.height).toFloat()
-            val small = when (kind) {
-                BrushKind.BLUR -> blur ?: shrink(short / BLUR_SIDE).also { blur = it }
-                BrushKind.PIXELATE -> blocks ?: shrink(short / BLOCK_SIDE).also { blocks = it }
-                else -> return null
-            }
-            return BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-                setLocalMatrix(
-                    Matrix().apply { setScale(base.width.toFloat() / small.width, base.height.toFloat() / small.height) },
-                )
-            }
-        }
-
-        private fun shrink(factor: Float): Bitmap {
-            val f = max(1f, factor)
-            return Bitmap.createScaledBitmap(
-                base,
-                (base.width / f).roundToInt().coerceAtLeast(2),
-                (base.height / f).roundToInt().coerceAtLeast(2),
-                true,
-            )
-        }
+        return null
+    }
 
         fun release() {
-            blur?.recycle()
-            blocks?.recycle()
-        }
+        // Disabled in custom slim build
+    }
 
         companion object {
             const val BLUR_SIDE = 40f
@@ -200,83 +173,12 @@ object PhotoEditRenderer {
 
     @Suppress("detekt.CyclomaticComplexMethod")
     private fun drawStroke(canvas: Canvas, stroke: Stroke, w: Int, h: Int, short: Float, shaders: BrushShaders) {
-        val width = max(1f, stroke.width * short)
-        val path = pathOf(stroke.points, w, h)
-        when (stroke.brush) {
-            BrushKind.PEN -> canvas.drawPath(path, strokePaint(width).apply { color = stroke.color })
-            BrushKind.MARKER -> canvas.drawPath(
-                path,
-                strokePaint(width * MARKER_WIDTH).apply {
-                    color = stroke.color
-                    alpha = MARKER_ALPHA
-                    strokeCap = Paint.Cap.SQUARE
-                },
-            )
-            BrushKind.NEON -> {
-                canvas.drawPath(
-                    path,
-                    strokePaint(width * 1.6f).apply {
-                        color = stroke.color
-                        maskFilter = BlurMaskFilter(width * 1.2f, BlurMaskFilter.Blur.NORMAL)
-                    },
-                )
-                canvas.drawPath(path, strokePaint(width * 0.9f).apply { color = stroke.color })
-                canvas.drawPath(
-                    path,
-                    strokePaint(width * 0.38f).apply {
-                        color = Color.WHITE
-                        alpha = 230
-                    },
-                )
-            }
-            BrushKind.ARROW -> {
-                val paint = strokePaint(width).apply { color = stroke.color }
-                canvas.drawPath(path, paint)
-                arrowHead(stroke.points, w, h, width)?.let { canvas.drawPath(it, paint) }
-            }
-            BrushKind.ERASER -> canvas.drawPath(
-                path,
-                strokePaint(width * ERASER_WIDTH).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) },
-            )
-            BrushKind.BLUR, BrushKind.PIXELATE -> {
-                val shader = shaders.shader(stroke.brush) ?: return
-                canvas.drawPath(
-                    path,
-                    strokePaint(width * HIDE_WIDTH).apply {
-                        this.shader = shader
-                        isFilterBitmap = stroke.brush == BrushKind.BLUR
-                        if (stroke.brush == BrushKind.PIXELATE) strokeCap = Paint.Cap.SQUARE
-                    },
-                )
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** The two lines of an arrow's head at the end of [points], or null for a stroke too short to point. */
     fun arrowHead(points: List<NPoint>, w: Int, h: Int, width: Float): Path? {
-        if (points.size < 2) return null
-        val tip = points.last()
-        val tx = tip.x * w
-        val ty = tip.y * h
-        // Aim from a point some way back along the line, not the last
-        // sample, which a lifting finger wobbles.
-        val reach = width * 4f
-        var from = points.first()
-        for (i in points.indices.reversed()) {
-            val p = points[i]
-            if (hypot(p.x * w - tx, p.y * h - ty) >= reach) {
-                from = p
-                break
-            }
-        }
-        val angle = atan2(ty - from.y * h, tx - from.x * w)
-        val len = max(width * 3.2f, 18f)
-        val spread = Math.toRadians(28.0)
-        return Path().apply {
-            moveTo((tx - len * cos(angle - spread)).toFloat(), (ty - len * sin(angle - spread)).toFloat())
-            lineTo(tx, ty)
-            lineTo((tx - len * cos(angle + spread)).toFloat(), (ty - len * sin(angle + spread)).toFloat())
-        }
+        return null
     }
 
     /** How much wider than the chosen size each brush draws, so one size slider suits all. */
@@ -289,8 +191,7 @@ object PhotoEditRenderer {
 
     /** Dark on light, light on dark: what goes on or around a colour so it reads. */
     fun contrastOn(color: Int): Int {
-        val l = 0.2126f * Color.red(color) + 0.7152f * Color.green(color) + 0.0722f * Color.blue(color)
-        return if (l > 150f) Color.BLACK else Color.WHITE
+        return 0
     }
 
     private fun textPaint(layer: TextLayer, short: Float): TextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -330,41 +231,7 @@ object PhotoEditRenderer {
         if (layer.style == TextStyle.BOX || layer.style == TextStyle.GLASS) paint.textSize * 0.35f else paint.textSize * 0.1f
 
     fun drawText(canvas: Canvas, layer: TextLayer, w: Int, h: Int, short: Float = min(w, h).toFloat()) {
-        if (layer.text.isBlank()) return
-        val paint = textPaint(layer, short)
-        val layout = layoutOf(layer.text, paint, (w * TEXT_MAX_WIDTH).toInt(), layer.align)
-        val pad = boxPad(layer, paint)
-        canvas.save()
-        canvas.translate(layer.center.x * w, layer.center.y * h)
-        canvas.rotate(layer.rotation)
-        canvas.translate(-layout.width / 2f, -layout.height / 2f)
-        when (layer.style) {
-            TextStyle.PLAIN -> {
-                paint.setShadowLayer(paint.textSize * 0.08f, 0f, paint.textSize * 0.04f, SHADOW)
-                layout.draw(canvas)
-            }
-            TextStyle.OUTLINE -> {
-                paint.style = Paint.Style.STROKE
-                paint.strokeJoin = Paint.Join.ROUND
-                paint.strokeWidth = paint.textSize * 0.14f
-                paint.color = contrastOn(layer.color)
-                layout.draw(canvas)
-                paint.style = Paint.Style.FILL
-                paint.color = layer.color
-                layout.draw(canvas)
-            }
-            TextStyle.BOX, TextStyle.GLASS -> {
-                val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = layer.color
-                    if (layer.style == TextStyle.GLASS) alpha = GLASS_ALPHA
-                }
-                val r = paint.textSize * 0.3f
-                canvas.drawRoundRect(RectF(-pad, -pad, layout.width + pad, layout.height + pad), r, r, bg)
-                paint.color = if (layer.style == TextStyle.GLASS) Color.WHITE else contrastOn(layer.color)
-                layout.draw(canvas)
-            }
-        }
-        canvas.restore()
+        // Disabled in custom slim build
     }
 
     /** Text wraps at this share of the picture's width. */
@@ -385,30 +252,7 @@ object PhotoEditRenderer {
     }
 
     fun drawSticker(canvas: Canvas, layer: StickerLayer, w: Int, h: Int, short: Float, source: StickerSource) {
-        val sw = layer.size * short
-        canvas.save()
-        canvas.translate(layer.center.x * w, layer.center.y * h)
-        canvas.rotate(layer.rotation)
-        val emoji = layer.emoji
-        if (emoji != null) {
-            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                textSize = sw * EMOJI_FILL
-                textAlign = Paint.Align.CENTER
-            }
-            val fm = paint.fontMetrics
-            canvas.drawText(emoji, 0f, -(fm.ascent + fm.descent) / 2f, paint)
-        } else {
-            source.bitmap(layer)?.let { bmp ->
-                val sh = sw * bmp.height / bmp.width.coerceAtLeast(1)
-                canvas.drawBitmap(
-                    bmp,
-                    null,
-                    RectF(-sw / 2f, -sh / 2f, sw / 2f, sh / 2f),
-                    Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
-                )
-            }
-        }
-        canvas.restore()
+        // Disabled in custom slim build
     }
 
     /** An emoji glyph is drawn a little smaller than its box, which holds the font's side bearings too. */
@@ -417,32 +261,13 @@ object PhotoEditRenderer {
     // ---- Passes ---------------------------------------------------------
 
     private fun drawVignette(canvas: Canvas, w: Int, h: Int, amount: Float) {
-        val radius = hypot(w.toFloat(), h.toFloat()) / 2f
-        val edge = (amount * VIGNETTE_MAX_ALPHA).roundToInt().coerceIn(0, 255)
-        val paint = Paint().apply {
-            shader = RadialGradient(
-                w / 2f, h / 2f, radius,
-                intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(edge, 0, 0, 0)),
-                floatArrayOf(0f, 0.55f - amount * 0.2f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        // Disabled in custom slim build
     }
 
     private const val VIGNETTE_MAX_ALPHA = 235
 
     private fun drawGrain(canvas: Canvas, w: Int, h: Int, amount: Float) {
-        val shader = BitmapShader(grainTile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-        // The same grain, relative to the picture, on a preview and on the sent copy.
-        val scale = max(1f, min(w, h) / GRAIN_REFERENCE)
-        shader.setLocalMatrix(Matrix().apply { setScale(scale, scale) })
-        val paint = Paint().apply {
-            this.shader = shader
-            alpha = (amount * GRAIN_MAX_ALPHA).roundToInt().coerceIn(0, 255)
-            isFilterBitmap = false
-        }
-        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        // Disabled in custom slim build
     }
 
     private const val GRAIN_REFERENCE = 900f
@@ -471,29 +296,7 @@ object PhotoEditRenderer {
      * the native kernel (NEON on arm64), or [sharpenRows] without it.
      */
     fun sharpenInPlace(bitmap: Bitmap, amount: Float) {
-        val w = bitmap.width
-        val h = bitmap.height
-        if (w < 3 || h < 3) return
-        val a = amount * SHARPEN_STRENGTH
-        var prevRow = IntArray(w)
-        var y0 = 0
-        while (y0 < h) {
-            val y1 = min(h, y0 + SHARPEN_BAND)
-            val readTop = max(0, y0 - 1)
-            val readBottom = min(h, y1 + 1)
-            val rows = readBottom - readTop
-            val src = IntArray(w * rows)
-            bitmap.getPixels(src, 0, w, 0, readTop, w, rows)
-            if (y0 > 0) System.arraycopy(prevRow, 0, src, 0, w)
-            val lastSrc = IntArray(w)
-            System.arraycopy(src, (y1 - 1 - readTop) * w, lastSrc, 0, w)
-            val out = IntArray(w * (y1 - y0))
-            val first = y0 - readTop
-            if (!NativeEngine.sharpen(src, w, first, y1 - y0, a, out)) sharpenRows(src, w, first, y1 - y0, a, out)
-            bitmap.setPixels(out, 0, w, 0, y0, w, y1 - y0)
-            prevRow = lastSrc
-            y0 = y1
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -504,24 +307,7 @@ object PhotoEditRenderer {
      * Kotlin twin of [NativeEngine.sharpen], which must match it bit for bit.
      */
     fun sharpenRows(src: IntArray, w: Int, first: Int, count: Int, a: Float, out: IntArray) {
-        val rows = src.size / w
-        for (sy in first until first + count) {
-            val up = if (sy == 0) sy else sy - 1
-            val down = if (sy == rows - 1) sy else sy + 1
-            for (x in 0 until w) {
-                val c = src[sy * w + x]
-                val l = src[sy * w + max(0, x - 1)]
-                val r = src[sy * w + min(w - 1, x + 1)]
-                val u = src[up * w + x]
-                val d = src[down * w + x]
-                out[(sy - first) * w + x] = Color.argb(
-                    Color.alpha(c),
-                    sharpenChannel(Color.red(c), Color.red(l), Color.red(r), Color.red(u), Color.red(d), a),
-                    sharpenChannel(Color.green(c), Color.green(l), Color.green(r), Color.green(u), Color.green(d), a),
-                    sharpenChannel(Color.blue(c), Color.blue(l), Color.blue(r), Color.blue(u), Color.blue(d), a),
-                )
-            }
-        }
+        // Disabled in custom slim build
     }
 
     /** One channel of the sharpen: the centre pushed away from its four neighbours' mean. */

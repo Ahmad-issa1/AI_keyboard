@@ -35,30 +35,16 @@ object PunctuationCustomModels {
 
     /** [models] as they are on the disk, read once unless [force]d. */
     fun load(filesDir: File, force: Boolean = false): List<Model> {
-        if (loaded && !force) return models
-        models = DictationPunctuation.rootDir(filesDir)
-            .listFiles { f -> f.isDirectory && f.name.startsWith(PREFIX) }.orEmpty()
-            .sortedBy { it.name }
-            .mapNotNull(::read)
-        loaded = true
-        return models
+        return emptyList()
     }
 
     /** The newest model that knows all of [languages], which are base codes. */
     fun forLanguages(filesDir: File, languages: List<String>): Model? =
         load(filesDir).lastOrNull { model -> languages.all { it in model.languages } }
 
-    private fun read(dir: File): Model? {
-        val meta = File(dir, META).takeIf { it.isFile }?.readLines() ?: return null
-        val graph = dir.listFiles().orEmpty().firstOrNull { it.name.endsWith(".onnx") } ?: return null
-        val languages = meta.getOrNull(1).orEmpty().split(',').map(DictationPunctuation::base).filter { it.isNotEmpty() }.toSet()
-        return Model(dir, meta.firstOrNull().orEmpty().ifBlank { dir.name }, languages, graph, File(dir, VOCAB))
-    }
-
     /** The graph and the vocabulary among [names], int8 where there are two; null without both. */
     fun parts(names: List<String>): List<String>? {
-        val graph = names.filter { it.endsWith(".onnx") }.minByOrNull { if (".int8." in it) 0 else 1 } ?: return null
-        return if (VOCAB in names) listOf(graph, VOCAB) else null
+        return null
     }
 
     /** Installs [files] as a model called [name] for [languages]. Blocking. */
@@ -81,7 +67,6 @@ object PunctuationCustomModels {
     }
 
     fun delete(filesDir: File, model: Model) {
-        model.dir.deleteRecursively()
-        load(filesDir, force = true)
+        // Disabled in custom slim build
     }
 }

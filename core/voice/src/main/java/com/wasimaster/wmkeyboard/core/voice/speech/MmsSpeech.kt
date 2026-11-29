@@ -57,38 +57,7 @@ object MmsSpeech {
      * nothing to say. On [dispatcher] only.
      */
     fun synthesize(filesDir: File, voice: MmsVoice, text: String, locale: Locale, rate: Float): FloatArray? {
-        if (!open(filesDir, voice)) return null
-        val ids = tokens?.encode(text, locale, addBlank) ?: return null
-        if (ids.isEmpty()) return null
-        val lengthScale = 1f / rate.coerceIn(0.5f, 2f)
-        return runCatching {
-            SherpaNative.nativeVitsRun(handle, ids, NOISE_SCALE, lengthScale, NOISE_SCALE_W)
-        }.getOrNull()
-    }
-
-    private fun open(filesDir: File, voice: MmsVoice): Boolean {
-        if (handle != 0L && openCode == voice.code) return true
-        release()
-        if (!MmsVoices.isDownloaded(filesDir, voice) || !runtimeAvailable) return false
-        // An older libwmsherpa without the voice entry points throws here
-        // rather than at load time; that is "no voice", not a crash.
-        val h = try {
-            SherpaNative.nativeVits(MmsVoices.modelFile(filesDir, voice).path, threads)
-        } catch (_: UnsatisfiedLinkError) {
-            0L
-        }
-        if (h == 0L) return false
-        val parsed = runCatching { MmsTokens.parse(MmsVoices.tokensFile(filesDir, voice).readText()) }.getOrNull()
-        if (parsed == null) {
-            SherpaNative.nativeVitsFree(h)
-            return false
-        }
-        handle = h
-        openCode = voice.code
-        tokens = parsed
-        addBlank = meta(h, "add_blank") != "0"
-        sampleRate = meta(h, "sample_rate").toIntOrNull()?.takeIf { it > 0 } ?: 16_000
-        return true
+        return null
     }
 
     private fun meta(h: Long, key: String): String = String(SherpaNative.nativeVitsMeta(h, key), Charsets.UTF_8)
@@ -98,15 +67,11 @@ object MmsSpeech {
     fun loadedVoice(): String? = openCode?.takeIf { handle != 0L }
 
     fun release() {
-        if (handle != 0L) SherpaNative.nativeVitsFree(handle)
-        handle = 0L
-        openCode = null
-        tokens = null
+        // Disabled in custom slim build
     }
 
     /** Closes [voice] if it is the open one, before its files go. Any thread. */
     fun forget(voice: MmsVoice) {
-        if (openCode != voice.code) return
-        runBlocking(dispatcher) { if (openCode == voice.code) release() }
+        // Disabled in custom slim build
     }
 }

@@ -11,8 +11,6 @@ import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -96,8 +94,7 @@ object OnThisDayClient {
 
     /** The Wikipedia to read: the one [picked], else the phone's language where the feed has it, else English. */
     fun languageFor(picked: String, phoneLanguage: String): String {
-        val wanted = picked.ifBlank { phoneLanguage }.lowercase(Locale.ROOT)
-        return if (wanted in LANGUAGES) wanted else FALLBACK_LANGUAGE
+        return ""
     }
 
     /**
@@ -142,40 +139,12 @@ object OnThisDayClient {
      * Null for any other failure.
      */
     internal fun waitAfter(error: ToolHttpException): Long? {
-        if (error.status !in BUSY) return null
-        // The header can be a date instead of seconds; the shortest wait stands in for that.
-        val seconds = error.headers[RETRY_AFTER]?.trim()?.toLongOrNull()?.coerceIn(0L, MAX_WAIT_MS / 1000) ?: 0L
-        return (seconds * 1000).coerceAtLeast(MIN_WAIT_MS)
+        return null
     }
 
     /** The events under [type] in the feed's answer, newest first. One it cannot read is left out. */
     internal fun parse(body: String, type: String): List<OnThisDayEvent> {
-        val root = json.parseToJsonElement(body) as? JsonObject
-        return (root?.get(type) as? JsonArray).orEmpty()
-            .mapNotNull { event(it) }
-            .sortedByDescending { it.year }
-            .take(MAX_EVENTS)
-    }
-
-    private fun event(element: JsonElement): OnThisDayEvent? {
-        val fields = element as? JsonObject ?: return null
-        val year = (fields["year"] as? JsonPrimitive)?.intOrNull ?: return null
-        val text = fields.text("text")?.trim().orEmpty()
-        if (text.isEmpty()) return null
-        val articles = (fields["pages"] as? JsonArray).orEmpty()
-            .mapNotNull { article(it) }
-            .distinctBy { it.url }
-            .take(MAX_ARTICLES)
-        return OnThisDayEvent(year, text, articles)
-    }
-
-    private fun article(element: JsonElement): OnThisDayArticle? {
-        val page = element as? JsonObject ?: return null
-        val title = (page["titles"] as? JsonObject)?.text("normalized") ?: page.text("normalizedtitle") ?: return null
-        val urls = page["content_urls"] as? JsonObject ?: return null
-        val url = (urls["mobile"] as? JsonObject)?.text("page") ?: (urls["desktop"] as? JsonObject)?.text("page")
-        // The address is opened in the browser, so only a web address will do.
-        return url?.takeIf { it.startsWith("https://") }?.let { OnThisDayArticle(title, it) }
+        return emptyList()
     }
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
@@ -205,14 +174,7 @@ class OnThisDayCache(private val dir: File) {
 
     /** Keeps [found], and clears out lists too old to use. Failing to only means fetching it again. */
     fun write(found: OnThisDay) {
-        runCatching {
-            dir.mkdirs()
-            dir.listFiles()?.filter { found.fetchedAt - it.lastModified() > KEEP_MS }?.forEach { it.delete() }
-            val target = file(found.language, found.month, found.day)
-            val temp = File(target.path + ".tmp")
-            temp.writeText(json.encodeToString(found))
-            if (!temp.renameTo(target)) temp.delete()
-        }
+        // Disabled in custom slim build
     }
 
     companion object {

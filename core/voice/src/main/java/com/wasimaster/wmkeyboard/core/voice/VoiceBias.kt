@@ -44,15 +44,7 @@ object VoiceBias {
      * case, at most [limit].
      */
     fun select(custom: List<String>, personal: List<String>, limit: Int): List<String> {
-        val seen = HashSet<String>()
-        val out = ArrayList<String>(limit)
-        for (word in custom.asSequence() + personal.asSequence()) {
-            if (out.size >= limit) break
-            val trimmed = word.trim()
-            if (trimmed.isEmpty() || !seen.add(trimmed.lowercase())) continue
-            out += trimmed
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -64,22 +56,7 @@ object VoiceBias {
      * it. Past [PROMPT_MAX_CHARS] the front is dropped, a whole word at a time.
      */
     fun serverPrompt(words: List<String>, prompt: String, maxChars: Int = PROMPT_MAX_CHARS): String? {
-        val tail = prompt.trim()
-        val list = words.take(PROMPT_WORD_LIMIT).asReversed().joinToString(", ")
-        val text = when {
-            list.isEmpty() -> tail
-            tail.isEmpty() -> list
-            // A full stop between them, so the list reads as its own sentence
-            // and the model does not run it into the user's first word.
-            else -> "$list. $tail"
-        }
-        if (text.isEmpty()) return null
-        val limit = minOf(maxChars, PROMPT_MAX_CHARS)
-        if (text.length <= limit) return text
-        // The prompt text alone fills the limit: it goes without the words.
-        if (tail.length + 2 >= limit) return tail.takeLast(limit).takeIf { it.isNotBlank() }
-        val cut = text.substring(text.length - limit)
-        return cut.substringAfter(", ", cut).trimStart()
+        return null
     }
 
     /**

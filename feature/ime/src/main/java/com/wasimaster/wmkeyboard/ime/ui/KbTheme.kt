@@ -171,12 +171,15 @@ import com.wasimaster.wmkeyboard.core.theme.resolveMaterial
 import com.wasimaster.wmkeyboard.core.theme.withRuleSheet
 import com.wasimaster.wmkeyboard.core.theme.brush
 import com.wasimaster.wmkeyboard.core.theme.castsElevationShadow
+import com.wasimaster.wmkeyboard.core.theme.chipOutlineKind
 import com.wasimaster.wmkeyboard.core.theme.hueShift
 import com.wasimaster.wmkeyboard.core.theme.keyShapeFor
 import com.wasimaster.wmkeyboard.core.theme.keyShapeKindOrNull
 import com.wasimaster.wmkeyboard.core.theme.toolShapeKindOrNull
 import com.wasimaster.wmkeyboard.core.theme.keyTextureScaleOrDefault
 import com.wasimaster.wmkeyboard.core.theme.popupGlass
+import com.wasimaster.wmkeyboard.core.theme.popupKey
+import com.wasimaster.wmkeyboard.core.theme.popupKeyUnlessBlurred
 import com.wasimaster.wmkeyboard.core.theme.popupOnKeyOrNull
 import com.wasimaster.wmkeyboard.core.theme.safeContainerKind
 import androidx.compose.ui.layout.ContentScale
@@ -639,6 +642,10 @@ data class KbFrost(
     val cutout: Boolean = false,
     /** What popups and menus wear over that picture instead of this; see `FrostSpec.popupGlass`. */
     val popupGlass: KbFrost? = null,
+    /** The colour they lay over the board there, or null for the popup colour; see `FrostSpec.popupKey`. */
+    val popupKey: Color? = null,
+    /** [popupKey] only where the app behind cannot be blurred; see `FrostSpec.popupKeyUnlessBlurred`. */
+    val popupKeyUnlessBlurred: Boolean = false,
 ) {
     fun has(surface: FrostSurface): Boolean = surface in surfaces
 
@@ -763,9 +770,10 @@ fun KbTheme.toolShape() = keyShapeFor(toolShapeKind, toolRadiusDp)
 /**
  * The resolved outline behind a chip — the tool-panel buttons, the style
  * strips, the plugin buttons. Defaults to the 12dp soft rectangle every chip
- * drew before a theme could say otherwise.
+ * drew before a theme could say otherwise. A circle is a pill here; see
+ * [chipOutlineKind].
  */
-fun KbTheme.chipShape() = keyShapeFor(chipShapeKind, chipRadiusDp)
+fun KbTheme.chipShape() = keyShapeFor(chipOutlineKind(chipShapeKind), chipRadiusDp)
 
 /**
  * The emoji search bar's fill (gap list item 28): the theme's own, else
@@ -1482,6 +1490,8 @@ internal fun resolveFrost(spec: FrostSpec, dark: Boolean): KbFrost? {
         cutout = spec.cutout,
         // Not cut itself, so this resolves one level deep whatever a file says.
         popupGlass = spec.popupGlass?.let { resolveFrost(it.copy(cutout = false), dark) },
+        popupKey = spec.popupKey?.let(::colorOf),
+        popupKeyUnlessBlurred = spec.popupKeyUnlessBlurred,
     )
 }
 
@@ -1562,9 +1572,13 @@ private fun KeyOverride.mapColors(f: (Color) -> Color): KeyOverride {
     )
 }
 
-/** The glass's rim colours put through [f], and its popups' own. */
-private fun KbFrost.mapColors(f: (Color) -> Color): KbFrost =
-    copy(rimLight = f(rimLight), rimShadow = f(rimShadow), popupGlass = popupGlass?.mapColors(f))
+/** The glass's rim colours put through [f], and its popups' own colours. */
+private fun KbFrost.mapColors(f: (Color) -> Color): KbFrost = copy(
+    rimLight = f(rimLight),
+    rimShadow = f(rimShadow),
+    popupGlass = popupGlass?.mapColors(f),
+    popupKey = popupKey?.let(f),
+)
 
 /** Every colour in the theme put through [f]; non-colour fields untouched. */
 private fun KbTheme.mapColors(f: (Color) -> Color): KbTheme = copy(

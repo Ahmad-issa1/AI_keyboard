@@ -56,17 +56,7 @@ object FlashcardImport {
      * as front = first field, back = second.
      */
     fun cardsFromAnki(notes: List<AnkiNote>, fieldNames: Map<Long, List<String>>): List<Card> {
-        val roles = HashMap<Long, Roles>()
-        val out = ArrayList<Card>(notes.size)
-        for (note in notes) {
-            if (note.fields.isEmpty()) continue
-            // A cloze note has no front to speak of: its "word" is a sentence
-            // with the answer cut out.
-            if (CLOZE.containsMatchIn(note.fields[0])) continue
-            val role = roles.getOrPut(note.notetypeId) { rolesFor(fieldNames[note.notetypeId], note.fields.size) }
-            out += role.card(note.fields.map(::plainText)) ?: continue
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -82,20 +72,7 @@ object FlashcardImport {
         fieldNames: Map<Long, List<String>>,
         templates: Map<Long, String>,
     ): Set<String> {
-        val out = LinkedHashSet<String>()
-        for (id in notes.mapTo(LinkedHashSet()) { it.notetypeId }) {
-            val names = fieldNames[id].orEmpty()
-            val term = names.getOrNull(rolesFor(names, names.size).term)?.trim() ?: continue
-            val voices = TTS_TAG.findAll(templates[id].orEmpty())
-                .filter { it.groupValues[2].trim().equals(term, ignoreCase = true) }
-                .map { it.groupValues[1] }
-                .toSet()
-            when {
-                voices.isNotEmpty() -> out += voices
-                !isColumnName(term) -> out += term
-            }
-        }
-        return out
+        return emptySet()
     }
 
     /** A voice tag: its locale, then whatever options and filters, then the field it reads. */
@@ -217,11 +194,7 @@ object FlashcardImport {
      * so the caller can prefer the deck's own name.
      */
     fun nameFromFile(fileName: String): String? {
-        val base = fileName.substringAfterLast('/')
-            .replace(Regex("""(\.(apkg|colpkg|csv|tsv|txt|json|gz))+$""", RegexOption.IGNORE_CASE), "")
-            .trim()
-        if (base.isEmpty() || base.startsWith("collection-", ignoreCase = true)) return null
-        return base
+        return null
     }
 
     // ------------------------------------------------------------ internals
@@ -229,18 +202,8 @@ object FlashcardImport {
     /** Which field index plays which part, for one note type or one header row. */
     private class Roles(val term: Int, val definition: Int?, val example: Int?, val reading: Int?, val extras: List<Int>) {
         fun card(cells: List<String>): Card? {
-            val term = cells.getOrNull(term).orEmpty()
-            if (term.isEmpty()) return null
-            val definition = definition?.let { cells.getOrNull(it) }?.takeIf { it.isNotEmpty() }
-                ?: extras.mapNotNull { cells.getOrNull(it)?.takeIf { c -> c.isNotEmpty() } }.firstOrNull()
-                ?: ""
-            return Card(
-                term = term,
-                definition = definition,
-                example = example?.let { cells.getOrNull(it) }?.takeIf { it.isNotEmpty() },
-                reading = reading?.let { cells.getOrNull(it) }?.takeIf { it.isNotEmpty() && !it.equals(term, ignoreCase = true) },
-            )
-        }
+        return null
+    }
     }
 
     private fun rolesFor(names: List<String>?, fieldCount: Int): Roles {
@@ -264,22 +227,11 @@ object FlashcardImport {
      * with a bad tag would otherwise split on its commas into junk words).
      */
     private fun isCardText(text: String): Boolean {
-        val start = text.trimStart()
-        if (start.isEmpty() || start[0] == '{' || start[0] == '[') return false
-        var odd = 0
-        for (ch in text) {
-            if (ch == '\u0000') return false
-            if (ch == '\uFFFD') odd++
-        }
-        return odd * 100 < text.length
+        return false
     }
 
     private fun looksLikeHeader(row: List<String>): Boolean {
-        if (row.size < 2) return false
-        val lower = row.map { it.trim().lowercase(Locale.ROOT) }
-        val hasTerm = lower.any { it in TERM_NAMES }
-        val hasDefinition = lower.any { it in DEFINITION_NAMES }
-        return hasTerm && hasDefinition
+        return false
     }
 
     private fun separatorNamed(value: String): String = when (value.lowercase(Locale.ROOT)) {
@@ -293,17 +245,7 @@ object FlashcardImport {
     }
 
     private fun detectSeparator(body: String, fileName: String): String? {
-        val lines = body.split('\n').filter { it.isNotBlank() }.take(200)
-        if (lines.isEmpty()) return null
-        fun share(sep: String) = lines.count { it.contains(sep) }.toDouble() / lines.size
-        val lowerName = fileName.lowercase(Locale.ROOT)
-        if (lowerName.endsWith(".tsv") && share("\t") > 0) return "\t"
-        if (lowerName.endsWith(".csv") && share(",") > 0) return ","
-        val candidates = listOf("\t", ";", ",", " - ")
-        val best = candidates.maxByOrNull { share(it) } ?: return null
-        // Tab wins any tie it is part of: nobody types one into a definition.
-        val pick = if (share("\t") >= share(best)) "\t" else best
-        return pick.takeIf { share(it) >= 0.5 }
+        return null
     }
 
     /**
@@ -312,61 +254,7 @@ object FlashcardImport {
      * breaks); " - " is split on its first occurrence per line.
      */
     internal fun splitRows(body: String, separator: String): List<List<String>> {
-        if (separator.length != 1) {
-            return body.split('\n').filter { it.isNotBlank() }.map { line ->
-                val at = line.indexOf(separator)
-                if (at < 0) listOf(line) else listOf(line.substring(0, at), line.substring(at + separator.length))
-            }
-        }
-        val sep = separator[0]
-        val rows = ArrayList<List<String>>()
-        var row = ArrayList<String>()
-        val cell = StringBuilder()
-        var quoted = false
-        var atCellStart = true
-        var i = 0
-        while (i < body.length) {
-            val c = body[i]
-            if (quoted) {
-                if (c == '"') {
-                    if (i + 1 < body.length && body[i + 1] == '"') {
-                        cell.append('"')
-                        i++
-                    } else {
-                        quoted = false
-                    }
-                } else {
-                    cell.append(c)
-                }
-            } else when {
-                c == '"' && atCellStart -> {
-                    quoted = true
-                    atCellStart = false
-                }
-                c == sep -> {
-                    row += cell.toString()
-                    cell.setLength(0)
-                    atCellStart = true
-                }
-                c == '\n' -> {
-                    row += cell.toString()
-                    cell.setLength(0)
-                    rows += row
-                    row = ArrayList()
-                    atCellStart = true
-                }
-                else -> {
-                    cell.append(c)
-                    if (!(atCellStart && c == ' ')) atCellStart = false
-                }
-            }
-            i++
-        }
-        if (cell.isNotEmpty() || row.isNotEmpty()) {
-            row += cell.toString()
-            rows += row
-        }
-        return rows
+        return emptyList()
     }
 
     // Built on first use: each compiled Regex holds native ICU sets for the
@@ -393,15 +281,7 @@ object FlashcardImport {
      * (`漢字[かんじ]` → `漢字`) removed, whitespace collapsed.
      */
     fun plainText(field: String): String {
-        var text = field
-        text = COMMENT.replace(text, "")
-        text = STYLE.replace(text, "")
-        text = SOUND.replace(text, "")
-        text = BREAK.replace(text, "\n")
-        text = TAG.replace(text, "")
-        text = decodeEntities(text)
-        text = FURIGANA.replace(text) { m -> m.groupValues[1] }
-        return joinLines(text)
+        return ""
     }
 
     private fun plainTextNoHtml(field: String): String = joinLines(SOUND.replace(field, ""))

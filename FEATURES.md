@@ -482,7 +482,7 @@ something only some of them do. Unmarked means Gboard or SwiftKey has it too.
     - Corner hint says so — The first key is drawn in the spacebar's corner, which is what tells you the picker moved
   - Cursor slide — 16 dp of horizontal drag per character; commits the composing buffer first and marks a scrub window
   - 2-D cursor touchpad `uncommon` — Vertical drag also steps the caret by lines; claims the down direction from swipe-to-hide
-  - Swipe up for the touchpad `uncommon` — A swipe up from the spacebar (24 dp, more up than sideways) opens the 2-D pad for that drag whatever the slots say; with keep-moving and whole-keyboard on, the top and bottom edges repeat line steps too (#444)
+  - Swipe up for the touchpad `uncommon` — A swipe up from the spacebar (80 dp, starting more up than sideways) opens the 2-D pad for that drag whatever the slots say; past 12 dp up the press is no longer a hold, so nothing the hold opens takes a slow swipe (#1413); with keep-moving and whole-keyboard on, the top and bottom edges repeat line steps too (#444)
   - Swipe down to hide `uncommon` — Downward drag past 40 dp, steeper than wide, dismisses the keyboard; separate from the toolbar's own swipe-down
   - Key flicks `RARE` — Short (0.5–2 key heights), straight (detour ≤1.4×), quick (≤250 ms) flicks inside a 30° cone, judged at the lift by keyFlick in two places (inside the glide lift, and a loop of its own on the Initial pass for strokes glide never claimed). Down types the corner hint (layoutBehavior.hintFlick, #178); up types the shifted form, shiftLabel or the letter's capital, without touching shift (layoutBehavior.capitalFlick). Both off by default. An up-flick off a key carrying an octopus word is left to the octopus
   - 🌐 typing guard `RARE` — layoutBehavior.globeTypingGuardMs, 0–1000 ms in 50 ms steps, default 0 (off): a 🌐 tap within the window after a key that typed into the field (Text, Keyman, Space, Delete, ⌦, Enter, Newline) is dropped at the top of dispatchKey; 🌐 bursts, shift and mode keys do not arm it, and the hold picker is untouched
@@ -1306,6 +1306,7 @@ something only some of them do. Unmarked means Gboard or SwiftKey has it too.
     - Circle degrades to stadium — Boxes over 1.6:1 from square draw a stadium so labels are not clipped
   - Per-surface shapes `RARE` — 6 independently themeable outlines
     - Key, popup, tool, chip — Each has its own shape field and its own radius
+    - Circle on chips — Draws a pill, so short and long labels get the same outline; a square chip is still a circle
     - Menu and card shapes — List popups and panel cards; auto-derive safely from popup/chip shape
     - Safe container rule — Decorative shapes fall back to rounded on text surfaces unless explicitly set
   - Corner radii overrides — Key, popup and tool radii; null follows the global appearance sliders
@@ -1548,6 +1549,8 @@ something only some of them do. Unmarked means Gboard or SwiftKey has it too.
     - Cells keyed by emoji — Favouriting reorders the history grid without a popup jumping to another emoji
   - In-panel search driven by the real keys `RARE` — Tapping the search pill turns the letter keys into a query editor; text never reaches the document.
     - Separate field backspace — An icon beside the pill deletes from the actual text field without leaving search
+    - Height bar while typing — Emoji and kaomoji searches drag Height over the keys, as do GIF, sticker and mix searches with the full-screen picker on or off
+    - Keys put down, search kept — The query and its results stay; the switch to GIFs and stickers comes back and the bar sets Panel height, in the kaomoji search too
     - Script-aware typing — Fixed-layout contextual vowel rules apply to the query, so Bengali types correctly into it
     - Search pill sits below the grid — Emoji stay at the top of the panel near the thumb, field next to the keys typing into it
   - Full-bleed mode `uncommon` — On by default: toolbar, emoji row and symbol row hide, tabs move up beside a back button.
@@ -1724,6 +1727,7 @@ something only some of them do. Unmarked means Gboard or SwiftKey has it too.
   - Safety filter `uncommon` — a word list on the prompt and its translation, and Falconsai's NSFW classifier (MNN, 87 MB) on every picture; held-back pictures are never shown
   - Advanced — size (384 or 512), pictures per tap, seed and keep-seed, and steps, guidance and negative prompt for the models that take them
   - Import a converted model `RARE` — a zip or the five files of a bundle from tools/imagegen/convert_sd.py (any SD 1.x/2.x checkpoint, LCM and one-step models too); checked in the generator's process for loadable networks and matching shapes
+    - Picture filter imported too — `nsfw-vit-falconsai.mnn`, alone or among a model's files, only with its pinned size and SHA-256; while an imported model lacks it, the Model group offers the download, in the browser on the offline build
   - Native runtimes on their own gate — libwmimagegen (MNN 3.6.1, CPU only, every ABI) and libwmimagegen_qnn (arm64, opens Qualcomm's runtime by path); `imagegen` gate, `:feature:imagegen` on Play, MNN built from source on F-Droid
   - Entry points — Sticker packs › Create stickers, a pack's Create from a prompt, and the sparkle chip beside + in the keyboard's My stickers
 - **Sticker editor** `RARE` — Crop, background removal and border for one sticker, all on the 512×512 canvas.
@@ -1988,6 +1992,13 @@ something only some of them do. Unmarked means Gboard or SwiftKey has it too.
     - Pages inserted one at a time — JPEG, same path as a camera-tool photo
     - Gallery import allowed — Alongside the camera capture
     - Save to gallery — Off by default; writes to Pictures/WM Keyboard
+- **Gallery: album search, album sort and file-name search** `uncommon` — search and sort buttons in the panel header; without Immich, the Play build has only the system picker and none of these
+  - Album search — with the album list open, narrows it by name as you type, collections included
+  - Album sort — Default order (folders biggest first, Immich albums by name), Name (the app language's collation, case ignored) or Date modified (a folder's newest file date; an Immich album's date from the server); remembered, also an advanced setting in builds with the grid; collections stay on top, folders and Immich albums are sorted separately
+  - File-name search — photos and videos in the whole open album (Recents for everything), narrowed by the kind chips; every word in any order, case ignored in any script, accents count, `%` `_` `\` literal; off the main thread, and older answers are dropped; "Search all albums" when an album has none
+  - Immich — the server searches names itself (`POST /search/metadata`, one phrase, case and accents ignored), a page at a time
+  - Beside search by meaning — "What it shows" / "File name" chips where both work; What it shows until the other is picked
+  - Typed in the keyboard's own box — nothing learned, nothing sent to the app's field
 - **Gallery photo editor: Upscale** `RARE` — The editor's seventh tool redraws a photo ×2 or ×4 on the phone (waifu2x UpConv7, a photo network and a drawing-and-text network; a PNG starts on the drawing one).
   - Offered up to 4,096 px out — ×2 for photos up to 2,048 px on the long side, ×4 up to 1,024
   - An undoable edit step — PhotoEdit.upscale names the copy; the rest of the edit is in fractions, so crops, drawings and text land where they were
@@ -2770,7 +2781,7 @@ something only some of them do. Unmarked means Gboard or SwiftKey has it too.
   - Stands-out ranking, not a fixed cutoff — a hit must be near the best, over the median by a margin, and over a floor; thresholds read off the model's scores on mixed-language texts and COCO photos
   - Untagged stickers tagged from their picture — nearest emoji names become trigger keywords for stickers-as-you-type, kept apart from the user's own and never written to the pack
   - Falls back silently — no model, no LiteRT (F-Droid), a slow first load: the box shows its keyword matches as before
-  - Gallery photo search (Text and pictures) — a search button in the gallery header ranks the library's photos by a typed description; photos indexed from MediaStore thumbnails, 32 per pass, pass after pass while the panel stays open, newest 3,000 kept; follows the photos permission (no access drops the index); no button without the pictures model, and none on Play (no library access)
+  - Gallery photo search (Text and pictures) — "What it shows" in the gallery's search ranks the library's photos by a typed description; photos indexed from MediaStore thumbnails, 32 per pass, pass after pass while the panel stays open, newest 3,000 kept; follows the photos permission (no access drops the index); file-name search only without the pictures model, and not on Play (no library access)
   - `search_clipboard` AI tool — the model's query against the clipboard index, up to eight excerpts; every hit re-checked against the store (marked or password-shaped clips and deleted ones dropped); offered only with the feature on and the text model present; starts on Ask
   - `search_notes` meaning half — with the feature on, notes that mean the query follow the word matches under "Close in meaning", minus the ones the words found; locked and trashed notes never
   - `search_snippets` meaning half — the same for snippets, from the snippets index; each hit re-read from the store, so a snippet deleted since it was indexed is dropped

@@ -3987,13 +3987,15 @@ internal fun AdvancedSettings(onNavigate: (String) -> Unit) {
                 route = SelectionMacroRoute,
             ) { onNavigate(SelectionMacroRoute) }
         }
-        item {
+        if (false) {
+item {
             NavRow(
                 R.string.floating_button_title,
                 stringResource(R.string.floating_button_subtitle),
                 route = FloatingButtonRoute,
             ) { onNavigate(FloatingButtonRoute) }
         }
+}
         item {
             NavRow(
                 R.string.share_sheet_title,

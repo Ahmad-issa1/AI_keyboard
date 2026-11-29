@@ -54,7 +54,7 @@ internal fun OfflineGifPacksGroup() {
                             OfflineGifPacks.delete(pack.id)
                             packs = OfflineGifPacks.packs()
                         },
-                    ),
+                    ).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(0) },
                     trailing = {
                         IconButton(
                             onClick = {
@@ -75,7 +75,7 @@ internal fun OfflineGifPacksGroup() {
                 subtitle = stringResource(R.string.offline_gifs_import_subtitle),
                 links = listOf(
                     OfflineLink(stringResource(R.string.offline_gifs_link_label), OfflineGifPacks.PACKS_PAGE, page = true),
-                ),
+                ).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(0) },
                 gifPictures = true,
                 onImported = { packs = OfflineGifPacks.packs() },
             )

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -119,6 +118,10 @@ import com.wasimaster.wmkeyboard.ime.aichat.AiChatImages
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.wasimaster.wmkeyboard.common.R as CommonR
+import com.wasimaster.wmkeyboard.ime.ui.kit.LocalPanelHeader
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderButton
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderGap
+import com.wasimaster.wmkeyboard.ime.ui.kit.panelTabHeight
 
 /*
  * The AI panel's chat mode (#280): a conversation with the model, on the
@@ -146,23 +149,6 @@ internal val AiChatCompactHeight = 320.dp
 /** How far the chat grows the keyboard while nothing is being typed; was 120dp before #352. */
 internal val AiChatExtraHeight = 200.dp
 
-/** The header's mode switch. [base] indices 0 and 1 of the ACTIONS region are these two. */
-@Composable
-internal fun AiModeSwitch(state: KeyboardUiState, focusedAction: Int?, onChat: (AiChatAction) -> Unit) {
-    ToolPanelChip(
-        stringResource(R.string.ime_ai_mode_actions),
-        selected = !state.aiChat.open,
-        modifier = Modifier.focusRing(focusedAction == 0),
-    ) { onChat(AiChatAction.SetMode(chat = false)) }
-    Spacer(Modifier.width(4.dp))
-    ToolPanelChip(
-        stringResource(R.string.ime_ai_mode_chat),
-        selected = state.aiChat.open,
-        modifier = Modifier.focusRing(focusedAction == 1),
-    ) { onChat(AiChatAction.SetMode(chat = true)) }
-    Spacer(Modifier.width(6.dp))
-}
-
 /** How many ACTIONS slots [AiChatHeaderActions] draws, after the mode switch. */
 internal const val AiChatHeaderActionCount = 3
 
@@ -172,7 +158,7 @@ internal const val AiChatHeaderActionCount = 3
  * the ACTIONS region; [activateAiChatHeader] is the same three for Enter.
  */
 @Composable
-internal fun RowScope.AiChatHeaderActions(
+internal fun AiChatHeaderActions(
     state: KeyboardUiState,
     focusedAction: Int?,
     base: Int,
@@ -185,48 +171,52 @@ internal fun RowScope.AiChatHeaderActions(
         AiChatController.store(context).get(state.aiChat.conversationId)?.title.orEmpty()
     }.ifBlank { stringResource(R.string.ime_ai_chat_untitled) }
     val shape = kb.chipShape()
-    Row(
-        modifier = Modifier
-            .weight(1f)
-            .padding(end = 4.dp)
-            .clip(shape)
-            .focusRing(focusedAction == base)
-            .background(if (state.aiChat.showSessions) kb.chipActive else kb.chip)
-            .chipBorder(kb, shape)
-            .clickable { onChat(AiChatAction.ToggleSessions) }
-            .padding(start = 10.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val ink = if (state.aiChat.showSessions) kb.chipActiveText else kb.chipText
-        Text(
-            title,
-            color = ink,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            Icons.Outlined.ExpandMore,
-            contentDescription = stringResource(R.string.ime_ai_chat_sessions_desc),
-            tint = ink,
-            modifier = Modifier.size(16.dp),
-        )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = LocalPanelHeader.current.crowdedGap)
+                .clip(shape)
+                .background(if (state.aiChat.showSessions) kb.chipActive else kb.chip)
+                .chipBorder(kb, shape)
+                .focusRing(focusedAction == base, shape)
+                .clickable { onChat(AiChatAction.ToggleSessions) }
+                .heightIn(min = panelTabHeight())
+                .padding(start = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val ink = if (state.aiChat.showSessions) kb.chipActiveText else kb.chipText
+            Text(
+                title,
+                color = ink,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                Icons.Outlined.ExpandMore,
+                contentDescription = stringResource(R.string.ime_ai_chat_sessions_desc),
+                tint = ink,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        PanelHeaderButton(
+            Icons.Outlined.Add,
+            stringResource(R.string.ime_ai_chat_new),
+            crowded = true,
+            focused = focusedAction == base + 1,
+        ) { onChat(AiChatAction.NewChat) }
+        PanelHeaderGap(crowded = true)
+        PanelHeaderButton(
+            Icons.AutoMirrored.Outlined.OpenInNew,
+            stringResource(R.string.ime_ai_chat_open_in_app_desc),
+            crowded = true,
+            focused = focusedAction == base + 2,
+        ) { onChat(AiChatAction.OpenInApp()) }
     }
-    ChatIconButton(
-        Icons.Outlined.Add,
-        stringResource(R.string.ime_ai_chat_new),
-        modifier = Modifier.focusRing(focusedAction == base + 1, CircleShape),
-    ) { onChat(AiChatAction.NewChat) }
-    Spacer(Modifier.width(4.dp))
-    ChatIconButton(
-        Icons.AutoMirrored.Outlined.OpenInNew,
-        stringResource(R.string.ime_ai_chat_open_in_app_desc),
-        modifier = Modifier.focusRing(focusedAction == base + 2, CircleShape),
-    ) { onChat(AiChatAction.OpenInApp()) }
-    Spacer(Modifier.width(4.dp))
 }
 
 /** Enter on slot [index] (0-based within the chat's own three) of the header. */
@@ -269,41 +259,3 @@ fun fileIcon(file: AiChatFile): ImageVector = when {
     else -> Icons.Outlined.Description
 }
 
-@Composable
-private fun ChatIconButton(
-    icon: ImageVector,
-    description: String,
-    modifier: Modifier = Modifier,
-    active: Boolean = false,
-    enabled: Boolean = true,
-    size: androidx.compose.ui.unit.Dp = 32.dp,
-    onClick: () -> Unit,
-) {
-    val kb = LocalKbTheme.current
-    // Scaled from the theme's own alpha, as ToolPanelChip dims: some themes
-    // draw chips translucent to begin with.
-    fun Color.dim() = if (enabled) this else copy(alpha = alpha * 0.4f)
-    IconHint(description, modifier) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .frostGlass(kb, CircleShape, FrostSurface.CHIPS)
-                .background((if (active) kb.chipActive else kb.chip).dim())
-                .clickable(enabled = enabled, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                contentDescription = description,
-                tint = (if (active) kb.chipActiveText else kb.chipText).dim(),
-                modifier = Modifier.size(size * 0.5f),
-            )
-        }
-    }
-}
-
-/**
- * An answer's ink. It stands on the panel itself rather than on a chip, so it
- * takes the colour the panel's own headlines are drawn in.
- */

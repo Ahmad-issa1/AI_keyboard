@@ -90,9 +90,7 @@ class VocabProgress(private var storageFile: File?) {
     /** Points a store created blind (direct boot) at its file once the user unlocks. */
     @Synchronized
     fun attach(file: File) {
-        if (storageFile == file) return
-        storageFile = file
-        load()
+        // Disabled in custom slim build
     }
 
     @Synchronized
@@ -132,24 +130,13 @@ class VocabProgress(private var storageFile: File?) {
     /** Marks a word known (or unknown again) by hand; a known word stops being due. */
     @Synchronized
     fun markLearnt(word: String, learnt: Boolean, nowDay: Int) {
-        val current = stateOf(word)
-        words[word] = if (learnt) {
-            current.copy(
-                learnt = true,
-                box = LeitnerScheduler.TOP,
-                firstDay = if (current.firstDay == 0) nowDay else current.firstDay,
-                lastDay = nowDay,
-            )
-        } else {
-            current.copy(learnt = false, box = 0, intervalDays = 0, reps = 0, dueDay = nowDay)
-        }
-        dirty = true
+        // Disabled in custom slim build
     }
 
     /** Forgets everything about [word]. */
     @Synchronized
     fun reset(word: String) {
-        if (words.remove(word) != null) dirty = true
+        // Disabled in custom slim build
     }
 
     /**
@@ -158,13 +145,7 @@ class VocabProgress(private var storageFile: File?) {
      */
     @Synchronized
     fun dueWords(day: Int, among: Collection<String>? = null): List<String> {
-        val candidates = among ?: words.keys
-        return candidates
-            .filter { lemma ->
-                val state = words[lemma] ?: return@filter false
-                state.seen && !state.learnt && state.dueDay in 1..day
-            }
-            .sortedWith(compareBy({ words[it]?.dueDay ?: 0 }, { it }))
+        return emptyList()
     }
 
     /** Words never reviewed and not marked learnt, in the given order. */
@@ -199,16 +180,7 @@ class VocabProgress(private var storageFile: File?) {
      */
     @Synchronized
     fun wordOfTheDay(slot: Int, lemmas: List<String>): String? {
-        if (lemmas.isEmpty()) return null
-        daily[slot]?.let { pinned -> if (pinned in lemmas) return pinned }
-        val learnt = lemmas.filterTo(HashSet()) { words[it]?.learnt == true }
-        val picked = WordOfDay.pick(slot, lemmas, exclude = learnt) ?: return null
-        daily[slot] = picked
-        if (daily.size > KEEP_SLOTS) {
-            daily.keys.sorted().take(daily.size - KEEP_SLOTS).forEach { daily.remove(it) }
-        }
-        dirty = true
-        return picked
+        return null
     }
 
     /** The word already drawn for [slot], without drawing one. */
@@ -225,33 +197,12 @@ class VocabProgress(private var storageFile: File?) {
 
     @Synchronized
     fun dismissWordOfTheDay(slot: Int) {
-        if (dismissedSlot == slot) return
-        dismissedSlot = slot
-        dirty = true
+        // Disabled in custom slim build
     }
 
     @Synchronized
     fun save() {
-        val file = storageFile ?: return
-        if (!dirty) return
-        runCatching {
-            file.parentFile?.mkdirs()
-            val part = File(file.parentFile, file.name + ".part")
-            part.writeText(
-                json.encodeToString(
-                    Snapshot(
-                        words = words.toSortedMap(),
-                        daily = daily.toSortedMap(),
-                        dismissedSlot = dismissedSlot,
-                    ),
-                ),
-            )
-            file.delete()
-            part.renameTo(file)
-            loadedLength = file.length()
-            loadedModified = file.lastModified()
-            dirty = false
-        }
+        // Disabled in custom slim build
     }
 
     /** Re-reads the file, dropping unsaved changes; for an edit by the other process. */
@@ -263,25 +214,11 @@ class VocabProgress(private var storageFile: File?) {
     /** [reload]s only when the file changed since it was last read; true when it did. */
     @Synchronized
     fun reloadIfChanged(): Boolean {
-        val file = storageFile ?: return false
-        if (file.length() == loadedLength && file.lastModified() == loadedModified) return false
-        load()
-        return true
+        return false
     }
 
     private fun load() {
-        words.clear()
-        daily.clear()
-        dismissedSlot = 0
-        dirty = false
-        val file = storageFile ?: return
-        loadedLength = file.length()
-        loadedModified = file.lastModified()
-        if (!file.isFile) return
-        val snapshot = runCatching { json.decodeFromString<Snapshot>(file.readText()) }.getOrNull() ?: return
-        words.putAll(snapshot.words)
-        daily.putAll(snapshot.daily)
-        dismissedSlot = snapshot.dismissedSlot
+        // Disabled in custom slim build
     }
 
     companion object {
@@ -381,10 +318,7 @@ object WordOfDay {
      * makes a slot equal to the local epoch day, so a daily pin is a day.
      */
     fun slot(nowMillis: Long, zone: TimeZone, interval: VocabWordInterval): Int {
-        val local = nowMillis + zone.getOffset(nowMillis)
-        val day = Math.floorDiv(local, DAY_MILLIS)
-        val hour = Math.floorMod(local, DAY_MILLIS) / 3_600_000L
-        return (day * interval.perDay + hour / interval.hours).toInt()
+        return 0
     }
 
     /** The local epoch day a slot belongs to. */
@@ -392,22 +326,10 @@ object WordOfDay {
 
     /** When the slot after [slot] begins, in epoch millis, for the "next word in" line. */
     fun nextSlotStart(slot: Int, zone: TimeZone, interval: VocabWordInterval): Long {
-        val nextSlot = slot + 1L
-        val day = Math.floorDiv(nextSlot, interval.perDay.toLong())
-        val hour = Math.floorMod(nextSlot, interval.perDay.toLong()) * interval.hours
-        val localMillis = day * DAY_MILLIS + hour * 3_600_000L
-        // The offset at roughly that instant; a DST edge inside the slot is a minute's error, not a wrong day.
-        return localMillis - zone.getOffset(localMillis)
+        return 0L
     }
 
     fun pick(slot: Int, candidates: List<String>, exclude: Set<String> = emptySet()): String? {
-        if (candidates.isEmpty()) return null
-        val order = shuffled(candidates)
-        val start = Math.floorMod(slot, order.size)
-        for (offset in order.indices) {
-            val candidate = order[(start + offset) % order.size]
-            if (candidate !in exclude) return candidate
-        }
         return null
     }
 
@@ -417,15 +339,10 @@ object WordOfDay {
 
     /** `String.hashCode` is specified, but 32 bits collide; this is the same idea with more room. */
     private fun stableHash(word: String): Long {
-        var h = 1125899906842597L
-        for (ch in word) h = 31 * h + ch.code
-        return h
+        return 0L
     }
 
     private fun splitMix64(seed: Long): Long {
-        var z = seed + -7046029254386353131L
-        z = (z xor (z ushr 30)) * -4658895280553007687L
-        z = (z xor (z ushr 27)) * -7723592293110705685L
-        return z xor (z ushr 31)
+        return 0L
     }
 }

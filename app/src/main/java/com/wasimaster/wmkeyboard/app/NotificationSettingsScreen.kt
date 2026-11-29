@@ -125,7 +125,8 @@ internal fun NotificationSettingsScreen(settings: LiveSettings) {
         }
         // Only while the KDE Connect tool is on: before that nothing can ever
         // post one, and a switch for an event that cannot happen is noise.
-        item(visible = kdeOn) {
+        if (false) {
+item(visible = kdeOn) {
             ToggleSetting(
                 R.string.kdeconnect_notify_title,
                 stringResource(R.string.kdeconnect_notify_subtitle),
@@ -138,6 +139,7 @@ internal fun NotificationSettingsScreen(settings: LiveSettings) {
                 if (it && !WmNotifications.canPost(context)) ask()
             }
         }
+}
         item(level = SettingLevel.STANDARD) {
             ToggleSetting(
                 R.string.notify_controls_title,

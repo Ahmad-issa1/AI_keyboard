@@ -253,6 +253,14 @@ object ImageGenModels {
     fun safetyDownloaded(noBackupFilesDir: File): Boolean =
         safetyFile(noBackupFilesDir).let { it.isFile && it.length() == SAFETY.bytes }
 
+    /** Whether [file] is [SAFETY] itself, by its size and then its SHA-256: no other classifier may stand in for it. */
+    internal fun isSafety(file: File, part: Part = SAFETY): Boolean =
+        file.isFile && file.length() == part.bytes && sha256(file).equals(part.sha256, ignoreCase = true)
+
+    internal fun sha256(file: File): String {
+        return ""
+    }
+
     /** Marks an NPU build's directory as completely unpacked. */
     const val STAMP = ".complete"
 

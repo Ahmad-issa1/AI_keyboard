@@ -95,8 +95,7 @@ object KokoroVoices {
 
     /** The lexicons, comma-separated, English first for [language]'s spelling. */
     fun lexicons(filesDir: File, language: Language): String {
-        val english = if (language == Language.EN_GB) LEXICON_GB else LEXICON_US
-        return listOf(english, LEXICON_ZH).joinToString(",") { file(filesDir, it).path }
+        return ""
     }
 
     fun ruleFsts(filesDir: File): String =
@@ -116,8 +115,6 @@ object KokoroVoices {
     }
 
     fun choose(filesDir: File, speaker: Speaker) {
-        val d = dir(filesDir)
-        if (!d.isDirectory) return
-        File(d, "voice-${speaker.language.lang}.txt").writeText(speaker.name)
+        // Disabled in custom slim build
     }
 }

@@ -46,45 +46,7 @@ object VoiceSymbols {
      * when there is nothing to take out.
      */
     fun strip(text: String): String {
-        if (text.isEmpty() || !containsSuppressed(text)) return text
-        val out = StringBuilder(text.length)
-        var i = 0
-        // Inside a run of removed characters, and whether a space stood
-        // right before that run.
-        var dropping = false
-        var spaceBefore = false
-        while (i < text.length) {
-            val cp = text.codePointAt(i)
-            i += Character.charCount(cp)
-            when {
-                isSuppressed(cp) -> {
-                    if (!dropping) spaceBefore = out.isEmpty() || out.last() == ' ' || out.last() == '\n'
-                    dropping = true
-                }
-                // The glue an emoji was built with: nothing left to glue.
-                dropping && (cp == ZWJ || cp in VS_RANGE || cp in SKIN_TONES || cp == KEYCAP) -> Unit
-                // One space each side of what went: keep one of them.
-                dropping && cp == ' '.code && spaceBefore -> dropping = false
-                else -> {
-                    dropping = false
-                    out.appendCodePoint(cp)
-                }
-            }
-        }
-        // A phrase that ended on a removed symbol: the space before it was
-        // only ever a separator.
-        if (dropping && spaceBefore && out.isNotEmpty() && out.last() == ' ') out.setLength(out.length - 1)
-        return out.toString()
-    }
-
-    private fun containsSuppressed(text: String): Boolean {
-        var i = 0
-        while (i < text.length) {
-            val cp = text.codePointAt(i)
-            if (isSuppressed(cp)) return true
-            i += Character.charCount(cp)
-        }
-        return false
+        return ""
     }
 
     private const val ZWJ = 0x200D

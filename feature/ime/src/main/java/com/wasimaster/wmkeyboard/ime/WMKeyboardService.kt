@@ -303,7 +303,9 @@ import com.wasimaster.wmkeyboard.core.dictionaries.ContextModelCatalog
 import com.wasimaster.wmkeyboard.core.dictionaries.ContextModelDownloadManager
 import com.wasimaster.wmkeyboard.core.dictionaries.PunctuationModelDownloadManager
 import com.wasimaster.wmkeyboard.core.dictionaries.NgramPackDownloadManager
+import com.wasimaster.wmkeyboard.core.prediction.LargeNextWords
 import com.wasimaster.wmkeyboard.core.prediction.NgramPack
+import com.wasimaster.wmkeyboard.core.prediction.NextWordReach
 import com.wasimaster.wmkeyboard.core.prediction.NgramReranker
 import com.wasimaster.wmkeyboard.core.prediction.KeyTouchModel
 import com.wasimaster.wmkeyboard.core.prediction.SlipFixes
@@ -684,6 +686,8 @@ import com.wasimaster.wmkeyboard.core.localllm.VisionUnsupportedException
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmEngine
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmDownloadManager
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmStore
+import com.wasimaster.wmkeyboard.core.localllm.NextWordModel
+import com.wasimaster.wmkeyboard.core.localllm.NextWordModelDownloads
 import com.wasimaster.wmkeyboard.core.localllm.ZenzConverter
 import com.wasimaster.wmkeyboard.core.input.mozc.MozcComposer
 import com.wasimaster.wmkeyboard.core.input.mozc.MozcData
@@ -1125,6 +1129,16 @@ open class WMKeyboardService : InputMethodService() {
         WorkLane(this, "wmkb-idle", threads = 1, priority = Process.THREAD_PRIORITY_BACKGROUND, targetMs = 0L)
     }
     private val idleLane by idleLaneLazy
+
+    /**
+     * The next-word model's thread ([askNextWordModel]): one, so its questions
+     * queue rather than share the cores, and apart from [typingLane], whose
+     * passes it must never hold up.
+     */
+    private val largeWordsLaneLazy = lazy {
+        WorkLane(this, "wmkb-words", threads = 1, priority = Process.THREAD_PRIORITY_DEFAULT, targetMs = 0L)
+    }
+    private val largeWordsLane by largeWordsLaneLazy
 
     /** The typist's pace, for telling a burst from a pause (see [TypingCadence]). */
     private val typingCadence = TypingCadence()
@@ -2042,18 +2056,116 @@ open class WMKeyboardService : InputMethodService() {
     private fun pushSentenceContext() {
         // The smart punctuation key reads the same run of words.
         schedulePunctuationGuess()
+        // Its answer is about a sentence that has just changed.
+        largeWordsJob?.cancel()
         val engine = suggestionEngine ?: return
-        if (engine.contextModel == null) return
+        if (engine.contextModel == null && nextWordModelFile == null) return
         val words = ArrayList<String>(recentWords.size)
+        // The sentence as it stands in the field: the next-word model reads
+        // capitals and commas too. Empty right after a sentence end.
+        val written = ArrayList<String>(recentWords.size)
         for (token in recentWords) {
-            if (token.any { it in SENTENCE_ENDERS }) words.clear()
+            val ends = token.any { it in SENTENCE_ENDERS }
+            if (ends) {
+                words.clear()
+                written.clear()
+            }
             val word = token.trim { !WordContext.isWordChar(it) }
             if (word.isNotEmpty()) words.add(word)
+            if (!ends) written.add(token)
         }
         // Off the main thread, on the strip's own single lane, so the model
         // reads the new word before the next strip asks it anything.
         val field = contextFieldFor()
         serviceScope.launch(suggestionDispatcher) { engine.setSentenceContext(words, field) }
+        if (words.isNotEmpty() && written.isNotEmpty()) askNextWordModel(engine, words, written.joinToString(" "))
+    }
+
+    /** The chosen next-word model's file while "Larger next-word model" is on and the file is here, else null. */
+    private var nextWordModelFile: File? = null
+
+    /** The question to the next-word model under way; a change to the sentence cancels it. */
+    private var largeWordsJob: Job? = null
+
+    /**
+     * The next-word model was let go of because memory ran short while the
+     * keyboard was up. Opening it again for the next word would take the same
+     * memory straight back, so it stays closed until the next field.
+     */
+    private var nextWordModelResting = false
+
+    /**
+     * How many questions in a row took the next-word model over
+     * [LARGE_WORDS_LATE_MS]. At [LARGE_WORDS_LATE_LIMIT] it rests until the
+     * next field: a model too big for this phone would keep two cores busy for
+     * answers that are all dropped. Counted on [largeWordsLane], since the
+     * next word can cancel a question that the model still finishes.
+     */
+    @Volatile
+    private var largeWordsLate = 0
+
+    /**
+     * Follows the "Larger next-word model" settings and the downloads: what
+     * [askNextWordModel] asks, or nothing. The model it asked before is freed.
+     */
+    private fun configureNextWordModel(settings: KeyboardSettings) {
+        // Off for nearly everyone, so the disk is only looked at when it is on.
+        val file = if (NextWordModel.offered && settings.suggestionStrip.largeNextWords && userUnlocked) {
+            NextWordModelDownloads.modelFile(filesDir, settings.suggestionStrip.nextWordModel).takeIf { it.isFile }
+        } else {
+            null
+        }
+        if (file == nextWordModelFile) return
+        nextWordModelFile = file
+        releaseNextWordModel()
+    }
+
+    /** Drops the next-word model's answer and frees it; the next question opens it again. */
+    private fun releaseNextWordModel() {
+        largeWordsJob?.cancel()
+        suggestionEngine?.largeNextWords = null
+        // On the model's own thread, behind a question still opening it, which
+        // would otherwise leave it in memory. No thread yet means no model.
+        if (largeWordsLaneLazy.isInitialized()) {
+            serviceScope.launch(largeWordsLane.dispatcher) { NextWordModel.close() }
+        }
+    }
+
+    /**
+     * Asks the next-word model what follows [text], the sentence [words] were read from,
+     * and puts its words on the strip if they come in time. The strip shows
+     * its other words meanwhile. An answer that takes over
+     * [LARGE_WORDS_LATE_MS], or finds the next word begun, is dropped:
+     * a chip must not change under a thumb on its way to it.
+     */
+    private fun askNextWordModel(engine: SuggestionEngine, words: List<String>, text: String) {
+        val file = nextWordModelFile ?: return
+        val state = _uiState.value
+        if (nextWordModelResting || state.language.id != NextWordModel.LANGUAGE_ID || !state.allowsTypingIntelligence ||
+            engine.nextWordReach == NextWordReach.OFF || state.powerSavingOn ||
+            deviceLoad.level == LoadLevel.HEAVY || deviceLoad.deviceClass == DeviceClass.LOW
+        ) {
+            return
+        }
+        if (largeWordsLate >= LARGE_WORDS_LATE_LIMIT) {
+            nextWordModelResting = true
+            releaseNextWordModel()
+            return
+        }
+        val backend = state.settings.ai.localBackend
+        val app = applicationContext
+        val asked = SystemClock.uptimeMillis()
+        largeWordsJob = serviceScope.launch {
+            val found = withContext(largeWordsLane.dispatcher) {
+                val began = SystemClock.uptimeMillis()
+                NextWordModel.predict(app, file, backend, text).also {
+                    largeWordsLate = if (SystemClock.uptimeMillis() - began > LARGE_WORDS_LATE_MS) largeWordsLate + 1 else 0
+                }
+            }
+            if (found.isEmpty() || composing.isNotEmpty() || SystemClock.uptimeMillis() - asked > LARGE_WORDS_LATE_MS) return@launch
+            engine.largeNextWords = LargeNextWords(words, found)
+            refreshSuggestions()
+        }
     }
 
     /** Where the text is being written, for the context model's prefix. */
@@ -5976,6 +6088,11 @@ open class WMKeyboardService : InputMethodService() {
             }
         }
 
+        // The next-word model landed or was deleted.
+        serviceScope.launch {
+            NextWordModelDownloads.changes.collect { configureNextWordModel(_uiState.value.settings) }
+        }
+
         // A freshly landed context model likewise.
         serviceScope.launch {
             ContextModelDownloadManager.completions.collect {
@@ -6161,6 +6278,7 @@ open class WMKeyboardService : InputMethodService() {
                     settings.cjk.mozcNumbers, settings.cjk.mozcExtended,
                 )
                 configureZenz(settings)
+                configureNextWordModel(settings)
                 // And Zhuyin on Chewing.
                 ChewingEngine.configure(this@WMKeyboardService, settings.cjk.chewingZhuyin)
                 // A field-scoped override (FORCE_ASCII, hintLocales) outlives
@@ -11070,6 +11188,10 @@ open class WMKeyboardService : InputMethodService() {
         if (MozcEngine.enabled && !MozcRuntime.ready) MozcRuntime.prepare(this)
         // The same for "Neural conversion"'s model and llama.cpp.
         configureZenz(_uiState.value.settings)
+        // And the next-word model, which may have been let go of for memory or for being slow.
+        nextWordModelResting = false
+        largeWordsLate = 0
+        configureNextWordModel(_uiState.value.settings)
         if (ChewingEngine.enabled && !ChewingRuntime.ready) ChewingRuntime.prepare(this)
         // Likewise an input method imported in Settings, or a layout bound to
         // one switched on there.
@@ -12937,7 +13059,8 @@ open class WMKeyboardService : InputMethodService() {
         loadGovernor.stop()
         // The lanes' threads belong to this service; a new one makes its own.
         warmUpJob?.cancel()
-        for (lane in listOf(typingLaneLazy, glideLaneLazy, idleLaneLazy)) {
+        if (largeWordsLaneLazy.isInitialized()) Thread({ NextWordModel.close() }, "wmkb-words-close").start()
+        for (lane in listOf(typingLaneLazy, glideLaneLazy, idleLaneLazy, largeWordsLaneLazy)) {
             if (lane.isInitialized()) lane.value.shutdown()
         }
         ResidentModels.keyboardRelease = null
@@ -13202,6 +13325,9 @@ open class WMKeyboardService : InputMethodService() {
         val panel = if (onScreen) _uiState.value.panel else null
         // A cached local model pins hundreds of MB to a few GB (issue #476).
         LocalLlmEngine.release()
+        // The next-word model: about 170 MB for the smallest one.
+        if (onScreen) nextWordModelResting = true
+        releaseNextWordModel()
         if (!keepVoice) releaseVoiceModels()
         // Reloads on the next translation; the panel's state is untouched.
         // Whoever translated, not only the panel ([translateEngineLoaded]):
@@ -15726,15 +15852,9 @@ open class WMKeyboardService : InputMethodService() {
             // Search opens the first tile, Assist sends the sentence, a code or value is kept.
             CaptureTarget.HA_SEARCH, CaptureTarget.HA_ASSIST, CaptureTarget.HA_TEXT -> state.haText?.let(haTool::onTextEnter)
             // A caption, or words on a photo, can run over lines; Done finishes
-            // them. A photo search is one line, and Enter hands the keys back.
-            CaptureTarget.GALLERY_TEXT -> {
-                val entry = state.galleryText
-                if (entry != null && entry.field == com.wasimaster.wmkeyboard.ime.gallery.GalleryTextField.SEARCH) {
-                    galleryTool.onTextEnter(entry)
-                } else {
-                    captureTyped("\n")
-                }
-            }
+            // them. A search is one line, and Enter hands the keys back.
+            CaptureTarget.GALLERY_TEXT -> captureTyped("\n")
+            CaptureTarget.GALLERY_SEARCH -> state.galleryText?.let(galleryTool::onTextEnter)
             // A search hands the keys back, a name is applied.
             CaptureTarget.FILES_TEXT -> state.filesText?.let(filesTool::onTextEnter)
             // A new note's name makes the note; a note's text and a capture are free text (#1211).
@@ -16385,9 +16505,8 @@ open class WMKeyboardService : InputMethodService() {
                 editToolText { it.copy(calendar = entry) }
                 entry?.let(calendarTool::onText)
             }
-            CaptureTarget.GALLERY_TEXT -> {
-                val limit = com.wasimaster.wmkeyboard.ime.gallery.GalleryController.CAPTION_MAX
-                val entry = _uiState.value.galleryText?.copy(text = text.take(limit))
+            CaptureTarget.GALLERY_TEXT, CaptureTarget.GALLERY_SEARCH -> {
+                val entry = _uiState.value.galleryText?.typed(text)
                 editToolText { it.copy(gallery = entry) }
                 entry?.let(galleryTool::onText)
             }
@@ -16613,7 +16732,7 @@ open class WMKeyboardService : InputMethodService() {
         val index = state.captureSuggestions.indexOf(chosen)
         if (index < 0) return false
         val consumed = composer.consumedForIndex(run.keys, index).coerceIn(1, run.keys.length)
-        if (learningAllowed) composer.learnChoice(run.keys, index)
+        if (learningAllowed && target.learnsConversions) composer.learnChoice(run.keys, index)
         val rest = composer.remainderAfterCommit(run.keys.substring(consumed))
         val shown = composer.composeBuffer(run.keys)
         val tail = composer.composeBuffer(rest)
@@ -56916,7 +57035,7 @@ open class WMKeyboardService : InputMethodService() {
                         it.copy(
                             toolText = it.toolText.copy(gallery = entry),
                             panelFocus = null,
-                            captureCaret = CaptureCaret(CaptureTarget.GALLERY_TEXT.name, entry.text.length, entry.text),
+                            captureCaret = CaptureCaret(entry.field.captureTarget.name, entry.text.length, entry.text),
                         )
                     }
                 }
@@ -66896,6 +67015,8 @@ open class WMKeyboardService : InputMethodService() {
             state.panel == PanelMode.NOTES_VAULT -> ({
                 if (!vaultTool.onBack()) onPanelChange(PanelMode.NOTES, haptic = false)
             })
+            // The gallery's search (#1638): its box, then what it found.
+            state.panel == PanelMode.GALLERY && galleryTool.searchUp -> galleryTool::onSearchBack
             // Inner layers close before their panel, like the media sheet: a
             // half-typed AI instruction backs out to the action list, and a
             // focused plugin box gives the keys back, both leaving the panel up.
@@ -70370,6 +70491,12 @@ open class WMKeyboardService : InputMethodService() {
          * always see the word a match would have to start on.
          */
         private const val RECENT_WORDS = 8
+
+        /** How long after the word before the next-word model's answer may still change the strip. */
+        private const val LARGE_WORDS_LATE_MS = 250L
+
+        /** Late questions in a row before the next-word model rests. The first one in a field may have had to open it. */
+        private const val LARGE_WORDS_LATE_LIMIT = 5
 
         /**
          * How near the apostrophe key a glide has to pass, in key widths, for the

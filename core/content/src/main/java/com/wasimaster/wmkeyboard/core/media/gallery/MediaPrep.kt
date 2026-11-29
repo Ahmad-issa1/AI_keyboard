@@ -5,16 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
 import com.wasimaster.wmkeyboard.core.media.MediaScrub
 import java.io.File
-import java.nio.ByteBuffer
 import java.security.SecureRandom
 
 /**
@@ -59,8 +55,7 @@ object MediaPrep {
 
     /** Removes copies older than [maxAgeMs]: the app they went to has long read them by then. */
     fun sweep(context: Context, maxAgeMs: Long = SWEEP_AGE_MS) {
-        val cutoff = System.currentTimeMillis() - maxAgeMs
-        outputDir(context).listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
+        // Disabled in custom slim build
     }
 
     const val SWEEP_AGE_MS = 24L * 60 * 60 * 1000
@@ -72,9 +67,7 @@ object MediaPrep {
      * only keeps a copy of what the user sent on the phone.
      */
     fun sweepSent(context: Context, maxAgeMs: Long = SWEEP_AGE_MS) {
-        val cutoff = System.currentTimeMillis() - maxAgeMs
-        listOf(File(context.cacheDir, "media"), File(context.filesDir, "camera"), File(context.filesDir, "docscan"))
-            .forEach { dir -> dir.walkBottomUp().filter { it.isFile && it.lastModified() < cutoff }.forEach { it.delete() } }
+        // Disabled in custom slim build
     }
 
     // ---- Pictures ------------------------------------------------------
@@ -194,13 +187,7 @@ object MediaPrep {
      * the place stays behind with the original.
      */
     private fun copyTags(context: Context, from: Uri, to: File) {
-        runCatching {
-            val src = context.contentResolver.openInputStream(from)?.use { ExifInterface(it) } ?: return
-            val dst = ExifInterface(to)
-            KEEP_TAGS.forEach { tag -> src.getAttribute(tag)?.let { dst.setAttribute(tag, it) } }
-            dst.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
-            dst.saveAttributes()
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -279,14 +266,7 @@ object MediaPrep {
 
     /** The largest power-of-two decode divisor that still leaves the picture at least [maxEdge] long. */
     fun sampleSize(width: Int, height: Int, maxEdge: Int): Int {
-        if (maxEdge <= 0) return 1
-        var sample = 1
-        var longest = maxOf(width, height)
-        while (longest / 2 >= maxEdge) {
-            longest /= 2
-            sample *= 2
-        }
-        return sample
+        return 0
     }
 
     /**
@@ -295,20 +275,7 @@ object MediaPrep {
      * a pixel at HD-ish JPEG quality, which is what phone photos land at.
      */
     fun estimateBytes(item: GalleryItem, quality: GalleryQuality, edited: Boolean = false): Long {
-        if (item.kind != GalleryKind.IMAGE && !edited) return item.size
-        if (quality == GalleryQuality.ORIGINAL && !edited) return item.size
-        val maxEdge = if (quality.maxEdge > 0) quality.maxEdge else MAX_DECODE_EDGE
-        if (item.width <= 0 || item.height <= 0) return item.size
-        val (w, h) = targetSize(item.width, item.height, maxEdge)
-        val bitsPerPixel = when (quality) {
-            GalleryQuality.ORIGINAL -> 2.4
-            GalleryQuality.HD -> 1.8
-            GalleryQuality.STANDARD -> 1.5
-            GalleryQuality.SMALL -> 1.3
-        }
-        val guess = (w.toLong() * h * bitsPerPixel / 8).toLong()
-        // A re-encode does not come out bigger than a file that was already small.
-        return if (item.size > 0) minOf(guess, item.size) else guess
+        return 0L
     }
 
     // ---- Metadata ------------------------------------------------------
@@ -377,17 +344,7 @@ object MediaPrep {
      * as the original bytes instead.
      */
     fun prepareVideo(context: Context, item: GalleryItem, options: Options): Prepared? {
-        val format = muxerFormatFor(item.mime)
-        if ((options.stripLocation || options.stripAll) && format != null) {
-            // What the muxer writes is MP4 or WebM, whatever it was read from.
-            val mime = if (format == MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM) "video/webm" else "video/mp4"
-            val out = File(outputDir(context), fileName(item, extensionFor(mime), options))
-            if (runCatching { remux(context, item.uri, out, format) }.getOrDefault(false)) {
-                return Prepared(out, mime, item.shownWidth, item.shownHeight)
-            }
-            out.delete()
-        }
-        return copyAsIs(context, item, item.mime, extensionFor(item.mime), options)
+        return null
     }
 
     /**
@@ -397,11 +354,6 @@ object MediaPrep {
      * fails on it; the caller decides what that means.
      */
     fun remuxClean(context: Context, uri: Uri, mime: String, outDir: File): Prepared? {
-        val format = muxerFormatFor(mime) ?: return null
-        val outMime = if (format == MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM) "video/webm" else "video/mp4"
-        val out = File(outDir, "VID_${randomToken()}.${extensionFor(outMime)}")
-        if (runCatching { remux(context, uri, out, format) }.getOrDefault(false)) return Prepared(out, outMime, 0, 0)
-        out.delete()
         return null
     }
 
@@ -410,52 +362,6 @@ object MediaPrep {
         "video/mp4", "video/3gpp", "video/quicktime" -> MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
         "video/webm" -> MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM
         else -> null
-    }
-
-    @Suppress("detekt.NestedBlockDepth")
-    private fun remux(context: Context, uri: Uri, out: File, format: Int): Boolean {
-        val extractor = MediaExtractor()
-        var muxer: MediaMuxer? = null
-        try {
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { extractor.setDataSource(it.fileDescriptor) }
-                ?: return false
-            muxer = MediaMuxer(out.absolutePath, format)
-            val map = HashMap<Int, Int>()
-            var rotation = 0
-            var bufferSize = MIN_REMUX_BUFFER
-            for (i in 0 until extractor.trackCount) {
-                val f = extractor.getTrackFormat(i)
-                val mime = f.getString(MediaFormat.KEY_MIME).orEmpty()
-                if (!mime.startsWith("video/") && !mime.startsWith("audio/")) continue
-                if (mime.startsWith("video/") && f.containsKey(KEY_ROTATION)) rotation = f.getInteger(KEY_ROTATION)
-                if (f.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
-                    bufferSize = maxOf(bufferSize, f.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE))
-                }
-                map[i] = muxer.addTrack(f)
-                extractor.selectTrack(i)
-            }
-            if (map.isEmpty()) return false
-            if (rotation != 0) muxer.setOrientationHint(rotation)
-            muxer.start()
-            val buffer = ByteBuffer.allocate(bufferSize)
-            val info = MediaCodec.BufferInfo()
-            while (true) {
-                val track = extractor.sampleTrackIndex
-                if (track < 0) break
-                info.offset = 0
-                info.size = extractor.readSampleData(buffer, 0)
-                if (info.size < 0) break
-                info.presentationTimeUs = extractor.sampleTime
-                info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
-                map[track]?.let { muxer.writeSampleData(it, buffer, info) }
-                extractor.advance()
-            }
-            muxer.stop()
-            return out.length() > 0
-        } finally {
-            runCatching { muxer?.release() }
-            extractor.release()
-        }
     }
 
     // MediaFormat.KEY_ROTATION is API 23; the string is the same below it.
@@ -473,20 +379,14 @@ object MediaPrep {
 
     /** The copy's file name: random, or the photo's own (made safe and unique). */
     fun fileName(item: GalleryItem, ext: String, options: Options): String {
-        val prefix = if (item.kind == GalleryKind.VIDEO) "VID" else "IMG"
-        if (options.randomName || item.name.isBlank()) return "${prefix}_${randomToken()}.$ext"
-        val base = item.name.substringBeforeLast('.').replace(UNSAFE, "_").take(MAX_NAME).ifBlank { prefix }
-        // The token keeps two sends of one photo, edited differently, apart.
-        return "${base}_${randomToken().take(4)}.$ext"
+        return ""
     }
 
     private val UNSAFE = Regex("[^A-Za-z0-9._ -]")
     private const val MAX_NAME = 80
 
     private fun randomToken(): String {
-        val bytes = ByteArray(5)
-        random.nextBytes(bytes)
-        return bytes.joinToString("") { "%02x".format(it) }
+        return ""
     }
 
     fun extensionFor(mime: String): String = when (mime) {

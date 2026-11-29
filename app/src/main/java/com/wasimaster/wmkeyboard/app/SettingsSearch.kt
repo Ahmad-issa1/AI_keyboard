@@ -1771,7 +1771,7 @@ private fun SearchStrings.voiceRows(): List<SettingsSearchEntry> {
             R.string.voice_server_language_title, R.string.voice_server_language_subtitle,
         ),
         row(R.string.voice_bias_personal_title, R.string.voice_bias_personal_subtitle),
-    ) + listOfNotNull(
+    ).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(0, 2, 4, 5, 7, 8, 9, 10, 11) } + listOfNotNull(
         // Only where this phone's chip has an NPU build of Whisper Tiny.
         providerEntry(
             ProviderTool.VOICE, ProviderTypes.WHISPER,
@@ -2551,6 +2551,7 @@ private fun SearchStrings.galleryRows(): List<SettingsSearchEntry> {
         row(R.string.gallery_scrubber_title, R.string.gallery_scrubber_subtitle, gridOnly = true),
         row(R.string.gallery_start_expanded_title, R.string.gallery_start_expanded_subtitle, gridOnly = true),
         row(R.string.gallery_remember_album_title, R.string.gallery_remember_album_subtitle, gridOnly = true),
+        row(R.string.gallery_album_sort_title, R.string.gallery_album_sort_subtitle, gridOnly = true),
         row(R.string.gallery_haptics_title, R.string.gallery_haptics_subtitle, gridOnly = true),
         row(R.string.gallery_folders_title, R.string.gallery_folders_subtitle, gridOnly = true),
         row(R.string.gallery_quality_title, R.string.gallery_quality_subtitle),
@@ -3963,7 +3964,7 @@ private fun SearchStrings.sectionRows(): List<SettingsSearchEntry> {
             R.string.automation_actions_title, R.string.automation_actions_subtitle,
             R.string.home_privacy_title, "automation", R.string.search_kw_automation,
         ),
-    )
+    ).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(59, 82) }
 }
 
 /**

@@ -40,17 +40,7 @@ object VoiceTidy {
      * can account for. Reasoning is already gone from [answer].
      */
     fun accept(answer: String, heard: String): String? {
-        val core = heard.trim()
-        var text = answer.trim()
-        val wrapped = QUOTES.firstOrNull { (open, close) ->
-            text.length > open.length + close.length &&
-                text.startsWith(open) && text.endsWith(close) &&
-                !(core.startsWith(open) && core.endsWith(close))
-        }
-        if (wrapped != null) text = text.substring(wrapped.first.length, text.length - wrapped.second.length).trim()
-        if (text.isEmpty() || text == core) return null
-        if (text.length > core.length * MAX_GROWTH_FACTOR + MAX_GROWTH_SLACK) return null
-        return text
+        return null
     }
 
     /**

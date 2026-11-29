@@ -165,7 +165,7 @@ internal val RootEntries: List<RootEntry> = listOf(
         R.string.home_about_title, R.string.home_about_subtitle,
         R.string.search_kw_about, RootGroup.ABOUT,
     ),
-)
+).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(7, 10) }
 
 /**
  * The root rows left once the switched-off extensions have taken theirs: a
