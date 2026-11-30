@@ -1,10 +1,6 @@
 package com.wasimaster.wmkeyboard.core.vocab
 
-import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.io.PushbackInputStream
-import java.util.Locale
-import java.util.zip.GZIPInputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -78,8 +74,7 @@ object VocabPackFile {
     }
 
     fun fileName(meta: VocabPackMeta): String {
-        val base = meta.name.replace(Regex("[^A-Za-z0-9 _-]"), "_").trim().take(48).ifEmpty { "vocabulary" }
-        return "$base.$FILE_EXTENSION"
+        return ""
     }
 
     /** Writes a pack in the app's own hand, pretty-printed for a human to read. */
@@ -97,18 +92,7 @@ object VocabPackFile {
 
     /** Parses [text], or returns null when it is not a vocabulary pack at all. */
     fun decode(text: String): VocabPack? {
-        val envelope = runCatching { json.decodeFromString<VocabEnvelope>(text) }.getOrNull()
-            ?: return null
-        if (envelope.format != FORMAT) return null
-        val seen = HashSet<String>()
-        val words = ArrayList<VocabWord>(envelope.words.size)
-        for (word in envelope.words) {
-            if (words.size >= MAX_WORDS) break
-            val lemma = normalizeLemma(word.word) ?: continue
-            if (!seen.add(lemma)) continue
-            words += if (lemma == word.word) word else word.copy(word = lemma)
-        }
-        return VocabPack(meta = envelope.pack, words = words)
+        return null
     }
 
     /**
@@ -117,36 +101,12 @@ object VocabPackFile {
      * reader should not care which it was handed. Reads at most [MAX_BYTES].
      */
     fun decode(stream: InputStream): VocabPack? {
-        val pushback = PushbackInputStream(stream, 2)
-        val first = pushback.read()
-        val second = pushback.read()
-        if (first < 0) return null
-        if (second >= 0) pushback.unread(second)
-        pushback.unread(first)
-        val source: InputStream = if (first == GZIP_MAGIC_1 && second == GZIP_MAGIC_2) {
-            GZIPInputStream(pushback, 32 * 1024)
-        } else {
-            pushback
-        }
-        val bytes = ByteArrayOutputStream()
-        val buffer = ByteArray(16 * 1024)
-        var total = 0L
-        source.use { input ->
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                total += read
-                if (total > MAX_BYTES) return null
-                bytes.write(buffer, 0, read)
-            }
-        }
-        return decode(bytes.toString(Charsets.UTF_8.name()))
+        return null
     }
 
     /** The lemma as the index keys it: trimmed, lowercased, single-spaced. */
     fun normalizeLemma(raw: String): String? {
-        val lemma = raw.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
-        return lemma.takeIf { it.isNotEmpty() && it.length <= MAX_LEMMA_LENGTH }
+        return null
     }
 
     private const val MAX_LEMMA_LENGTH = 64

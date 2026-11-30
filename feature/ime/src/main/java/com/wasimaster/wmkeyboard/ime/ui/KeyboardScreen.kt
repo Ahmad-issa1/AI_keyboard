@@ -119,7 +119,6 @@ import com.wasimaster.wmkeyboard.core.icons.symbols.automirrored.outlined.Articl
 import com.wasimaster.wmkeyboard.core.icons.symbols.outlined.PictureInPictureAlt
 import com.wasimaster.wmkeyboard.core.icons.symbols.automirrored.outlined.ArrowLeft
 import com.wasimaster.wmkeyboard.core.icons.symbols.automirrored.outlined.ArrowRight
-import com.wasimaster.wmkeyboard.core.icons.symbols.outlined.Refresh
 import com.wasimaster.wmkeyboard.core.icons.symbols.outlined.RestartAlt
 import com.wasimaster.wmkeyboard.core.icons.symbols.automirrored.outlined.ArrowBack
 import com.wasimaster.wmkeyboard.core.icons.symbols.automirrored.outlined.ArrowForward
@@ -780,6 +779,14 @@ import kotlin.random.Random
 import java.io.File
 import com.wasimaster.wmkeyboard.core.ui.ScrollRail
 import com.wasimaster.wmkeyboard.core.ui.rememberScrollRailState
+import com.wasimaster.wmkeyboard.ime.ui.kit.KitIconButton
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelField
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelFieldButton
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderGap
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderRow
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelMetrics
+import com.wasimaster.wmkeyboard.ime.ui.kit.panelFieldHeight
+import com.wasimaster.wmkeyboard.ime.ui.kit.panelHeaderField
 
 /**
  * Fired at pointer-down on any key so feedback (haptics) lands on press,
@@ -1785,18 +1792,7 @@ fun KeyboardScreen(
             LocalPhoneticIndic provides phoneticIsIndic(bodyState.composer.phoneticLanguage),
             // Where the caret sits in the keyboard's own focused field, for the
             // nine panels that draw one (#161).
-            LocalCaptureCaret provides CaptureCaretHandle(
-                bodyState.captureCaretIndex(),
-                capture.onCaretTap,
-                anchor = bodyState.captureAnchorIndex(),
-                onSelect = capture.onSelect,
-                onSelectionAction = capture.onSelectionAction,
-                // The focus switch (#665), on every field that can let go of the keys.
-                toApp = bodyState.captureHandedToApp,
-                onFocusSwitch = capture.onFocusSwitch.takeIf {
-                    bodyState.panelFieldTarget()?.handsKeysToApp == true
-                },
-            ),
+            LocalCaptureCaret provides captureCaretHandle(bodyState, capture),
             LocalSelectionTools provides selectionTools(bodyState, capture.onAiChat),
             LocalOctopusWords provides rememberLiveOctopus(bodyState),
             LocalLanguageAnchor provides rememberUpdatedState(bodyState.languageAnchorId),
@@ -14930,7 +14926,7 @@ private fun ToolboxPanel(
                 },
         ) {
             when {
-                searching -> ToolboxHeaderRow(Modifier.height(FullBleedHeaderHeight)) {
+                searching -> PanelHeaderRow {
                     ToolCircle(
                         slot = IconSlots.CHROME_PANEL_BACK,
                         description = stringResource(R.string.ime_panel_back_desc),
@@ -14942,6 +14938,7 @@ private fun ToolboxPanel(
                         placeholder = stringResource(R.string.ime_toolbox_search_hint),
                         clearDescription = stringResource(R.string.ime_toolbox_search_clear_desc),
                         onClose = callbacks.onSearchToggle,
+                        focusSwitch = false,
                     )
                 }
                 openFolder != null -> ToolboxFolderHeader(state, openFolder, drag)
@@ -15819,6 +15816,7 @@ private fun ToolboxFolderHeader(state: KeyboardUiState, folder: ToolboxFolder, d
                 onClose = callbacks.onRenameDone,
                 leadingIcon = Icons.Outlined.Edit,
                 closeIcon = Icons.Outlined.Check,
+                focusSwitch = false,
             )
             return@ToolboxHeaderRow
         }
@@ -15885,47 +15883,21 @@ private fun RowScope.HeaderSearchPill(
     onClose: () -> Unit,
     leadingIcon: ImageVector = Icons.Outlined.Search,
     closeIcon: ImageVector = Icons.Outlined.Close,
+    /** False for the toolbox's boxes, which keep the keys; see [PanelField]. */
+    focusSwitch: Boolean = true,
 ) {
     val kb = LocalKbTheme.current
-    // Every panel's search bar has the theme's search-bar outline (#1501).
-    val shape = kb.cardShape()
-    Row(
-        modifier = Modifier
-            .weight(1f)
-            .padding(start = 6.dp, end = 4.dp)
-            .clip(shape)
-            .frostGlass(kb, shape, FrostSurface.CHIPS)
-            .background(kb.chip)
-            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            leadingIcon,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = kb.toolbarIcon,
-        )
-        Spacer(Modifier.width(8.dp))
-        SearchQueryText(
-            query = query,
-            placeholder = placeholder,
-            active = true,
-            textColor = kb.modifierKeyText,
-            placeholderColor = kb.toolbarIcon,
-            fontSize = 13.sp,
-            modifier = Modifier.weight(1f),
-        )
-        IconHint(clearDescription) {
-            IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
-                Icon(
-                    closeIcon,
-                    contentDescription = clearDescription,
-                    modifier = Modifier.size(16.dp),
-                    tint = kb.toolbarIcon,
-                )
-            }
-        }
-    }
+    PanelField(
+        query = query,
+        placeholder = placeholder,
+        active = true,
+        textColor = kb.modifierKeyText,
+        placeholderColor = kb.toolbarIcon,
+        modifier = panelHeaderField(),
+        icon = leadingIcon,
+        endInset = PanelMetrics.FieldButtonInset,
+        focusSwitch = focusSwitch,
+    ) { PanelFieldButton(closeIcon, clearDescription, tint = kb.toolbarIcon, onClick = onClose) }
 }
 
 /**
@@ -16681,13 +16653,7 @@ internal fun FullBleedTool(
     ) {
         handle?.invoke()
         MediaHeaderReveal(collapsed = headerHidden) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(FullBleedHeaderHeight)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            PanelHeaderRow {
                 if (showBack) {
                     ToolCircle(
                         slot = IconSlots.CHROME_PANEL_BACK,
@@ -16705,7 +16671,7 @@ internal fun FullBleedTool(
                         // Opened from the tool's name, the name travels here
                         // from where it was tapped (see [rememberPanelTitleMorph]).
                         modifier = Modifier
-                            .padding(start = 8.dp)
+                            .padding(start = PanelMetrics.TitleInset)
                             .then(rememberPanelTitleMorph()),
                     )
                 }
@@ -16719,14 +16685,14 @@ internal fun FullBleedTool(
                 floatingToolFor(state.panel)?.takeIf { !LocalInFloatingBox.current }?.let { tool ->
                     val float = LocalToolFloat.current
                     if (headerActions == null) Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { float(tool) }, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            Icons.Outlined.PictureInPictureAlt,
-                            contentDescription = stringResource(R.string.ime_applet_pop_out),
-                            tint = kb.secondaryText,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    KitIconButton(
+                        Icons.Outlined.PictureInPictureAlt,
+                        stringResource(R.string.ime_applet_pop_out),
+                        onClick = { float(tool) },
+                        size = PanelMetrics.HeaderControl,
+                        iconSize = 20.dp,
+                        tint = kb.secondaryText,
+                    )
                 }
             }
         }
@@ -16763,13 +16729,8 @@ internal fun floatingToolFor(panel: PanelMode): ToolbarTool? = when (panel) {
     else -> null
 }
 
-/**
- * The slim header every full-bleed tool draws, and the floor its height has.
- * Four dp clear of the 38 dp tool circles above and below: at 40 the back
- * button sat on the keyboard's top edge with one dp to spare, which read as
- * no gap at all (#414).
- */
-internal val FullBleedHeaderHeight = 46.dp
+/** The slim header every full-bleed tool draws ([PanelHeaderRow]), and the floor its height has. */
+internal val FullBleedHeaderHeight = PanelMetrics.HeaderHeight
 
 /**
  * The height a panel over the keyboard gets, fitted to the screen by
@@ -18469,13 +18430,14 @@ private fun KeyboardBody(
                         ) {
                             onTypingTestAction(TypingTestAction.Restart)
                         }
+                        PanelHeaderGap()
                     },
                 ) { TypingTestPanel(state, onTypingTestAction) }
                 PanelMode.AI -> FullBleedTool(
                     state = state,
-                    // With the chat on offer the header holds the mode switch,
-                    // and that is the panel's name: there is no room for both.
-                    title = if (state.aiChat.available) "" else stringResource(R.string.ime_tool_ai),
+                    // [AiHeader] draws it: with the chat on offer the header
+                    // holds the mode switch, and that is the panel's name.
+                    title = "",
                     onClose = { onPanelChange(PanelMode.AI) },
                     // Reasoning models stream their think block into the same
                     // box as the answer, so that mode needs the taller window,
@@ -18525,39 +18487,14 @@ private fun KeyboardBody(
                             }
                         }
                         val focusedAction = state.focusedIndex(FocusRegion.ACTIONS)
-                        if (state.aiChat.available) AiModeSwitch(state, focusedAction, capture.onAiChat)
-                        if (chatMode) {
-                            AiChatHeaderActions(state, focusedAction, base, capture.onAiChat)
-                        } else if (state.aiChat.available) {
-                            // No title to push them there, so the actions'
-                            // own controls are sent to the right by hand.
-                            Spacer(Modifier.weight(1f))
-                        }
-                        if (ready) {
-                            ToolPanelChip(
-                                stringResource(R.string.ime_ai_replace),
-                                selected = true,
-                                modifier = Modifier.focusRing(focusedAction == base),
-                            ) { onAiReplace() }
-                            Spacer(Modifier.width(5.dp))
-                            ToolPanelChip(
-                                stringResource(R.string.ime_ai_insert),
-                                modifier = Modifier.focusRing(focusedAction == base + 1),
-                            ) { onAiInsert() }
-                            Spacer(Modifier.width(5.dp))
-                            ToolPanelChip(
-                                stringResource(CommonR.string.common_retry),
-                                modifier = Modifier.focusRing(focusedAction == base + 2),
-                                icon = Icons.Outlined.Refresh,
-                            ) { onAiRetry() }
-                            Spacer(Modifier.width(5.dp))
-                        }
-                        ToolCircle(
-                            slot = IconSlots.forTool(ToolbarTool.SETTINGS),
-                            description = stringResource(R.string.ime_ai_settings_desc),
-                            active = false,
-                            modifier = Modifier.focusRing(focusedAction == base + own, CircleShape),
-                        ) { onOpenToolSettings(ToolbarTool.AI) }
+                        AiHeader(
+                            state, focusedAction, base, own, ready,
+                            onChat = capture.onAiChat,
+                            onReplace = onAiReplace,
+                            onInsert = onAiInsert,
+                            onRetry = onAiRetry,
+                            onSettings = { onOpenToolSettings(ToolbarTool.AI) },
+                        )
                     },
                 ) {
                     if (state.aiChatShown) {
@@ -19678,13 +19615,11 @@ private const val SpaceCursorEdgeLineRepeatMs = 200L
 private const val SpaceSwipeUpTouchpadDp = 80
 
 /**
- * How far sideways a swipe up may drift, as a multiple of how far up it has
- * gone, and still be the swipe up (#1413). Applies once the finger has
- * started upward past the slop: a thumb sweeps an arc, and asking for more
- * up than sideways the whole 80 dp read most thumb swipes as a language or
- * cursor swipe instead.
+ * How far up a finger on the spacebar can roll and still be holding it, where
+ * a swipe up is set (#1413): the swipe distance as it ships, or the user's own
+ * when that is shorter. See [SpaceSwipeUpReader].
  */
-private const val SpaceSwipeUpDriftRatio = 2f
+private const val SpaceHoldStillDp = 12
 
 /**
  * How long the finger that opened the touchpad with a swipe up must rest
@@ -34607,10 +34542,8 @@ private fun Modifier.pointerInputKey(
                     // Where that swipe up came to rest, which is where the pad
                     // starts; the press itself when no swipe up opened it.
                     var padFromY = down.position.y
-                    // Set once the finger has gone up past the slop while more
-                    // up than sideways (#1413): from then on the swipe up
-                    // tolerates the sideways drift of a thumb's arc.
-                    var upStarted = false
+                    // Where this press stands with the swipe up (#1413).
+                    val upReader = SpaceSwipeUpReader(slopPx, swipeUpPx, SpaceHoldStillDp.dp.toPx())
                     var langIndex = enabledLayoutIds.indexOf(currentLayoutId).takeIf { it >= 0 }
                         ?: enabledLayoutIds.indexOf(languageAnchor.value).coerceAtLeast(0)
                     // The stops the language swipe walks: the layouts, plus the
@@ -34983,23 +34916,17 @@ private fun Modifier.pointerInputKey(
                             // same debounce the touchpad waits for.
                             // Or the action bound to the swipe up (competitor gap
                             // list item 3), the same distance, run at the lift.
-                            // Issue #1413: "more up than sideways" holds only
-                            // until the finger is past the slop going up; after
-                            // that the swipe stays a swipe up while its sideways
-                            // drift is under SpaceSwipeUpDriftRatio times the
-                            // climb. One that starts sideways still resolves
-                            // sideways below, as it always did.
-                            val upTravel = -totalDy
-                            if (!upStarted && upTravel > slopPx && upTravel > abs(totalDx)) upStarted = true
-                            val goingUp = if (upStarted) {
-                                abs(totalDx) < upTravel * SpaceSwipeUpDriftRatio
-                            } else {
-                                upTravel > abs(totalDx)
-                            }
+                            // Issue #1413: one that starts sideways still
+                            // resolves sideways below (see [SpaceSwipeUpReader]).
+                            val upRead = upReader.read(totalDx, totalDy)
                             val upPress = textEditing.spaceSwipeUp
                                 .pressedAction(textEditing.spaceSwipeBinding(SpaceSwipeSlot.UP))
-                            if (upPress != null && goingUp) {
-                                if (-totalDy > swipeUpPx) {
+                            val upOpensPad = textEditing.spaceSwipeUp == SpaceSwipeUp.TOUCHPAD
+                            // A finger on its way up is no longer holding the
+                            // key, so what the hold would open stays shut.
+                            if (upReader.climbed && (upPress != null || upOpensPad)) holdJob?.cancel()
+                            if (upPress != null && upRead != SpaceUpRead.ELSEWHERE) {
+                                if (upRead == SpaceUpRead.OPENS) {
                                     if (holdPreviewShown) {
                                         holdPreviewShown = false
                                         setLanguagePreview(null)
@@ -35016,8 +34943,8 @@ private fun Modifier.pointerInputKey(
                                 }
                                 continue
                             }
-                            if (textEditing.spaceSwipeUp == SpaceSwipeUp.TOUCHPAD && goingUp) {
-                                if (upTravel > swipeUpPx) {
+                            if (upOpensPad && upRead != SpaceUpRead.ELSEWHERE) {
+                                if (upRead == SpaceUpRead.OPENS) {
                                     touchpadActivatedAt = change.uptimeMillis
                                     action = SpaceSwipeAction.CURSOR
                                     padVertical = true
@@ -35192,17 +35119,9 @@ private fun Modifier.pointerInputKey(
                             if (movedV) change.consume()
                             // Keep moving while held, up and down (#444): only
                             // against the whole keyboard's top and bottom, as
-                            // a drag off the spacebar is above it at once. A
-                            // band the drag began in does not count, so a
-                            // spacebar in the bottom band never sets it off.
-                            // Nor does a finger that only rolled into the band:
-                            // a spacebar just above it sat a few pixels from
-                            // the edge, and the thumb settling on it sent line
-                            // after line down (#1573). It has to have gone a
-                            // line's travel that way first. After a swipe up
-                            // that is counted from where the swipe came to rest
-                            // as well: one that ended in the top band ran line
-                            // after line up.
+                            // a drag off the spacebar is above it at once, and
+                            // only for a finger that went there on purpose
+                            // (see [spacePadEdgeLine]).
                             val grid = spaceTouchpad?.gridBounds
                             val dirY = if (!padSettling && textEditing.spaceCursorEdgeRepeat && grid != null &&
                                 grid.height > 0f
@@ -35210,14 +35129,9 @@ private fun Modifier.pointerInputKey(
                                 val origin = keyBounds().top
                                 val topEdge = grid.top - origin + touchpadEdgePx
                                 val bottomEdge = grid.bottom - origin - touchpadEdgePx
-                                val y = change.position.y
-                                val upFrom = minOf(down.position.y, padFromY)
-                                val downFrom = maxOf(down.position.y, padFromY)
-                                when {
-                                    y < topEdge && upFrom >= topEdge && upFrom - y >= lineStepPx -> -1
-                                    y > bottomEdge && downFrom <= bottomEdge && y - downFrom >= lineStepPx -> 1
-                                    else -> 0
-                                }
+                                spacePadEdgeLine(
+                                    change.position.y, down.position.y, padFromY, topEdge, bottomEdge, lineStepPx,
+                                )
                             } else {
                                 0
                             }
@@ -36702,18 +36616,22 @@ internal fun EmojiSearchField(
     val kb = LocalKbTheme.current
     val ink = kb.emojiSearchInk(MaterialTheme.colorScheme.onSurface)
     val quietInk = kb.emojiSearchText?.copy(alpha = 0.7f) ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val clear = onClear?.takeIf { state.emojiQuery.isNotEmpty() }
+    val endsInButton = clear != null || state.emojiSearchActive
     Row(
         modifier = modifier
             // The theme's search-bar outline, as every panel's search bar (#1501).
+            // Its fill and ink are its own; its size is a [PanelField]'s.
             .background(kb.emojiSearchFill(MaterialTheme.colorScheme.surfaceContainer), kb.cardShape())
             .clickable { onEmojiQueryTap() }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .height(panelFieldHeight())
+            .padding(start = PanelMetrics.FieldInset, end = if (endsInButton) PanelMetrics.FieldButtonInset else PanelMetrics.FieldInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             Icons.Outlined.Search,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(PanelMetrics.FieldIcon),
             tint = quietInk,
         )
         Box(modifier = Modifier.width(8.dp))
@@ -36723,20 +36641,17 @@ internal fun EmojiSearchField(
             active = state.emojiSearchActive,
             textColor = ink,
             placeholderColor = quietInk,
-            fontSize = 14.sp,
+            fontSize = PanelMetrics.FieldText,
             modifier = Modifier.weight(1f),
         )
         // Empties the query in one tap (#907). The backspace beside it edits
         // the app's field, not the query, so it is no way back to the grid.
-        if (onClear != null && state.emojiQuery.isNotEmpty()) {
-            Icon(
+        if (clear != null) {
+            PanelFieldButton(
                 Icons.Outlined.Close,
-                contentDescription = stringResource(R.string.ime_clipboard_search_clear_desc),
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(18.dp)
-                    .clickable { onClear() },
+                stringResource(R.string.ime_clipboard_search_clear_desc),
                 tint = quietInk,
+                onClick = clear,
             )
         }
         // While searching, the keys type into the query — so an emoji just
@@ -36748,8 +36663,7 @@ internal fun EmojiSearchField(
                 Icons.AutoMirrored.Outlined.Backspace,
                 contentDescription = stringResource(R.string.ime_emoji_search_delete_desc),
                 modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(18.dp)
+                    .size(PanelMetrics.FieldButton)
                     .pointerInput(
                         state.settings.longPressDelayMs,
                         state.settings.keyRepeat.deleteMs,
@@ -36771,7 +36685,8 @@ internal fun EmojiSearchField(
                                 repeat.cancel()
                             },
                         )
-                    },
+                    }
+                    .padding((PanelMetrics.FieldButton - PanelMetrics.FieldIcon) / 2),
                 tint = quietInk,
             )
         }
@@ -38310,64 +38225,39 @@ internal fun ClipboardSearchField(
     showClose: Boolean = true,
 ) {
     val active = state.clipboardSearchActive
-    val kb = LocalKbTheme.current
-    val fieldShape = kb.cardShape()
-    Row(
-        modifier = modifier
-            .clip(fieldShape)
-            .frostGlass(kb, fieldShape, FrostSurface.CHIPS)
-            .background(kb.chip)
-            .chipBorder(kb, fieldShape)
-            .clickable { onToggle() }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val accent = LocalKbTheme.current.accent
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val showsClose = active && showClose
+    PanelField(
+        query = state.clipboardQuery,
+        placeholder = stringResource(R.string.ime_clipboard_search_hint),
+        active = active,
+        textColor = MaterialTheme.colorScheme.onSurface,
+        placeholderColor = quiet,
+        modifier = modifier,
+        icon = Icons.Outlined.Search,
+        onClick = onToggle,
+        endInset = if (onFilter != null || showsClose) PanelMetrics.FieldButtonInset else PanelMetrics.FieldInset,
     ) {
-        Icon(
-            Icons.Outlined.Search,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(8.dp))
-        SearchQueryText(
-            query = state.clipboardQuery,
-            placeholder = stringResource(R.string.ime_clipboard_search_hint),
-            active = active,
-            textColor = MaterialTheme.colorScheme.onSurface,
-            placeholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
-            modifier = Modifier.weight(1f),
-        )
         // Which clips, and which way round (#612): its own press, which opens
         // the filter row without starting a search.
         if (onFilter != null) {
-            val filter = stringResource(R.string.ime_clipboard_filter_desc)
-            IconHint(filter, Modifier.padding(start = 8.dp)) {
-                Icon(
-                    Icons.Outlined.FilterList,
-                    contentDescription = filter,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .clickable { onFilter() },
-                    tint = if (filterOn) kb.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            PanelFieldButton(
+                Icons.Outlined.FilterList,
+                stringResource(R.string.ime_clipboard_filter_desc),
+                tint = if (filterOn) accent else quiet,
+                onClick = onFilter,
+            )
         }
         // Only up while searching (typing is the only way to fill the query,
         // and closing clears it). Clears the filter and hands the keys back.
-        if (active && showClose) {
-            val clear = stringResource(R.string.ime_clipboard_search_clear_desc)
-            IconHint(clear, Modifier.padding(start = 8.dp)) {
-                Icon(
-                    Icons.Outlined.Close,
-                    contentDescription = clear,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clickable { onToggle() },
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        if (showsClose) {
+            PanelFieldButton(
+                Icons.Outlined.Close,
+                stringResource(R.string.ime_clipboard_search_clear_desc),
+                tint = quiet,
+                onClick = onToggle,
+            )
         }
     }
 }

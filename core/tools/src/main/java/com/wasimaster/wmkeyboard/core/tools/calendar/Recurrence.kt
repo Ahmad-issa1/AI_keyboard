@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.tools.calendar
 
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -104,22 +103,7 @@ object RRule {
 
     /** The rule text for [r]; a custom rule is its own text. */
     fun encode(r: Recurrence, allDay: Boolean, zone: TimeZone): String {
-        r.custom?.let { return it }
-        val parts = mutableListOf("FREQ=${r.frequency.name}")
-        if (r.interval > 1) parts += "INTERVAL=${r.interval}"
-        when (r.frequency) {
-            Frequency.WEEKLY -> if (r.weekdays != 0) {
-                parts += "BYDAY=" + (0 until 7).filter { Recurrence.has(r.weekdays, it) }.joinToString(",") { DAY_CODES[it] }
-            }
-            Frequency.MONTHLY -> r.nth?.let { parts += "BYDAY=${it.ordinal}${DAY_CODES[it.weekday]}" }
-            Frequency.DAILY, Frequency.YEARLY -> Unit
-        }
-        when (val end = r.end) {
-            RepeatEnd.Never -> Unit
-            is RepeatEnd.Count -> parts += "COUNT=${end.times.coerceAtLeast(1)}"
-            is RepeatEnd.Until -> parts += "UNTIL=" + untilOfDay(end.date, allDay, zone)
-        }
-        return parts.joinToString(";")
+        return ""
     }
 
     /**
@@ -130,71 +114,7 @@ object RRule {
      */
     @Suppress("detekt.CyclomaticComplexMethod", "detekt.ReturnCount")
     fun decode(rule: String?, start: EventDate, zone: TimeZone): Recurrence? {
-        val text = rule?.trim()?.removePrefix("RRULE:")?.trim().orEmpty()
-        if (text.isEmpty()) return null
-        val custom = Recurrence(Frequency.DAILY, custom = text)
-        val map = LinkedHashMap<String, String>()
-        for (part in text.split(';')) {
-            if (part.isBlank()) continue
-            val eq = part.indexOf('=')
-            if (eq <= 0) return custom
-            map[part.substring(0, eq).trim().uppercase(Locale.ROOT)] = part.substring(eq + 1).trim().uppercase(Locale.ROOT)
-        }
-        val frequency = runCatching { Frequency.valueOf(map.remove("FREQ").orEmpty()) }.getOrNull() ?: return custom
-        val interval = map.remove("INTERVAL")?.let { it.toIntOrNull() ?: return custom } ?: 1
-        if (interval < 1) return custom
-        map.remove("WKST")
-        val end: RepeatEnd = when {
-            map.containsKey("COUNT") && map.containsKey("UNTIL") -> return custom
-            map.containsKey("COUNT") -> RepeatEnd.Count(map.remove("COUNT")!!.toIntOrNull()?.takeIf { it > 0 } ?: return custom)
-            map.containsKey("UNTIL") -> RepeatEnd.Until(untilDate(map.remove("UNTIL")!!, zone) ?: return custom)
-            else -> RepeatEnd.Never
-        }
-        val byDay = map.remove("BYDAY")
-        val byMonthDay = map.remove("BYMONTHDAY")
-        val byMonth = map.remove("BYMONTH")
-        val bySetPos = map.remove("BYSETPOS")
-        if (map.isNotEmpty()) return custom
-        return when (frequency) {
-            Frequency.DAILY -> {
-                if (byDay != null || byMonthDay != null || byMonth != null || bySetPos != null) return custom
-                Recurrence(Frequency.DAILY, interval, end = end)
-            }
-            Frequency.WEEKLY -> {
-                if (byMonthDay != null || byMonth != null || bySetPos != null) return custom
-                val days = if (byDay == null) {
-                    Recurrence.bit(start.dayOfWeek)
-                } else {
-                    var bits = 0
-                    for (code in byDay.split(',')) {
-                        val i = DAY_CODES.indexOf(code.trim())
-                        if (i < 0) return custom
-                        bits = bits or Recurrence.bit(i)
-                    }
-                    bits
-                }
-                Recurrence(Frequency.WEEKLY, interval, weekdays = days, end = end)
-            }
-            Frequency.MONTHLY -> {
-                if (byMonth != null) return custom
-                when {
-                    byDay != null -> {
-                        if (byMonthDay != null) return custom
-                        val nth = nthOf(byDay, bySetPos) ?: return custom
-                        Recurrence(Frequency.MONTHLY, interval, nth = nth, end = end)
-                    }
-                    bySetPos != null -> custom
-                    byMonthDay != null && byMonthDay.toIntOrNull() != start.day -> custom
-                    else -> Recurrence(Frequency.MONTHLY, interval, end = end)
-                }
-            }
-            Frequency.YEARLY -> {
-                if (byDay != null || bySetPos != null) return custom
-                if (byMonth != null && byMonth.toIntOrNull() != start.month) return custom
-                if (byMonthDay != null && byMonthDay.toIntOrNull() != start.day) return custom
-                Recurrence(Frequency.YEARLY, interval, end = end)
-            }
-        }
+        return null
     }
 
     /**
@@ -203,19 +123,12 @@ object RRule {
      * Works on custom rules too, since it only touches those two parts.
      */
     fun truncated(rule: String, beforeMillis: Long, allDay: Boolean): String {
-        val until = if (allDay) {
-            format(beforeMillis - EventDraft.DAY_MS, "yyyyMMdd")
-        } else {
-            format(beforeMillis - 1000L, "yyyyMMdd'T'HHmmss'Z'")
-        }
-        return withoutEnd(rule) + ";UNTIL=" + until
+        return ""
     }
 
     /** [rule] with its COUNT set to [count]; unchanged when it has no COUNT. */
     fun withCount(rule: String, count: Int): String {
-        val parts = parts(rule)
-        if (parts.none { it.startsWith("COUNT=", ignoreCase = true) }) return rule
-        return parts.joinToString(";") { if (it.startsWith("COUNT=", ignoreCase = true)) "COUNT=${count.coerceAtLeast(1)}" else it }
+        return ""
     }
 
     /** The COUNT a rule carries, or null. */
@@ -230,36 +143,7 @@ object RRule {
         rule.trim().removePrefix("RRULE:").split(';').map { it.trim() }.filter { it.isNotEmpty() }
 
     /** "2TU", "-1FR", or "TU" with BYSETPOS=2. Only one weekday. */
-    private fun nthOf(byDay: String, bySetPos: String?): NthWeekday? {
-        if (byDay.contains(',')) return null
-        val match = Regex("""([+-]?\d)?(SU|MO|TU|WE|TH|FR|SA)""").matchEntire(byDay) ?: return null
-        val weekday = DAY_CODES.indexOf(match.groupValues[2])
-        val ordinal = match.groupValues[1].takeIf { it.isNotEmpty() }?.toIntOrNull()
-            ?: bySetPos?.toIntOrNull()
-            ?: return null
-        if (bySetPos != null && match.groupValues[1].isNotEmpty()) return null
-        if (ordinal == 0 || ordinal !in -1..5) return null
-        return NthWeekday(if (ordinal == 5) -1 else ordinal, weekday)
-    }
-
     /** The UNTIL text that ends a rule on [date]: the date itself all day, else that day's last second in UTC. */
-    private fun untilOfDay(date: EventDate, allDay: Boolean, zone: TimeZone): String {
-        if (allDay) return "%04d%02d%02d".format(Locale.ROOT, date.year, date.month, date.day)
-        val endOfDay = EventTimes.millis(date.plusDays(1), 0, zone) - 1000L
-        return format(endOfDay, "yyyyMMdd'T'HHmmss'Z'")
-    }
-
-    private fun untilDate(text: String, zone: TimeZone): EventDate? {
-        val m = Regex("""(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?""").matchEntire(text) ?: return null
-        val (y, mo, d, h, mi, s, z) = m.destructured
-        if (h.isEmpty()) return EventDate(y.toInt(), mo.toInt(), d.toInt())
-        val cal = Calendar.getInstance(if (z.isNotEmpty()) EventDraft.UTC else zone).apply {
-            clear()
-            set(y.toInt(), mo.toInt() - 1, d.toInt(), h.toInt(), mi.toInt(), s.toInt())
-        }
-        return EventDate.of(cal.timeInMillis, zone)
-    }
-
     private fun format(millis: Long, pattern: String): String =
         SimpleDateFormat(pattern, Locale.ROOT).apply { timeZone = EventDraft.UTC }.format(Date(millis))
 }

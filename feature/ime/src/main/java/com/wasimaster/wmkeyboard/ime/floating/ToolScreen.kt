@@ -66,6 +66,8 @@ import com.wasimaster.wmkeyboard.ime.ui.SelectionOverlayState
 import com.wasimaster.wmkeyboard.ime.ui.SelectionTools
 import com.wasimaster.wmkeyboard.ime.ui.ToolPanelChip
 import com.wasimaster.wmkeyboard.ime.ui.WeatherPanel
+import com.wasimaster.wmkeyboard.ime.ui.kit.LocalPanelHeaderMemory
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderMemory
 import com.wasimaster.wmkeyboard.ime.ui.selectionDismissObserver
 import com.wasimaster.wmkeyboard.ime.ui.toolLabelRes
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -316,6 +318,7 @@ private fun ScreenBody(panel: PanelMode, state: KeyboardUiState, host: ToolScree
                 anchor = state.captureAnchorIndex(),
                 onSelect = callbacks.onSelect,
                 onSelectionAction = callbacks.onSelectionAction,
+                keysDown = state.captureKeysLowered,
             )
         } else {
             CaptureCaretHandle(0, {})
@@ -325,6 +328,7 @@ private fun ScreenBody(panel: PanelMode, state: KeyboardUiState, host: ToolScree
             // Outside the keyboard, as in the box: the tool fills what it is
             // given and offers no height bar of the keyboard's.
             LocalInFloatingBox provides true,
+            LocalPanelHeaderMemory provides PanelHeaderMemory.Screen,
             LocalSelectionOverlay provides selectionOverlay,
             LocalSelectionTools provides selectionTools,
         ) {

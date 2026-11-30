@@ -27,14 +27,6 @@ object VoiceSpacing {
      * according to [needsLeading] and [needsTrailing].
      */
     fun format(text: String, needsLeading: Boolean, needsTrailing: Boolean): String {
-        if (text.isEmpty()) return text
-        var result = text
-        if (needsLeading && text.first().isLetterOrDigit()) {
-            result = " $result"
-        }
-        if (needsTrailing && text.last().isLetterOrDigit()) {
-            result = "$result "
-        }
-        return result
+        return ""
     }
 }

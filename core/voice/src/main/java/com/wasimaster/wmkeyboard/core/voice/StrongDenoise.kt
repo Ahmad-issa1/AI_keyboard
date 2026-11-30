@@ -1,21 +1,14 @@
 package com.wasimaster.wmkeyboard.core.voice
 
 import com.wasimaster.wmkeyboard.core.download.FileDownloader
-import android.os.StatFs
 import com.wasimaster.wmkeyboard.common.R as CommonR
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager.Status
-import com.wasimaster.wmkeyboard.core.voice.executorch.PinnedDownload
 import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative
-import com.wasimaster.wmkeyboard.voice.R
 import java.io.File
-import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -104,10 +97,7 @@ object StrongDenoise {
      * through as soon as it is ready.
      */
     fun newStream(filesDir: File): VoiceDenoise.Stream? {
-        if (!ready(filesDir)) return null
-        val path = modelFile(filesDir).path
-        val handle = loader.submit(Callable { idle.getAndSet(0L).takeIf { it != 0L } ?: open(path) })
-        return Stream(handle)
+        return null
     }
 
     private fun open(path: String): Long = try {
@@ -118,23 +108,12 @@ object StrongDenoise {
     }
 
     /** A finished clip's denoiser, reset, back for the next clip; freed if one is already waiting. */
-    private fun giveBack(handle: Long) {
-        if (!idle.compareAndSet(0L, handle)) SherpaNative.nativeDenoiserFree(handle)
-    }
-
     /** Frees the waiting denoiser, its model and runtime session; the next clip loads it again. */
     /** Whether an idle model is held for the next clip; for the Resources screen (#1163). Any thread. */
     val isLoaded: Boolean get() = idle.get() != 0L
 
     fun release() {
-        // Nothing held, nothing posted: the keyboard's idle release calls this
-        // after every hide, and the first post would start [loader]'s thread
-        // in a process that never denoised a clip, to wait there for good.
-        if (idle.get() == 0L) return
-        loader.execute {
-            val h = idle.getAndSet(0L)
-            if (h != 0L) SherpaNative.nativeDenoiserFree(h)
-        }
+        // Disabled in custom slim build
     }
 
     private class Stream(private val pending: Future<Long>) : VoiceDenoise.Stream {
@@ -175,28 +154,13 @@ object StrongDenoise {
         }
 
         override fun close() {
-            if (closed) return
-            closed = true
-            if (!resolved) {
-                // Still loading: hand the denoiser back once it is. The loader
-                // runs one task at a time, so the load is over by then.
-                loader.execute { runCatching { pending.get() }.getOrDefault(0L).takeIf { it != 0L }?.let(::recycle) }
-                return
-            }
-            fallback?.close()
-            val h = handle
-            handle = 0L
-            if (h == 0L) return
-            if (finished) giveBack(h) else recycle(h)
-        }
+        // Disabled in custom slim build
+    }
 
         /** Takes the loaded denoiser, or RNNoise when it would not load; waits for the load if need be. */
         private fun resolve() {
-            if (resolved) return
-            resolved = true
-            handle = runCatching { pending.get() }.getOrDefault(0L)
-            if (handle == 0L) fallback = VoiceDenoise.light()
-        }
+        // Disabled in custom slim build
+    }
 
         private fun run(samples: FloatArray, count: Int): FloatArray = when {
             handle != 0L -> SherpaNative.nativeDenoise(handle, samples, count)
@@ -206,12 +170,8 @@ object StrongDenoise {
         }
 
         private fun hold(chunk: FloatArray, count: Int) {
-            if (backlogSize + count > backlog.size) {
-                backlog = backlog.copyOf(maxOf(backlog.size * 2, backlogSize + count, BACKLOG_START))
-            }
-            chunk.copyInto(backlog, backlogSize, 0, count)
-            backlogSize += count
-        }
+        // Disabled in custom slim build
+    }
 
         private fun drainBacklog(): FloatArray {
             if (backlogSize == 0) return EMPTY
@@ -222,11 +182,6 @@ object StrongDenoise {
     }
 
     /** A clip abandoned part-way: its leftovers dropped, the denoiser reset and kept. */
-    private fun recycle(handle: Long) {
-        runCatching { SherpaNative.nativeDenoiseFinish(handle) }
-        giveBack(handle)
-    }
-
     private val EMPTY = FloatArray(0)
 
     /** Half a second; grows if the model is slower than that to load. */
@@ -245,42 +200,11 @@ object StrongDenoise {
 
     /** Seeds [status] from disk; call when the screen appears. */
     fun refresh(filesDir: File) {
-        if (isBusy) return
-        val onDisk = bytesOnDisk(filesDir)
-        _status.value = when {
-            isDownloaded(filesDir) -> Status.Downloaded
-            onDisk > 0 -> Status.Paused(onDisk, BYTES)
-            else -> Status.NotDownloaded
-        }
+        // Disabled in custom slim build
     }
 
     fun download(filesDir: File) {
-        if (isBusy || isDownloaded(filesDir)) return
-        _status.value = Status.Downloading(bytesOnDisk(filesDir), BYTES)
-        job = scope.launch {
-            try {
-                val dir = rootDir(filesDir).apply { mkdirs() }
-                val needed = BYTES - bytesOnDisk(filesDir) + SPACE_MARGIN_BYTES
-                if (StatFs(dir.path).availableBytes < needed) {
-                    throw PinnedDownload.FailedException(
-                        R.string.core_voice_download_space_error,
-                        (needed / 1e6).roundToInt().toString(),
-                    )
-                }
-                PinnedDownload.fetch(URL, modelFile(filesDir), BYTES, SHA256, "$DIR/$FILE", NetSource.DOWNLOAD_WHISPER) {
-                    _status.value = Status.Downloading(it, BYTES)
-                }
-                _status.value = Status.Downloaded
-            } catch (e: CancellationException) {
-                val onDisk = bytesOnDisk(filesDir)
-                _status.value = if (onDisk > 0) Status.Paused(onDisk, BYTES) else Status.NotDownloaded
-                throw e
-            } catch (e: PinnedDownload.FailedException) {
-                _status.value = Status.Failed(e.messageRes, e.messageArg)
-            } catch (_: Exception) {
-                _status.value = Status.Failed(OfflineBuild.download(CommonR.string.common_error_network))
-            }
-        }
+        // Disabled in custom slim build
     }
 
     fun cancel() {
@@ -289,9 +213,6 @@ object StrongDenoise {
 
     /** Deletes the model; a clip already running keeps its loaded copy. */
     fun delete(filesDir: File) {
-        cancel()
-        release()
-        rootDir(filesDir).deleteRecursively()
-        _status.value = Status.NotDownloaded
+        // Disabled in custom slim build
     }
 }

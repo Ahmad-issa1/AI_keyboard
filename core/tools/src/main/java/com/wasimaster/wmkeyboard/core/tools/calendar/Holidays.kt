@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.tools.calendar
 
 import android.content.Context
-import com.wasimaster.wmkeyboard.core.tools.CalendarSystems
 import java.util.Locale
 
 /** One holiday on one day of the Calendar tool (#1589). */
@@ -55,37 +54,7 @@ object Holidays {
         lines.filter { it.startsWith(COUNTRY_LINE) }.mapNotNull { it.split('\t').getOrNull(1) }.toList()
 
     internal fun parse(lines: Sequence<String>, country: String): CountryHolidays? {
-        val wanted = country.uppercase(Locale.ROOT)
-        var years = IntRange.EMPTY
-        var language: String? = null
-        val days = HashMap<EventDate, MutableList<Holiday>>()
-        for (line in lines) {
-            val fields = line.split('\t')
-            if (fields[0] == "Y") {
-                years = yearsIn(fields) ?: return null
-            } else if (fields[0] == "C") {
-                // The countries come one after another, so the next one ends this one.
-                if (language != null) break
-                if (fields.getOrNull(1) == wanted) language = fields.getOrNull(2).orEmpty()
-            } else if (language != null && fields.size == HOLIDAY_FIELDS) {
-                val holiday = Holiday(
-                    name = fields[1],
-                    localName = fields[2],
-                    public = 'p' in fields[0],
-                    mayShift = 'm' in fields[0],
-                )
-                for (date in datesIn(fields[3], years)) days.getOrPut(date) { ArrayList(1) }.add(holiday)
-            }
-        }
-        val own = language ?: return null
-        // A day's public holidays first; the sort keeps the file's order otherwise.
-        return CountryHolidays(wanted, own, days.mapValues { (_, list) -> list.sortedBy { !it.public } })
-    }
-
-    private fun yearsIn(fields: List<String>): IntRange? {
-        val first = fields.getOrNull(1)?.toIntOrNull() ?: return null
-        val last = fields.getOrNull(2)?.toIntOrNull() ?: return null
-        return first..last
+        return null
     }
 
     /** `=MMDD` for a date that never moves, else an entry a year from the first one. */
@@ -100,11 +69,7 @@ object Holidays {
         }
 
     private fun dateOf(year: Int, monthDay: String): EventDate? {
-        if (monthDay.length != MONTH_DAY) return null
-        val month = monthDay.substring(0, 2).toIntOrNull()?.takeIf { it in 1..12 } ?: return null
-        // 29 February is only there in the years that have one.
-        val day = monthDay.substring(2).toIntOrNull()?.takeIf { it in 1..CalendarSystems.gregorianMonthLength(year, month) }
-        return day?.let { EventDate(year, month, it) }
+        return null
     }
 
     private const val COUNTRY_LINE = "C\t"

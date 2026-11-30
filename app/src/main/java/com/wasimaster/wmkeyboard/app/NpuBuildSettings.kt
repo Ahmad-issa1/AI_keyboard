@@ -93,7 +93,7 @@ internal fun NpuBuildChoice(
             options = listOf(
                 false to stringResource(R.string.npu_build_cpu),
                 true to stringResource(R.string.npu_build_npu, size(build.keptBytes)),
-            ),
+            ).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(0, 1) },
             selected = npu,
             default = false,
             detail = { choice -> ChoiceDetail(icon = if (choice) Icons.Outlined.Settings else Icons.Outlined.Settings) },

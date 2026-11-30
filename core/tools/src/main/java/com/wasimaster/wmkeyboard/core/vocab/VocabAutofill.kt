@@ -61,15 +61,8 @@ object VocabAutofill {
      */
     class PluginSource(private val key: String) : Source {
         override fun lookup(lemma: String, translationCodes: List<String>): VocabWord? {
-            val request = kotlinx.serialization.json.buildJsonObject {
-                put("word", kotlinx.serialization.json.JsonPrimitive(lemma))
-                put("translations", kotlinx.serialization.json.JsonArray(translationCodes.map { kotlinx.serialization.json.JsonPrimitive(it) }))
-            }
-            return com.wasimaster.wmkeyboard.core.tools.PluginReplies.vocabWord(
-                com.wasimaster.wmkeyboard.core.providers.PluginProviders.call(key, request),
-                lemma,
-            )
-        }
+        return null
+    }
     }
 
     sealed interface Result {
@@ -88,46 +81,7 @@ object VocabAutofill {
 
     /** The dictionary API's shape folded into a pack record; null when it had nothing usable. */
     fun fromDictionary(entries: List<DictEntry>, lemma: String): VocabWord? {
-        if (entries.isEmpty()) return null
-        val pos = ArrayList<String>()
-        val senses = ArrayList<VocabSense>()
-        val synonyms = ArrayList<String>()
-        val antonyms = ArrayList<String>()
-        var ipa: String? = null
-        var audio: String? = null
-        for (entry in entries) {
-            if (ipa == null && entry.phonetic.isNotBlank()) ipa = entry.phonetic
-            if (audio == null && !entry.audioUrl.isNullOrBlank()) audio = entry.audioUrl
-            for (meaning in entry.meanings) {
-                val partOfSpeech = meaning.partOfSpeech.trim().lowercase()
-                if (partOfSpeech.isNotEmpty() && partOfSpeech !in pos) pos += partOfSpeech
-                synonyms += meaning.synonyms
-                antonyms += meaning.antonyms
-                var kept = 0
-                for (definition in meaning.definitions) {
-                    if (kept >= MAX_SENSES_PER_POS || definition.text.isBlank()) continue
-                    senses += VocabSense(
-                        pos = partOfSpeech,
-                        definition = definition.text.trim(),
-                        example = definition.example?.trim()?.takeIf { it.isNotEmpty() },
-                        synonyms = definition.synonyms,
-                    )
-                    synonyms += definition.synonyms
-                    kept++
-                }
-            }
-        }
-        if (senses.isEmpty()) return null
-        return VocabWord(
-            word = lemma,
-            pos = pos,
-            ipa = ipa?.let { mapOf(VocabAccent.US.key to it) }.orEmpty(),
-            audio = audio?.let { mapOf(VocabAccent.US.key to it) }.orEmpty(),
-            senses = senses,
-            synonyms = synonyms.map { it.trim() }.filter { it.isNotEmpty() && it != lemma }.distinct().take(MAX_RELATED),
-            antonyms = antonyms.map { it.trim() }.filter { it.isNotEmpty() && it != lemma }.distinct().take(MAX_RELATED),
-            sources = emptyList(),
-        )
+        return null
     }
 
     /**
@@ -175,12 +129,6 @@ object VocabAutofill {
 
     /** One word per line, trimmed, de-duplicated, case-folded; for a pasted list. */
     fun parseWordList(text: String): List<String> {
-        val seen = LinkedHashSet<String>()
-        for (line in text.lineSequence()) {
-            val cleaned = line.substringBefore('#').trim().trimEnd(',', ';')
-            val lemma = VocabPackFile.normalizeLemma(cleaned) ?: continue
-            if (lemma.any { it.isLetter() }) seen += lemma
-        }
-        return seen.toList()
+        return emptyList()
     }
 }

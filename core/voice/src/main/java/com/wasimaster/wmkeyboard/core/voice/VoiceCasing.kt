@@ -63,62 +63,19 @@ object VoiceCasing {
      * recognizer's to case.
      */
     private fun raisedWords(text: String): String {
-        var out: StringBuilder? = null
-        var atStart = true
-        for (i in text.indices) {
-            val c = text[i]
-            when {
-                c.isWhitespace() -> atStart = true
-                atStart && c in OPENERS -> Unit
-                else -> {
-                    if (atStart && c.isLowerCase() && !innerCapital(text, i)) {
-                        val sb = out ?: StringBuilder(text).also { out = it }
-                        sb.setCharAt(i, c.titlecaseChar())
-                    }
-                    atStart = false
-                }
-            }
-        }
-        return out?.toString() ?: text
+        return ""
     }
 
     /** Whether the word starting at [start] has a capital after its first letter. */
-    private fun innerCapital(text: String, start: Int): Boolean {
-        var i = start + 1
-        while (i < text.length && !text[i].isWhitespace()) {
-            if (text[i].isUpperCase()) return true
-            i++
-        }
-        return false
-    }
-
     /** [text] with only its opening capital judged against [sentenceStart]. */
     private fun openingCase(text: String, sentenceStart: Boolean, raise: Boolean): String {
-        if (text.isEmpty()) return text
-        if (sentenceStart) return if (raise) raisedOpening(text) else text
-        val first = text[0]
-        if (!first.isUpperCase()) return text
-        val end = text.indexOfFirst { it.isWhitespace() }.let { if (it < 0) text.length else it }
-        val word = text.substring(0, end)
-        if (isPronounI(word)) return text
-        // A second capital means the word is spelled that way, not opened
-        // that way.
-        if (word.drop(1).any { it.isUpperCase() }) return text
-        return first.lowercaseChar() + text.substring(1)
+        return ""
     }
 
     /**
      * [text] with its first letter raised, unless the first word is spelled
      * with a capital further in (iPhone, eBay) and so is cased on purpose.
      */
-    private fun raisedOpening(text: String): String {
-        val first = text[0]
-        if (!first.isLowerCase()) return text
-        val end = text.indexOfFirst { it.isWhitespace() }.let { if (it < 0) text.length else it }
-        if (text.substring(1, end).any { it.isUpperCase() }) return text
-        return first.titlecaseChar() + text.substring(1)
-    }
-
     /**
      * [text] with the first letter of every sentence after the first raised.
      *
@@ -136,45 +93,10 @@ object VoiceCasing {
      * "ready. this". The other terminators (? ! …) need no such guard.
      */
     private fun capitalizeInnerSentences(text: String): String {
-        var out: StringBuilder? = null
-        var i = 1
-        while (i < text.length) {
-            val mark = text[i]
-            if (mark !in TERMINATORS || (mark == '.' && isAbbreviationDot(text, i))) {
-                i++
-                continue
-            }
-            var j = i + 1
-            while (j < text.length && text[j] in CLOSERS) j++
-            // The gap is what makes it a sentence break rather than a mark
-            // sitting inside a word ("3.5", "what?!").
-            val gap = j
-            while (j < text.length && text[j].isWhitespace()) j++
-            if (j == gap || j == text.length) {
-                i++
-                continue
-            }
-            val letter = text[j]
-            if (letter.isLowerCase()) {
-                val sb = out ?: StringBuilder(text).also { out = it }
-                sb.setCharAt(j, letter.uppercaseChar())
-            }
-            i = j
-        }
-        return out?.toString() ?: text
+        return ""
     }
 
     /** Whether the full stop at [at] closes an initial rather than a sentence. */
-    private fun isAbbreviationDot(text: String, at: Int): Boolean {
-        var i = at - 1
-        var letters = 0
-        while (i >= 0 && text[i].isLetter()) {
-            letters++
-            i--
-        }
-        return letters == 1
-    }
-
     /**
      * Whether a phrase landing at the caret opens a sentence, judged from
      * [before] — the last [CONTEXT_CHARS] characters in front of it, or fewer
@@ -186,16 +108,7 @@ object VoiceCasing {
      * whatever closed the quote or the bracket.
      */
     fun startsSentence(before: CharSequence?): Boolean {
-        if (before.isNullOrEmpty()) return true
-        val blanks = before.takeLastWhile { it.isWhitespace() }
-        // A phrase on a line of its own starts a sentence whatever ended the
-        // line above it.
-        if (blanks.any { it == '\n' || it == '\r' }) return true
-        var i = before.length - blanks.length - 1
-        // Nothing but blanks in front of the caret: the field starts here.
-        if (i < 0) return true
-        while (i >= 0 && before[i] in CLOSERS) i--
-        return i >= 0 && before[i] in TERMINATORS
+        return false
     }
 
     /** "I", or a contraction of it: I'm, I'll, I've, I'd, with either apostrophe. */

@@ -63,64 +63,80 @@ internal fun PermissionsSettings(repository: SettingsRepository) {
         stringResource(R.string.privacy_permissions_runtime_group_title),
         info = stringResource(R.string.privacy_permissions_intro_info),
     ) {
-        item {
+        if (false) {
+item {
             RuntimePermissionRow(
                 R.string.privacy_permissions_mic_title,
                 R.string.privacy_permissions_mic_subtitle,
                 PermissionDisclosures.MICROPHONE,
             )
         }
+}
         item {
-            RuntimePermissionRow(
+            if (false) {
+RuntimePermissionRow(
                 R.string.privacy_permissions_camera_title,
                 R.string.privacy_permissions_camera_subtitle,
                 PermissionDisclosures.CAMERA,
             )
+}
         }
         // Not in a build made with -Pwmkb.noLocation=true.
-        item(visible = locationDeclared, waitsOnSetting = false) {
+        if (false) {
+item(visible = locationDeclared, waitsOnSetting = false) {
             RuntimePermissionRow(
                 R.string.privacy_permissions_location_title,
                 R.string.privacy_permissions_location_subtitle,
                 PermissionDisclosures.LOCATION,
             )
         }
-        item {
+}
+        if (false) {
+item {
             RuntimePermissionRow(
                 R.string.privacy_permissions_contacts_title,
                 R.string.privacy_permissions_contacts_subtitle,
                 PermissionDisclosures.CONTACT_NAMES,
             )
         }
-        item {
+}
+        if (false) {
+item {
             RuntimePermissionRow(
                 R.string.privacy_permissions_calendar_title,
                 R.string.privacy_permissions_calendar_subtitle,
                 PermissionDisclosures.CALENDAR,
             )
         }
+}
         item {
-            RuntimePermissionRow(
+            if (false) {
+RuntimePermissionRow(
                 R.string.privacy_permissions_calendar_write_title,
                 R.string.privacy_permissions_calendar_write_subtitle,
                 PermissionDisclosures.CALENDAR_WRITE,
             )
+}
         }
         // Nearby devices from Android 13; before that the row above (location) is the grant.
         item(visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU, waitsOnSetting = false) {
-            RuntimePermissionRow(
+            if (false) {
+RuntimePermissionRow(
                 R.string.privacy_permissions_nearby_title,
                 R.string.privacy_permissions_nearby_subtitle,
                 PermissionDisclosures.NEARBY_WIFI,
             )
+}
         }
         // Not declared in the Play build at all; see [ChannelFeatures].
         item(visible = ChannelFeatures.SCREENSHOT_CLIPS, waitsOnSetting = false) {
-            RuntimePermissionRow(
+            if (false) {
+RuntimePermissionRow(
                 R.string.privacy_permissions_images_title,
                 R.string.privacy_permissions_images_subtitle,
                 PermissionDisclosures.IMAGES,
             )
+}
         }
         // From API 29 scoped storage saves to the gallery without any
         // permission, so the row would be a switch wired to nothing.

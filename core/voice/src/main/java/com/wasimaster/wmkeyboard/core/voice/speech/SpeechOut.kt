@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import com.wasimaster.wmkeyboard.core.modules.NativeConsent
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -37,9 +36,7 @@ class SpeechOut(context: Context) {
 
     /** The downloaded voice that reads [locale], or null when there is none or nothing to run it. */
     fun voiceFor(locale: Locale): MmsVoice? {
-        if (!NativeConsent.has(NativeConsent.MMS) || !MmsSpeech.runtimeShipped) return null
-        val voice = MmsVoices.forLanguage(appContext, locale.toLanguageTag()) ?: return null
-        return voice.takeIf { MmsVoices.isDownloaded(appContext.filesDir, it) }
+        return null
     }
 
     /** Whether Kokoro reads [locale] here: downloaded, a language it has, and the runtime in this build. */
@@ -54,36 +51,7 @@ class SpeechOut(context: Context) {
      * background thread, when the reading ends, fails or is stopped.
      */
     fun speak(text: String, locale: Locale, rate: Float, onDone: (() -> Unit)? = null): Boolean {
-        val kokoro = kokoroReads(locale)
-        val voice = if (kokoro) null else voiceFor(locale) ?: return false
-        stop()
-        val pieces = MmsText.pieces(text)
-        if (pieces.isEmpty()) {
-            onDone?.invoke()
-            return true
-        }
-        val filesDir = appContext.filesDir
-        val make: (String) -> FloatArray? = if (voice == null) {
-            { piece -> KokoroSpeech.synthesize(filesDir, piece, locale, rate) }
-        } else {
-            { piece -> MmsSpeech.synthesize(filesDir, voice, piece, locale, rate) }
-        }
-        val sampleRate: () -> Int = if (voice == null) ({ KokoroSpeech.sampleRate }) else ({ MmsSpeech.sampleRate })
-        readingStarted()
-        val started = scope.launch {
-            try {
-                play(pieces, make, sampleRate)
-            } finally {
-                closeTrack()
-                onDone?.invoke()
-            }
-        }
-        // A completion handler rather than the finally: it runs for a reading
-        // cancelled before it started too (a second tap at once), which would
-        // otherwise leave the count up and the voice held for good.
-        started.invokeOnCompletion { readingEnded() }
-        job = started
-        return true
+        return false
     }
 
     private suspend fun play(pieces: List<String>, make: (String) -> FloatArray?, sampleRate: () -> Int) = coroutineScope {
@@ -121,13 +89,7 @@ class SpeechOut(context: Context) {
     }
 
     private fun write(sink: AudioTrack, samples: FloatArray): Long {
-        var at = 0
-        while (at < samples.size) {
-            val n = sink.write(samples, at, samples.size - at, AudioTrack.WRITE_BLOCKING)
-            if (n <= 0) break
-            at += n
-        }
-        return at.toLong()
+        return 0L
     }
 
     private fun openTrack(sampleRate: Int): AudioTrack? = runCatching {
@@ -155,19 +117,12 @@ class SpeechOut(context: Context) {
     }.getOrNull()
 
     private fun closeTrack() {
-        val t = track ?: return
-        track = null
-        runCatching { t.pause() }
-        runCatching { t.flush() }
-        runCatching { t.release() }
+        // Disabled in custom slim build
     }
 
     /** Stops the reading in progress, if any; its [speak] callback still fires. */
     fun stop() {
-        job?.cancel()
-        job = null
-        // Unblocks a write waiting on a full buffer, so the job can end now.
-        track?.let { runCatching { it.pause() } }
+        // Disabled in custom slim build
     }
 
     /**
@@ -205,26 +160,11 @@ class SpeechOut(context: Context) {
         private var idleRelease: Job? = null
 
         fun readingStarted() {
-            reading.incrementAndGet()
-            idleRelease?.cancel()
-            idleRelease = null
-        }
+        // Disabled in custom slim build
+    }
 
         fun readingEnded() {
-            if (reading.decrementAndGet() > 0) return
-            idleRelease?.cancel()
-            idleRelease = idleScope.launch {
-                delay(VOICE_IDLE_MS)
-                if (reading.get() > 0) return@launch
-                // On the speech-out thread, the only one either voice is used
-                // from, so this waits out a sentence still being made.
-                withContext(MmsSpeech.dispatcher) {
-                    if (reading.get() == 0) {
-                        MmsSpeech.release()
-                        KokoroSpeech.release()
-                    }
-                }
-            }
-        }
+        // Disabled in custom slim build
+    }
     }
 }

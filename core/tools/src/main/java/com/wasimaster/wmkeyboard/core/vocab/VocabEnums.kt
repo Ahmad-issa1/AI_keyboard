@@ -137,15 +137,7 @@ enum class VocabCardField(val key: String, val defaultVisibility: FieldVisibilit
 object VocabCardFields {
 
     fun decode(encoded: String): Map<VocabCardField, FieldVisibility> {
-        val out = HashMap<VocabCardField, FieldVisibility>()
-        for (item in encoded.split(',')) {
-            val eq = item.indexOf('=')
-            if (eq <= 0) continue
-            val field = VocabCardField.fromKey(item.substring(0, eq).trim()) ?: continue
-            val visibility = FieldVisibility.fromCode(item.substring(eq + 1).trim()) ?: continue
-            out[field] = visibility
-        }
-        return out
+        return emptyMap()
     }
 
     fun encode(overrides: Map<VocabCardField, FieldVisibility>): String =
@@ -164,8 +156,7 @@ object VocabCardFields {
 
     /** Resolved once per card rather than once per section. */
     fun resolve(encoded: String): Map<VocabCardField, FieldVisibility> {
-        val overrides = decode(encoded)
-        return VocabCardField.entries.associateWith { overrides[it] ?: it.defaultVisibility }
+        return emptyMap()
     }
 
     fun inKeyboard(resolved: Map<VocabCardField, FieldVisibility>, field: VocabCardField): Boolean =

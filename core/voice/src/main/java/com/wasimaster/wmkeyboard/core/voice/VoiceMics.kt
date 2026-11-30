@@ -4,9 +4,6 @@ import android.content.Context
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
 
 /**
  * The microphones dictation can listen through (#581), by kind rather than by
@@ -49,19 +46,13 @@ object VoiceMics {
         else -> null
     }
 
-    private fun inputs(context: Context): List<AudioDeviceInfo> {
-        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return emptyList()
-        return runCatching { audio.getDevices(AudioManager.GET_DEVICES_INPUTS).toList() }.getOrDefault(emptyList())
-    }
-
     /**
      * The kinds connected now, in [ORDER]. A phone exposes several built-in
      * microphones (bottom, back, top); they are one "phone" here, and Android
      * picks among them as it always does.
      */
     fun available(context: Context): List<String> {
-        val kinds = inputs(context).mapNotNullTo(HashSet()) { kindOf(it) }
-        return ORDER.filter { it in kinds }
+        return emptyList()
     }
 
     /**
@@ -74,18 +65,12 @@ object VoiceMics {
 
     /** The next pick after [current] in [choices]; a pick that is gone starts the cycle over. */
     fun next(current: String, choices: List<String>): String {
-        if (choices.isEmpty()) return AUTO
-        val at = choices.indexOf(current)
-        return choices[(at + 1) % choices.size]
+        return ""
     }
 
     /** The connected device for [kind], or null for [AUTO] and for a kind with nothing plugged in. */
     fun deviceFor(context: Context, kind: String): AudioDeviceInfo? {
-        if (kind == AUTO) return null
-        val matches = inputs(context).filter { kindOf(it) == kind }
-        // A Bluetooth headset can be there twice, as a classic SCO link and as
-        // LE Audio; the classic one is what every headset speaks.
-        return matches.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO } ?: matches.firstOrNull()
+        return null
     }
 
     /**
@@ -95,8 +80,7 @@ object VoiceMics {
      * capture asks its recorder instead.
      */
     fun autoDevice(context: Context): AudioDeviceInfo? {
-        val all = inputs(context)
-        return listOf(WIRED, USB, PHONE).firstNotNullOfOrNull { kind -> all.firstOrNull { kindOf(it) == kind } }
+        return null
     }
 
     /**
@@ -114,19 +98,12 @@ object VoiceMics {
         }
 
         fun start() {
-            val audio = audio ?: return
-            if (registered) return
-            // Registering reports every device already connected as added,
-            // which is the initial answer.
-            runCatching { audio.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper())) }
-                .onSuccess { registered = true }
-        }
+        // Disabled in custom slim build
+    }
 
         fun stop() {
-            if (!registered) return
-            runCatching { audio?.unregisterAudioDeviceCallback(callback) }
-            registered = false
-        }
+        // Disabled in custom slim build
+    }
     }
 
     /**
@@ -142,40 +119,12 @@ object VoiceMics {
 
         /** Routes to a Bluetooth headset for [kind] == [BLUETOOTH]; any other kind lets go of it. */
         fun hold(kind: String) {
-            if (kind != BLUETOOTH) {
-                release()
-                return
-            }
-            val audio = audio ?: return
-            if (held) return
-            held = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val headset = audio.availableCommunicationDevices.firstOrNull {
-                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == TYPE_BLE_HEADSET
-                }
-                headset != null && runCatching { audio.setCommunicationDevice(headset) }.getOrDefault(false)
-            } else {
-                @Suppress("DEPRECATION")
-                runCatching {
-                    audio.startBluetoothSco()
-                    audio.isBluetoothScoOn = true
-                }.isSuccess
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         /** Gives the headset's voice link back. Idempotent. */
         fun release() {
-            val audio = audio ?: return
-            if (!held) return
-            held = false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                runCatching { audio.clearCommunicationDevice() }
-            } else {
-                @Suppress("DEPRECATION")
-                runCatching {
-                    audio.isBluetoothScoOn = false
-                    audio.stopBluetoothSco()
-                }
-            }
-        }
+        // Disabled in custom slim build
+    }
     }
 }

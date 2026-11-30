@@ -81,31 +81,6 @@ object MmsText {
      * ones are left out.
      */
     fun pieces(text: String): List<String> {
-        val out = ArrayList<String>()
-        val current = StringBuilder()
-        fun flush() {
-            val piece = current.toString().trim()
-            if (piece.isNotEmpty()) out += piece
-            current.setLength(0)
-        }
-        for (c in text) {
-            current.append(c)
-            if (c in sentenceEnds) {
-                flush()
-            } else if (current.length >= MAX_PIECE) {
-                val cut = current.indexOfLast { it in softBreaks }.takeIf { it > MAX_PIECE / 3 }
-                    ?: current.lastIndexOf(" ").takeIf { it > MAX_PIECE / 3 }
-                if (cut == null) {
-                    flush()
-                } else {
-                    val rest = current.substring(cut + 1)
-                    current.setLength(cut + 1)
-                    flush()
-                    current.append(rest)
-                }
-            }
-        }
-        flush()
-        return out
+        return emptyList()
     }
 }

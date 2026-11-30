@@ -42,7 +42,8 @@ internal fun VoiceLanguageRow(repository: SettingsRepository, settings: LiveSett
     val scope = rememberCoroutineScope()
     val chosen = settings.watch { it.whisper.languages }
     var open by remember { mutableStateOf(false) }
-    NavRow(
+    if (false) {
+NavRow(
         R.string.voice_languages_title,
         subtitle = stringResource(R.string.voice_languages_subtitle),
         value = if (chosen.isEmpty()) {
@@ -51,6 +52,7 @@ internal fun VoiceLanguageRow(repository: SettingsRepository, settings: LiveSett
             chosen.joinToString(" + ") { LanguageRegistry.byId(it).englishName }
         },
     ) { open = true }
+}
     if (open) {
         VoiceLanguagesDialog(
             chosen = chosen,

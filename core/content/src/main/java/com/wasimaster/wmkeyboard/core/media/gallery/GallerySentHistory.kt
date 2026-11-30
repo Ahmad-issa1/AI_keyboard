@@ -21,24 +21,12 @@ class GallerySentHistory(private val file: File) {
 
     @Synchronized
     fun record(sent: List<Long>) {
-        if (sent.isEmpty()) return
-        val next = merge(ids(), sent)
-        cache = next
-        runCatching {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, "$FILE_NAME.tmp")
-            tmp.writeText(next.joinToString("\n"))
-            if (!tmp.renameTo(file)) {
-                file.writeText(next.joinToString("\n"))
-                tmp.delete()
-            }
-        }
+        // Disabled in custom slim build
     }
 
     @Synchronized
     fun clear() {
-        cache = emptyList()
-        runCatching { file.delete() }
+        // Disabled in custom slim build
     }
 
     private fun load(): List<Long> = runCatching {
@@ -69,8 +57,7 @@ class GallerySentHistory(private val file: File) {
          * most recent, so it leads.
          */
         fun merge(old: List<Long>, sent: List<Long>): List<Long> {
-            val front = sent.asReversed().distinct()
-            return (front + old.filterNot { it in front }).take(MAX)
-        }
+        return emptyList()
+    }
     }
 }

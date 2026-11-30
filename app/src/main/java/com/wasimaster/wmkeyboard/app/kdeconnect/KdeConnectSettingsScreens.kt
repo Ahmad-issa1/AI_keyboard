@@ -142,7 +142,8 @@ internal fun KdeConnectToolSettings(
     }
 
     SettingsGroup(stringResource(R.string.kdeconnect_group_main), info = stringResource(R.string.kdeconnect_group_main_info)) {
-        item {
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_enabled_title,
                 stringResource(R.string.kdeconnect_enabled_subtitle),
@@ -151,7 +152,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_enabled_info),
             ) { scope.launch { repository.setKdeEnabled(it) } }
         }
-        item(visible = kdeOn) {
+}
+        if (false) {
+item(visible = kdeOn) {
             NavRow(
                 title = R.string.kdeconnect_devices_title,
                 subtitle = if (pairedCount == 0) {
@@ -161,7 +164,9 @@ internal fun KdeConnectToolSettings(
                 },
             ) { onNavigate(KdeDevices.ROUTE) }
         }
-        item(visible = kdeOn, level = SettingLevel.STANDARD) {
+}
+        if (false) {
+item(visible = kdeOn, level = SettingLevel.STANDARD) {
             TextFieldSetting(
                 label = stringResource(R.string.kdeconnect_name_label),
                 value = settings.watch { it.kdeConnect.deviceName },
@@ -169,6 +174,7 @@ internal fun KdeConnectToolSettings(
                 default = defaults.deviceName,
             ) { repository.setKdeDeviceName(it) }
         }
+}
     }
     if (!kdeOn) return
 
@@ -186,13 +192,14 @@ internal fun KdeConnectToolSettings(
                     KdeLinkLifetime.PANEL to stringResource(R.string.kdeconnect_lifetime_panel),
                     KdeLinkLifetime.KEYBOARD to stringResource(R.string.kdeconnect_lifetime_keyboard),
                     KdeLinkLifetime.ALWAYS to stringResource(R.string.kdeconnect_lifetime_always),
-                ),
+                ).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(0, 1, 2) },
                 selected = settings.watch { it.kdeConnect.lifetime },
                 default = defaults.lifetime,
                 detail = { choice -> details[choice]?.let { ChoiceDetail(it) } },
             ) { scope.launch { repository.setKdeLifetime(it) } }
         }
-        item {
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_auto_connect_title,
                 stringResource(R.string.kdeconnect_auto_connect_subtitle),
@@ -201,10 +208,12 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_auto_connect_info),
             ) { scope.launch { repository.setKdeAutoConnect(it) } }
         }
+}
     }
 
     SettingsGroup(stringResource(R.string.kdeconnect_group_clipboard), level = SettingLevel.STANDARD) {
-        item {
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_clipboard_receive_title,
                 stringResource(R.string.kdeconnect_clipboard_receive_subtitle),
@@ -213,7 +222,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_clipboard_receive_info),
             ) { scope.launch { repository.setKdeClipboardReceive(it) } }
         }
-        item(visible = clipboardReceive, level = SettingLevel.ADVANCED) {
+}
+        if (false) {
+item(visible = clipboardReceive, level = SettingLevel.ADVANCED) {
             val minutesFormat = stringResource(R.string.values_minutes)
             val off = stringResource(R.string.kdeconnect_clear_secrets_off)
             SliderSetting(
@@ -226,7 +237,9 @@ internal fun KdeConnectToolSettings(
                 default = defaults.clearSecretsMinutes.toFloat(),
             ) { scope.launch { repository.setKdeClearSecretsMinutes(it.toInt()) } }
         }
-        item {
+}
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_clipboard_send_title,
                 stringResource(R.string.kdeconnect_clipboard_send_subtitle),
@@ -235,10 +248,12 @@ internal fun KdeConnectToolSettings(
                 default = defaults.clipboardSend,
             ) { scope.launch { repository.setKdeClipboardSend(it) } }
         }
+}
     }
 
     SettingsGroup(stringResource(R.string.kdeconnect_group_typing), level = SettingLevel.STANDARD) {
-        item {
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_remote_typing_title,
                 stringResource(R.string.kdeconnect_remote_typing_subtitle),
@@ -247,7 +262,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_remote_typing_info),
             ) { scope.launch { repository.setKdeRemoteTyping(it) } }
         }
-        item(visible = remoteTyping, level = SettingLevel.ADVANCED) {
+}
+        if (false) {
+item(visible = remoteTyping, level = SettingLevel.ADVANCED) {
             ToggleSetting(
                 R.string.kdeconnect_pipeline_title,
                 stringResource(R.string.kdeconnect_pipeline_subtitle),
@@ -256,11 +273,13 @@ internal fun KdeConnectToolSettings(
                 default = defaults.remoteTypingPipeline,
             ) { scope.launch { repository.setKdeRemoteTypingPipeline(it) } }
         }
+}
     }
 
     SettingsGroup(stringResource(R.string.kdeconnect_group_touchpad), level = SettingLevel.STANDARD) {
         val times: (Float) -> String = { String.format(Locale.getDefault(), "%.1f×", it) }
-        item {
+        if (false) {
+item {
             SliderSetting(
                 R.string.kdeconnect_pad_speed_title,
                 value = settings.watch { it.kdeConnect.padSensitivity },
@@ -270,7 +289,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_pad_speed_info),
             ) { scope.launch { repository.setKdePadSensitivity(it) } }
         }
-        item(level = SettingLevel.ADVANCED) {
+}
+        if (false) {
+item(level = SettingLevel.ADVANCED) {
             ToggleSetting(
                 R.string.kdeconnect_pad_accel_title,
                 stringResource(R.string.kdeconnect_pad_accel_subtitle),
@@ -279,7 +300,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_pad_accel_info),
             ) { scope.launch { repository.setKdePadAcceleration(it) } }
         }
-        item {
+}
+        if (false) {
+item {
             SliderSetting(
                 R.string.kdeconnect_scroll_speed_title,
                 value = settings.watch { it.kdeConnect.scrollSpeed },
@@ -289,7 +312,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_scroll_speed_info),
             ) { scope.launch { repository.setKdeScrollSpeed(it) } }
         }
-        item {
+}
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_natural_scroll_title,
                 stringResource(R.string.kdeconnect_natural_scroll_subtitle),
@@ -298,7 +323,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_natural_scroll_info),
             ) { scope.launch { repository.setKdeNaturalScroll(it) } }
         }
-        item {
+}
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_tap_click_title,
                 stringResource(R.string.kdeconnect_tap_click_subtitle),
@@ -307,7 +334,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_tap_click_info),
             ) { scope.launch { repository.setKdeTapToClick(it) } }
         }
-        item(level = SettingLevel.ADVANCED) {
+}
+        if (false) {
+item(level = SettingLevel.ADVANCED) {
             ToggleSetting(
                 R.string.kdeconnect_pad_haptics_title,
                 null,
@@ -316,12 +345,14 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_pad_haptics_info),
             ) { scope.launch { repository.setKdePadHaptics(it) } }
         }
+}
     }
 
     val hasAccess = rememberGrantState(::hasNotificationAccess)
     val openAccess = rememberDisclosedSpecialAccess(SpecialAccess.NOTIFICATIONS)
     SettingsGroup(stringResource(R.string.kdeconnect_group_sharing), level = SettingLevel.STANDARD) {
-        item {
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_receive_files_title,
                 stringResource(R.string.kdeconnect_receive_files_subtitle),
@@ -330,7 +361,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_receive_files_info),
             ) { scope.launch { repository.setKdeReceiveFiles(it) } }
         }
-        item {
+}
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_share_sheet_title,
                 stringResource(R.string.kdeconnect_share_sheet_subtitle),
@@ -339,7 +372,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_share_sheet_info),
             ) { scope.launch { repository.setKdeShareSheet(it) } }
         }
-        item(level = SettingLevel.ADVANCED) {
+}
+        if (false) {
+item(level = SettingLevel.ADVANCED) {
             ToggleSetting(
                 R.string.kdeconnect_battery_title,
                 stringResource(R.string.kdeconnect_battery_subtitle),
@@ -348,7 +383,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_battery_info),
             ) { scope.launch { repository.setKdeBatteryReport(it) } }
         }
-        item(level = SettingLevel.ADVANCED) {
+}
+        if (false) {
+item(level = SettingLevel.ADVANCED) {
             ToggleSetting(
                 R.string.kdeconnect_codes_title,
                 stringResource(R.string.kdeconnect_codes_subtitle),
@@ -357,7 +394,9 @@ internal fun KdeConnectToolSettings(
                 default = defaults.sendCodes,
             ) { scope.launch { repository.setKdeSendCodes(it) } }
         }
-        item {
+}
+        if (false) {
+item {
             ToggleSetting(
                 R.string.kdeconnect_media_title,
                 stringResource(R.string.kdeconnect_media_subtitle),
@@ -366,7 +405,9 @@ internal fun KdeConnectToolSettings(
                 info = stringResource(R.string.kdeconnect_media_info),
             ) { scope.launch { repository.setKdeExposeMedia(it) } }
         }
-        item(visible = exposeMedia) {
+}
+        if (false) {
+item(visible = exposeMedia) {
             NavRow(
                 title = R.string.kdeconnect_media_access_title,
                 subtitle = stringResource(
@@ -374,11 +415,14 @@ internal fun KdeConnectToolSettings(
                 ),
             ) { openAccess() }
         }
+}
     }
 
-    ExpandableCard(stringResource(R.string.kdeconnect_help_title)) {
+    if (false) {
+ExpandableCard(stringResource(R.string.kdeconnect_help_title)) {
         Text(stringResource(R.string.kdeconnect_help_body), style = MaterialTheme.typography.bodyMedium)
     }
+}
 }
 
 /**
@@ -405,9 +449,11 @@ internal fun KdeDevicesScreen(repository: SettingsRepository, settings: LiveSett
         onDispose { KdeConnectHub.release(KdeConnectHub.Reason.SETTINGS) }
     }
     if (!settings.watch { it.kdeConnect.enabled }) {
-        StateBanner(stringResource(R.string.kdeconnect_devices_off), action = stringResource(R.string.kdeconnect_enabled_title)) {
+        if (false) {
+StateBanner(stringResource(R.string.kdeconnect_devices_off), action = stringResource(R.string.kdeconnect_enabled_title)) {
             scope.launch { repository.setKdeEnabled(true) }
         }
+}
         return
     }
     if (!InternetPermission.granted) {
@@ -665,4 +711,4 @@ private val DEVICE_SWITCHES = listOf(
     KdePluginKeys.MEDIA to R.string.kdeconnect_device_media,
     KdePluginKeys.BATTERY to R.string.kdeconnect_device_battery,
     KdePluginKeys.SYNC to R.string.kdeconnect_device_sync,
-)
+).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(1, 2, 3, 4, 5) }

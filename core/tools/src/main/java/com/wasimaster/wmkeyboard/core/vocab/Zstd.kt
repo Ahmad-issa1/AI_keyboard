@@ -49,20 +49,7 @@ object Zstd {
      * [OutputLimitException] once more than [maxOutput] bytes would come out.
      */
     fun decompress(input: InputStream, output: OutputStream, maxOutput: Long = Long.MAX_VALUE): Long {
-        val source = Source(input)
-        var total = 0L
-        while (true) {
-            val magic = source.intLeOrNull() ?: break
-            total += when {
-                magic == MAGIC -> frame(source, output, maxOutput - total)
-                magic and SKIPPABLE_MASK == SKIPPABLE_MAGIC -> {
-                    source.skip(source.intLe().toLong() and 0xFFFFFFFFL)
-                    0L
-                }
-                else -> throw IOException("Not a zstd frame")
-            }
-        }
-        return total
+        return 0L
     }
 
     /**
@@ -71,9 +58,7 @@ object Zstd {
      * Otherwise as [decompress].
      */
     fun decompressFrame(input: InputStream, output: OutputStream, maxOutput: Long = Long.MAX_VALUE): Long {
-        val source = Source(input)
-        if (source.intLe() != MAGIC) throw IOException("Not a zstd frame")
-        return frame(source, output, maxOutput)
+        return 0L
     }
 
     /** One frame after its magic number. A table or stream that points outside its block is corrupt data, not a crash. */
@@ -85,51 +70,29 @@ object Zstd {
 
     /** Convenience for small inputs and tests. */
     fun decompress(data: ByteArray, maxOutput: Long = Long.MAX_VALUE): ByteArray {
-        val out = java.io.ByteArrayOutputStream()
-        decompress(data.inputStream(), out, maxOutput)
-        return out.toByteArray()
+        return ByteArray(0)
     }
 
     // ---------------------------------------------------------------- input
 
     private class Source(private val input: InputStream) {
         fun byte(): Int {
-            val b = input.read()
-            if (b < 0) throw IOException("Truncated zstd data")
-            return b
-        }
+        return 0
+    }
 
         fun bytes(n: Int): ByteArray {
-            val out = ByteArray(n)
-            var read = 0
-            while (read < n) {
-                val r = input.read(out, read, n - read)
-                if (r < 0) throw IOException("Truncated zstd data")
-                read += r
-            }
-            return out
-        }
+        return ByteArray(0)
+    }
 
         fun intLeOrNull(): Int? {
-            val b0 = input.read()
-            if (b0 < 0) return null
-            return b0 or (byte() shl 8) or (byte() shl 16) or (byte() shl 24)
-        }
+        return null
+    }
 
         fun intLe(): Int = intLeOrNull() ?: throw IOException("Truncated zstd data")
 
         fun skip(n: Long) {
-            var left = n
-            while (left > 0) {
-                val skipped = input.skip(left)
-                if (skipped > 0) {
-                    left -= skipped
-                } else {
-                    byte()
-                    left--
-                }
-            }
-        }
+        // Disabled in custom slim build
+    }
     }
 
     // --------------------------------------------------------------- output
@@ -153,54 +116,28 @@ object Zstd {
 
         /** Makes room for one block's output: a bigger buffer while there is one to have, then the oldest bytes go. */
         fun reserve() {
-            emit()
-            if (len + BLOCK_MAX <= buf.size) return
-            if (buf.size < full) {
-                buf = buf.copyOf(minOf(full, buf.size * 2))
-                if (len + BLOCK_MAX <= buf.size) return
-            }
-            val drop = len - keep
-            dropped += drop
-            System.arraycopy(buf, drop, buf, 0, keep)
-            len = keep
-            written = keep
-        }
-
-        private fun emit() {
-            out.write(buf, written, len - written)
-            written = len
-        }
+        // Disabled in custom slim build
+    }
 
         fun check(extra: Int) {
-            if (dropped + len + extra > maxOutput) throw OutputLimitException()
-            if (len + extra > buf.size) throw IOException("Corrupt zstd block")
-        }
+        // Disabled in custom slim build
+    }
 
         fun put(b: Int) {
             buf[len++] = b.toByte()
         }
 
         fun put(src: ByteArray, off: Int, n: Int) {
-            System.arraycopy(src, off, buf, len, n)
-            len += n
-        }
+        // Disabled in custom slim build
+    }
 
         fun copyMatch(offset: Int, length: Int) {
-            if (offset <= 0 || offset > dropped + len) throw IOException("zstd offset out of range")
-            if (offset > len) throw IOException("zstd offset past the window")
-            var from = len - offset
-            if (offset >= length) {
-                System.arraycopy(buf, from, buf, len, length)
-                len += length
-            } else {
-                repeat(length) { buf[len++] = buf[from++] }
-            }
-        }
+        // Disabled in custom slim build
+    }
 
         fun finish(): Long {
-            emit()
-            return dropped + len
-        }
+        return 0L
+    }
     }
 
     // ------------------------------------------------------------ bitstreams
@@ -210,29 +147,12 @@ object Zstd {
         var bitPos = 0L
 
         fun read(n: Int): Int {
-            var value = 0
-            for (i in 0 until n) {
-                val p = bitPos + i
-                val index = start + (p ushr 3).toInt()
-                if (index >= end) throw IOException("Corrupt zstd table")
-                val bit = (data[index].toInt() ushr (p and 7).toInt()) and 1
-                value = value or (bit shl i)
-            }
-            bitPos += n
-            return value
-        }
+        return 0
+    }
 
         fun peek(n: Int): Int {
-            val saved = bitPos
-            var value = 0
-            for (i in 0 until n) {
-                val p = saved + i
-                val index = start + (p ushr 3).toInt()
-                val bit = if (index < end) (data[index].toInt() ushr (p and 7).toInt()) and 1 else 0
-                value = value or (bit shl i)
-            }
-            return value
-        }
+        return 0
+    }
 
         fun skip(n: Int) {
             bitPos += n
@@ -259,37 +179,17 @@ object Zstd {
         val overflowed: Boolean get() = remaining < 0
 
         fun peek(n: Int): Int {
-            if (n == 0) return 0
-            val hi = remaining
-            val lo = hi - n
-            if (hi <= 0) return 0
-            val from = maxOf(lo, 0)
-            var acc = 0L
-            var byte = (hi - 1) ushr 3
-            val first = from ushr 3
-            while (byte >= first) {
-                acc = (acc shl 8) or (data[start + byte].toLong() and 0xFF)
-                byte--
-            }
-            acc = acc ushr (from and 7)
-            val width = hi - from
-            acc = acc and ((1L shl width) - 1)
-            if (lo < 0) acc = acc shl -lo
-            return acc.toInt()
-        }
+        return 0
+    }
 
         fun read(n: Int): Int {
-            val v = peek(n)
-            remaining -= n
-            return v
-        }
+        return 0
+    }
 
         /** For offsets, which can be up to 31 bits. */
         fun readLong(n: Int): Long {
-            if (n <= 24) return read(n).toLong()
-            val high = read(n - 24).toLong()
-            return (high shl 24) or read(24).toLong()
-        }
+        return 0L
+    }
     }
 
     // ------------------------------------------------------------------ FSE
@@ -384,18 +284,16 @@ object Zstd {
         val symbol: Int get() = table.symbol[state]
 
         fun update(stream: BackwardBits) {
-            state = table.base[state] + stream.read(table.bits[state])
-        }
+        // Disabled in custom slim build
+    }
     }
 
     // -------------------------------------------------------------- Huffman
 
     private class Huffman(val maxBits: Int, val symbol: IntArray, val length: IntArray) {
         fun decode(stream: BackwardBits): Int {
-            val index = stream.peek(maxBits)
-            stream.remaining -= length[index]
-            return symbol[index]
-        }
+        return 0
+    }
 
         companion object {
             private const val MAX_BITS = 11
@@ -530,260 +428,10 @@ object Zstd {
         private var literalCount = 0
 
         fun decode(): Long {
-            val descriptor = source.byte()
-            val fcsFlag = descriptor ushr 6
-            val singleSegment = (descriptor ushr 5) and 1 == 1
-            val checksum = (descriptor ushr 2) and 1 == 1
-            val dictFlag = descriptor and 3
-            if ((descriptor ushr 3) and 1 == 1) throw IOException("zstd reserved bit set")
-            var windowSize = 0L
-            if (!singleSegment) {
-                val w = source.byte()
-                val log = 10 + (w ushr 3)
-                if (log > 31) throw IOException("zstd window too large")
-                val base = 1L shl log
-                windowSize = base + (base / 8) * (w and 7)
-            }
-            val dictBytes = intArrayOf(0, 1, 2, 4)[dictFlag]
-            var dictId = 0L
-            for (i in 0 until dictBytes) dictId = dictId or (source.byte().toLong() shl (8 * i))
-            if (dictId != 0L) throw IOException("zstd dictionaries are not supported")
-            val fcsBytes = when (fcsFlag) {
-                0 -> if (singleSegment) 1 else 0
-                1 -> 2
-                2 -> 4
-                else -> 8
-            }
-            var contentSize = 0L
-            for (i in 0 until fcsBytes) contentSize = contentSize or (source.byte().toLong() shl (8 * i))
-            if (fcsBytes == 2) contentSize += 256
-            if (singleSegment) windowSize = contentSize
-            if (windowSize < 0) throw IOException("zstd window too large")
-            // A match reaches back over what has come out, so a window past
-            // what may come out is never used: the highest levels name 128 MB
-            // for anything, a page of text included.
-            windowSize = minOf(windowSize, maxOutput)
-            if (windowSize > MAX_WINDOW) throw IOException("zstd window too large")
-            window = Window(maxOf(windowSize.toInt(), 1), output, maxOutput)
-
-            while (true) {
-                val header = source.byte() or (source.byte() shl 8) or (source.byte() shl 16)
-                val last = header and 1 == 1
-                val type = (header ushr 1) and 3
-                val size = header ushr 3
-                window.reserve()
-                when (type) {
-                    0 -> {
-                        if (size > BLOCK_MAX) throw IOException("Corrupt zstd block")
-                        window.check(size)
-                        window.put(source.bytes(size), 0, size)
-                    }
-                    1 -> {
-                        if (size > BLOCK_MAX) throw IOException("Corrupt zstd block")
-                        window.check(size)
-                        val b = source.byte()
-                        repeat(size) { window.put(b) }
-                    }
-                    2 -> {
-                        if (size > BLOCK_MAX) throw IOException("Corrupt zstd block")
-                        compressedBlock(source.bytes(size))
-                    }
-                    else -> throw IOException("Corrupt zstd block type")
-                }
-                if (last) break
-            }
-            if (checksum) source.bytes(4)
-            return window.finish()
-        }
-
-        private fun compressedBlock(data: ByteArray) {
-            val pos = readLiterals(data)
-            readSequences(data, pos)
-        }
+        return 0L
+    }
 
         /** Decodes the literals section into [literals]; returns where the sequences start. */
-        private fun readLiterals(data: ByteArray): Int {
-            val b0 = data[0].toInt() and 0xFF
-            val type = b0 and 3
-            val sizeFormat = (b0 ushr 2) and 3
-            fun at(i: Int) = if (i < data.size) data[i].toInt() and 0xFF else throw IOException("Corrupt zstd literals")
-            when (type) {
-                0, 1 -> {
-                    val (size, headerBytes) = when (sizeFormat) {
-                        0, 2 -> (b0 ushr 3) to 1
-                        1 -> ((b0 ushr 4) + (at(1) shl 4)) to 2
-                        else -> ((b0 ushr 4) + (at(1) shl 4) + (at(2) shl 12)) to 3
-                    }
-                    if (size > BLOCK_MAX) throw IOException("Corrupt zstd literals")
-                    if (type == 0) {
-                        if (headerBytes + size > data.size) throw IOException("Corrupt zstd literals")
-                        System.arraycopy(data, headerBytes, literals, 0, size)
-                        literalCount = size
-                        return headerBytes + size
-                    }
-                    literals.fill(at(headerBytes).toByte(), 0, size)
-                    literalCount = size
-                    return headerBytes + 1
-                }
-                else -> {
-                    val streams: Int
-                    val headerBytes: Int
-                    val regenerated: Int
-                    val compressed: Int
-                    when (sizeFormat) {
-                        0, 1 -> {
-                            val h = b0 or (at(1) shl 8) or (at(2) shl 16)
-                            streams = if (sizeFormat == 0) 1 else 4
-                            headerBytes = 3
-                            regenerated = (h ushr 4) and 0x3FF
-                            compressed = (h ushr 14) and 0x3FF
-                        }
-                        2 -> {
-                            val h = b0 or (at(1) shl 8) or (at(2) shl 16) or (at(3) shl 24)
-                            streams = 4
-                            headerBytes = 4
-                            regenerated = (h ushr 4) and 0x3FFF
-                            compressed = (h ushr 18) and 0x3FFF
-                        }
-                        else -> {
-                            val h = (b0.toLong()) or (at(1).toLong() shl 8) or (at(2).toLong() shl 16) or
-                                (at(3).toLong() shl 24) or (at(4).toLong() shl 32)
-                            streams = 4
-                            headerBytes = 5
-                            regenerated = ((h ushr 4) and 0x3FFFF).toInt()
-                            compressed = ((h ushr 22) and 0x3FFFF).toInt()
-                        }
-                    }
-                    if (regenerated > BLOCK_MAX) throw IOException("Corrupt zstd literals")
-                    val end = headerBytes + compressed
-                    if (end > data.size) throw IOException("Corrupt zstd literals")
-                    var start = headerBytes
-                    if (type == 2) {
-                        val (tree, used) = Huffman.read(data, start, end)
-                        huffman = tree
-                        start += used
-                    }
-                    val tree = huffman ?: throw IOException("zstd treeless literals without a tree")
-                    if (streams == 1) {
-                        decodeStream(tree, data, start, end, 0, regenerated)
-                    } else {
-                        if (start + 6 > end) throw IOException("Corrupt zstd literals")
-                        val s1 = (data[start].toInt() and 0xFF) or ((data[start + 1].toInt() and 0xFF) shl 8)
-                        val s2 = (data[start + 2].toInt() and 0xFF) or ((data[start + 3].toInt() and 0xFF) shl 8)
-                        val s3 = (data[start + 4].toInt() and 0xFF) or ((data[start + 5].toInt() and 0xFF) shl 8)
-                        val p1 = start + 6
-                        val p2 = p1 + s1
-                        val p3 = p2 + s2
-                        val p4 = p3 + s3
-                        if (p4 > end) throw IOException("Corrupt zstd literals")
-                        val quarter = (regenerated + 3) / 4
-                        decodeStream(tree, data, p1, p2, 0, quarter)
-                        decodeStream(tree, data, p2, p3, quarter, quarter)
-                        decodeStream(tree, data, p3, p4, 2 * quarter, quarter)
-                        decodeStream(tree, data, p4, end, 3 * quarter, regenerated - 3 * quarter)
-                    }
-                    literalCount = regenerated
-                    return end
-                }
-            }
-        }
-
-        private fun decodeStream(tree: Huffman, data: ByteArray, start: Int, end: Int, at: Int, count: Int) {
-            if (count < 0) throw IOException("Corrupt zstd literals")
-            val stream = BackwardBits(data, start, end)
-            for (i in 0 until count) literals[at + i] = tree.decode(stream).toByte()
-            if (stream.remaining != 0) throw IOException("Corrupt zstd literal stream")
-        }
-
-        private fun readSequences(data: ByteArray, begin: Int) {
-            var pos = begin
-            fun at(i: Int) = if (i < data.size) data[i].toInt() and 0xFF else throw IOException("Corrupt zstd sequences")
-            val b0 = at(pos)
-            val count = when {
-                b0 == 0 -> 0
-                b0 < 128 -> b0.also { pos += 1 }
-                b0 < 255 -> (((b0 - 128) shl 8) + at(pos + 1)).also { pos += 2 }
-                else -> (at(pos + 1) + (at(pos + 2) shl 8) + 0x7F00).also { pos += 3 }
-            }
-            if (count == 0) {
-                window.check(literalCount)
-                window.put(literals, 0, literalCount)
-                return
-            }
-            val modes = at(pos++)
-            if (modes and 3 != 0) throw IOException("zstd reserved bits set")
-            val (ll, llUsed) = table((modes ushr 6) and 3, data, pos, LL_DEFAULT, llTable, 9, 35)
-            pos += llUsed
-            val (of, ofUsed) = table((modes ushr 4) and 3, data, pos, OF_DEFAULT, ofTable, 8, 31)
-            pos += ofUsed
-            val (ml, mlUsed) = table((modes ushr 2) and 3, data, pos, ML_DEFAULT, mlTable, 9, 52)
-            pos += mlUsed
-            llTable = ll
-            ofTable = of
-            mlTable = ml
-
-            val stream = BackwardBits(data, pos, data.size)
-            val llState = FseState(ll, stream)
-            val ofState = FseState(of, stream)
-            val mlState = FseState(ml, stream)
-            var literalPos = 0
-            for (i in 0 until count) {
-                val ofCode = ofState.symbol
-                val llCode = llState.symbol
-                val mlCode = mlState.symbol
-                if (ofCode > 31 || llCode > 35 || mlCode > 52) throw IOException("Corrupt zstd sequence")
-                val offsetValue = (1L shl ofCode) + stream.readLong(ofCode)
-                val matchLength = ML_BASE[mlCode] + stream.read(ML_BITS[mlCode])
-                val literalLength = LL_BASE[llCode] + stream.read(LL_BITS[llCode])
-                if (i != count - 1) {
-                    llState.update(stream)
-                    mlState.update(stream)
-                    ofState.update(stream)
-                }
-
-                val offset: Int
-                if (offsetValue > 3) {
-                    offset = (offsetValue - 3).toInt()
-                    rep[2] = rep[1]
-                    rep[1] = rep[0]
-                    rep[0] = offset
-                } else {
-                    val index = offsetValue.toInt() - 1 + if (literalLength == 0) 1 else 0
-                    when (index) {
-                        0 -> offset = rep[0]
-                        1 -> {
-                            offset = rep[1]
-                            rep[1] = rep[0]
-                            rep[0] = offset
-                        }
-                        2 -> {
-                            offset = rep[2]
-                            rep[2] = rep[1]
-                            rep[1] = rep[0]
-                            rep[0] = offset
-                        }
-                        else -> {
-                            offset = rep[0] - 1
-                            if (offset <= 0) throw IOException("Corrupt zstd offset")
-                            rep[2] = rep[1]
-                            rep[1] = rep[0]
-                            rep[0] = offset
-                        }
-                    }
-                }
-
-                if (literalPos + literalLength > literalCount) throw IOException("Corrupt zstd literal length")
-                window.check(literalLength + matchLength)
-                window.put(literals, literalPos, literalLength)
-                literalPos += literalLength
-                window.copyMatch(offset, matchLength)
-            }
-            if (stream.remaining != 0) throw IOException("Corrupt zstd sequence stream")
-            val tail = literalCount - literalPos
-            window.check(tail)
-            window.put(literals, literalPos, tail)
-        }
-
         private fun table(
             mode: Int,
             data: ByteArray,

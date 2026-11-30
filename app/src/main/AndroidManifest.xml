@@ -60,10 +60,8 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
     <!-- Only used by the optional camera tool (photo into the chat). -->
-    <uses-permission android:name="android.permission.CAMERA" />
     <!-- Only used by the optional voice input tool; audio goes to the
          device's speech recognizer while dictating, never stored. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Voice typing through a Bluetooth headset (#581) on Android 11 and
          older: the headset's microphone only opens while the keyboard holds
          its voice link, and startBluetoothSco is checked against this. From
@@ -76,7 +74,6 @@
     <!-- Used by the optional contact-name and contact-email suggestions, and
          by the calendar tool's guest suggestions; read into memory, never
          stored. -->
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <!-- Only used by the optional location tool (#350), and by "Use my
          location" for the weather and compass tools: one reading when the
@@ -85,8 +82,6 @@
          precise-or-approximate choice; either works. A build made with
          -Pwmkb.noLocation=true strips both (src/nolocation), and the tool
          then keeps its saved places only. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- The Send files tool's direct link (#729): a Wi-Fi Direct group or a
          local-only hotspot one phone opens for the other to join. From Android
@@ -94,10 +89,6 @@
          before it the same calls sit behind the location permission above.
          The two normal permissions let the app open the group and ask for the
          per-app network it joins. -->
-    <uses-permission
-        android:name="android.permission.NEARBY_WIFI_DEVICES"
-        android:usesPermissionFlags="neverForLocation"
-        tools:targetApi="s" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
@@ -111,22 +102,14 @@
          puts the keyboard on Android's Do Not Disturb access list, which the
          ringer action needs to set silent; the access itself is a switch the
          user turns on there. -->
-    <uses-permission
-        android:name="android.permission.BLUETOOTH"
-        android:maxSdkVersion="30" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_ADMIN"
-        android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <!-- Used by the optional calendar tool to list the day's events while it
          is open, and by the AI's calendar tool (#698) when the user allows it. -->
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- Used by the calendar tool's Save, Edit and Delete, asked for on the
          first save, and by the AI's "add it directly" for calendar events
          (#698). Every write is one the user made or approved. -->
-    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- Only used by the optional "Add words to the system dictionary" setting.
          Since API 23 the provider grants the active IME access without a
@@ -148,9 +131,6 @@
 
     <!-- Save-to-gallery on API 24-28 only. From API 29 scoped storage lets an
          app write its own media without any permission, so this is capped. -->
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="29" />
 
     <!-- The keyboard's file manager, which keeps the tools that pick a file
          (gallery, Send files, AI chat, KDE Connect, the scanners) inside the
@@ -171,12 +151,6 @@
          grants from Android 13; from 14 the dialog can grant only the photos
          the user picks, which READ_MEDIA_VISUAL_USER_SELECTED is. All asked
          for only after the in-app disclosure, never at install. -->
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <!-- Only used by the optional fingerprint lock in Privacy, which puts a
          BiometricPrompt in front of the settings screens and destructive
@@ -238,17 +212,10 @@
          checks this for. Install-time, never asked; used only on that tap. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Declaring fine location implies these as required, which would hide
          the keyboard from every device without GPS in the store. -->
-    <uses-feature android:name="android.hardware.location" android:required="false" />
-    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
-    <uses-feature android:name="android.hardware.location.network" android:required="false" />
-    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
-    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Most phones have no infrared emitter; the Remote tool's network remotes work without one. -->
     <uses-feature android:name="android.hardware.consumerir" android:required="false" />
 
@@ -471,6 +438,30 @@
     <!-- android:name is here only so the crash handler is installed before any
          other app code in the process — including the content-provider
          initialisers that run before the first activity. See WMApplication. -->
+
+    <!-- Explicitly stripped permissions in V7 custom build -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+
     <application
         android:name="com.wasimaster.wmkeyboard.app.WMApplication"
         android:allowBackup="true"

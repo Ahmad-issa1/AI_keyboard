@@ -2925,6 +2925,10 @@ internal object SettingsRowIcons {
 
     /** More of the same, outside the class initializer, which is near the size ART can run well. */
     private fun MutableMap<Int, () -> ImageVector>.putMoreRows() {
+        // ---- Larger next-word model ----
+        put(R.string.typing_large_next_words_title) { Icons.Outlined.Psychology }
+        put(R.string.typing_large_next_words_choice_title) { Icons.Outlined.AutoAwesome }
+
         // ---- Shortcuts to tools ----
         put(R.string.app_shortcuts_home_add_title) { Icons.Outlined.Home }
         put(R.string.app_shortcuts_menu_add_title) { Icons.Outlined.Add }
@@ -2943,6 +2947,9 @@ internal object SettingsRowIcons {
         put(R.string.clipboard_named_title) { Icons.Outlined.Add }
         put(R.string.clipboard_named_import_title) { Icons.Outlined.FileOpen }
         put(R.string.clipboard_search_all_title) { Icons.Outlined.Search }
+
+        // ---- Gallery ----
+        put(R.string.gallery_album_sort_title) { Icons.AutoMirrored.Outlined.Sort }
 
         // ---- Convert script ----
         put(R.string.lipi_latin_input_title) { Icons.Outlined.Keyboard }

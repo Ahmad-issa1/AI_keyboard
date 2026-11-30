@@ -183,42 +183,6 @@ object VoicePunctuation {
     private fun core(word: String): String = word.trimStart { it in LEADING }.trimEnd { it in TRAILING }
 
     fun apply(text: String, languageTag: String): String {
-        val table = tableFor(languageTag) ?: return text
-        val words = text.split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty()) return text
-        val cores = words.map(::core)
-        val sb = StringBuilder()
-        // Set by a mark that closes up to whatever follows it (and at the very
-        // start — the caller handles the leading space).
-        var tight = true
-        // Where the last plain word's own trailing marks start in [sb], or -1:
-        // "hello, comma" means one comma, not two.
-        var guessAt = -1
-        var i = 0
-        outer@ while (i < words.size) {
-            for (rule in table) {
-                val phrase = rule.words
-                if (i + phrase.size <= words.size &&
-                    phrase.indices.all { cores[i + it].equals(phrase[it], ignoreCase = true) }
-                ) {
-                    if (guessAt >= 0 && rule.symbol in SENTENCE_MARKS) sb.setLength(guessAt)
-                    val spaceBefore = rule.join == Join.BEFORE || rule.join == Join.APART
-                    if (spaceBefore && !tight) sb.append(' ')
-                    sb.append(rule.symbol)
-                    tight = rule.join == Join.BEFORE || rule.join == Join.BOTH
-                    guessAt = -1
-                    i += phrase.size
-                    continue@outer
-                }
-            }
-            if (!tight) sb.append(' ')
-            val word = words[i]
-            val tail = word.length - word.trimEnd { it in TRAILING }.length
-            sb.append(word)
-            guessAt = if (tail in 1 until word.length) sb.length - tail else -1
-            tight = false
-            i++
-        }
-        return sb.toString()
+        return ""
     }
 }

@@ -41,12 +41,7 @@ class ContactPhones private constructor(
      * by single spaces, as [SmartSuggest] hands them over.
      */
     fun match(phrase: String): Contact? {
-        val key = normalize(phrase)
-        if (key.isEmpty()) return null
-        byName[key]?.let { return it }
-        if (' ' in key) return null
-        if (!phrase.first().isUpperCase()) return null
-        return byFirstName[key]
+        return null
     }
 
     /**
@@ -55,10 +50,7 @@ class ContactPhones private constructor(
      * (#1242). Null for an empty prefix.
      */
     fun startingWith(prefix: String): Contact? {
-        val key = normalize(prefix)
-        if (key.isEmpty()) return null
-        val matches = byName.filterKeys { name -> name.startsWith(key) || name.split(' ').any { it.startsWith(key) } }
-        return matches.entries.minByOrNull { (name, _) -> if (name.startsWith(key)) "0$name" else "1$name" }?.value
+        return null
     }
 
     companion object {

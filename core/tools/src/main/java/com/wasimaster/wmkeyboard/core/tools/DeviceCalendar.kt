@@ -5,10 +5,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
-import android.text.format.DateUtils
 import androidx.core.content.ContextCompat
-import com.wasimaster.wmkeyboard.tools.R
-import java.util.Calendar
 import java.util.TimeZone
 
 /**
@@ -84,11 +81,7 @@ object DeviceCalendar {
      * no provider, or a grant revoked mid-session.
      */
     fun eventsForDay(context: Context, year: Int, month: Int, day: Int): List<DeviceCalendarEvent> {
-        val dayStart = Calendar.getInstance().apply {
-            set(year, month - 1, day, 0, 0, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        return eventsBetween(context, dayStart, dayStart + DateUtils.DAY_IN_MILLIS)
+        return emptyList()
     }
 
     /**
@@ -99,54 +92,7 @@ object DeviceCalendar {
      * access".
      */
     fun eventsBetween(context: Context, from: Long, until: Long): List<DeviceCalendarEvent> {
-        // All-day events are stored at UTC midnight, so one can sit just
-        // outside a local-time window; widen the query a day each side and
-        // re-filter to the exact span below.
-        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon()
-            .appendPath((from - DateUtils.DAY_IN_MILLIS).toString())
-            .appendPath((until + DateUtils.DAY_IN_MILLIS).toString())
-            .build()
-        // Read once, outside the cursor loop.
-        val noTitle = context.getString(R.string.core_tools_calendar_event_no_title)
-        val events = ArrayList<DeviceCalendarEvent>()
-        runCatching {
-            context.contentResolver.query(
-                uri, PROJECTION, SHOWN, null, "${CalendarContract.Instances.BEGIN} ASC",
-            )?.use { c ->
-                while (c.moveToNext()) {
-                    val begin = c.getLong(2)
-                    val end = c.getLong(3)
-                    val allDay = c.getInt(4) != 0
-                    // An all-day event's ends are UTC midnights naming dates;
-                    // the same dates' local midnights are what the span means.
-                    val shownBegin = if (allDay) localMidnightOf(begin) else begin
-                    val shownEnd = if (allDay) localMidnightOf(end) else end
-                    if (shownEnd <= from || shownBegin >= until) continue
-                    events.add(
-                        DeviceCalendarEvent(
-                            id = c.getLong(0),
-                            title = c.getString(1)?.takeIf { it.isNotBlank() } ?: noTitle,
-                            begin = begin,
-                            end = end,
-                            allDay = allDay,
-                            location = c.getString(5)?.takeIf { it.isNotBlank() },
-                            color = c.getInt(6),
-                            calendarId = c.getLong(7),
-                            recurring = !c.getString(8).isNullOrEmpty() || !c.isNull(9),
-                            canModify = canModify(
-                                access = c.getInt(10),
-                                guestsCanModify = c.getInt(11) != 0,
-                                organizer = c.getString(12),
-                                owner = c.getString(13),
-                            ),
-                        ),
-                    )
-                }
-            }
-        }
-        return events.sortedWith(
-            compareByDescending<DeviceCalendarEvent> { it.allDay }.thenBy { it.begin },
-        )
+        return emptyList()
     }
 
     /**
@@ -154,14 +100,7 @@ object DeviceCalendar {
      * under the month grid. An event spanning days marks each of them.
      */
     fun busyDays(context: Context, year: Int, month: Int): Set<Int> {
-        val first = Calendar.getInstance().apply {
-            clear()
-            set(year, month - 1, 1, 0, 0, 0)
-        }
-        val from = first.timeInMillis
-        val days = first.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val until = (first.clone() as Calendar).apply { add(Calendar.MONTH, 1) }.timeInMillis
-        return com.wasimaster.wmkeyboard.core.tools.calendar.CalendarDays.busyDays(eventsBetween(context, from, until), from, until, days)
+        return emptySet()
     }
 
     /**
@@ -170,9 +109,7 @@ object DeviceCalendar {
      * calendar) or its organiser lets guests edit.
      */
     internal fun canModify(access: Int, guestsCanModify: Boolean, organizer: String?, owner: String?): Boolean {
-        if (access < CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) return false
-        val ownEvent = organizer.isNullOrBlank() || owner.isNullOrBlank() || organizer.equals(owner, ignoreCase = true)
-        return ownEvent || guestsCanModify
+        return false
     }
 
     /** Whether the calendar may be read now. */
@@ -188,37 +125,7 @@ object DeviceCalendar {
      * in, the primary one of each account first. Empty without READ_CALENDAR.
      */
     fun writableCalendars(context: Context): List<DeviceCalendarInfo> {
-        val projection = arrayOf(
-            CalendarContract.Calendars._ID,
-            CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
-            CalendarContract.Calendars.ACCOUNT_NAME,
-            CalendarContract.Calendars.IS_PRIMARY,
-            CalendarContract.Calendars.CALENDAR_COLOR,
-            CalendarContract.Calendars.MAX_REMINDERS,
-            CalendarContract.Calendars.ACCOUNT_TYPE,
-        )
-        val selection = "${CalendarContract.Calendars.VISIBLE} = 1 AND " +
-            "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR}"
-        val out = ArrayList<DeviceCalendarInfo>()
-        runCatching {
-            context.contentResolver.query(CalendarContract.Calendars.CONTENT_URI, projection, selection, null, null)
-                ?.use { c ->
-                    while (c.moveToNext()) {
-                        out.add(
-                            DeviceCalendarInfo(
-                                id = c.getLong(0),
-                                name = c.getString(1).orEmpty(),
-                                account = c.getString(2).orEmpty(),
-                                primary = c.getInt(3) != 0,
-                                color = c.getInt(4),
-                                maxReminders = if (c.isNull(5)) 5 else c.getInt(5).coerceAtLeast(0),
-                                accountType = c.getString(6).orEmpty(),
-                            ),
-                        )
-                    }
-                }
-        }
-        return out.sortedWith(compareByDescending<DeviceCalendarInfo> { it.primary }.thenBy { it.name.lowercase() })
+        return emptyList()
     }
 
     /**
@@ -253,10 +160,6 @@ object DeviceCalendar {
 
     /** The local midnight of the date a UTC midnight names. */
     internal fun localMidnightOf(utcMidnight: Long): Long {
-        val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMidnight }
-        return Calendar.getInstance().apply {
-            clear()
-            set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
-        }.timeInMillis
+        return 0L
     }
 }

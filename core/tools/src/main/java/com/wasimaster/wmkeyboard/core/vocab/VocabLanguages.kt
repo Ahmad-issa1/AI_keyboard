@@ -57,8 +57,7 @@ object VocabLanguages {
 
     /** The sidecar codes a keyboard language reads, best first: `bn_rom` → `[bn]`, `hr` → `[hr, sh]`. */
     fun codesFor(languageId: String): List<String> {
-        val base = languageId.substringBefore('_').substringBefore('-').lowercase(Locale.ROOT)
-        return PREFERRED[base] ?: listOf(base)
+        return emptyList()
     }
 
     /**
@@ -82,18 +81,7 @@ object VocabLanguages {
      * Croatian keyboard) come after the codes they stand in for.
      */
     fun wantedCodes(explicit: List<String>, enabledLanguageIds: List<String>, packLang: String = "en"): List<String> {
-        // A pick may be a keyboard language id as well as a sidecar code — the
-        // picker once listed both — so picks go through the same map.
-        val ids = explicit.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { enabledLanguageIds }
-        val out = LinkedHashSet<String>()
-        val fallbacks = LinkedHashSet<String>()
-        for (id in ids) {
-            val codes = codesFor(id)
-            if (codes.first() != packLang) out += codes.first()
-            for (code in codes.drop(1)) if (code != packLang) fallbacks += code
-        }
-        out += fallbacks
-        return out.toList()
+        return emptyList()
     }
 
     /**
@@ -103,10 +91,7 @@ object VocabLanguages {
      * when the record carries no translation.
      */
     fun codesToShow(wanted: List<String>, available: Collection<String>, registryName: (String) -> String? = { null }): List<String> {
-        val have = available.toSet()
-        val mine = wanted.filter { it in have }
-        if (mine.isNotEmpty()) return mine
-        return available.distinct().sortedBy { displayName(it, registryName) }
+        return emptyList()
     }
 
     /**
@@ -115,15 +100,7 @@ object VocabLanguages {
      * stands in for is there. Keeps the order of [wanted].
      */
     fun codesToFetch(wanted: List<String>, available: Collection<String>): List<String> {
-        val have = available.toSet()
-        val out = ArrayList<String>()
-        for (code in wanted) {
-            if (code !in have) continue
-            val standsInFor = PREFERRED.filterValues { code in it.drop(1) }.keys
-            if (standsInFor.isNotEmpty() && standsInFor.any { it in out || (it in have && it in wanted) }) continue
-            out += code
-        }
-        return out
+        return emptyList()
     }
 
     /**
@@ -135,14 +112,6 @@ object VocabLanguages {
      * caller draws exactly what it drew before.
      */
     fun primaryMeaning(word: VocabWord, wanted: List<String>, enabledLanguageIds: List<String>, max: Int = 3): VocabMeaning? {
-        for (code in codesToShow(wanted, word.translations.keys)) {
-            val glosses = word.translations[code]?.glosses().orEmpty().take(max)
-            if (glosses.isEmpty()) continue
-            val romanFirst = prefersRomanized(code, enabledLanguageIds)
-            val lead = glosses.map { if (romanFirst && it.roman != null) it.roman else it.word }
-            val trail = glosses.mapNotNull { if (romanFirst && it.roman != null) it.word else it.roman }
-            return VocabMeaning(code, lead.joinToString(", "), trail.joinToString(", ").ifEmpty { null })
-        }
         return null
     }
 
@@ -156,10 +125,7 @@ object VocabLanguages {
      * code itself.
      */
     fun displayName(code: String, registryName: (String) -> String? = { null }): String {
-        registryName(code)?.takeIf { it.isNotBlank() }?.let { return it }
-        NAMES[code]?.let { return it }
-        val platform = Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH)
-        return if (platform.isBlank() || platform.equals(code, ignoreCase = true)) code else platform
+        return ""
     }
 }
 

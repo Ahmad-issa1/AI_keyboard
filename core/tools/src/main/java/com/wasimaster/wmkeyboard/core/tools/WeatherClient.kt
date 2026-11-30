@@ -3,12 +3,7 @@ package com.wasimaster.wmkeyboard.core.tools
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoint
 import com.wasimaster.wmkeyboard.core.endpoints.ServiceEndpoints
-import com.wasimaster.wmkeyboard.core.netlog.NetLog
-import com.wasimaster.wmkeyboard.core.netlog.NetSource
 import com.wasimaster.wmkeyboard.tools.R
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -186,26 +181,11 @@ object WeatherClient {
      * time (#1369). Throws on failure.
      */
     fun airQuality(latitude: Float, longitude: Float): Map<String, AirQuality> {
-        val url = ServiceEndpoints.base(ServiceEndpoint.OPEN_METEO_AIR_QUALITY) + String.format(
-            Locale.US,
-            "/v1/air-quality?latitude=%.4f&longitude=%.4f&hourly=european_aqi,us_aqi&timezone=auto&forecast_days=$OUTLOOK_DAYS",
-            latitude,
-            longitude,
-        )
-        return parseAirQuality(get(url))
+        return emptyMap()
     }
 
     internal fun parseAirQuality(body: String): Map<String, AirQuality> {
-        val hourly = Json.parseToJsonElement(body).jsonObject["hourly"]?.takeIf { it !is JsonNull }?.jsonObject ?: return emptyMap()
-        val times = hourly["time"]?.takeIf { it !is JsonNull }?.jsonArray ?: return emptyMap()
-        val out = LinkedHashMap<String, AirQuality>()
-        for (i in times.indices) {
-            val time = times[i].takeIf { it !is JsonNull }?.jsonPrimitive?.content ?: continue
-            val eu = hourly.optAt("european_aqi", i)?.toInt() ?: -1
-            val us = hourly.optAt("us_aqi", i)?.toInt() ?: -1
-            if (eu >= 0 || us >= 0) out[time] = AirQuality(eu, us)
-        }
-        return out
+        return emptyMap()
     }
 
     /** [info] with each hour's air quality, and each day's worst. */
@@ -244,40 +224,11 @@ object WeatherClient {
 
     /** Blocking place-name search; call on an IO dispatcher. Throws on failure. */
     fun geocode(query: String, count: Int = 5): List<GeoPlace> {
-        if (query.isBlank()) return emptyList()
-        val url = ServiceEndpoints.base(ServiceEndpoint.OPEN_METEO_GEOCODING) + "/v1/search?name=" +
-            URLEncoder.encode(query.trim(), "UTF-8") + "&count=" + count.coerceIn(1, 10) + "&language=en&format=json"
-        val root = Json.parseToJsonElement(get(url)).jsonObject
-        val results = root["results"]?.takeIf { it !is JsonNull }?.jsonArray ?: return emptyList()
-        return results.map { it.jsonObject }.map { place ->
-            GeoPlace(
-                name = place.getValue("name").jsonPrimitive.content,
-                region = listOfNotNull(
-                    place.optString("admin1"),
-                    place.optString("country"),
-                ).joinToString(", "),
-                latitude = place.getValue("latitude").jsonPrimitive.double.toFloat(),
-                longitude = place.getValue("longitude").jsonPrimitive.double.toFloat(),
-                timezone = place.optString("timezone"),
-            )
-        }
+        return emptyList()
     }
 
     private fun get(url: String): String {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        val netCall = NetLog.call(NetSource.WEATHER, "GET", url, route = NetLog.pathOf(url))
-        try {
-            connection.connectTimeout = 8000
-            connection.readTimeout = 8000
-            netCall.status = connection.responseCode
-            return netCall.countIn(connection.inputStream).bufferedReader().use { it.readText() }
-        } catch (t: Throwable) {
-            netCall.fail(t)
-            throw t
-        } finally {
-            connection.disconnect()
-            netCall.end()
-        }
+        return ""
     }
 
     internal fun parse(body: String, now: Long): WeatherInfo {
@@ -317,44 +268,11 @@ object WeatherClient {
 
     /** The 24 hours from the current one; all of them when the response does not say what time it is. */
     private fun outlookHours(hourly: JsonObject, now: String?): List<OutlookHour> {
-        val times = hourly["time"]?.takeIf { it !is JsonNull }?.jsonArray ?: return emptyList()
-        // ISO local times compare as text: "2026-11-16T23" is this hour.
-        val from = now?.take(13)
-        val out = ArrayList<OutlookHour>(OUTLOOK_HOURS)
-        for (i in times.indices) {
-            val time = times[i].takeIf { it !is JsonNull }?.jsonPrimitive?.content ?: continue
-            if (from != null && time.take(13) < from) continue
-            val temperature = hourly.optAt("temperature_2m", i) ?: continue
-            out += OutlookHour(
-                time = time,
-                temperatureC = temperature,
-                precipProbabilityPercent = hourly.optAt("precipitation_probability", i)?.toInt() ?: -1,
-                precipitationMm = hourly.optAt("precipitation", i) ?: 0.0,
-                windKmh = hourly.optAt("wind_speed_10m", i) ?: 0.0,
-                uvIndex = hourly.optAt("uv_index", i) ?: -1.0,
-                weatherCode = hourly.optAt("weather_code", i)?.toInt() ?: -1,
-                isDay = (hourly.optAt("is_day", i) ?: 1.0) >= 1.0,
-            )
-            if (out.size == OUTLOOK_HOURS) break
-        }
-        return out
+        return emptyList()
     }
 
     private fun outlookDays(daily: JsonObject): List<OutlookDay> {
-        val dates = daily["time"]?.takeIf { it !is JsonNull }?.jsonArray ?: return emptyList()
-        return dates.indices.mapNotNull { i ->
-            val date = dates[i].takeIf { it !is JsonNull }?.jsonPrimitive?.content ?: return@mapNotNull null
-            OutlookDay(
-                date = date,
-                highC = daily.optAt("temperature_2m_max", i) ?: return@mapNotNull null,
-                lowC = daily.optAt("temperature_2m_min", i) ?: return@mapNotNull null,
-                precipProbabilityPercent = daily.optAt("precipitation_probability_max", i)?.toInt() ?: -1,
-                precipitationMm = daily.optAt("precipitation_sum", i) ?: 0.0,
-                windMaxKmh = daily.optAt("wind_speed_10m_max", i) ?: 0.0,
-                uvIndexMax = daily.optAt("uv_index_max", i) ?: -1.0,
-                weatherCode = daily.optAt("weather_code", i)?.toInt() ?: -1,
-            )
-        }
+        return emptyList()
     }
 
     private const val OUTLOOK_HOURS = 24
@@ -442,8 +360,7 @@ object WeatherClient {
 
     /** "NW" style arrow-friendly compass point for a wind direction. */
     fun windCardinal(degrees: Int): String {
-        val names = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-        return names[(((degrees % 360) + 360) % 360 + 22) / 45 % 8]
+        return ""
     }
 
     /**
@@ -455,9 +372,7 @@ object WeatherClient {
      * and the compass letters stay as they are: they are international.
      */
     fun formatWind(windKmh: Double, directionDeg: Int, fahrenheit: Boolean): String {
-        val speed = if (fahrenheit) windKmh * KM_PER_HOUR_IN_MPH else windKmh
-        val unit = if (fahrenheit) "mph" else "km/h"
-        return "${Math.round(speed)} $unit ${windCardinal(directionDeg)}"
+        return ""
     }
 
     /** One km/h in mph. */

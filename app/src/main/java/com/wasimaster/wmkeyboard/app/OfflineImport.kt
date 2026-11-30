@@ -38,6 +38,8 @@ import com.wasimaster.wmkeyboard.core.localllm.LocalLlmCatalog
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmDownloadManager
 import com.wasimaster.wmkeyboard.core.localllm.LocalLlmStore
 import com.wasimaster.wmkeyboard.core.localllm.ModelFormat
+import com.wasimaster.wmkeyboard.core.localllm.NextWordModel
+import com.wasimaster.wmkeyboard.core.localllm.NextWordModelDownloads
 import com.wasimaster.wmkeyboard.core.ocr.OcrLanguages
 import com.wasimaster.wmkeyboard.core.ocr.OcrPacks
 import com.wasimaster.wmkeyboard.core.ocr.PaddleOcrModel
@@ -830,6 +832,18 @@ object OfflineImport {
                     // download; a .so nothing names is someone else's file.
                     isNativeLibrary(name) -> Outcome(name, false, R.string.offline_import_mismatch)
                     else -> Outcome(name, false, R.string.offline_import_unknown)
+                }
+            }
+        }
+        // The next-word models are GGUFs too, but not ones to chat with. Other
+        // people's files share their names, so the size has to match as well.
+        val nextWordModel = if (NextWordModel.offered) NextWordModelDownloads.named(name, file.length()) else null
+        if (nextWordModel != null) {
+            return attempt(name) {
+                if (NextWordModelDownloads.install(filesDir, nextWordModel, file)) {
+                    Outcome(name, true, R.string.offline_import_llm_done, listOf(nextWordModel.label))
+                } else {
+                    Outcome(name, false, R.string.offline_import_mismatch)
                 }
             }
         }

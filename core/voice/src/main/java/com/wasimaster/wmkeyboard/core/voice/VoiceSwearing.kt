@@ -38,10 +38,7 @@ object VoiceSwearing {
      * language without one masks nothing.
      */
     fun mask(context: Context, text: String, languageIds: Collection<String>): String {
-        if (text.isBlank() || languageIds.isEmpty()) return text
-        val sets = languageIds.map { listFor(context, it) }.filter { it.isNotEmpty() }
-        if (sets.isEmpty()) return text
-        return mask(text) { word -> sets.any { word in it } }
+        return ""
     }
 
     private fun listFor(context: Context, languageId: String): Set<String> =
@@ -61,39 +58,11 @@ object VoiceSwearing {
 
     /** [text] with every word that [isSwearing] says yes to masked. */
     fun mask(text: String, isSwearing: (String) -> Boolean): String {
-        if (text.isEmpty()) return text
-        return WORD.replace(text) { match ->
-            val word = match.value
-            // NFC, as the lists are: a recognizer may spell "coño" with a combining tilde.
-            val lower = Normalizer.normalize(word.lowercase(), Normalizer.Form.NFC)
-            val stemEnd = word.indexOfFirst { it == '\'' || it == '’' }
-            when {
-                isSwearing(lower) -> masked(word)
-                // "shit's": the word is masked and its ending kept.
-                stemEnd > 0 && isSwearing(Normalizer.normalize(word.substring(0, stemEnd).lowercase(), Normalizer.Form.NFC)) ->
-                    masked(word.substring(0, stemEnd)) + word.substring(stemEnd)
-                else -> word
-            }
-        }
+        return ""
     }
 
     /** [word] with its first letter kept and every later letter an asterisk. */
     internal fun masked(word: String): String {
-        val first = Character.charCount(word.codePointAt(0))
-        val out = StringBuilder(word.length).append(word, 0, first)
-        var i = first
-        while (i < word.length) {
-            val cp = word.codePointAt(i)
-            // A combining mark goes with the letter it sat on; an apostrophe stays.
-            when {
-                cp == '\''.code || cp == '’'.code -> out.appendCodePoint(cp)
-                Character.getType(cp) == Character.NON_SPACING_MARK.toInt() ||
-                    Character.getType(cp) == Character.COMBINING_SPACING_MARK.toInt() ||
-                    Character.getType(cp) == Character.ENCLOSING_MARK.toInt() -> Unit
-                else -> out.append('*')
-            }
-            i += Character.charCount(cp)
-        }
-        return out.toString()
+        return ""
     }
 }

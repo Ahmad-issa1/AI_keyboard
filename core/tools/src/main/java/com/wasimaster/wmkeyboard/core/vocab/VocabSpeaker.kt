@@ -1,14 +1,8 @@
 package com.wasimaster.wmkeyboard.core.vocab
 
 import android.content.Context
-import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.os.Handler
-import android.os.Looper
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.widget.Toast
-import com.wasimaster.wmkeyboard.tools.R
 import com.wasimaster.wmkeyboard.core.tools.DictEntry
 import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries
 import com.wasimaster.wmkeyboard.core.voice.speech.SpeechOut
@@ -66,123 +60,18 @@ class VocabSpeaker(context: Context) {
      * fires once the speech ends, for a button that reads Stop meanwhile.
      */
     fun speak(word: String, audioUrl: String?, rate: Float, pitch: Float, locale: Locale, onDone: (() -> Unit)? = null) {
-        stop()
-        this.onDone = onDone
-        if (audioUrl.isNullOrBlank()) {
-            speakSynthesised(word, rate, pitch, locale)
-            return
-        }
-        val mediaPlayer = player ?: MediaPlayer().also { player = it }
-        runCatching {
-            mediaPlayer.reset()
-            mediaPlayer.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-            )
-            mediaPlayer.setDataSource(audioUrl)
-            mediaPlayer.setOnPreparedListener { it.start() }
-            mediaPlayer.setOnCompletionListener { finished() }
-            mediaPlayer.setOnErrorListener { _, _, _ ->
-                speakSynthesised(word, rate, pitch, locale)
-                true
-            }
-            mediaPlayer.prepareAsync()
-        }.onFailure {
-            speakSynthesised(word, rate, pitch, locale)
-        }
-    }
-
-    private fun finished() {
-        val done = onDone ?: return
-        onDone = null
-        done()
-    }
-
-    private fun speakSynthesised(word: String, rate: Float, pitch: Float, locale: Locale) {
-        // The user downloaded that voice on purpose; it has no pitch to set.
-        val run = ++offlineRun
-        if (offline.value.speak(word, locale, rate) { if (run == offlineRun) finished() }) return
-        if (ttsFailed) {
-            finished()
-            return
-        }
-        val engine = tts
-        if (engine != null && ttsReady) {
-            utter(engine, word, rate, pitch, locale)
-            return
-        }
-        pending = { tts?.let { utter(it, word, rate, pitch, locale) } }
-        if (engine == null) {
-            tts = TextToSpeech(appContext) { status ->
-                if (status == TextToSpeech.SUCCESS) {
-                    ttsReady = true
-                    tts?.setOnUtteranceProgressListener(
-                        object : UtteranceProgressListener() {
-                            override fun onStart(utteranceId: String?) {}
-                            override fun onDone(utteranceId: String?) = finished()
-                            @Deprecated("Deprecated in Java")
-                            override fun onError(utteranceId: String?) = finished()
-                            override fun onError(utteranceId: String?, errorCode: Int) = finished()
-                        },
-                    )
-                    pending?.invoke()
-                } else {
-                    ttsFailed = true
-                    finished()
-                }
-                pending = null
-            }
-        }
-    }
-
-    private fun utter(engine: TextToSpeech, word: String, rate: Float, pitch: Float, locale: Locale) {
-        // A voice the phone does not have is not read in another one (#1085):
-        // Android keeps the voice it had, so a French word came out in
-        // English. Asked of the language alone, so a missing regional variant
-        // still reads in the language's own voice.
-        val available = runCatching { engine.isLanguageAvailable(Locale(locale.language)) }.getOrDefault(TextToSpeech.LANG_AVAILABLE)
-        if (available < TextToSpeech.LANG_AVAILABLE) {
-            noVoice(locale)
-            finished()
-            return
-        }
-        runCatching {
-            engine.language = locale
-            engine.setSpeechRate(rate.coerceIn(MIN_RATE, MAX_RATE))
-            engine.setPitch(pitch.coerceIn(MIN_RATE, MAX_RATE))
-            engine.speak(word, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
-        }
+        // Disabled in custom slim build
     }
 
     /** Says that the phone has no voice for [locale], on the main thread. */
-    private fun noVoice(locale: Locale) {
-        val name = locale.getDisplayLanguage(Locale.getDefault()).ifEmpty { locale.language }
-        Handler(Looper.getMainLooper()).post {
-            Toast.makeText(appContext, appContext.getString(R.string.core_tools_speak_no_voice, name), Toast.LENGTH_LONG).show()
-        }
-    }
-
     /** Stops whatever is playing; the panel closing calls this. */
     fun stop() {
-        pending = null
-        onDone = null
-        runCatching { player?.takeIf { it.isPlaying }?.stop() }
-        runCatching { tts?.takeIf { ttsReady }?.stop() }
-        offlineRun++
-        if (offline.isInitialized()) offline.value.stop()
+        // Disabled in custom slim build
     }
 
     /** Releases the player and the synthesiser; the owner's teardown calls this. */
     fun shutdown() {
-        stop()
-        runCatching { player?.release() }
-        player = null
-        runCatching { tts?.shutdown() }
-        tts = null
-        ttsReady = false
-        if (offline.isInitialized()) offline.value.release()
+        // Disabled in custom slim build
     }
 
     private companion object {

@@ -137,57 +137,7 @@ object AltCalendars {
         month: Int,
         hijriAdjustDays: Int = 0,
     ): String {
-        if (calendar == AltCalendar.NONE) return ""
-        val last = CalendarSystems.gregorianMonthLength(year, month)
-        return when (calendar) {
-            AltCalendar.NONE -> ""
-            AltCalendar.BENGALI -> {
-                val a = CalendarSystems.toBengali(year, month, 1)
-                val b = CalendarSystems.toBengali(year, month, last)
-                span(
-                    CalendarSystems.bengaliMonths[a.month - 1],
-                    CalendarSystems.bengaliMonths[b.month - 1],
-                    CalendarSystems.bengaliDigits(b.year),
-                )
-            }
-            AltCalendar.HIJRI -> {
-                val a = CalendarSystems.toHijri(year, month, 1, hijriAdjustDays)
-                val b = CalendarSystems.toHijri(year, month, last, hijriAdjustDays)
-                span(
-                    CalendarSystems.hijriMonths[a.month - 1].substringBefore(' '),
-                    CalendarSystems.hijriMonths[b.month - 1].substringBefore(' '),
-                    b.year.toString(),
-                )
-            }
-            AltCalendar.CHINESE -> {
-                val a = chinese(year, month, 1)
-                val b = chinese(year, month, last)
-                span(chineseMonthName(a), chineseMonthName(b), "${sexagenary(b.year)}年")
-            }
-            AltCalendar.HEBREW -> {
-                val a = hebrew(year, month, 1)
-                val b = hebrew(year, month, last)
-                span(
-                    hebrewMonthName(a.year, a.month),
-                    hebrewMonthName(b.year, b.month),
-                    b.year.toString(),
-                )
-            }
-            AltCalendar.HINDU -> {
-                val a = saka(year, month, 1)
-                val b = saka(year, month, last)
-                span(SAKA_MONTHS[a.month - 1], SAKA_MONTHS[b.month - 1], "${b.year} Saka")
-            }
-            AltCalendar.PERSIAN -> {
-                val a = persian(year, month, 1)
-                val b = persian(year, month, last)
-                span(PERSIAN_MONTHS[a.month - 1], PERSIAN_MONTHS[b.month - 1], b.year.toString())
-            }
-            AltCalendar.BUDDHIST -> "${year + 543} BE"
-            AltCalendar.JAPANESE -> japaneseEra(year, month, last).let {
-                "${it.kanji}${it.year}年 · ${it.romaji} ${it.year}"
-            }
-        }
+        return ""
     }
 
     private fun span(first: String, last: String, year: String): String =
@@ -202,22 +152,12 @@ object AltCalendars {
     private const val HEBREW_EPOCH_JDN = 347998L
 
     private fun hebrewElapsedDays(year: Int): Long {
-        val months = (235L * year - 234L) / 19L
-        val parts = 12084L + 13753L * months
-        val day = months * 29L + parts / 25920L
-        return if ((3L * (day + 1)) % 7 < 3) day + 1 else day
+        return 0L
     }
 
     /** Postponement rule for a year that would otherwise be too long or short. */
     private fun hebrewCorrection(year: Int): Long {
-        val last = hebrewElapsedDays(year - 1)
-        val present = hebrewElapsedDays(year)
-        val next = hebrewElapsedDays(year + 1)
-        return when {
-            next - present == 356L -> 2L
-            present - last == 382L -> 1L
-            else -> 0L
-        }
+        return 0L
     }
 
     /** JDN of 1 Tishrei of the given Anno Mundi year. */
@@ -227,14 +167,7 @@ object AltCalendars {
     fun isHebrewLeap(year: Int): Boolean = (7 * year + 1).mod(19) < 7
 
     private fun hebrewMonthLengths(year: Int): IntArray {
-        val length = (hebrewNewYear(year + 1) - hebrewNewYear(year)).toInt()
-        val cheshvan = if (length == 355 || length == 385) 30 else 29
-        val kislev = if (length == 353 || length == 383) 29 else 30
-        return if (isHebrewLeap(year)) {
-            intArrayOf(30, cheshvan, kislev, 29, 30, 30, 29, 30, 29, 30, 29, 30, 29)
-        } else {
-            intArrayOf(30, cheshvan, kislev, 29, 30, 29, 30, 29, 30, 29, 30, 29)
-        }
+        return IntArray(0)
     }
 
     /** Months are numbered from Tishrei, the way a Hebrew calendar is printed. */
@@ -302,9 +235,7 @@ object AltCalendars {
     }
 
     fun persianToJdn(jy: Int, jm: Int, jd: Int): Long {
-        val year = persianYear(jy)
-        return CalendarSystems.gregorianToJdn(year.gregorianYear, 3, year.march) +
-            (jm - 1) * 31L - (jm / 7) * (jm - 7).toLong() + jd - 1
+        return 0L
     }
 
     fun persian(year: Int, month: Int, day: Int): CalendarSystems.SimpleDate {
@@ -511,9 +442,7 @@ object AltCalendars {
         localDay(newMoonJde(newMoonIndexOnOrBefore(jdn)))
 
     private fun newMoonIndexOnOrBefore(jdn: Long): Long {
-        var k = floor((jdn - 2451550.0) / SYNODIC_MONTH).toLong() + 2
-        while (localDay(newMoonJde(k)) > jdn) k--
-        return k
+        return 0L
     }
 
     /** The calendar day in China standard time that contains a TT instant. */
@@ -541,114 +470,18 @@ object AltCalendars {
 
     /** The instant (TT) the sun's apparent longitude reaches [degrees], near [year]. */
     private fun solarTerm(year: Int, degrees: Double): Double {
-        var jde = CalendarSystems.gregorianToJdn(year, 1, 1).toDouble() +
-            (degrees - 280.0).mod(360.0) * 365.2422 / 360.0
-        repeat(60) {
-            val diff = ((solarLongitude(jde) - degrees + 180.0).mod(360.0)) - 180.0
-            if (abs(diff) < 1e-7) return jde
-            jde -= diff * 365.2422 / 360.0
-        }
-        return jde
+        return 0.0
     }
 
     /** Apparent geometric longitude of the sun (Meeus ch. 25, low accuracy). */
-    private fun solarLongitude(jde: Double): Double {
-        val t = (jde - 2451545.0) / 36525.0
-        val l0 = 280.46646 + 36000.76983 * t + 0.0003032 * t * t
-        val m = 357.52911 + 35999.05029 * t - 0.0001537 * t * t
-        val c = (1.914602 - 0.004817 * t - 0.000014 * t * t) * sinDeg(m) +
-            (0.019993 - 0.000101 * t) * sinDeg(2 * m) +
-            0.000289 * sinDeg(3 * m)
-        val omega = 125.04 - 1934.136 * t
-        return (l0 + c - 0.00569 - 0.00478 * sinDeg(omega)).mod(360.0)
-    }
-
     /** Time (TT) of the k-th new moon since 2000 Jan 6 (Meeus ch. 49). */
     private fun newMoonJde(k: Long): Double {
-        val kd = k.toDouble()
-        val t = kd / 1236.85
-        val base = 2451550.09766 + 29.530588861 * kd + 0.00015437 * t * t -
-            0.000000150 * t * t * t + 0.00000000073 * t * t * t * t
-        val e = 1 - 0.002516 * t - 0.0000074 * t * t
-        val m = 2.5534 + 29.10535670 * kd - 0.0000014 * t * t - 0.00000011 * t * t * t
-        val mp = 201.5643 + 385.81693528 * kd + 0.0107582 * t * t +
-            0.00001238 * t * t * t - 0.000000058 * t * t * t * t
-        val f = 160.7108 + 390.67050284 * kd - 0.0016118 * t * t -
-            0.00000227 * t * t * t + 0.000000011 * t * t * t * t
-        val omega = 124.7746 - 1.56375588 * kd + 0.0020672 * t * t + 0.00000215 * t * t * t
-        val correction = -0.40720 * sinDeg(mp) +
-            0.17241 * e * sinDeg(m) +
-            0.01608 * sinDeg(2 * mp) +
-            0.01039 * sinDeg(2 * f) +
-            0.00739 * e * sinDeg(mp - m) -
-            0.00514 * e * sinDeg(mp + m) +
-            0.00208 * e * e * sinDeg(2 * m) -
-            0.00111 * sinDeg(mp - 2 * f) -
-            0.00057 * sinDeg(mp + 2 * f) +
-            0.00056 * e * sinDeg(2 * mp + m) -
-            0.00042 * sinDeg(3 * mp) +
-            0.00042 * e * sinDeg(m + 2 * f) +
-            0.00038 * e * sinDeg(m - 2 * f) -
-            0.00024 * e * sinDeg(2 * mp - m) -
-            0.00017 * sinDeg(omega) -
-            0.00007 * sinDeg(mp + 2 * m) +
-            0.00004 * sinDeg(2 * mp - 2 * f) +
-            0.00004 * sinDeg(3 * m) +
-            0.00003 * sinDeg(mp + m - 2 * f) +
-            0.00003 * sinDeg(2 * mp + 2 * f) -
-            0.00003 * sinDeg(mp + m + 2 * f) +
-            0.00003 * sinDeg(mp - m + 2 * f) -
-            0.00002 * sinDeg(mp - m - 2 * f) -
-            0.00002 * sinDeg(3 * mp + m) +
-            0.00002 * sinDeg(4 * mp)
-        val planetary = 0.000325 * sinDeg(299.77 + 0.107408 * kd - 0.009173 * t * t) +
-            0.000165 * sinDeg(251.88 + 0.016321 * kd) +
-            0.000164 * sinDeg(251.83 + 26.651886 * kd) +
-            0.000126 * sinDeg(349.42 + 36.412478 * kd) +
-            0.000110 * sinDeg(84.66 + 18.206239 * kd) +
-            0.000062 * sinDeg(141.74 + 53.303771 * kd) +
-            0.000060 * sinDeg(207.14 + 2.453732 * kd) +
-            0.000056 * sinDeg(154.84 + 7.306860 * kd) +
-            0.000047 * sinDeg(34.52 + 27.261239 * kd) +
-            0.000042 * sinDeg(207.19 + 0.121824 * kd) +
-            0.000040 * sinDeg(291.34 + 1.844379 * kd) +
-            0.000037 * sinDeg(161.72 + 24.198154 * kd) +
-            0.000035 * sinDeg(239.56 + 25.513099 * kd) +
-            0.000023 * sinDeg(331.55 + 3.592518 * kd)
-        return base + correction + planetary
+        return 0.0
     }
 
     /** TT − UT in seconds (Espenak/Meeus fits); a minute either way at worst. */
     private fun deltaTSeconds(jde: Double): Double {
-        val y = 2000 + (jde - 2451545.0) / 365.25
-        return when {
-            y < 1900 -> { val t = (y - 1820) / 100.0; -20 + 32 * t * t }
-            y < 1920 -> {
-                val t = y - 1900
-                -2.79 + 1.494119 * t - 0.0598939 * t * t + 0.0061966 * t * t * t -
-                    0.000197 * t * t * t * t
-            }
-            y < 1941 -> {
-                val t = y - 1920
-                21.20 + 0.84493 * t - 0.076100 * t * t + 0.0020936 * t * t * t
-            }
-            y < 1961 -> {
-                val t = y - 1950
-                29.07 + 0.407 * t - t * t / 233 + t * t * t / 2547
-            }
-            y < 1986 -> {
-                val t = y - 1975
-                45.45 + 1.067 * t - t * t / 260 - t * t * t / 718
-            }
-            y < 2005 -> {
-                val t = y - 2000
-                63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t * t * t +
-                    0.000651814 * t * t * t * t + 0.00002373599 * t * t * t * t * t
-            }
-            y < 2050 -> { val t = y - 2000; 62.92 + 0.32217 * t + 0.005589 * t * t }
-            y < 2150 -> -20 + 32 * ((y - 1820) / 100.0) * ((y - 1820) / 100.0) - 0.5628 * (2150 - y)
-            else -> { val t = (y - 1820) / 100.0; -20 + 32 * t * t }
-        }
+        return 0.0
     }
 
     private fun sinDeg(degrees: Double): Double = sin(degrees * Math.PI / 180.0)

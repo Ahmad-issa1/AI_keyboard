@@ -2,16 +2,12 @@ package com.wasimaster.wmkeyboard.core.media
 
 import android.Manifest
 import android.app.RecoverableSecurityException
-import android.content.ContentValues
 import android.content.Context
 import android.content.IntentSender
 import android.content.pm.PackageManager
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.provider.MediaStore
-import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import java.io.File
 
@@ -51,17 +47,7 @@ object GallerySaver {
      * Safe to call off the main thread; callers should.
      */
     fun save(context: Context, file: File, mimeType: String, displayName: String, folder: String? = null): Uri? {
-        if (!canSave(context)) return null
-        if (!file.exists() || file.length() == 0L) return null
-
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // [folder] is a wish ("DCIM/Camera/", beside the photo it came
-            // from); the store may refuse it, and then the album takes it.
-            folder?.let { saveScoped(context, file, mimeType, displayName, it) }
-                ?: saveScoped(context, file, mimeType, displayName, "${Environment.DIRECTORY_PICTURES}/$ALBUM")
-        } else {
-            saveLegacy(context, file, mimeType, displayName)
-        }
+        return null
     }
 
     /** How a write over a library photo went. */
@@ -103,109 +89,11 @@ object GallerySaver {
      * store rescans the file once it is closed.
      */
     fun write(context: Context, uri: Uri, file: File) {
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("openOutputStream returned null")
-        out.use { stream -> file.inputStream().use { it.copyTo(stream) } }
+        // Disabled in custom slim build
     }
 
     // Guarded by the SDK_INT check in save(); the annotation states that
     // contract so the API-level check can see it too (VOLUME_EXTERNAL_PRIMARY
     // and the scoped-storage insert are Q+).
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun saveScoped(
-        context: Context,
-        file: File,
-        mimeType: String,
-        displayName: String,
-        folder: String,
-    ): Uri? {
-        val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-            put(MediaStore.Images.Media.RELATIVE_PATH, folder)
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-
-        // VOLUME_EXTERNAL_PRIMARY: on Q+ this is the only volume an app is
-        // allowed to insert into.
-        val collection =
-            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = runCatching { resolver.insert(collection, values) }.getOrNull() ?: return null
-
-        val written = runCatching {
-            resolver.openOutputStream(uri)?.use { out ->
-                file.inputStream().use { it.copyTo(out) }
-            } ?: error("openOutputStream returned null")
-        }.isSuccess
-
-        if (!written) {
-            // Leaving IS_PENDING=1 behind would consume storage in a row
-            // nothing can see until the system reaps it (~7 days).
-            runCatching { resolver.delete(uri, null, null) }
-            return null
-        }
-
-        runCatching {
-            resolver.update(
-                uri,
-                ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) },
-                null,
-                null,
-            )
-        }
-        return uri
-    }
-
-    private fun saveLegacy(
-        context: Context,
-        file: File,
-        mimeType: String,
-        displayName: String,
-    ): Uri? {
-        val album = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-            ALBUM,
-        )
-        if (!album.exists() && !album.mkdirs()) return null
-
-        val target = uniqueFile(album, displayName)
-        val copied = runCatching { file.copyTo(target, overwrite = false) }.isSuccess
-        if (!copied) return null
-
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, target.name)
-            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-            @Suppress("DEPRECATION")
-            put(MediaStore.Images.Media.DATA, target.absolutePath)
-        }
-        val uri = runCatching {
-            context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-        }.getOrNull()
-
-        // insert() alone does not guarantee the file is indexed pre-Q; the
-        // scanner is what actually surfaces it in gallery apps.
-        runCatching {
-            MediaScannerConnection.scanFile(
-                context,
-                arrayOf(target.absolutePath),
-                arrayOf(mimeType),
-                null,
-            )
-        }
-        return uri
-    }
-
     /** Pre-Q we place the file ourselves, so avoid clobbering an old one. */
-    private fun uniqueFile(dir: File, displayName: String): File {
-        val base = displayName.substringBeforeLast('.', displayName)
-        val ext = displayName.substringAfterLast('.', "")
-        val suffix = if (ext.isEmpty()) "" else ".$ext"
-        var candidate = File(dir, displayName)
-        var n = 1
-        while (candidate.exists()) {
-            candidate = File(dir, "$base ($n)$suffix")
-            n++
-        }
-        return candidate
-    }
 }

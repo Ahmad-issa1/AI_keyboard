@@ -69,21 +69,7 @@ object VoiceRoutes {
      * phrase it turns down is not passed to a different app behind their back.
      */
     fun plan(phone: Phone): List<VoiceRoute> {
-        phone.picked?.let { return listOf(VoiceRoute.Service(it)) }
-        val routes = ArrayList<VoiceRoute>()
-        if (phone.onDevice) routes += VoiceRoute.OnDevice
-        // The default, when it is another app's and that app is still here.
-        val named = phone.default?.takeIf { it in phone.others }
-        when {
-            phone.avoidDefault -> named?.let { routes += VoiceRoute.Service(it) }
-            // With no recognition service on the phone at all there is no
-            // default to ask either, and the panel says so instead.
-            !phone.defaultIsOurs && phone.others.isNotEmpty() -> routes += VoiceRoute.Default
-        }
-        if (named == null || phone.defaultPreinstalled) {
-            phone.others.filter { it != named }.sortedBy(::standInRank).forEach { routes += VoiceRoute.Service(it) }
-        }
-        return routes
+        return emptyList()
     }
 
     /**

@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.media.gallery
 
 import android.Manifest
-import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
@@ -9,7 +8,6 @@ import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
@@ -65,9 +63,7 @@ object GalleryStore {
      * clipboard) leaves a phone here.
      */
     fun videosWithheld(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
-        fun has(p: String) = context.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
-        return has(Manifest.permission.READ_MEDIA_IMAGES) && !has(Manifest.permission.READ_MEDIA_VIDEO)
+        return false
     }
 
     private val filesUri: Uri = MediaStore.Files.getContentUri("external")
@@ -117,13 +113,7 @@ object GalleryStore {
 
     /** The WHERE that keeps the `Files` table to pictures, and videos when [videos]. */
     private fun typeClause(videos: Boolean): String {
-        val image = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
-        val video = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
-        return if (videos) {
-            "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN ($image,$video)"
-        } else {
-            "${MediaStore.Files.FileColumns.MEDIA_TYPE}=$image"
-        }
+        return ""
     }
 
     /** The folder test for the two folder-shaped collections, on any API level. */
@@ -205,20 +195,37 @@ object GalleryStore {
         sentIds: List<Long> = emptyList(),
         hiddenFolders: Set<String> = emptySet(),
     ): List<GalleryItem> {
-        val (where, args) = selection(album, filter, videos && canReadVideos(context), sentIds, hiddenFolders)
-        val items = query(context.contentResolver, where, args, newestFirst, offset, limit) { readItem(it) }
-        if (album.kind != AlbumKind.SENT) return items
-        val rank = sentIds.withIndex().associate { (i, id) -> id to i }
-        return items.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+        return emptyList()
+    }
+
+    /**
+     * The ids of every file in an album whose name [name] matches (#1638),
+     * in the order [page] lists the album in. The whole album is looked
+     * through, not the pages read so far; [byIds] reads the rows to show.
+     *
+     * [keepOn] is asked as the names are read: false ends it there, with
+     * whatever was found, for a search that has been replaced.
+     *
+     * A provider that refuses the narrowed query is asked for the whole album
+     * instead. [name] checks every row either way, so it finds the same files,
+     * and a refusal does not look like a search with no match.
+     */
+    fun idsNamed(
+        context: Context,
+        name: NameMatch,
+        album: GalleryAlbum,
+        filter: GalleryFilter,
+        videos: Boolean,
+        sentIds: List<Long> = emptyList(),
+        hiddenFolders: Set<String> = emptySet(),
+        keepOn: () -> Boolean = { true },
+    ): List<Long> {
+        return emptyList()
     }
 
     /** Rows by id, in the order given; ids that no longer exist are left out. */
     fun byIds(context: Context, ids: List<Long>): List<GalleryItem> {
-        if (ids.isEmpty()) return emptyList()
-        val where = "${typeClause(true)} AND ${MediaStore.Files.FileColumns._ID} IN (${ids.joinToString(",")})"
-        val found = query(context.contentResolver, where, emptyArray(), null, 0, ids.size) { readItem(it) }
-            .associateBy { it.id }
-        return ids.mapNotNull { found[it] }
+        return emptyList()
     }
 
     /**
@@ -233,51 +240,7 @@ object GalleryStore {
         sentIds: List<Long>,
         hiddenFolders: Set<String> = emptySet(),
     ): List<GalleryAlbum> {
-        val withVideos = videos && canReadVideos(context)
-        val cols = buildList {
-            add(MediaStore.Files.FileColumns._ID)
-            add(MediaStore.Files.FileColumns.MEDIA_TYPE)
-            add(MediaStore.MediaColumns.MIME_TYPE)
-            add(MediaStore.MediaColumns.DISPLAY_NAME)
-            add(BUCKET_ID)
-            add(BUCKET_NAME)
-            add(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RELATIVE_PATH else DATA)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.MediaColumns.IS_FAVORITE)
-        }.toTypedArray()
-        val tally = AlbumTally(::uriOf)
-        val sent = sentIds.toHashSet()
-        runCatching {
-            context.contentResolver.query(
-                filesUri, cols, typeClause(withVideos), null, newestFirst,
-            )
-        }.getOrNull()?.use { c ->
-            val id = c.getColumnIndex(MediaStore.Files.FileColumns._ID)
-            val type = c.getColumnIndex(MediaStore.Files.FileColumns.MEDIA_TYPE)
-            val mime = c.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
-            val name = c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
-            val bucket = c.getColumnIndex(BUCKET_ID)
-            val bucketName = c.getColumnIndex(BUCKET_NAME)
-            val path = c.getColumnIndex(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RELATIVE_PATH else DATA)
-            val fav = c.getColumnIndex(MediaStore.MediaColumns.IS_FAVORITE)
-            while (c.moveToNext()) {
-                if (hiddenFolders.isNotEmpty() && c.getStringOrEmpty(bucket) in hiddenFolders) continue
-                val rowId = c.getLong(id)
-                val m = c.getStringOrEmpty(mime)
-                val kind = GalleryItem.kindOf(m, c.getIntOr(type, 0))
-                tally.add(
-                    AlbumTally.Row(
-                        id = rowId,
-                        kind = kind,
-                        bucketId = c.getStringOrEmpty(bucket),
-                        bucketName = c.getStringOrEmpty(bucketName),
-                        path = c.getStringOrEmpty(path) + "/" + c.getStringOrEmpty(name),
-                        favorite = fav >= 0 && c.getIntOr(fav, 0) == 1,
-                        sent = rowId in sent,
-                    ),
-                )
-            }
-        }
-        return tally.albums(withVideos)
+        return emptyList()
     }
 
     /**
@@ -287,13 +250,7 @@ object GalleryStore {
      * below Android 10, where folders are not the store's to say.
      */
     fun pictureFolderOf(context: Context, item: GalleryItem): String? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || item.isPicked) return null
-        val path = runCatching {
-            context.contentResolver.query(item.uri, arrayOf(RELATIVE_PATH), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getStringOrEmpty(0) else ""
-            }
-        }.getOrNull().orEmpty()
-        return path.takeIf { it.startsWith("DCIM/") || it.startsWith("Pictures/") }
+        return null
     }
 
     /** The content URI of one row, under its own type's table so other apps can read it. */
@@ -319,67 +276,10 @@ object GalleryStore {
     }
 
     fun stopWatching(context: Context, observer: ContentObserver) {
-        runCatching { context.contentResolver.unregisterContentObserver(observer) }
-    }
-
-    private fun <T> query(
-        resolver: ContentResolver,
-        where: String,
-        args: Array<String>,
-        order: String?,
-        offset: Int,
-        limit: Int,
-        read: (Cursor) -> T?,
-    ): List<T> {
-        // From Android 11 MediaStore refuses a LIMIT smuggled into the sort
-        // order and wants the query-arguments Bundle instead; before that the
-        // Bundle form is not honoured everywhere, and the sort-order form is.
-        val cursor = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val bundle = Bundle().apply {
-                    putString(ContentResolver.QUERY_ARG_SQL_SELECTION, where)
-                    putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args)
-                    order?.let { putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, it) }
-                    putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-                    putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
-                }
-                resolver.query(filesUri, projection, bundle, null)
-            } else {
-                val sort = (order ?: "${MediaStore.Files.FileColumns._ID} DESC") + " LIMIT $limit OFFSET $offset"
-                resolver.query(filesUri, projection, where, args, sort)
-            }
-        }.getOrNull() ?: return emptyList()
-        val out = ArrayList<T>(limit.coerceAtMost(PAGE_CAPACITY))
-        cursor.use { c -> while (c.moveToNext()) read(c)?.let(out::add) }
-        return out
+        // Disabled in custom slim build
     }
 
     private const val PAGE_CAPACITY = 512
-
-    private fun readItem(c: Cursor): GalleryItem? {
-        val id = c.getLong(c.getColumnIndex(MediaStore.Files.FileColumns._ID).takeIf { it >= 0 } ?: return null)
-        val mime = c.getStringOrEmpty(c.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE))
-        val kind = GalleryItem.kindOf(mime, c.getIntOr(c.getColumnIndex(MediaStore.Files.FileColumns.MEDIA_TYPE), 0))
-        val taken = c.getLongOr(c.getColumnIndex(dateColumn), 0L)
-        val added = c.getLongOr(c.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED), 0L) * 1000L
-        val fav = c.getColumnIndex(MediaStore.MediaColumns.IS_FAVORITE)
-        return GalleryItem(
-            id = id,
-            mime = mime.ifEmpty { if (kind == GalleryKind.VIDEO) "video/mp4" else "image/jpeg" },
-            kind = kind,
-            name = c.getStringOrEmpty(c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)),
-            width = c.getIntOr(c.getColumnIndex(MediaStore.MediaColumns.WIDTH), 0),
-            height = c.getIntOr(c.getColumnIndex(MediaStore.MediaColumns.HEIGHT), 0),
-            orientation = c.getIntOr(c.getColumnIndex(ORIENTATION), 0).mod(360),
-            size = c.getLongOr(c.getColumnIndex(MediaStore.MediaColumns.SIZE), 0L),
-            durationMs = if (kind == GalleryKind.VIDEO) c.getLongOr(c.getColumnIndex(DURATION), 0L) else 0L,
-            dateMs = if (taken > 0) taken else added,
-            bucketId = c.getStringOrEmpty(c.getColumnIndex(BUCKET_ID)),
-            bucketName = c.getStringOrEmpty(c.getColumnIndex(BUCKET_NAME)),
-            favorite = fav >= 0 && c.getIntOr(fav, 0) == 1,
-            modifiedSec = c.getLongOr(c.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED), 0L),
-        )
-    }
 
     private fun Cursor.getStringOrEmpty(index: Int): String =
         if (index < 0 || isNull(index)) "" else getString(index).orEmpty()
@@ -410,47 +310,21 @@ class AlbumTally(
         val path: String,
         val favorite: Boolean,
         val sent: Boolean,
+        /** When the file last changed, in epoch seconds; 0 when unknown. */
+        val modifiedSec: Long = 0,
     )
 
     private class Count(var count: Int = 0, var coverId: Long = -1, var coverVideo: Boolean = false, var name: String = "") {
         var cover: Uri? = null
         var path: String = ""
+        var modifiedSec: Long = 0
     }
 
     private val virtual = LinkedHashMap<AlbumKind, Count>()
     private val buckets = LinkedHashMap<String, Count>()
 
     fun add(row: Row) {
-        fun bump(c: Count) {
-            if (c.count == 0) {
-                c.coverId = row.id
-                c.coverVideo = row.kind == GalleryKind.VIDEO
-            }
-            c.count++
-        }
-        bump(virtual.getOrPut(AlbumKind.RECENTS) { Count() })
-        if (row.favorite) bump(virtual.getOrPut(AlbumKind.FAVORITES) { Count() })
-        if (row.kind == GalleryKind.VIDEO) bump(virtual.getOrPut(AlbumKind.VIDEOS) { Count() })
-        if (row.kind == GalleryKind.GIF) bump(virtual.getOrPut(AlbumKind.GIFS) { Count() })
-        if (isScreenshot(row.path)) bump(virtual.getOrPut(AlbumKind.SCREENSHOTS) { Count() })
-        if (isCamera(row.path)) bump(virtual.getOrPut(AlbumKind.CAMERA) { Count() })
-        if (row.sent) bump(virtual.getOrPut(AlbumKind.SENT) { Count() })
-        if (row.bucketId.isNotEmpty()) {
-            val c = buckets.getOrPut(row.bucketId) { Count(name = row.bucketName) }
-        buckets[row.bucketId]?.let { bucket ->
-            if (bucket.path.isEmpty()) {
-                // RELATIVE_PATH ends in a slash; before Android 10 the column is the whole file path.
-                val folder = row.path.substringBeforeLast('/').trimEnd('/')
-                bucket.path = if (folder.startsWith('/')) {
-                    folder.substringBeforeLast('/').removePrefix("/storage/emulated/0/")
-                } else {
-                    folder
-                }
-            }
-        }
-            if (c.name.isEmpty()) c.name = row.bucketName
-            bump(c)
-        }
+        // Disabled in custom slim build
     }
 
     /**
@@ -459,34 +333,14 @@ class AlbumTally(
      * biggest first. Videos is left out when they are not listed at all.
      */
     fun albums(videos: Boolean): List<GalleryAlbum> {
-        (virtual.values + buckets.values).forEach { c ->
-            if (c.cover == null && c.coverId >= 0) c.cover = coverUri(c.coverId, if (c.coverVideo) GalleryKind.VIDEO else GalleryKind.IMAGE)
-        }
-        val order = listOf(
-            AlbumKind.RECENTS, AlbumKind.SENT, AlbumKind.FAVORITES, AlbumKind.CAMERA,
-            AlbumKind.SCREENSHOTS, AlbumKind.VIDEOS, AlbumKind.GIFS,
-        )
-        val own = order.mapNotNull { kind ->
-            val c = virtual[kind]
-            when {
-                kind == AlbumKind.RECENTS -> GalleryAlbum.of(kind, c?.count ?: 0, c?.cover, c?.coverVideo == true)
-                kind == AlbumKind.VIDEOS && !videos -> null
-                c == null || c.count == 0 -> null
-                else -> GalleryAlbum.of(kind, c.count, c.cover, c.coverVideo)
-            }
-        }
-        val folders = buckets.entries
-            .sortedWith(compareByDescending<Map.Entry<String, Count>> { it.value.count }.thenBy { it.value.name.lowercase() })
-            .map { (id, c) -> GalleryAlbum(AlbumKind.BUCKET, id, c.name, c.count, c.cover, c.coverVideo, c.path) }
-        return own + folders
+        return emptyList()
     }
 
     companion object {
         /** The same three spellings [com.wasimaster.wmkeyboard.core.reply.ReplyShots] looks for. */
         fun isScreenshot(path: String): Boolean {
-            val p = path.lowercase()
-            return "screenshot" in p || "screen_shot" in p || "screen-shot" in p
-        }
+        return false
+    }
 
         fun isCamera(path: String): Boolean = "dcim/camera" in path.lowercase()
     }

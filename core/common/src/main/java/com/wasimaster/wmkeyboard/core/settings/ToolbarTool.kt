@@ -405,6 +405,9 @@ val RemovedCustomTools: Set<ToolbarTool> = setOf(
     ToolbarTool.GIF,
     ToolbarTool.STICKER,
     ToolbarTool.VOICE,
+    ToolbarTool.CAMERA,
+    ToolbarTool.WEATHER,
+    ToolbarTool.CALENDAR,
 )
 
 fun isSupportedTool(tool: ToolbarTool): Boolean = when {

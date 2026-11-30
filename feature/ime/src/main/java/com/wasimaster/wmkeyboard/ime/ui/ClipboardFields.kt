@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -211,6 +210,10 @@ import com.wasimaster.wmkeyboard.ime.NotesLogic
 import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.core.theme.FrostSurface
 import com.wasimaster.wmkeyboard.ime.R
+import com.wasimaster.wmkeyboard.ime.ui.kit.KitIconButton
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderRow
+import com.wasimaster.wmkeyboard.ime.ui.kit.PanelMetrics
+import com.wasimaster.wmkeyboard.ime.ui.kit.panelHeaderField
 import com.wasimaster.wmkeyboard.ime.clipOcrAvailable
 import com.wasimaster.wmkeyboard.core.tools.PhotoTranslate
 import com.wasimaster.wmkeyboard.core.ui.DisabledReason
@@ -2603,7 +2606,7 @@ private fun ClipClearQuestion(
         val kb = LocalKbTheme.current
         Surface(
             shape = kb.menuShape(),
-            color = kb.popupFill(FrostSurface.MENUS),
+            color = kb.popupFill(FrostSurface.MENUS, onPane = false),
             border = kb.popupSurfaceBorder(),
             shadowElevation = elevationFor(kb.menuShapeKind, 6.dp),
             modifier = Modifier
@@ -2697,7 +2700,7 @@ internal fun PanelUndoBar(
             SwipeToDeleteCard(onDelete = onDismiss) {
                 Surface(
                     shape = kb.menuShape(),
-                    color = kb.popupFill(FrostSurface.MENUS),
+                    color = kb.popupFill(FrostSurface.MENUS, onPane = false),
                     border = kb.popupSurfaceBorder(),
                     shadowElevation = elevationFor(kb.menuShapeKind, 6.dp),
                     modifier = Modifier
@@ -3177,7 +3180,7 @@ private fun ClipFloatButton(icon: ImageVector, description: String, enabled: Boo
     IconHint(description) {
         Surface(
             shape = CircleShape,
-            color = kb.popupFill(FrostSurface.MENUS),
+            color = kb.popupFill(FrostSurface.MENUS, onPane = false),
             border = kb.popupSurfaceBorder(),
             shadowElevation = elevationFor(kb.menuShapeKind, 4.dp),
             modifier = Modifier
@@ -3240,13 +3243,7 @@ internal fun ClipboardSearchPanel(
     )
     Column(modifier = modifier) {
         val focused = state.focusedIndex(FocusRegion.SEARCH)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .padding(start = 4.dp, end = 8.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        PanelHeaderRow {
             // The back button stays where the header had it (#612), and
             // closes the search, instead of the panel's back going and a ✕
             // turning up inside the far end of the pill.
@@ -3255,7 +3252,6 @@ internal fun ClipboardSearchPanel(
                 description = stringResource(R.string.ime_clipboard_search_clear_desc),
                 active = false,
                 onClick = callbacks.onSearchToggle,
-                modifier = Modifier.padding(end = 4.dp),
             )
             ClipboardSearchField(
                 state = state,
@@ -3263,15 +3259,13 @@ internal fun ClipboardSearchPanel(
                 filterOn = session.filtersOpen.value || session.filtered,
                 onFilter = { session.filtersOpen.value = !session.filtersOpen.value },
                 showClose = false,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRing(focused == 0, RoundedCornerShape(18.dp)),
+                modifier = panelHeaderField()
+                    .focusRing(focused == 0, LocalKbTheme.current.cardShape()),
             )
             ClipRegexButton(
                 on = session.regex,
                 focused = focused == 1,
                 onClick = callbacks.actions.onRegexToggle,
-                modifier = Modifier.padding(start = 6.dp),
             )
             ClipPatternsButton(
                 state = state,
@@ -3282,7 +3276,10 @@ internal fun ClipboardSearchPanel(
                 modifier = Modifier.padding(start = 2.dp),
             )
             // How many clips the search and the filter leave (#612), and note passages (#1104).
-            ClipCountText(session.shownItems.size + session.notePassages.size, Modifier.padding(start = 8.dp))
+            ClipCountText(
+                session.shownItems.size + session.notePassages.size,
+                Modifier.padding(start = PanelMetrics.RowInset, end = PanelMetrics.HeaderInset),
+            )
         }
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             ClipboardListField(state, session, callbacks, searchPage = true)
@@ -4824,7 +4821,7 @@ internal fun ClipEditDialog(
     Box(modifier = modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
         Surface(
             shape = kb.menuShape(),
-            color = kb.popupFill(FrostSurface.MENUS),
+            color = kb.popupFill(FrostSurface.MENUS, onPane = false),
             border = kb.popupSurfaceBorder(),
             shadowElevation = elevationFor(kb.menuShapeKind, 4.dp),
             modifier = Modifier.fillMaxSize(),
@@ -4898,20 +4895,15 @@ internal fun ClipEditDialog(
                         val name = stringResource(
                             if (edit.tags) R.string.ime_clip_edit_save_and_edit_desc else R.string.ime_clip_edit_save_and_tags_desc,
                         )
-                        IconHint(name) {
-                            IconButton(
-                                onClick = actions.onEditSwitch,
-                                enabled = savable,
-                                modifier = Modifier.size(36.dp).focusRing(focused == 2, CircleShape),
-                            ) {
-                                Icon(
-                                    if (edit.tags) Icons.Outlined.Edit else Icons.Outlined.Sell,
-                                    contentDescription = name,
-                                    tint = kb.popupText.copy(alpha = if (savable) 1f else 0.4f),
-                                    modifier = Modifier.size(19.dp),
-                                )
-                            }
-                        }
+                        KitIconButton(
+                            if (edit.tags) Icons.Outlined.Edit else Icons.Outlined.Sell,
+                            name,
+                            onClick = actions.onEditSwitch,
+                            iconSize = 19.dp,
+                            tint = kb.popupText.copy(alpha = if (savable) 1f else 0.4f),
+                            enabled = savable,
+                            focused = focused == 2,
+                        )
                     }
                 }
                 // The tags other clips already carry, a press away (#612),
@@ -5405,7 +5397,7 @@ internal fun ClipCombineDialog(
     Box(modifier = modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
         Surface(
             shape = kb.menuShape(),
-            color = kb.popupFill(FrostSurface.MENUS),
+            color = kb.popupFill(FrostSurface.MENUS, onPane = false),
             border = kb.popupSurfaceBorder(),
             shadowElevation = elevationFor(kb.menuShapeKind, 4.dp),
             modifier = Modifier.fillMaxSize(),
