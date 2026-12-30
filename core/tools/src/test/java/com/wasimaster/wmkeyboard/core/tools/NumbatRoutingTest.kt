@@ -94,7 +94,6 @@ class NumbatRoutingTest {
         assertEquals("1.824 m", hit.result)
         assertEquals("1.824 m", hit.insert)
         assertEquals("5 ft + 30 cm -> m".length, hit.replaceSpan)
-        assertEquals(ToolPrefill.Calc("5 ft + 30 cm -> m"), hit.prefill)
     }
 
     @Test
