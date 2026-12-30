@@ -39,7 +39,6 @@ internal val ToolAppIcons: Map<ToolbarTool, Int> = mapOf(
     ToolbarTool.GRAMMAR to R.mipmap.ic_tool_app_grammar,
     ToolbarTool.WIKIPEDIA to R.mipmap.ic_tool_app_wikipedia,
     ToolbarTool.SYMBOLS to R.mipmap.ic_tool_app_symbols,
-    ToolbarTool.CALCULATOR to R.mipmap.ic_tool_app_calculator,
     ToolbarTool.UNIT_CONVERT to R.mipmap.ic_tool_app_unit_convert,
     ToolbarTool.CURRENCY to R.mipmap.ic_tool_app_currency,
     ToolbarTool.QR_GEN to R.mipmap.ic_tool_app_qr_gen,
