@@ -208,20 +208,15 @@ val channelManifests = listOfNotNull(
     "src/nolocation/AndroidManifest.xml".takeIf { noLocation },
 )
 
-// Every interface language the repo has a translation for, as BCP-47 tags
-// ("en,ar,bn,…,zh-CN"), read off the res/values-xx folders so the in-app
-// picker cannot drift from what is actually translated. English is the
-// unqualified res/values (see resources.properties).
-val translatedLocales: String = run {
-    val folder = Regex("values-([a-z]{2,3})(?:-r([A-Z]{2}))?")
-    val tags = file("src/main/res").listFiles().orEmpty().mapNotNull { dir ->
-        val match = folder.matchEntire(dir.name) ?: return@mapNotNull null
-        if (!File(dir, "strings.xml").isFile) return@mapNotNull null
-        val (language, region) = match.destructured
-        if (region.isEmpty()) language else "$language-$region"
-    }
-    (listOf("en") + tags.sorted()).joinToString(",")
-}
+// The interface languages this build ships: English and Arabic, the two the
+// app is read in. It used to be every language the repo had a translation for,
+// read off the res/values-xx folders; the other translations stay in the tree
+// (upstream keeps adding to them, and deleting them would turn every upstream
+// pull into a conflict) but no variant packages them, because the locale
+// filter below keeps them, and the dependencies' own translations, out of the
+// APK. This list is the one place the interface languages are decided.
+val interfaceLocales: List<String> = listOf("en", "ar")
+val interfaceLocalesCsv: String = interfaceLocales.joinToString(",")
 
 // Sideload packaging. With `-Pwmkb.splitApks=true`, assemble<Variant> emits one
 // APK per ABI plus a universal fallback instead of a single fat APK — the
@@ -352,29 +347,26 @@ android {
         // Diagnostic builds only — see the same field in :core:config, which is
         // the copy DebugLog reads. Mirrored here for the app-package screens.
         buildConfigField("Boolean", "ENABLE_CRASH_SCREEN", "${flag("wmkb.enableCrashScreen", "WMKB_ENABLE_CRASH_SCREEN")}")
-        // How many interface languages the `intl` build adds to English, for the
-        // English-only build's App language row to name when it offers them.
-        buildConfigField("int", "TRANSLATED_LANGUAGE_COUNT", "${translatedLocales.split(',').size - 1}")
+        // How many interface languages the app offers besides English, for the
+        // App language row to name when it lists them.
+        buildConfigField("int", "TRANSLATED_LANGUAGE_COUNT", "${interfaceLocales.size - 1}")
     }
 
     // Interface languages, the words the app shows rather than the ones it
-    // types. The translations recovered from Play weigh ~39 MB, and because
-    // resources.arsc is stored uncompressed that lands on every APK whole,
-    // which roughly doubles the English build. So on GitHub the choice is the
-    // downloader's:
-    // - intl: English plus the 48 translated languages.
-    // - en:   English only, which is what every build before 0.5.10 was.
-    // Nothing else differs. Same applicationId, same signing key and same
-    // versionCode, so either one installs over the other as a plain update and
-    // no setting is lost in the move.
+    // types: English and Arabic, and nothing else (see [interfaceLocales]
+    // above). The translations recovered from Play weigh ~39 MB, and because
+    // resources.arsc is stored uncompressed that landed on every APK whole,
+    // which roughly doubled the English build; a language the app is not read
+    // in is filtered out of the resources instead of shipped, and stays in the
+    // tree so upstream's copies of it keep merging.
     //
-    // The two stores each take one. Play gets `en`: it translates the app
-    // strings itself and injects them into the bundle at upload, which is
-    // where the repo's translations came from in the first place, so an `intl`
-    // bundle would only hand Play its own output back. F-Droid gets `intl`:
-    // it ships one APK to everybody and nothing downstream of the build adds a
-    // language, so the APK is the only place its users can get them from.
-    // See the store aliases near the bottom of this file.
+    // Both flavours now ship the same interface languages. They still differ
+    // in where a missing one comes from: `en` can fetch a language pack from
+    // its release on Android 11 and up (LANGUAGE_PACKS), and `intl` ships what
+    // it has. Nothing else differs. Same applicationId, same signing key and
+    // same versionCode, so either one installs over the other as a plain
+    // update and no setting is lost in the move. See the store aliases near
+    // the bottom of this file.
     flavorDimensions += "languages"
 
     productFlavors {
@@ -382,23 +374,19 @@ android {
         //
         // APP_LOCALES is what the in-app language picker (About, and the first
         // wizard page) offers, so it must name only languages this install can
-        // actually show. `en` on Play still gets the full list: Play injects
-        // its translations into the bundle at upload, and Android 13+ fetches
-        // the language split when the app language changes. So does `en` on
-        // GitHub, the standard build: it fetches each language as a pack from
-        // its release (LANGUAGE_PACKS), on Android 11 and up. The offline
-        // build's `en` takes the same packs, imported from a file.
+        // actually show: [interfaceLocales] in both flavours. `en` on GitHub
+        // can additionally fetch a language pack from its release
+        // (LANGUAGE_PACKS), and the offline build's `en` imports the same
+        // packs from a file.
         create("intl") {
             dimension = "languages"
-            buildConfigField("String", "APP_LOCALES", "\"$translatedLocales\"")
+            buildConfigField("String", "APP_LOCALES", "\"$interfaceLocalesCsv\"")
             buildConfigField("Boolean", "LANGUAGE_PACKS", "false")
         }
         create("en") {
             dimension = "languages"
-            val packs = githubChannel
-            val shipped = if (playStoreChannel || packs) translatedLocales else "en"
-            buildConfigField("String", "APP_LOCALES", "\"$shipped\"")
-            buildConfigField("Boolean", "LANGUAGE_PACKS", "$packs")
+            buildConfigField("String", "APP_LOCALES", "\"$interfaceLocalesCsv\"")
+            buildConfigField("Boolean", "LANGUAGE_PACKS", "$githubChannel")
         }
     }
 
@@ -1252,16 +1240,14 @@ androidComponents {
         // single androidResources block, which cannot vary per flavour, or
         // from the variant, which can.
         //
-        // "en" keeps the unqualified res/values, which is the English one, and
-        // drops every values-xx alongside it. That takes the translations of
-        // the dependencies with it, so the saving is a little larger than the
-        // app's own strings account for. Nothing filters the `intl` variant:
-        // it packages whatever values-xx the merge produced.
-        if (variant.productFlavors.any { (dimension, flavor) ->
-                dimension == "languages" && flavor == "en"
-            }
-        ) {
-            variant.androidResources.localeFilters.set(setOf("en"))
+        // Every variant ships [interfaceLocales] and nothing else. That keeps
+        // the unqualified res/values, which is the English one, and values-ar
+        // beside it, and drops every other values-xx, the dependencies' own
+        // translations (AndroidX and the rest carry dozens) included, so the
+        // saving is larger than the app's own strings account for. It is what
+        // makes the translations still in the tree cost nothing.
+        if (variant.productFlavors.any { (dimension, _) -> dimension == "languages" }) {
+            variant.androidResources.localeFilters.set(interfaceLocales.toSet())
         }
     }
 }
