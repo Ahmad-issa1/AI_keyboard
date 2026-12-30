@@ -208,7 +208,6 @@ object IconDefaults {
         ToolbarTool.GRAMMAR -> Icons.AutoMirrored.Outlined.FactCheck
         ToolbarTool.WIKIPEDIA -> Icons.Outlined.Public
         ToolbarTool.SYMBOLS -> Icons.Outlined.Functions
-        ToolbarTool.CALCULATOR -> Icons.Outlined.Calculate
         ToolbarTool.UNIT_CONVERT -> Icons.Outlined.SwapHoriz
         ToolbarTool.CURRENCY -> Icons.Outlined.CurrencyExchange
         ToolbarTool.QR_GEN -> Icons.Outlined.QrCode2

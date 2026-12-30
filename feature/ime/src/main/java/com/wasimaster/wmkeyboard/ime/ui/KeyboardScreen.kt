@@ -10487,7 +10487,6 @@ internal fun toolLabelRes(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.GRAMMAR -> R.string.ime_tool_grammar
     ToolbarTool.WIKIPEDIA -> R.string.ime_tool_wikipedia
     ToolbarTool.SYMBOLS -> R.string.ime_tool_symbols
-    ToolbarTool.CALCULATOR -> R.string.ime_tool_calculator
     ToolbarTool.UNIT_CONVERT -> R.string.ime_tool_unit_convert
     ToolbarTool.CURRENCY -> R.string.ime_tool_currency
     ToolbarTool.QR_GEN -> R.string.ime_tool_qr_gen
@@ -10635,7 +10634,6 @@ private fun toolActive(tool: ToolbarTool, state: KeyboardUiState): Boolean = whe
     ToolbarTool.GRAMMAR -> state.panel == PanelMode.GRAMMAR
     ToolbarTool.WIKIPEDIA -> state.panel == PanelMode.WIKIPEDIA
     ToolbarTool.SYMBOLS -> state.panel == PanelMode.SYMBOLS
-    ToolbarTool.CALCULATOR -> state.panel == PanelMode.CALCULATOR
     ToolbarTool.UNIT_CONVERT -> state.panel == PanelMode.UNIT_CONVERT
     ToolbarTool.CURRENCY -> state.panel == PanelMode.CURRENCY
     ToolbarTool.QR_GEN -> state.panel == PanelMode.QR_GEN
@@ -16452,7 +16450,7 @@ private fun PageDots(count: Int, current: Int) {
  * hopping to another tool mid-use — sensors, reference views, converters.
  */
 private val FullBleedPanels = setOf(
-    PanelMode.OCR, PanelMode.QR_SCAN, PanelMode.DOC_SCAN, PanelMode.CALCULATOR, PanelMode.CURRENCY,
+    PanelMode.OCR, PanelMode.QR_SCAN, PanelMode.DOC_SCAN, PanelMode.CURRENCY,
     PanelMode.UNIT_CONVERT, PanelMode.CALENDAR, PanelMode.AI,
     PanelMode.TRANSLATE, PanelMode.WEB_SEARCH, PanelMode.IMAGE_SEARCH,
     PanelMode.DICTIONARY, PanelMode.SYMBOLS, PanelMode.MEDIA_CONTROL, PanelMode.KDE_CONNECT,
@@ -16712,7 +16710,6 @@ internal val LocalToolFloat = androidx.compose.runtime.staticCompositionLocalOf<
 
 /** The tool a panel can pop out into a floating box as, or null (#1240). */
 internal fun floatingToolFor(panel: PanelMode): ToolbarTool? = when (panel) {
-    PanelMode.CALCULATOR -> ToolbarTool.CALCULATOR
     PanelMode.UNIT_CONVERT -> ToolbarTool.UNIT_CONVERT
     PanelMode.CURRENCY -> ToolbarTool.CURRENCY
     PanelMode.CLOCK -> ToolbarTool.CLOCK
@@ -18278,19 +18275,6 @@ private fun KeyboardBody(
                         )
                     }
                 }
-                // With its math pages as tabs in the header (#1574).
-                PanelMode.CALCULATOR -> CalculatorTool(
-                    state,
-                    onClose = { onPanelChange(PanelMode.CALCULATOR) },
-                    onInsert = onToolInsert,
-                    converter = converter,
-                    onSearchToggle = toolHold.onUnicodeSearchToggle,
-                )
-                // The converters open at the calculator's height too (#665): their
-                // keypad is the flexible part and shrinks to fit under the unit
-                // rows, the way the calculator's does under its functions.
-                // As two tabs of one panel when asked (#1268): the tabs take the
-                // title's place in the header.
                 PanelMode.UNIT_CONVERT -> FullBleedTool(
                     state,
                     if (converterTabsShown(state.settings)) "" else stringResource(R.string.ime_unit_convert_title),
@@ -28466,9 +28450,9 @@ private fun numericPadActive(state: KeyboardUiState): Boolean =
         // A digits-only pad is about the *app's* field. While one of the
         // keyboard's own fields has the keys, that field decides what they
         // are — a search box on a phone-number field still needs letters.
-        // The two numeric ones are the exception: their keypads are digits.
+        // The numeric one is the exception: its keypad is digits.
         state.captureTarget().let {
-            it == null || it == CaptureTarget.CALC || it == CaptureTarget.CALC_SHEET || it == CaptureTarget.CONVERTER
+            it == null || it == CaptureTarget.CONVERTER
         }
 
 
@@ -29205,7 +29189,7 @@ private fun keyRowsUnderPanelRaised(state: KeyboardUiState): Boolean = when (sta
     null -> clipboardStacked(state)
     // Their own keypads type into them; the key rows come up only while the
     // focus switch has sent the keys to the app's field (#665).
-    CaptureTarget.CALC, CaptureTarget.CALC_SHEET, CaptureTarget.CONVERTER -> state.captureHandedToApp
+    CaptureTarget.CONVERTER -> state.captureHandedToApp
     CaptureTarget.WORD_SPELL -> false
     // The emoji and clipboard panels reroute their search pills;
     // the rest are only ever up with their own panel open.
