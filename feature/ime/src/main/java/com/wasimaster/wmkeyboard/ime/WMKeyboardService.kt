@@ -646,8 +646,6 @@ import com.wasimaster.wmkeyboard.core.tools.ImageResult
 import com.wasimaster.wmkeyboard.core.tools.KlipyClient
 import com.wasimaster.wmkeyboard.core.tools.MathSheetDoc
 import com.wasimaster.wmkeyboard.core.tools.MediaCategories
-import com.wasimaster.wmkeyboard.ime.calc.CalcSheetAction
-import com.wasimaster.wmkeyboard.ime.calc.CalcSheetController
 import com.wasimaster.wmkeyboard.core.tools.MediaCategory
 import com.wasimaster.wmkeyboard.core.tools.MediaCategoryCache
 import com.wasimaster.wmkeyboard.core.aichat.AiChatMessage
@@ -9676,7 +9674,6 @@ open class WMKeyboardService : InputMethodService() {
 
     /** The panel a floating tool runs. */
     private fun appletPanelFor(tool: ToolbarTool): PanelMode? = when (tool) {
-        ToolbarTool.CALCULATOR -> PanelMode.CALCULATOR
         ToolbarTool.UNIT_CONVERT -> PanelMode.UNIT_CONVERT
         ToolbarTool.CURRENCY -> PanelMode.CURRENCY
         ToolbarTool.CLOCK -> PanelMode.CLOCK
@@ -10739,9 +10736,6 @@ open class WMKeyboardService : InputMethodService() {
         // Whatever word was being followed, its field is gone or its text has
         // changed under it; nothing about it can be trusted from here.
         revision = null
-        // A sum typed on the last field's keypad was about its number. A
-        // restart is the same field, and the sum lives only in the keyboard.
-        if (!restarting) closeKeypadSum(refresh = false)
         // An action the last field asked for is not this one's. A field that
         // speaks the protocol is asked for its own: the launcher answers the
         // support probe with the action, and the one it may have sent while
@@ -11966,17 +11960,6 @@ open class WMKeyboardService : InputMethodService() {
         if (undoCaretSnapBack(newSelStart, newSelEnd)) return
         expectedSelStart = newSelStart
         expectedSelEnd = newSelEnd
-        // The keys of a keypad sum never reach the field, so an update while
-        // one is open is the field moving on its own: a tap elsewhere, a
-        // selection, the app rewriting the number. The sum holds only while its
-        // number still sits in front of a collapsed caret. Late echoes of the
-        // digit typed just before the operator pass this, since that digit
-        // ends the number.
-        keypadSum?.let { sum ->
-            val still = newSelStart == newSelEnd &&
-                currentInputConnection?.getTextBeforeCursor(sum.operand.length, 0)?.toString() == sum.operand
-            if (!still) closeKeypadSum()
-        }
         recentEchoOwed = false
         // The stacked strip shows words on both sides of the caret, so every
         // move of it, a tap in the text included, re-reads them.
@@ -12799,8 +12782,6 @@ open class WMKeyboardService : InputMethodService() {
         keyboardVisible = false
         // A continuation asked for in the closing field has nowhere to go.
         clearAiSuggest()
-        // Nor does a keypad sum: the keys it was waiting on are gone.
-        closeKeypadSum(refresh = false)
         // A speed test under way when the keyboard goes has nobody watching it.
         if (speedTestDelegate.isInitialized()) speedTest.cancel()
         // And a remote's connection to a TV, which the next field may never want.
@@ -13791,9 +13772,6 @@ open class WMKeyboardService : InputMethodService() {
         duetWord.active && duetShownGeneration != duetGeneration && duetJob?.isActive == true
 
     private fun handleKey(key: Key) {
-        // A sum on a number field's keypad takes its keys before anything else
-        // sees them: they are the keyboard's, not the field's. See [KeypadSum].
-        if (keypadSumTakes(key)) return
         // Before the key runs: a space must find the rejection already
         // recorded, or it corrects the restored word straight back.
         if (!key.action.deletesBackward()) settlePendingUndoOnKey(key.action)
@@ -15241,9 +15219,6 @@ open class WMKeyboardService : InputMethodService() {
         // know the character the new one lands *after* — which, with a caret,
         // is the one before the caret and not the last one in the buffer.
         val insert = when (target) {
-            CaptureTarget.CALC -> mapCalcChars(text)
-            // A formula's name is words: its hyphen stays one.
-            CaptureTarget.CALC_SHEET -> if (state.toolText.calcSheet?.naming != null) text else mapCalcChars(text)
             CaptureTarget.CONVERTER -> converterInsert(before, text)
             CaptureTarget.EMOJI_SEARCH, CaptureTarget.MEDIA_SEARCH ->
                 fixedLayoutContextualVowel(text, before.text.getOrNull(before.at - 1))
@@ -15352,7 +15327,7 @@ open class WMKeyboardService : InputMethodService() {
     private fun captureSequenceRule(state: KeyboardUiState, target: CaptureTarget, before: CaretText, text: String): Boolean {
         val rules = state.layouts.sequenceRules ?: return false
         if (!rules.mayFire(text) || typingMultitapStep || before.hasSelection) return false
-        if (target == CaptureTarget.CALC || target == CaptureTarget.CALC_SHEET || target == CaptureTarget.CONVERTER) return false
+        if (target == CaptureTarget.CONVERTER) return false
         val edit = rules.edit(before.text.substring(0, before.at), text) ?: return false
         val start = before.at - edit.delete
         val after = CaretText(before.text.substring(0, start) + edit.text + before.text.substring(before.at), start + edit.text.length)
@@ -15800,11 +15775,6 @@ open class WMKeyboardService : InputMethodService() {
             CaptureTarget.DICTIONARY_SEARCH -> onDictionaryLookup(state.dictionaryQuery)
             // The results are live; Enter has nothing to run.
             CaptureTarget.UNICODE_SEARCH -> Unit
-            // Enter in the calculator is the `=` key. Only when no focus ring
-            // is up — [handlePanelNavKey] consumes Enter first while one is.
-            CaptureTarget.CALC -> calcEvaluate()
-            // The next line of the equation page, or a formula's name kept.
-            CaptureTarget.CALC_SHEET -> calcSheetTool.on(CalcSheetAction.Enter)
             // The converters convert live; Enter has nothing to run.
             CaptureTarget.CONVERTER -> Unit
             CaptureTarget.MEDIA_SEARCH ->
@@ -15937,10 +15907,6 @@ open class WMKeyboardService : InputMethodService() {
     private fun captureLineStep(up: Boolean, extend: Boolean): Boolean {
         val state = _uiState.value
         val target = state.captureTarget() ?: return false
-        if (target == CaptureTarget.CALC_SHEET && !extend && state.toolText.calcSheet?.naming == null) {
-            calcSheetTool.on(CalcSheetAction.MoveLine(if (up) -1 else 1))
-            return true
-        }
         val before = state.captureCaretText()
         if (target == CaptureTarget.WORD_SPELL || before == null || '\n' !in before.text) {
             return onCaptureCaretToEdge(end = !up, extend = extend)
@@ -16377,8 +16343,6 @@ open class WMKeyboardService : InputMethodService() {
             CaptureTarget.PLUGIN -> pluginInputEdit { text }
             CaptureTarget.FIND_QUERY, CaptureTarget.FIND_REPLACEMENT -> findReplaceEdit { text }
             CaptureTarget.LEARN_EDIT -> learnEdit { text }
-            CaptureTarget.CALC -> calcEdit { text }
-            CaptureTarget.CALC_SHEET -> calcSheetTool.onText(text)
             CaptureTarget.CONVERTER -> converterEdit { text }
             // One line per answer: a newline would end the field, and Enter
             // already means "next".
@@ -18994,20 +18958,6 @@ open class WMKeyboardService : InputMethodService() {
     }
 
     private fun onDelete() {
-        // Backspace in a keypad sum edits the sum, which is not in the field.
-        // Past its operator the sum is gone and the number it began from is
-        // back to being what the field holds.
-        // A panel opened over the keys since has fields of its own, and the
-        // sum does not survive it.
-        keypadSum?.let { sum ->
-            if (_uiState.value.panel != PanelMode.NONE) {
-                closeKeypadSum()
-            } else {
-                val left = sum.backspace()
-                if (left == null) closeKeypadSum() else showKeypadSum(left)
-                return
-            }
-        }
         glueNextWord = false
         // A word being corrected is not finished: the all-thumbs-up pause
         // waits for the next letter before it types anything (#676).
@@ -19125,7 +19075,7 @@ open class WMKeyboardService : InputMethodService() {
         val state = _uiState.value
         val raw = super.getCurrentInputConnection()
         if (trackingDeletion || raw == null || !state.settings.suggestionStrip.undoDeleteChip ||
-            state.secureField || state.captureTarget() != null || keypadSum != null || isNullField()
+            state.secureField || state.captureTarget() != null || isNullField()
         ) {
             delete()
             return
@@ -19153,7 +19103,7 @@ open class WMKeyboardService : InputMethodService() {
         val state = _uiState.value
         val raw = super.getCurrentInputConnection()
         if (trackingDeletion || raw == null || !state.settings.suggestionStrip.undoDeleteChip ||
-            state.secureField || state.captureTarget() != null || keypadSum != null || isNullField()
+            state.secureField || state.captureTarget() != null || isNullField()
         ) {
             delete()
             return
@@ -23191,7 +23141,6 @@ open class WMKeyboardService : InputMethodService() {
                 )
                 PanelMode.TOOLBOX -> it.copy(toolboxView = s.toolboxView)
                 PanelMode.APP_LAUNCHER -> it.copy(launcherView = s.launcherView, launcherDetail = s.launcherDetail)
-                PanelMode.CALCULATOR -> it.copy(calcExpression = s.calcExpression)
                 PanelMode.UNIT_CONVERT, PanelMode.CURRENCY -> it.copy(converterValue = s.converterValue)
                 PanelMode.TRANSLATE -> it.copy(
                     // What it was typing into the field (#1624) is finished with.
@@ -26451,11 +26400,10 @@ open class WMKeyboardService : InputMethodService() {
         // is not a text class sets it, so that test kept these chips off in the
         // very fields they were made for. The app's own no-suggestions request
         // is a text flag and means nothing on a number class. A PIN is still
-        // left out. While a keypad sum is open the strip is its answer's, and
-        // the snippets come back once the sum is done ([closeKeypadSum]).
+        // left out.
         if (state.fieldKind.isNumericPad && state.panel == PanelMode.NONE) {
             // A PIN box gets none, and takes down any a field before it left (#1404).
-            publishSnippetOffer(if (keypadSum != null || snippetChipsBarred(state)) null else keypadSnippetOffer(state))
+            publishSnippetOffer(if (snippetChipsBarred(state)) null else keypadSnippetOffer(state))
             return
         }
         // The chip needs a strip to sit on, so a field that asked for a quiet
@@ -31149,116 +31097,6 @@ open class WMKeyboardService : InputMethodService() {
     private var smartMutedAfter: String? = null
 
     /**
-     * The sum being typed on a number field's keypad, or null. The field
-     * cannot hold the operators, so the keyboard does; see [KeypadSum].
-     */
-    private var keypadSum: KeypadSum? = null
-
-    /**
-     * Whether an operator typed now may start a [KeypadSum]: a number field
-     * that is not a PIN, nothing over the keys, and the calc chip switched on.
-     * A phone pad is left alone, since its * and - are part of what is dialled.
-     */
-    private fun keypadSumsAllowed(state: KeyboardUiState): Boolean =
-        state.fieldKind == FieldKind.NUMBER && !state.secureField && state.panel == PanelMode.NONE &&
-            state.settings.smartSuggestions && state.settings.smartCalc
-
-    /** Whether the focused number field takes a fraction, or already holds one. */
-    private fun keypadSumDecimals(sum: KeypadSum): Boolean {
-        val type = currentInputEditorInfo?.inputType ?: return true
-        return type and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0 || sum.operand.any { it == '.' || it == ',' }
-    }
-
-    private fun showKeypadSum(sum: KeypadSum) {
-        keypadSum = sum
-        val settings = _uiState.value.settings
-        val hit = sum.hit(settings.calcDegrees, settings.calcPrecision, keypadSumDecimals(sum))
-        if (_uiState.value.smart != hit) _uiState.update { it.copy(smart = hit) }
-        // The keypad's snippet chips sit first on the strip and would hide the
-        // answer; they step aside for as long as the sum is open (#1020).
-        if (_uiState.value.snippetOffers != null) publishSnippetOffer(null)
-    }
-
-    /**
-     * Lets the sum go; the number it started from stays in the field. With
-     * [refresh] the keypad's snippet chips come back; a field that is closing
-     * or being swapped for another has its own refresh coming.
-     */
-    private fun closeKeypadSum(refresh: Boolean = true) {
-        if (keypadSum == null) return
-        keypadSum = null
-        if (_uiState.value.smart?.kind == SmartSuggest.Kind.CALC) _uiState.update { it.copy(smart = null) }
-        if (refresh) refreshSnippetOffer(_uiState.value)
-    }
-
-    /**
-     * Types the sum's answer in place of the number it started from. Nothing
-     * is replaced if that number is no longer in front of the caret: the
-     * field changed under the sum, and the answer is about text that is gone.
-     */
-    private fun applyKeypadSum() {
-        val sum = keypadSum ?: return
-        val settings = _uiState.value.settings
-        val answer = sum.answer(settings.calcDegrees, settings.calcPrecision, keypadSumDecimals(sum))
-        closeKeypadSum()
-        val ic = currentInputConnection ?: return
-        if (answer == null || answer.insert == sum.operand) return
-        if (ic.getTextBeforeCursor(sum.operand.length, 0)?.toString() != sum.operand) return
-        ic.beginBatchEdit()
-        ic.deleteSurroundingText(sum.operand.length, 0)
-        ic.commitText(answer.insert, 1)
-        ic.endBatchEdit()
-    }
-
-    /**
-     * Routes [key] into the keypad sum, or starts one. True when the key went
-     * to the sum and must not reach the field. An operator typed right after a
-     * number starts it; digits, points and more operators extend it; = and
-     * Enter take the answer, and so does any other character, which then goes
-     * on to the field after it. Space has nothing to add to a sum and is
-     * swallowed rather than ending it.
-     */
-    private fun keypadSumTakes(key: Key): Boolean {
-        val state = _uiState.value
-        val sum = keypadSum
-        if (sum == null) {
-            if (key.action != KeyAction.Text || key.multitap.isNotEmpty() || !keypadSumsAllowed(state)) return false
-            val output = keyOutput(key, state)
-            if (!KeypadSum.startsSum(output)) return false
-            if (expectedSelStart >= 0 && expectedSelStart != expectedSelEnd) return false
-            val ic = currentInputConnection ?: return false
-            val before = ic.getTextBeforeCursor(KeypadSum.LOOKBEHIND, 0)?.toString() ?: return false
-            val operand = KeypadSum.operandBefore(before) ?: return false
-            showKeypadSum(KeypadSum(operand, output))
-            return true
-        }
-        if (state.panel != PanelMode.NONE) return false
-        return when (key.action) {
-            KeyAction.Text -> {
-                val output = keyOutput(key, state)
-                if (output == "=") {
-                    applyKeypadSum()
-                    return true
-                }
-                val longer = sum.append(output)
-                if (longer != null) {
-                    showKeypadSum(longer)
-                    true
-                } else {
-                    applyKeypadSum()
-                    false
-                }
-            }
-            KeyAction.Space -> true
-            KeyAction.Enter, KeyAction.Newline, KeyAction.EditorAction -> {
-                applyKeypadSum()
-                true
-            }
-            else -> false
-        }
-    }
-
-    /**
      * What a chip's gear took out of the field on its way into the tool, and
      * where that left the caret (-1 until the delete's own echo says). The
      * first backspace while the caret is still there puts the text back
@@ -31347,16 +31185,6 @@ open class WMKeyboardService : InputMethodService() {
         // And for the AI continuation, which waits for the typing to rest.
         scheduleAiSuggest()
         val state = _uiState.value
-        // A keypad sum is not in the field, so there is nothing to read: its
-        // chip is drawn from the sum, and a number field's quiet strip does not
-        // take it down. A panel opening over the keys does.
-        keypadSum?.let { sum ->
-            if (keypadSumsAllowed(state)) {
-                showKeypadSum(sum)
-                return
-            }
-            closeKeypadSum()
-        }
         val enabled = state.settings.smartSuggestions &&
             !state.secureField && !state.fieldNoSuggestions &&
             state.panel == PanelMode.NONE &&
@@ -31984,13 +31812,6 @@ open class WMKeyboardService : InputMethodService() {
      */
     fun onSmartSuggestionTapped() {
         val hit = _uiState.value.smart ?: return
-        // A keypad sum's chip: its answer replaces the number it started from,
-        // once that number is checked to still be there.
-        if (keypadSum != null) {
-            vibrate()
-            applyKeypadSum()
-            return
-        }
         // A link chip has nothing to type; its face opens the panel on receiving (#729).
         if (hit.kind == SmartSuggest.Kind.SEND_LINK) {
             onSmartSuggestionOpen()
@@ -32020,8 +31841,6 @@ open class WMKeyboardService : InputMethodService() {
 
     /** The part of a sum's chip with its other answer: the same tap, with that text and span. */
     fun onSmartOtherTapped() {
-        // A keypad sum is not in the field, and its chip has no other answer.
-        if (keypadSum != null) return
         val hit = _uiState.value.smart ?: return
         val other = hit.other ?: return
         typeSmartAnswer(hit, other.insert, other.replaceSpan)
@@ -32142,9 +31961,6 @@ open class WMKeyboardService : InputMethodService() {
      */
     fun onSmartSuggestionOpen() {
         val hit = _uiState.value.smart ?: return
-        // A keypad sum goes to the Calculator whole: the hit's span is the
-        // number in the field, and its prefill the sum the keyboard was holding.
-        keypadSum = null
         if (hit.kind == SmartSuggest.Kind.CONTACT) {
             startContactAction(hit, message = true)
             return
@@ -40536,7 +40352,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.GRAMMAR -> onPanelChange(PanelMode.GRAMMAR)
             ToolbarTool.WIKIPEDIA -> onPanelChange(PanelMode.WIKIPEDIA)
             ToolbarTool.SYMBOLS -> onPanelChange(PanelMode.SYMBOLS)
-            ToolbarTool.CALCULATOR -> onPanelChange(PanelMode.CALCULATOR)
             ToolbarTool.UNIT_CONVERT -> onPanelChange(PanelMode.UNIT_CONVERT)
             ToolbarTool.CURRENCY -> onPanelChange(PanelMode.CURRENCY)
             ToolbarTool.QR_GEN -> onPanelChange(PanelMode.QR_GEN)
@@ -40870,15 +40685,8 @@ open class WMKeyboardService : InputMethodService() {
                 stickerPackId = null,
                 gifFavouriteIds = if (next == PanelMode.GIF) gifCollections.favouriteIds() else it.gifFavouriteIds,
                 // The service owns these buffers now, so the seed happens here:
-                // the calculator consumes its chip prefill outright, while the
-                // converters take only the amount — the panel still reads the
-                // category and unit pair from the prefill it consumes itself.
-                calcExpression = when {
-                    next == PanelMode.CALCULATOR -> (it.toolPrefill as? ToolPrefill.Calc)?.expression.orEmpty()
-                    // The floating box's calculator keeps its sum (#1155).
-                    it.appletPanel == PanelMode.CALCULATOR -> it.calcExpression
-                    else -> ""
-                },
+                // the converters take only the amount — the panel still reads
+                // the category and unit pair from the prefill it consumes itself.
                 converterValue = when {
                     next == PanelMode.UNIT_CONVERT -> (it.toolPrefill as? ToolPrefill.Units)?.value ?: "1"
                     next == PanelMode.CURRENCY -> (it.toolPrefill as? ToolPrefill.Currency)?.amount ?: "1"
@@ -40888,7 +40696,7 @@ open class WMKeyboardService : InputMethodService() {
                 },
                 toolPrefill = when (next) {
                     // Consumed above, into the expression or the search box.
-                    PanelMode.CALCULATOR, PanelMode.GIF, PanelMode.STICKER -> null
+                    PanelMode.GIF, PanelMode.STICKER -> null
                     else -> it.toolPrefill
                 },
                 mediaAction = null,
@@ -47724,11 +47532,6 @@ open class WMKeyboardService : InputMethodService() {
      */
     private val converterCallbacks by lazy {
         com.wasimaster.wmkeyboard.ime.ui.ConverterCallbacks(
-            onCalcEdit = ::onCalcExpressionChange,
-            onCalcType = { text -> padEdit(CaptureTarget.CALC) { it.typed(text) } },
-            onCalcBackspace = { padEdit(CaptureTarget.CALC) { it.deletedBackward() } },
-            onCalcSheet = ::onCalcSheetAction,
-            onCalcToggleDegrees = ::onCalcDegreesToggle,
             onConverterEdit = ::onConverterValueChange,
             onConverterType = { text ->
                 // Nothing typed (a second point, a full field) leaves a selection standing.
@@ -47746,74 +47549,6 @@ open class WMKeyboardService : InputMethodService() {
             onRatesCopyLink = ::copyRatesLink,
         )
     }
-
-    /** The calculator's equation page (#1574), read from storage the first time it opens. */
-    private val calcSheetTool by lazy {
-        CalcSheetController(
-            scope = serviceScope,
-            load = { settingsRepository.calcSheet() },
-            save = { settingsRepository.setCalcSheet(it) },
-            entry = { _uiState.value.toolText.calcSheet },
-            publish = { entry -> _uiState.update { it.copy(toolText = it.toolText.copy(calcSheet = entry), panelFocus = null) } },
-        )
-    }
-
-    private fun onCalcSheetAction(action: CalcSheetAction) {
-        when (action) {
-            is CalcSheetAction.Type -> padEdit(CaptureTarget.CALC_SHEET) {
-                val start = it.selectionStart
-                it.typed(if (action.apart) MathSheetDoc.apart(it.text.substring(0, start), action.text) else action.text)
-            }
-            CalcSheetAction.Backspace -> padEdit(CaptureTarget.CALC_SHEET) { it.deletedBackward() }
-            is CalcSheetAction.MoveCaret ->
-                if (_uiState.value.captureTarget() == CaptureTarget.CALC_SHEET) {
-                    onCaptureCaretMove(action.by)
-                } else {
-                    padEdit(CaptureTarget.CALC_SHEET) { it.caretMoved(action.by) }
-                }
-            else -> calcSheetTool.on(action)
-        }
-    }
-
-    /** The panel's deg/rad chip — same persisted setting as the tool's page. */
-    fun onCalcDegreesToggle() {
-        vibrate()
-        val next = !_uiState.value.settings.calcDegrees
-        serviceScope.launch { settingsRepository.setCalcDegrees(next) }
-    }
-
-    /**
-     * Edits to the calculator's expression, from the soft keypad and the
-     * physical keys alike. The ring is dropped on every edit, the same rule as
-     * [updateQuery]: the Insert chip appears and disappears with the result's
-     * validity, and a stale index would activate the wrong thing.
-     */
-    private fun calcEdit(transform: (String) -> String) {
-        _uiState.update {
-            it.copy(calcExpression = transform(it.calcExpression), panelFocus = null)
-        }
-    }
-
-    fun onCalcExpressionChange(value: String) {
-        calcEdit { value }
-    }
-
-    /**
-     * The calculator engine's spellings for the keys a physical keyboard has:
-     * ASCII operators arrive as the keypad's typographic ones. Everything else
-     * passes through — `sin(`, digits, brackets — and a genuinely wrong
-     * character surfaces in the display's own error line, where it can be seen
-     * and backspaced, rather than being silently eaten.
-     */
-    private fun mapCalcChars(text: String): String =
-        text.map { c ->
-            when (c) {
-                '*' -> '×'
-                '/' -> '÷'
-                '-' -> '−'
-                else -> c
-            }
-        }.joinToString("")
 
     private fun converterEdit(transform: (String) -> String) {
         _uiState.update {
@@ -47839,49 +47574,14 @@ open class WMKeyboardService : InputMethodService() {
             captureWrite(target, before, edit(before))
             return
         }
-        val text = when (target) {
-            CaptureTarget.CALC -> state.calcExpression
-            CaptureTarget.CALC_SHEET -> state.toolText.calcSheet?.text ?: return
-            else -> state.converterValue
-        }
+        val text = state.converterValue
         val key = if (state.panelFieldTarget() == target) state.panelFieldKey() else null
         val kept = state.captureCaret?.takeIf { it.key == key && it.text == text }
         val before = if (kept != null) CaretText(text, kept.at, kept.anchor) else CaretText(text)
         val after = edit(before)
-        when (target) {
-            CaptureTarget.CALC -> calcEdit { after.text }
-            CaptureTarget.CALC_SHEET -> calcSheetTool.onText(after.text)
-            else -> converterEdit { after.text }
-        }
+        converterEdit { after.text }
         if (kept != null) {
             _uiState.update { it.copy(captureCaret = CaptureCaret(kept.key, after.at, after.text, after.anchorAt)) }
-        }
-    }
-
-    /** Enter in the calculator is the `=` key: collapse to the result. */
-    private fun calcEvaluate() {
-        val state = _uiState.value
-        val expression = state.calcExpression
-        if (expression.isBlank()) return
-        val result = runCatching {
-            CalcEngine.format(
-                CalcEngine.evaluate(expression, state.settings.calcDegrees),
-                state.settings.calcPrecision,
-            )
-        }
-        result.onSuccess { collapsed -> calcEdit { collapsed } }
-        // A sum with units goes to Numbat, when its library is here; the
-        // display already shows the same answer, this only collapses to it.
-        if (result.isFailure && CalcRouting.route(expression, state.settings.calcDegrees) == CalcRouting.Route.NUMBAT) {
-            val rates = (state.currency as? CurrencyUi.Ready)?.rates
-            serviceScope.launch {
-                val outcome = withContext(Dispatchers.Default) {
-                    Numbat.evaluate(CalcRouting.forNumbat(expression), Numbat.DEFAULT_DIGITS, rates)
-                }
-                val answer = outcome as? Numbat.Outcome.Answer ?: return@launch
-                if (_uiState.value.calcExpression != expression) return@launch
-                calcEdit { Numbat.format(answer, _uiState.value.settings.calcPrecision) }
-            }
         }
     }
 

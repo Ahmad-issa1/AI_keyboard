@@ -813,7 +813,7 @@ enum class PanelMode {
     THEMES, SOUND_HAPTICS, NUMPAD, HANDWRITING, CAMERA, DICTIONARY, VOCABULARY,
     TRANSLATE, GIF, STICKER, WEB_SEARCH, IMAGE_SEARCH,
     OCR, QR_SCAN, VOICE, GRAMMAR,
-    WIKIPEDIA, SYMBOLS, CALCULATOR, UNIT_CONVERT, CURRENCY, QR_GEN, PASSWORD_GEN, AI,
+    WIKIPEDIA, SYMBOLS, UNIT_CONVERT, CURRENCY, QR_GEN, PASSWORD_GEN, AI,
     MODES, TYPING_TEST, MEDIA_CONTROL, PLUGINS, APP_LAUNCHER,
 
     /** A paired computer over KDE Connect (issue #285). See [KdeUi]. */
@@ -1112,10 +1112,9 @@ fun panelFocusRegions(panel: PanelMode): List<FocusRegion> = when (panel) {
     PanelMode.TRANSLATE -> listOf(
         FocusRegion.SEARCH, FocusRegion.CHIPS, FocusRegion.RESULTS, FocusRegion.ACTIONS,
     )
-    // The keypads have no region on purpose: physical keys type straight into
-    // the expression or amount, which beats arrow-driving a 5×4 grid. The
-    // ring covers only what typing cannot reach.
-    PanelMode.CALCULATOR -> listOf(FocusRegion.CHIPS, FocusRegion.ACTIONS)
+    // The keypad has no region on purpose: physical keys type straight into
+    // the amount, which beats arrow-driving a 5×4 grid. The ring covers only
+    // what typing cannot reach.
     PanelMode.UNIT_CONVERT ->
         listOf(FocusRegion.CATEGORIES, FocusRegion.CHIPS, FocusRegion.ACTIONS)
     PanelMode.CURRENCY -> listOf(FocusRegion.CHIPS, FocusRegion.ACTIONS)
@@ -4400,12 +4399,6 @@ data class KeyboardUiState(
     /** The word-of-the-day chip, offered once on the first field of the day. */
     val vocabDaily: VocabDailyChip? = null,
     /**
-     * The calculator's live expression. Service state, not panel-local, so a
-     * physical keyboard can type into it through the same routing every other
-     * keyboard-owned buffer uses. Cleared when the panel closes.
-     */
-    val calcExpression: String = "",
-    /**
      * The unit/currency converters' typed amount — one buffer, since the two
      * panels never show together. Digits and one dot only; reset on close.
      */
@@ -5142,13 +5135,6 @@ data class KeyboardUiState(
     val typingTestActive: Boolean
         get() = panel == PanelMode.TYPING_TEST && typingTest.result == null
 
-    /**
-     * Keystrokes belong to the calculator's expression while its panel is up,
-     * except while its constants page is being searched (#1574).
-     */
-    val calcTypingActive: Boolean
-        get() = panel == PanelMode.CALCULATOR && unicodeQuery == null
-
     /** Keystrokes belong to the converters' amount while either panel is up. */
     val converterTypingActive: Boolean
         get() = panel == PanelMode.UNIT_CONVERT || panel == PanelMode.CURRENCY
@@ -5463,7 +5449,6 @@ data class KeyboardUiState(
             }
         sendTypingActive -> (sendText?.field ?: com.wasimaster.wmkeyboard.ime.send.SendTextField.LINK).captureTarget
         wmPassTypingActive -> (wmPassText?.field ?: com.wasimaster.wmkeyboard.ime.wmpass.WmPassTextField.SEARCH).captureTarget
-        calcTypingActive -> if (toolText.calcSheet != null) CaptureTarget.CALC_SHEET else CaptureTarget.CALC
         converterTypingActive -> CaptureTarget.CONVERTER
         wordSpellActive -> CaptureTarget.WORD_SPELL
         clipEditActive -> CaptureTarget.CLIP_EDIT
@@ -5483,7 +5468,7 @@ data class KeyboardUiState(
         // in the floating box (#1155), as are web search's and Wikipedia's (#1265).
         mediaSearchActive && (panel.hasMediaSearch || boxSearchPanel?.let { toolUp(it) } == true) -> CaptureTarget.MEDIA_SEARCH
         dictionarySearchActive && !boxHolds(PanelMode.DICTIONARY) -> CaptureTarget.DICTIONARY_SEARCH
-        unicodeQuery != null && (panel == PanelMode.SYMBOLS || panel == PanelMode.CALCULATOR) ->
+        unicodeQuery != null && panel == PanelMode.SYMBOLS ->
             CaptureTarget.UNICODE_SEARCH
         clipboardSearchActive -> CaptureTarget.CLIPBOARD_SEARCH
         snippetSearchActive -> CaptureTarget.SNIPPET_SEARCH
@@ -5507,8 +5492,6 @@ data class KeyboardUiState(
         CaptureTarget.PLUGIN -> "PLUGIN:${pluginFocusedInput}"
         // Three of Combine's boxes share the target; each keeps its own caret.
         CaptureTarget.CLIP_BASE -> "CLIP_BASE:${clipCombine?.focused}"
-        // Each line of the equation page is a field of its own, and so is a formula's name.
-        CaptureTarget.CALC_SHEET -> "CALC_SHEET:${toolText.calcSheet?.fieldId}"
         else -> target.name
     }
 
@@ -5545,8 +5528,6 @@ data class KeyboardUiState(
         CaptureTarget.FIND_REPLACEMENT ->
             findReplace?.takeUnless { FindReplaceField.REPLACE in it.remembered }?.replacement.orEmpty()
         CaptureTarget.LEARN_EDIT -> learnFromText?.editText.orEmpty()
-        CaptureTarget.CALC -> calcExpression
-        CaptureTarget.CALC_SHEET -> toolText.calcSheet?.text.orEmpty()
         CaptureTarget.CONVERTER -> converterValue
         CaptureTarget.WORD_SPELL -> wordSpell?.draft.orEmpty()
         CaptureTarget.EMOJI_SEARCH -> emojiQuery
@@ -6005,5 +5986,4 @@ data class ToolTextEntries(
      */
     val clipWrite: String? = null,
     /** The calculator's equation page while it is open (#1574): its lines, and which one the keys are on. */
-    val calcSheet: com.wasimaster.wmkeyboard.ime.calc.CalcSheetEntry? = null,
 )
