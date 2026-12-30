@@ -66,7 +66,7 @@ enum class Extension(
 
     /** The calculator and the unit and currency converters. */
     CALCULATORS(
-        tools = setOf(ToolbarTool.CALCULATOR, ToolbarTool.UNIT_CONVERT, ToolbarTool.CURRENCY),
+        tools = setOf(ToolbarTool.UNIT_CONVERT, ToolbarTool.CURRENCY),
     ),
 
     /** Web search, image search and Wikipedia, inside the keyboard. */
