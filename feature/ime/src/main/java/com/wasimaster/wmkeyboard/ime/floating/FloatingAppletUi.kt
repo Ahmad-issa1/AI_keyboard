@@ -69,7 +69,6 @@ import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.R
 import com.wasimaster.wmkeyboard.ime.clock.ClockCallbacks
 import com.wasimaster.wmkeyboard.ime.todo.TodoCallbacks
-import com.wasimaster.wmkeyboard.ime.ui.CalculatorBox
 import com.wasimaster.wmkeyboard.ime.ui.CaptureCaretHandle
 import com.wasimaster.wmkeyboard.ime.ui.ConverterCallbacks
 import com.wasimaster.wmkeyboard.ime.ui.CurrencyPanel
@@ -590,7 +589,6 @@ private fun AppletTab(
 @Composable
 internal fun AppletPanel(panel: PanelMode, state: KeyboardUiState, callbacks: AppletCallbacks, onClose: () -> Unit) {
     when (panel) {
-        PanelMode.CALCULATOR -> CalculatorBox(state, callbacks.onInsert, callbacks.converter)
         PanelMode.UNIT_CONVERT -> UnitConverterPanel(state, callbacks.onInsert, callbacks.converter, callbacks.onPrefillConsumed)
         PanelMode.CURRENCY -> CurrencyPanel(
             state = state,
