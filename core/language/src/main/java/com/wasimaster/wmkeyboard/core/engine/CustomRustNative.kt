@@ -1,13 +1,10 @@
 package com.wasimaster.wmkeyboard.core.engine
 
 /**
- * Unified JNI bridge to our 6 Rust-ported native engines inside `libwm_engine_jni`:
+ * Unified JNI bridge to our 3 Rust-ported native engines inside `libwm_engine_jni`:
  * 1. EmojiSearch
  * 2. EmojiSuggester
  * 3. ClipEntities (OTP / URL / Email / Phone)
- * 4. CalcEngine (Scientific Evaluator & Equation Solver)
- * 5. UrlCleaner (Tracking Parameter Stripper)
- * 6. SnippetMatcher (Trigger Expansion & Fuzzy Search)
  */
 object CustomRustNative {
     init {
@@ -54,23 +51,4 @@ object CustomRustNative {
     external fun nativeClipIsDeniedOtpKeyword(text: String, startUtf16: Int): Boolean
     external fun nativeClipTrimUrlTail(raw: String): String
     external fun nativeClipScanText(text: String): Array<String>
-
-    // 4. CalcEngine
-    external fun nativeCalcEvalDouble(expr: String, useDegrees: Boolean): Double
-    external fun nativeCalcEvalFormatted(expr: String, useDegrees: Boolean): String?
-    external fun nativeCalcSolve(input: String, useDegrees: Boolean): String?
-
-    // 5. UrlCleaner
-    external fun nativeUrlClean(raw: String, extraStrip: Array<String>): String?
-    external fun nativeUrlHasTracking(raw: String, extraStrip: Array<String>): Boolean
-    external fun nativeUrlCleanInText(text: String, extraStrip: Array<String>): String?
-
-    // 6. SnippetMatcher
-    external fun nativeBuildSnippetIndex(
-        triggers: Array<String>,
-        titles: Array<String>,
-        bodies: Array<String>,
-    ): Long
-    external fun nativeSnippetMatchAtEnd(handle: Long, textBeforeCursor: String): IntArray?
-    external fun nativeSnippetSearch(handle: Long, query: String, limit: Int): IntArray?
 }
