@@ -24,7 +24,20 @@ NDK=${ANDROID_NDK:-${ANDROID_NDK_HOME:-}}
     echo "Set ANDROID_NDK to an NDK install (r27 or newer)" >&2; exit 1; }
 NDK=$(cd "$NDK" && pwd -P)
 
-TARGETS=(aarch64-linux-android armv7-linux-androideabi)
+# WMKB_ABIS narrows the build to some of the ABIs, and asks for x86_64 when the
+# pull request's emulator check needs a library for its image (native/build-fdroid-libs.sh
+# narrows it the same way). The default is the two the app ships, in this order,
+# so a release build stays the same bytes.
+ABIS=(${WMKB_ABIS:-arm64-v8a armeabi-v7a})
+TARGETS=()
+for abi in "${ABIS[@]}"; do
+    case "$abi" in
+        arm64-v8a) TARGETS+=(aarch64-linux-android) ;;
+        armeabi-v7a) TARGETS+=(armv7-linux-androideabi) ;;
+        x86_64) TARGETS+=(x86_64-linux-android) ;;
+        *) echo "unknown ABI $abi" >&2; exit 1 ;;
+    esac
+done
 rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update \
     $(printf -- '--target %s ' "${TARGETS[@]}") >/dev/null
 export RUSTUP_TOOLCHAIN=$RUST_VERSION
@@ -40,8 +53,6 @@ export RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$SY
 export CARGO_TARGET_DIR=${WM_ENGINE_TARGET_DIR:-$HERE/target}
 
 cd "$HERE"
-# WMKB_ABIS narrows the build to some of the three (native/build-fdroid-libs.sh).
-ABIS=(${WMKB_ABIS:-arm64-v8a armeabi-v7a})
 ANDROID_NDK_HOME=$NDK cargo ndk $(printf -- '-t %s ' "${ABIS[@]}") --platform 24 \
     -o "$OUT" build --release --locked
 for abi in "${ABIS[@]}"; do
