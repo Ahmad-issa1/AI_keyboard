@@ -3753,56 +3753,6 @@ internal fun ToolDetailSettings(
             }
             SymbolCategoriesGroup(repository, settings)
         }
-        ToolbarTool.CALCULATOR -> SettingsGroup(stringResource(R.string.tooldetail_options_group)) {
-            item {
-                NavRow(
-                    R.string.tooldetail_chips_nav_title,
-                    stringResource(R.string.tooldetail_chips_nav_subtitle),
-                    value = stringResource(if (settings.watch { it.smartCalc }) CommonR.string.common_on else CommonR.string.common_off),
-                    route = "typing/chips",
-                    onClick = { onNavigate("typing/chips") },
-                )
-            }
-            item(level = SettingLevel.STANDARD) {
-                ToggleSetting(
-                    R.string.tooldetail_calc_degrees_title,
-                    stringResource(R.string.tooldetail_calc_degrees_subtitle),
-                    settings.watch { it.calcDegrees },
-                    default = SettingsDefaults.calcDegrees,
-                    info = stringResource(R.string.tooldetail_calc_degrees_info),
-                ) { scope.launch { repository.setCalcDegrees(it) } }
-            }
-            item(level = SettingLevel.STANDARD) {
-                ToggleSetting(
-                    R.string.tooldetail_calc_phone_layout_title,
-                    stringResource(R.string.tooldetail_calc_phone_layout_subtitle),
-                    settings.watch { it.calcPhoneLayout },
-                    default = SettingsDefaults.calcPhoneLayout,
-                    info = stringResource(R.string.tooldetail_calc_phone_layout_info),
-                ) { scope.launch { repository.setCalcPhoneLayout(it) } }
-            }
-            item(level = SettingLevel.STANDARD) {
-                ToggleSetting(
-                    R.string.tooldetail_calc_paper_title,
-                    stringResource(R.string.tooldetail_calc_paper_subtitle),
-                    settings.watch { it.toolbox.calcPaper },
-                    default = SettingsDefaults.toolbox.calcPaper,
-                    info = stringResource(R.string.tooldetail_calc_paper_info),
-                ) { scope.launch { repository.setCalcPaper(it) } }
-            }
-            item(level = SettingLevel.ADVANCED) {
-                SliderSetting(
-                    R.string.tooldetail_calc_precision_title,
-                    subtitle = stringResource(R.string.tooldetail_calc_precision_subtitle),
-                    value = settings.watch { it.calcPrecision }.toFloat(),
-                    range = 0f..12f,
-                    steps = wholeSteps(0f..12f),
-                    display = { numberFormat.format(it.roundToInt()) },
-                    default = SettingsDefaults.calcPrecision.toFloat(),
-                    info = stringResource(R.string.tooldetail_calc_precision_info),
-                ) { scope.launch { repository.setCalcPrecision(it.roundToInt()) } }
-            }
-        }
         ToolbarTool.UNIT_CONVERT -> {
             SettingsGroup(
                 stringResource(R.string.tooldetail_options_group),

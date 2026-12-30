@@ -182,7 +182,6 @@ internal fun toolTitle(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.GRAMMAR -> R.string.fonts_tool_grammar_title
     ToolbarTool.WIKIPEDIA -> ImeR.string.ime_tool_wikipedia
     ToolbarTool.SYMBOLS -> R.string.fonts_tool_symbols_title
-    ToolbarTool.CALCULATOR -> ImeR.string.ime_tool_calculator
     ToolbarTool.UNIT_CONVERT -> R.string.fonts_tool_unit_convert_title
     ToolbarTool.CURRENCY -> R.string.fonts_tool_currency_title
     ToolbarTool.QR_GEN -> R.string.fonts_tool_qr_gen_title
@@ -296,7 +295,6 @@ internal fun toolDescription(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.GRAMMAR -> R.string.fonts_tool_grammar_desc
     ToolbarTool.WIKIPEDIA -> R.string.fonts_tool_wikipedia_desc
     ToolbarTool.SYMBOLS -> R.string.fonts_tool_symbols_desc
-    ToolbarTool.CALCULATOR -> R.string.fonts_tool_calculator_desc
     ToolbarTool.UNIT_CONVERT -> R.string.fonts_tool_unit_convert_desc
     ToolbarTool.CURRENCY -> R.string.fonts_tool_currency_desc
     ToolbarTool.QR_GEN -> R.string.fonts_tool_qr_gen_desc
@@ -919,7 +917,7 @@ private fun buildToolGroups(splitPanels: Boolean): List<Pair<Int, List<ToolbarTo
     )
     add(
         R.string.tools_group_create_title to listOf(
-            ToolbarTool.SYMBOLS, ToolbarTool.CALCULATOR, ToolbarTool.UNIT_CONVERT,
+            ToolbarTool.SYMBOLS, ToolbarTool.UNIT_CONVERT,
             ToolbarTool.QR_GEN, ToolbarTool.PASSWORD_GEN, ToolbarTool.TEXT_REPEAT, ToolbarTool.READ_BACK, ToolbarTool.TYPING_TEST,
         ),
     )
