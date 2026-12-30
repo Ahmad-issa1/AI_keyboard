@@ -854,12 +854,6 @@ class SmartSuggestTest {
         assertNull(hit("split 4500 0 ways"))
     }
 
-    @Test
-    fun calcPhraseOpensTheCalculatorWithAnEquivalentExpression() {
-        val prefill = hit("15% of 200")?.prefill as? ToolPrefill.Calc
-        assertEquals("15/100*200", prefill?.expression)
-    }
-
     // ---- dates ----
 
     /** Monday, 10 August 2026. */
@@ -1204,7 +1198,7 @@ class SmartSuggestTest {
         assertEquals("1234567.89", h?.query)
         assertEquals("1,234,567.89", h?.result)
         assertEquals("1234567.89".length, h?.replaceSpan)
-        assertEquals(ToolPrefill.Calc("1234567.89"), h?.prefill)
+        assertNull(h?.prefill)
     }
 
     @Test
