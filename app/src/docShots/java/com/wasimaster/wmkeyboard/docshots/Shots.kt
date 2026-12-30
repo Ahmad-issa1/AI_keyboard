@@ -186,7 +186,7 @@ val SHOTS: List<Shot> = listOf(
     // Recommended / Everything now lives only in the setup wizard; the page
     // gets the Tools screen with every tool on.
     Shot("start/migrating-tools-recommended", "tools"),
-    Shot("reference/settings/tool-detail-top", "tool/CALCULATOR", setting = "tooldetail_options_group"),
+    Shot("reference/settings/tool-detail-top", "tool/CLIPBOARD", setting = "tooldetail_options_group"),
     Shot("reference/settings/plugins-screen", "plugins", setting = "plugins_allow_title"),
     Shot(
         "typing/power-saving-settings-triggers", "tool/POWER_SAVING", setting = "tooldetail_power_group",
