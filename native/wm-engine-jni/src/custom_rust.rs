@@ -1,10 +1,7 @@
-//! JNI bridge for our 6 custom Rust engines:
+//! JNI bridge for our 3 custom Rust engines:
 //! - `EmojiSearchIndex` (`wm_engine::emoji_search`)
 //! - `EmojiSuggesterIndex` (`wm_engine::emoji_suggester`)
 //! - `ClipEntities` scanner (`wm_engine::clip_entities`)
-//! - `CalcEngine` scientific evaluator & equation solver (`wm_engine::calc_engine`)
-//! - `UrlCleaner` tracking-parameter stripper (`wm_engine::url_cleaner`)
-//! - `SnippetIndex` trigger matcher & fuzzy search (`wm_engine::snippet_matcher`)
 //!
 //! Exposed on `com.wasimaster.wmkeyboard.core.engine.CustomRustNative`.
 
@@ -15,16 +12,13 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use jni::objects::{JClass, JIntArray, JObjectArray, JString};
 use jni::sys::{
-    jboolean, jdouble, jint, jintArray, jlong, jobjectArray, jsize, jstring, JNI_FALSE, JNI_TRUE,
+    jboolean, jint, jintArray, jlong, jobjectArray, jsize, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;
 
-use wm_engine::calc_engine;
 use wm_engine::clip_entities;
 use wm_engine::emoji_search::EmojiSearchIndex;
 use wm_engine::emoji_suggester::EmojiSuggesterIndex;
-use wm_engine::snippet_matcher::SnippetIndex;
-use wm_engine::url_cleaner;
 
 use crate::guard::{guarded, read};
 
@@ -62,7 +56,6 @@ impl<T> BoundedStore<T> {
 
 static EMOJI_SEARCH_STORE: OnceLock<BoundedStore<EmojiSearchIndex>> = OnceLock::new();
 static EMOJI_SUGGESTER_STORE: OnceLock<BoundedStore<EmojiSuggesterIndex>> = OnceLock::new();
-static SNIPPET_STORE: OnceLock<BoundedStore<SnippetIndex>> = OnceLock::new();
 
 fn emoji_search_store() -> &'static BoundedStore<EmojiSearchIndex> {
     EMOJI_SEARCH_STORE.get_or_init(BoundedStore::new)
@@ -70,10 +63,6 @@ fn emoji_search_store() -> &'static BoundedStore<EmojiSearchIndex> {
 
 fn emoji_suggester_store() -> &'static BoundedStore<EmojiSuggesterIndex> {
     EMOJI_SUGGESTER_STORE.get_or_init(BoundedStore::new)
-}
-
-fn snippet_store() -> &'static BoundedStore<SnippetIndex> {
-    SNIPPET_STORE.get_or_init(BoundedStore::new)
 }
 
 fn read_string_array(env: &mut JNIEnv, arr: &JObjectArray) -> Option<Vec<String>> {
@@ -302,148 +291,5 @@ pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNati
         let s = read(env, &text)?;
         let packed = clip_entities::scan_text_packed(&s);
         write_string_array(env, &packed)
-    })
-}
-
-// 4. CalcEngine JNI
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeCalcEvalDouble(
-    mut env: JNIEnv,
-    _class: JClass,
-    expr: JString,
-    use_degrees: jboolean,
-) -> jdouble {
-    guarded(&mut env, f64::NAN, |env| {
-        let s = read(env, &expr)?;
-        Some(calc_engine::evaluate(&s, use_degrees != 0).unwrap_or(f64::NAN))
-    })
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeCalcEvalFormatted(
-    mut env: JNIEnv,
-    _class: JClass,
-    expr: JString,
-    use_degrees: jboolean,
-) -> jstring {
-    guarded(&mut env, null_mut(), |env| {
-        let s = read(env, &expr)?;
-        match calc_engine::evaluate_formatted(&s, use_degrees != 0) {
-            Some(res) => Some(env.new_string(res).ok()?.into_raw()),
-            None => Some(null_mut()),
-        }
-    })
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeCalcSolve(
-    mut env: JNIEnv,
-    _class: JClass,
-    input: JString,
-    use_degrees: jboolean,
-) -> jstring {
-    guarded(&mut env, null_mut(), |env| {
-        let s = read(env, &input)?;
-        match calc_engine::route_and_solve(&s, use_degrees != 0) {
-            Some(res) => Some(env.new_string(res).ok()?.into_raw()),
-            None => Some(null_mut()),
-        }
-    })
-}
-
-// 5. UrlCleaner JNI
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeUrlClean(
-    mut env: JNIEnv,
-    _class: JClass,
-    raw: JString,
-    extra_strip: JObjectArray,
-) -> jstring {
-    guarded(&mut env, null_mut(), |env| {
-        let s = read(env, &raw)?;
-        let extra = read_string_array(env, &extra_strip)?;
-        let cleaned = url_cleaner::clean_url(&s, &extra);
-        Some(env.new_string(cleaned).ok()?.into_raw())
-    })
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeUrlHasTracking(
-    mut env: JNIEnv,
-    _class: JClass,
-    raw: JString,
-    extra_strip: JObjectArray,
-) -> jboolean {
-    guarded(&mut env, JNI_FALSE, |env| {
-        let s = read(env, &raw)?;
-        let extra = read_string_array(env, &extra_strip)?;
-        let hit = url_cleaner::has_tracking_params(&s, &extra);
-        Some(if hit { JNI_TRUE } else { JNI_FALSE })
-    })
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeUrlCleanInText(
-    mut env: JNIEnv,
-    _class: JClass,
-    text: JString,
-    extra_strip: JObjectArray,
-) -> jstring {
-    guarded(&mut env, null_mut(), |env| {
-        let s = read(env, &text)?;
-        let extra = read_string_array(env, &extra_strip)?;
-        let cleaned = url_cleaner::clean_urls_in_text(&s, &extra);
-        Some(env.new_string(cleaned).ok()?.into_raw())
-    })
-}
-
-// 6. SnippetMatcher JNI
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeBuildSnippetIndex(
-    mut env: JNIEnv,
-    _class: JClass,
-    triggers: JObjectArray,
-    titles: JObjectArray,
-    bodies: JObjectArray,
-) -> jlong {
-    guarded(&mut env, 0, |env| {
-        let tr = read_string_array(env, &triggers)?;
-        let ti = read_string_array(env, &titles)?;
-        let bo = read_string_array(env, &bodies)?;
-        let index = SnippetIndex::new(&tr, &ti, &bo);
-        Some(snippet_store().insert(index))
-    })
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeSnippetMatchAtEnd(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    text_before_cursor: JString,
-) -> jintArray {
-    guarded(&mut env, null_mut(), |env| {
-        let index = snippet_store().get(handle)?;
-        let txt = read(env, &text_before_cursor)?;
-        match index.match_trigger_at_end(&txt) {
-            Some((idx, u16_len)) => write_int_array(env, &[idx, u16_len]),
-            None => write_int_array(env, &[]),
-        }
-    })
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_wasimaster_wmkeyboard_core_engine_CustomRustNative_nativeSnippetSearch(
-    mut env: JNIEnv,
-    _class: JClass,
-    handle: jlong,
-    query: JString,
-    limit: jint,
-) -> jintArray {
-    guarded(&mut env, null_mut(), |env| {
-        let index = snippet_store().get(handle)?;
-        let q = read(env, &query)?;
-        let res = index.search(&q, limit.max(0) as usize);
-        write_int_array(env, &res)
     })
 }
