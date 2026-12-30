@@ -12,7 +12,6 @@ import java.util.Locale
  * filled in instead of on whatever the panel was last used for.
  */
 sealed interface ToolPrefill {
-    data class Calc(val expression: String) : ToolPrefill
     data class Units(
         val category: String,
         val from: String,
@@ -149,7 +148,9 @@ object SmartSuggest {
      * same tools; `SmartSuggestTest` pins the two together.
      */
     fun toolsFor(family: Family): List<List<ToolbarTool>> = when (family) {
-        Family.CALC, Family.NUMBERS -> listOf(listOf(ToolbarTool.CALCULATOR))
+        // The calculator tool is gone; its chip answers in place, gated by
+        // the smart-calculator setting rather than by a tool.
+        Family.CALC, Family.NUMBERS -> emptyList()
         Family.CURRENCY -> listOf(listOf(ToolbarTool.CURRENCY))
         Family.UNITS -> listOf(listOf(ToolbarTool.UNIT_CONVERT))
         Family.DATES -> listOf(listOf(ToolbarTool.CALENDAR))
@@ -1463,8 +1464,6 @@ object SmartSuggest {
             // "12*4 " would delete four characters ending in the space and
             // leave the 1 behind.
             replaceSpan = if (explicit) 0 else raw.trimStart().length,
-            tool = ToolbarTool.CALCULATOR,
-            prefill = ToolPrefill.Calc(expression),
             tiers = tiers,
             other = otherAnswer(raw, result, explicit),
         )
@@ -1515,8 +1514,6 @@ object SmartSuggest {
                 // As for arithmetic: a typed "=" appends, and otherwise the
                 // span is the sum as typed, trailing space included.
                 replaceSpan = if (explicit) 0 else raw.trimStart().length,
-                tool = ToolbarTool.CALCULATOR,
-                prefill = ToolPrefill.Calc(expression),
                 other = otherAnswer(raw, result, explicit),
                 tiers = buildList {
                     add(ChipTier(expression, result))
@@ -1628,8 +1625,6 @@ object SmartSuggest {
             result = result,
             insert = result,
             replaceSpan = query.length,
-            tool = ToolbarTool.CALCULATOR,
-            prefill = ToolPrefill.Calc(ascii + asciiFraction),
         )
     }
 
@@ -1764,8 +1759,6 @@ object SmartSuggest {
             result = result,
             insert = result,
             replaceSpan = hit.span,
-            tool = ToolbarTool.CALCULATOR,
-            prefill = ToolPrefill.Calc(hit.expression),
             tiers = buildList {
                 add(ChipTier(query, result))
                 if (short != result) add(ChipTier(query, "~$short"))
@@ -2409,7 +2402,6 @@ object SmartSuggest {
         // English ones, under the same rule: what someone types to mean the tool (#1079).
         ToolbarTool.WIKIPEDIA to listOf("wiki", "wikipedia", "维基百科", "維基百科", "ウィキペディア", "위키백과"),
         ToolbarTool.TRANSLATE to listOf("translate", "翻译", "翻譯", "翻訳", "번역"),
-        ToolbarTool.CALCULATOR to listOf("calc", "calculator", "计算器", "計算器", "電卓", "계산기"),
         ToolbarTool.UNIT_CONVERT to listOf("convert", "unit", "单位换算", "單位換算", "単位変換", "단위변환"),
         ToolbarTool.CURRENCY to listOf("currency", "forex", "汇率", "匯率", "為替", "환율"),
         ToolbarTool.GIF to listOf("gif", "动图", "動圖", "움짤"),

@@ -421,7 +421,6 @@ val DefaultToolLetters: Map<Char, ToolbarTool> = mapOf(
     'A' to ToolbarTool.AI,
     'N' to ToolbarTool.NUMPAD,
     'Y' to ToolbarTool.SYMBOLS,
-    'L' to ToolbarTool.CALCULATOR,
     'U' to ToolbarTool.UNIT_CONVERT,
     'M' to ToolbarTool.MEDIA_CONTROL,
     'P' to ToolbarTool.PASSWORD_GEN,
