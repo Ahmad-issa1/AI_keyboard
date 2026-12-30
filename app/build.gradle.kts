@@ -420,7 +420,14 @@ android {
     buildTypes {
         debug {
             ndk {
-                if (!splitApks) abiFilters += setOf("arm64-v8a")
+                if (!splitApks) {
+                    // The pull request's emulator check runs an x86_64 image on
+                    // a Linux runner, because Apple silicon's runners cannot
+                    // boot an arm64 one, so -Pwmkb.emulator asks for that ABI
+                    // beside the one the app ships. Nothing else sets it.
+                    val emulator = providers.gradleProperty("wmkb.emulator").orNull == "true"
+                    abiFilters += if (emulator) setOf("arm64-v8a", "x86_64") else setOf("arm64-v8a")
+                }
             }
         }
         release {
