@@ -1,0 +1,202 @@
+app tests on main
+exit 1
+AddonDeepLinkTest > a signal pack link opens that pack's preview FAILED
+BarRowListTest > sticker row is listed only while stickers are offered as you type FAILED
+BarRowListTest > tools row is listed only when the tools have a row of their own FAILED
+BarRowListTest > a reorder of the filtered list keeps the hidden row where it was FAILED
+FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone FAILED
+ProviderSearchEntriesTest > a kind the phone cannot run leaves the results unless a list has it FAILED
+SettingsDeepLinkTest > every allowlisted route is a real destination FAILED
+SettingsRoutesTest > every icon and colour is for a real destination FAILED
+SettingsRoutesTest > every resources screen link opens a real screen FAILED
+SettingsSearchIndexTest > the index owns no wording it does not have to FAILED
+SettingsSearchIndexTest > every search-only string is used by the index FAILED
+SettingsSearchIndexTest > every string the index names is drawn by a settings screen FAILED
+SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries FAILED
+SettingsSearchRankingTest > the meant row is the first result FAILED
+ToolShortcutsTest > every alias is a tool with a panel FAILED
+ToolShortcutsTest > each alias is an app-list entry that starts off FAILED
+VocabImportSniffTest > the tag beats a misleading theme name FAILED
+VocabImportSniffTest > a tagged vocabulary pack is a vocabulary pack FAILED
+SettingsAssistantGateTest > both AI screens show the assistant's row only while it is offered FAILED
+SettingsAssistantGateTest > off, no search result leads to the assistant FAILED
+SettingsAssistantGateTest > on, the search index and its results are what they were FAILED
+AppLockTargetsTest > every locked action is wired to a call site FAILED
+AddonFilesTest > the file found for a switched-off pack can be removed FAILED
+AddonFilesTest > a vocabulary pack switched off and on keeps its record FAILED
+AddonFilesTest > a record made with the switched-off name finds its file FAILED
+AddonPreviewReaderTest > a zip without a manifest counts the documents that have text FAILED
+AddonPreviewReaderTest > reads a dynamic sticker pack off its manifest FAILED
+EmojiSuggesterTest > bengaliBirthdaySuggestsCake FAILED
+EmojiSuggesterTest > aSingleHanCharacterIsAKeyword FAILED
+BrailleChordTest > letters decode from standard cells FAILED
+BrailleChordTest > punctuation decodes FAILED
+BrailleChordTest > capital indicator uppercases exactly one letter FAILED
+BrailleChordTest > simultaneous chord commits once when the last finger lifts FAILED
+BrailleChordTest > rolled chord gathers dots pressed while others are held FAILED
+BrailleChordTest > reset clears the indicator latches FAILED
+BrailleChordTest > number mode maps a-j cells to digits until a non-digit cell FAILED
+BrailleChordTest > reset drops the half-typed chord FAILED
+BrailleChordTest > unknown cell falls back to the unicode braille pattern FAILED
+BrailleChordTest > single dot tap commits on release FAILED
+KeymanConversionParityTest > every committed layout matches a fresh conversion of its source FAILED
+ShippedCountsTest > the shipped counts are what everything else claims FAILED
+TabletExpansionCorpusTest > exactly the non-alphabetic layouts decline FAILED
+TabletExpansionCorpusTest > the corpus is the whole shipped set FAILED
+ChatReplayTest > the transcript replays oldest first and ends with the new message FAILED
+ChatReplayTest > oldest turns fall off past the budget FAILED
+ChatReplayTest > blank turns are skipped FAILED
+ChatReplayTest > no history means the plain user message FAILED
+LocalLlmCatalogTest > download url resolves repo main FAILED
+LocalLlmCatalogTest > runtime of an imported file follows its extension FAILED
+LocalLlmCatalogTest > gguf rows follow every litert row FAILED
+LocalLlmStoreTest > selectedModelFile resolves catalog ids FAILED
+LocalLlmStoreTest > delete removes the whole model directory FAILED
+LocalLlmStoreTest > selectedModelFile resolves custom ids and rejects traversal FAILED
+AnimatedWebpReaderTest > what the writer wrapped comes back out as the stills that went in FAILED
+AnimatedWebpReaderTest > offsets, sizes and blending are read from a file that uses them FAILED
+AnimatedWebpReaderTest > a still, another format and a file cut short are not animations FAILED
+AnimatedWebpReaderTest > each still is a whole WebP file of its own FAILED
+AnimatedWebpWriterTest > it opens with VP8X flagged as animated with alpha, then ANIM, then one ANMF a frame FAILED
+AnimatedWebpWriterTest > each frame covers the canvas, replaces what was there and keeps its duration FAILED
+AnimatedWebpWriterTest > a chunk of odd length is padded, and the frame around it stays even FAILED
+AnimatedWebpWriterTest > a duration is kept inside the 24 bits it is stored in FAILED
+AnimatedWebpWriterTest > a frame carries the still's picture chunks byte for byte and nothing else of it FAILED
+AnimatedWebpWriterTest > the file is a RIFF WEBP whose size field is its length less the header FAILED
+GifEncoderTest > frames come back with their colours, their timing and a cleared canvas between them FAILED
+GifEncoderTest > the file loops for ever FAILED
+GifEncoderTest > few colours are kept as they are FAILED
+GifEncoderTest > a frame with nothing in it is still a frame FAILED
+GifEncoderTest > a picture with far more than 256 colours survives the palette and the code table FAILED
+GifEncoderTest > what is transparent stays out, and the frame shrinks to what is drawn FAILED
+GifEncoderTest > long flat runs, which make the longest codes, come back exact FAILED
+GalleryCoreTest > collections appear only when they hold something, in a fixed order FAILED
+GalleryCoreTest > copies get a random name unless asked to keep the photo's own, made safe FAILED
+GalleryCoreTest > screenshots and camera are told apart by path, any case FAILED
+GalleryCoreTest > the sent history puts the latest send first without repeats FAILED
+GalleryCoreTest > sample size halves while the picture stays at least the target FAILED
+GalleryCoreTest > recents leads even with an empty library FAILED
+GalleryCoreTest > size estimate shrinks with the quality and never exceeds the file FAILED
+GalleryCoreTest > folders sort biggest first and count every row FAILED
+PhotoEditTest > straightening zooms just enough to fill the corners FAILED
+NoteComingUpTest > notes with a reminder ahead are listed soonest first, and the rest are not (#1540) FAILED
+NoteHighlightsTest > Bengali dates are read in Bengali whatever the locale FAILED
+NoteHighlightsTest > a line naming a birthday makes its date a birthday FAILED
+NoteHighlightsTest > a relative day with a time reads against the anchor FAILED
+NoteHighlightsTest > a Bengali deadline with Bengali digits and month reads as the same date FAILED
+NoteRemindersTest > a plain date with a time still ahead is a plan, offered at that time (#1540) FAILED
+NoteStudyCardsTest > a deck is the user's own English list, named after the note FAILED
+DateTimesIcuTest > a German note's deadline, with its time FAILED
+DateTimesIcuTest > a selection in the locale's language or the text's script FAILED
+DateTimesIcuTest > a Bengali note's next-day word, on an English phone FAILED
+DateTimesTest > phrases DateSuggest knows are whole selections too FAILED
+DateTimesTest > a date with a time is an hour-long event FAILED
+KeyboardModeTest > replace mode swaps the pins outright FAILED
+KeyboardModeTest > append mode adds to the user's pins without duplicating them FAILED
+KeyboardModeTest > an appending mode enables only what it pins itself FAILED
+RimeUserLayerTest > the layer holds the user dictionaries and not the build cache FAILED
+RimeUserLayerTest > a restore skips an older backup's build cache FAILED
+ShellRefusalTest > silence is no reason, and a long one is cut FAILED
+ShellRefusalTest > a plain error is its first line FAILED
+ShellRefusalTest > the exception's words are kept and its trace is not FAILED
+ApngFramesTest > an acTL chunk before the pixels makes it animated, and says how many frames FAILED
+ApngFramesTest > one frame is a still that happens to be an APNG FAILED
+CutoutMaskTest > the map is stretched to its own range FAILED
+CutoutMaskTest > a flat map keeps nothing FAILED
+CutoutMaskTest > faint residue is dropped and the middle of the edge stays soft FAILED
+StickerKeywordsTest > blanks and repeats are dropped, the first spelling kept FAILED
+StickerKeywordsTest > format and parse round-trip FAILED
+StickerKeywordsTest > joined emoji, skin tones and flags stay whole FAILED
+StickerKeywordsTest > emoji need no separator FAILED
+StickerKeywordsTest > an emoji inside a phrase is lifted out on its own FAILED
+StickerKeywordsTest > other scripts' commas separate too FAILED
+StickerKeywordsTest > commas separate keywords so a keyword can be a phrase FAILED
+StickerOutlineTest > stamps sit no more than one and a half pixels apart FAILED
+StickerOutlineTest > stamp count stays inside its bounds FAILED
+StickerPackAdoptionTest > the pack remembers where it came from and what each sticker was tagged FAILED
+StickerPackAdoptionTest > pictures that never arrived are dropped by name and the rest are kept FAILED
+StickerPackFileTest > a traversing entry name cannot escape the pack directory FAILED
+StickerPackFileTest > a bare file name finds an image filed under stickers FAILED
+StickerPackFileTest > file name is sanitised FAILED
+StickerPackFileTest > import leaves no staging directory behind FAILED
+StickerPackFileTest > reads a hand-written manifest that puts stickers beside pack FAILED
+StickerPackFileTest > stages a pack and adds only the stickers picked from it FAILED
+StickerPackFileTest > keywords travel under the old emojis key and a keywords key is read too FAILED
+StickerPackFileTest > a normalizer that throws leaves nothing behind FAILED
+StickerPackFileTest > discarding a staged pack keeps nothing FAILED
+StickerPackFileTest > round-trips a pack FAILED
+StickerPackFileTest > a missing image is dropped and reported FAILED
+StickerPackFileTest > a manifest listing no stickers is refused FAILED
+StickerPackFileTest > an image the normalizer rejects is dropped FAILED
+StickerPackFileTest > a pack whose images all fail is refused rather than imported empty FAILED
+StickerPackFileTest > export skips stickers whose file went missing FAILED
+StickerPackFileTest > import regenerates ids so a re-import cannot collide FAILED
+StickerPackFileTest > a pack whose manifest names it nothing takes the caller's name FAILED
+StickerPackStoreTest > a sticker found by its triggers becomes the same item a search lists FAILED
+StickerPackStoreTest > a copy has its own file, so deleting the first leaves it whole FAILED
+StickerPackStoreTest > survives a reload FAILED
+StickerPackStoreTest > clearing the originals leaves the stickers alone FAILED
+StickerPackStoreTest > the mask and the edit follow the picture when a sticker goes FAILED
+StickerPackStoreTest > reconcile keeps a live sticker's mask and edit FAILED
+StickerPackStoreTest > replacing an image on a missing sticker changes nothing FAILED
+StickerPackStoreTest > removes several stickers in one go FAILED
+StickerPackStoreTest > reordering moves a sticker within its pack FAILED
+StickerPackStoreTest > replacing an image leaves nothing for reconcile to sweep FAILED
+StickerPackStoreTest > an unreadable edit reads as none, and loses no picture FAILED
+StickerPackStoreTest > deletes files nothing references FAILED
+StickerPackStoreTest > refuses a sticker past the per-pack cap FAILED
+StickerPackStoreTest > adds a sticker and writes its file FAILED
+StickerPackStoreTest > keeps the picture a sticker was made from, outside the pack FAILED
+StickerPackStoreTest > copying into its own pack does nothing FAILED
+StickerPackStoreTest > disambiguates a duplicate pack name FAILED
+StickerPackStoreTest > file names count generations up FAILED
+StickerPackStoreTest > deleting a sticker or a pack deletes the originals with it FAILED
+StickerPackStoreTest > moving several takes them across in order FAILED
+StickerPackStoreTest > the first edit keeps the picture it replaced, later ones do not FAILED
+StickerPackStoreTest > drops manifest entries whose file vanished FAILED
+StickerPackStoreTest > moving a sticker carries its file across FAILED
+StickerPackStoreTest > sweeps a staging directory a dead import left a day ago FAILED
+StickerPackStoreTest > search matches a phrase that spans the name and the tags FAILED
+StickerPackStoreTest > item ids round-trip back to their sticker FAILED
+StickerPackStoreTest > a corrupt manifest loses no images FAILED
+StickerPackStoreTest > originals are keyed by sticker id, so a move carries them FAILED
+StickerPackStoreTest > reconcile sweeps orphan originals and keeps live ones FAILED
+StickerPackStoreTest > deleting a pack removes its files FAILED
+StickerPackStoreTest > search matches name, tags and pack FAILED
+StickerPackStoreTest > keeps the edit beside the picture and reads it back FAILED
+StickerPackStoreTest > replacing an image keeps the sticker and renames its file FAILED
+StickerTriggerIndexTest > a sticker is offered once even when several triggers match FAILED
+StickerTriggerIndexTest > a mark inside a word is part of the word FAILED
+StickerTriggerIndexTest > the longest trigger comes first and each hit keeps its own span FAILED
+StickerTriggerIndexTest > case is ignored and the span covers the trigger and the space after it FAILED
+StickerTriggerIndexTest > a keyword can be any shorter handle FAILED
+StickerTriggerIndexTest > an emoji needs no word boundary FAILED
+StickerTriggerIndexTest > a title offers its sticker only when typed in full FAILED
+StickerTriggerIndexTest > within one trigger a title beats a keyword FAILED
+StickerTriggerIndexTest > skin tones and presentation selectors are ignored both ways FAILED
+StickerTriggerIndexTest > hits are capped FAILED
+StickerTriggerIndexTest > the tail of a joined emoji is not that emoji FAILED
+StickerTriggerIndexTest > a word has to start where a word starts FAILED
+StickerTriggerIndexTest > the emoji panel only asks about emoji FAILED
+SignalPackManifestTest > title author cover and stickers are read FAILED
+SignalPackManifestTest > sticker id 0 is written as nothing at all and still reads as 0 FAILED
+SignalPackManifestTest > fields this reader has never heard of are stepped over FAILED
+SignalPackManifestTest > a pack with no cover shows its first sticker FAILED
+SignalPackManifestTest > input that stops halfway is refused FAILED
+SignalPackManifestTest > a sticker listed twice is one sticker FAILED
+SignalStickerCryptoTest > a key that is not 32 bytes of hex is refused FAILED
+SignalStickerCryptoTest > what was encrypted under a pack key opens under it FAILED
+SignalStickerCryptoTest > one changed byte anywhere fails the check instead of decrypting FAILED
+SignalStickerCryptoTest > ids and keys are checked for length and normalised FAILED
+SignalStickerCryptoTest > hkdf with no salt is hkdf with a salt of zeros FAILED
+SignalStickerCryptoTest > a pack key in capitals is the same key FAILED
+SignalStickerCryptoTest > a manifest from Signal's CDN opens and reads FAILED
+SignalStickerCryptoTest > another pack's key opens nothing FAILED
+SignalStickerCryptoTest > hkdf matches RFC 5869 test case 1 FAILED
+TelegramStickerSetTest > a file path stays under the bot's file root FAILED
+TelegramStickerSetTest > reads the set, its three kinds of sticker and their thumbnails FAILED
+WebmVideoTest > durations come from the gaps, and the last from the file FAILED
+WebmVideoTest > an opaque video has no alpha FAILED
+WebmVideoTest > reads the frames and the alpha of a transparent VP9 sticker FAILED
+WaStickersFileTest > a pack written entirely as PNGs keeps every picture FAILED
+WaStickersFileTest > a pack whose only picture is the tray is refused rather than imported empty FAILED
