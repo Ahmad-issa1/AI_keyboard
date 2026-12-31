@@ -35,14 +35,6 @@ import com.wasimaster.wmkeyboard.core.translate.NllbTranslator
 import com.wasimaster.wmkeyboard.core.translate.OfflineModelState
 import com.wasimaster.wmkeyboard.core.translate.OnDeviceTranslator
 import com.wasimaster.wmkeyboard.core.vocab.VocabPacks
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtCatalog
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleModelDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -319,55 +311,6 @@ internal fun percentOf(bytes: Long, total: Long): Int? =
     if (total > 0) (bytes * 100 / total).toInt().coerceIn(0, 100) else null
 
 /**
- * Whisper: the model chosen as the fallback, else the biggest one on the
- * phone, which is the one it falls back to with none chosen.
- */
-internal fun whisperFacts(modelId: String, states: Map<String, WhisperDownloadManager.DownloadStatus>): ProviderFacts {
-    fun stateOf(id: String): ModelState = when (val status = states[id]) {
-        WhisperDownloadManager.DownloadStatus.Downloaded -> ModelState.Ready
-        is WhisperDownloadManager.DownloadStatus.Downloading -> ModelState.Downloading(percentOf(status.bytes, status.total))
-        is WhisperDownloadManager.DownloadStatus.Paused -> ModelState.Paused
-        else -> ModelState.Missing
-    }
-    val onPhone = WhisperCatalog.models.filter { stateOf(it.id) == ModelState.Ready }
-    val chosen = WhisperCatalog.byId(modelId)
-        ?: onPhone.maxByOrNull { it.sizeBytes }
-        ?: WhisperCatalog.models.firstOrNull { stateOf(it.id) is ModelState.Downloading || stateOf(it.id) == ModelState.Paused }
-        ?: return ProviderFacts.NoModel
-    return ProviderFacts.Model(chosen.displayName, chosen.sizeBytes, stateOf(chosen.id), others = onPhone.count { it.id != chosen.id })
-}
-
-/**
- * An ExecuTorch or ONNX engine: nothing is chosen, it runs the biggest of
- * its models on the phone, so that one is named.
- */
-internal fun etFacts(engine: EtEngine, states: Map<String, EtDownloadManager.Status>): ProviderFacts {
-    val models = EtCatalog.forEngine(engine).filterNot { it.punctuation }
-    val onPhone = models.filter { states[it.id] == EtDownloadManager.Status.Downloaded }
-    EtStore.pick(onPhone, emptyList())?.let { best ->
-        return ProviderFacts.Model(best.label, best.bytes, ModelState.Ready, others = onPhone.size - 1)
-    }
-    models.firstNotNullOfOrNull { model ->
-        when (val status = states[model.id]) {
-            is EtDownloadManager.Status.Downloading ->
-                ProviderFacts.Model(model.label, model.bytes, ModelState.Downloading(percentOf(status.bytes, status.total)))
-            is EtDownloadManager.Status.Paused -> ProviderFacts.Model(model.label, model.bytes, ModelState.Paused)
-            else -> null
-        }
-    }?.let { return it }
-    return ProviderFacts.NoModel
-}
-
-/** Whistle's one model. */
-internal fun whistleFacts(status: WhistleModelDownloadManager.Status, sizeBytes: Long): ProviderFacts = when (status) {
-    WhistleModelDownloadManager.Status.Downloaded -> ProviderFacts.Model(null, sizeBytes, ModelState.Ready)
-    is WhistleModelDownloadManager.Status.Downloading ->
-        ProviderFacts.Model(null, sizeBytes, ModelState.Downloading(percentOf(status.bytes, status.total)))
-    is WhistleModelDownloadManager.Status.Paused -> ProviderFacts.Model(null, sizeBytes, ModelState.Paused)
-    else -> ProviderFacts.NoModel
-}
-
-/**
  * The on-device AI: the model chosen, else the only one on the phone. A
  * model the user brought ([LocalLlmStore.CUSTOM_PREFIX]) is a file that is
  * there by definition, and is named by it.
@@ -431,22 +374,6 @@ internal fun rememberProviderFacts(kinds: Set<String>, settings: LiveSettings): 
     val context = LocalContext.current
     val filesDir = context.filesDir
     val facts = HashMap<String, ProviderFacts>()
-    if (ProviderTypes.WHISPER.id in kinds) {
-        val states by WhisperDownloadManager.states.collectAsState()
-        LaunchedEffect(Unit) { withContext(Dispatchers.IO) { WhisperDownloadManager.refresh(filesDir) } }
-        facts[ProviderTypes.WHISPER.id] = whisperFacts(settings.watch { it.whisper.modelId }, states)
-    }
-    if (ProviderTypes.WHISTLE.id in kinds) {
-        val status by WhistleModelDownloadManager.status.collectAsState()
-        LaunchedEffect(Unit) { withContext(Dispatchers.IO) { WhistleModelDownloadManager.refresh(filesDir) } }
-        facts[ProviderTypes.WHISTLE.id] = whistleFacts(status, WhistleModelStore.MODEL_BYTES)
-    }
-    val etKinds = kinds.mapNotNull(EtEngine::byId)
-    if (etKinds.isNotEmpty()) {
-        val states by EtDownloadManager.states.collectAsState()
-        LaunchedEffect(Unit) { withContext(Dispatchers.IO) { EtDownloadManager.refresh(filesDir) } }
-        for (engine in etKinds) facts[engine.id] = etFacts(engine, states)
-    }
     if (ProviderTypes.ON_DEVICE_AI.id in kinds) {
         val states by LocalLlmDownloadManager.states.collectAsState()
         LaunchedEffect(Unit) { withContext(Dispatchers.IO) { LocalLlmDownloadManager.refresh(filesDir) } }

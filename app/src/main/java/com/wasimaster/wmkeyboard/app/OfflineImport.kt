@@ -624,16 +624,6 @@ object OfflineImport {
                 }
             }
         }
-        if (name == WhistleModelStore.MODEL_FILE_NAME) {
-            return attempt(name, busy = WhistleModelDownloadManager.isBusy) {
-                if (WhistleModelStore.install(filesDir, file)) {
-                    WhistleModelDownloadManager.refresh(filesDir)
-                    Outcome(name, true, R.string.offline_import_whistle_ready)
-                } else {
-                    Outcome(name, false, R.string.offline_import_mismatch)
-                }
-            }
-        }
         PaddleOcrModel.partOf(name)?.let { part ->
             return attempt(name) {
                 if (OcrPacks.installPaddle(filesDir, part, file)) {

@@ -122,9 +122,6 @@ private fun texts(source: NetSource): Pair<Int, Int> = when (source) {
     NetSource.AI_CHAT -> R.string.netlog_source_ai_chat to R.string.netlog_sent_ai_chat
     NetSource.AI_TOOLS -> R.string.netlog_source_ai_tools to R.string.netlog_sent_ai_tools
     NetSource.AI_MCP -> R.string.netlog_source_ai_mcp to R.string.netlog_sent_ai_mcp
-    NetSource.TRANSCRIPTION -> R.string.netlog_source_transcription to R.string.netlog_sent_transcription
-    NetSource.MUSIC_SERVER -> R.string.netlog_source_music_server to R.string.netlog_sent_music_clip
-    NetSource.MUSIC_METADATA -> R.string.netlog_source_music_metadata to R.string.netlog_sent_music_metadata
     NetSource.SPEED_TEST -> R.string.netlog_source_speed_test to R.string.netlog_sent_speed_test
     NetSource.WIKIPEDIA -> R.string.netlog_source_wikipedia to R.string.netlog_sent_wikipedia
     NetSource.NOTES -> R.string.netlog_source_notes to R.string.netlog_sent_notes
