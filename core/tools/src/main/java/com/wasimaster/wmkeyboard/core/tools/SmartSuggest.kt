@@ -381,24 +381,8 @@ object SmartSuggest {
          * null while the switch is off. Reads up to [NoteLines.LOOKBEHIND] of the text.
          */
         val noteLines: NoteLines? = null,
-        // ---- sums with units ----
-        /**
-         * Numbat, for the sums [CalcEngine] cannot read: "5 ft + 30 cm -> m",
-         * "3 km/h * 20 min". Null when its library is not on the phone, and
-         * then the strip behaves as it always has.
-         */
-        val numbat: NumbatLookup? = null,
     )
 
-    /**
-     * Answers an expression with [Numbat], or says it cannot yet. [answer]
-     * returns null while Numbat is still loading (the caller warms it up and
-     * runs [detect] again once it is ready), never for an expression it read
-     * and refused, which is a [Numbat.Outcome.Failure].
-     */
-    fun interface NumbatLookup {
-        fun answer(expression: String): Numbat.Outcome?
-    }
 
     /** Characters of context the scanners look back over. */
     const val LOOKBEHIND = 48
@@ -472,16 +456,11 @@ object SmartSuggest {
         val tail = text.takeLast(LOOKBEHIND)
         // A colour code says what it is: nothing below reads "#3b82f6" or "rgb(…)" as anything else.
         if (ctx.colourChips) detectColour(tail)?.let { return it }
-        // The amount, unit and sum patterns all need a digit (`\d`), and the
-        // Numbat one a digit or "(": text with neither cannot match them, so
-        // they are skipped, and never compiled for a session of plain words.
+        // The amount and unit patterns all need a digit (`\d`): text without
+        // one cannot match them, so they are skipped, and never compiled for a
+        // session of plain words.
         // A sum also needs a √ or π to stand in for its digits (see calcHit).
         val digit = hasDecimalDigit(tail)
-        // Ahead of currency and units: "5 ft + 30 cm" ends in "30 cm", which
-        // the unit chip would answer alone, and the sum is what was meant.
-        if (ctx.calcEnabled && ctx.numbat != null && (digit || '(' in tail)) {
-            detectNumbat(tail, ctx, ctx.numbat, text)?.let { return it }
-        }
         if (ctx.currencyEnabled && digit) detectCurrency(tail, ctx)?.let { return it }
         if (ctx.unitsEnabled && digit) detectUnit(tail, ctx)?.let { return it }
         if (ctx.calcEnabled && digit) detectCalcPhrase(tail, ctx)?.let { return it }
@@ -1468,61 +1447,6 @@ object SmartSuggest {
             tiers = tiers,
             other = otherAnswer(raw, result, explicit),
         )
-    }
-
-    // ---- sums with units ----
-
-    /**
-     * A run that starts with a number and holds letters: "3 km/h * 20 min",
-     * "5 ft + 30 cm -> m", optionally closed by "=". [CalcRouting.routeChip]
-     * decides which of these are sums at all.
-     */
-    private val NUMBAT_TAIL by lazy { Regex("""(?<![\w.,])([(\d][\d.,()+\-*/^×÷−·→>²³µ°\s\p{L}]{2,60}?)(=?)$""") }
-
-    /**
-     * A sum with units at the cursor, answered by Numbat. Like [detectCalc],
-     * every start the pattern offers is tried left to right, so prose before
-     * the sum ("it is 5 then 3 km/h * 20 min") falls away, Numbat refusing
-     * each start that is not one. Only quantities make a chip: a date or a
-     * string at the end of a sentence was not asked for.
-     */
-    private fun detectNumbat(tail: String, ctx: Context, lookup: NumbatLookup, text: String): SmartHit? {
-        val offset = text.length - tail.length
-        var from = 0
-        while (from <= tail.length) {
-            val match = NUMBAT_TAIL.find(tail, from) ?: return null
-            from = match.range.first + 1
-            if (insideLink(text, offset + match.range.first)) continue
-            val raw = match.groupValues[1]
-            val expression = raw.trim()
-            if (CalcRouting.routeChip(expression, ctx.degrees) != CalcRouting.Route.NUMBAT) continue
-            // Still loading: nothing more to try until it is ready.
-            val outcome = lookup.answer(CalcRouting.forNumbat(expression)) ?: return null
-            val answer = outcome as? Numbat.Outcome.Answer ?: continue
-            if (!answer.isQuantity) continue
-            val value = answer.value ?: continue
-            val result = Numbat.format(answer, ctx.precision)
-            // "3 km/h" coming back as "3 km/h" is not an answer.
-            if (result.replace(" ", "") == expression.replace(" ", "")) continue
-            val unit = if (answer.unit.isEmpty()) "" else " ${answer.unit}"
-            val short = CalcEngine.format(value, 2) + unit
-            val explicit = match.groupValues[2] == "="
-            return SmartHit(
-                kind = Kind.CALC,
-                query = expression,
-                result = result,
-                insert = result,
-                // As for arithmetic: a typed "=" appends, and otherwise the
-                // span is the sum as typed, trailing space included.
-                replaceSpan = if (explicit) 0 else raw.trimStart().length,
-                other = otherAnswer(raw, result, explicit),
-                tiers = buildList {
-                    add(ChipTier(expression, result))
-                    if (short != result) add(ChipTier(expression, "~$short"))
-                },
-            )
-        }
-        return null
     }
 
     // ---- plain numbers ----
