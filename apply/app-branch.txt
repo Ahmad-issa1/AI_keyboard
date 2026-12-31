@@ -4,24 +4,21 @@ AddonDeepLinkTest > a signal pack link opens that pack's preview FAILED
 BarRowListTest > sticker row is listed only while stickers are offered as you type FAILED
 BarRowListTest > tools row is listed only when the tools have a row of their own FAILED
 BarRowListTest > a reorder of the filtered list keeps the hidden row where it was FAILED
+ExtensionsTest > every route a bundle owns is an addressable screen FAILED
 FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone FAILED
-ProviderSearchEntriesTest > a kind the phone cannot run leaves the results unless a list has it FAILED
-SettingsDeepLinkTest > every allowlisted route is a real destination FAILED
+SettingsDeepLinkTest > every destination is either addressable or excluded on purpose FAILED
 SettingsRoutesTest > every icon and colour is for a real destination FAILED
 SettingsRoutesTest > every resources screen link opens a real screen FAILED
-SettingsSearchIndexTest > the index owns no wording it does not have to FAILED
-SettingsSearchIndexTest > every search-only string is used by the index FAILED
 SettingsSearchIndexTest > every string the index names is drawn by a settings screen FAILED
 SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries FAILED
 SettingsSearchRankingTest > the meant row is the first result FAILED
-ToolShortcutsTest > every alias is a tool with a panel FAILED
-ToolShortcutsTest > each alias is an app-list entry that starts off FAILED
 VocabImportSniffTest > the tag beats a misleading theme name FAILED
 VocabImportSniffTest > a tagged vocabulary pack is a vocabulary pack FAILED
 SettingsAssistantGateTest > both AI screens show the assistant's row only while it is offered FAILED
 SettingsAssistantGateTest > off, no search result leads to the assistant FAILED
 SettingsAssistantGateTest > on, the search index and its results are what they were FAILED
 AppLockTargetsTest > every locked action is wired to a call site FAILED
+FeatureLibraryInfoTest > every library opens a screen a link can reach FAILED
 AddonFilesTest > the file found for a switched-off pack can be removed FAILED
 AddonFilesTest > a vocabulary pack switched off and on keeps its record FAILED
 AddonFilesTest > a record made with the switched-off name finds its file FAILED
@@ -29,6 +26,8 @@ AddonPreviewReaderTest > a zip without a manifest counts the documents that have
 AddonPreviewReaderTest > reads a dynamic sticker pack off its manifest FAILED
 EmojiSuggesterTest > bengaliBirthdaySuggestsCake FAILED
 EmojiSuggesterTest > aSingleHanCharacterIsAKeyword FAILED
+RemoteFilesLiveTest > classMethod FAILED
+RemoteFilesTwinsTest > classMethod FAILED
 BrailleChordTest > letters decode from standard cells FAILED
 BrailleChordTest > punctuation decodes FAILED
 BrailleChordTest > capital indicator uppercases exactly one letter FAILED
@@ -40,9 +39,6 @@ BrailleChordTest > reset drops the half-typed chord FAILED
 BrailleChordTest > unknown cell falls back to the unicode braille pattern FAILED
 BrailleChordTest > single dot tap commits on release FAILED
 KeymanConversionParityTest > every committed layout matches a fresh conversion of its source FAILED
-ShippedCountsTest > the shipped counts are what everything else claims FAILED
-TabletExpansionCorpusTest > exactly the non-alphabetic layouts decline FAILED
-TabletExpansionCorpusTest > the corpus is the whole shipped set FAILED
 ChatReplayTest > the transcript replays oldest first and ends with the new message FAILED
 ChatReplayTest > oldest turns fall off past the budget FAILED
 ChatReplayTest > blank turns are skipped FAILED
@@ -86,9 +82,7 @@ NoteHighlightsTest > a relative day with a time reads against the anchor FAILED
 NoteHighlightsTest > a Bengali deadline with Bengali digits and month reads as the same date FAILED
 NoteRemindersTest > a plain date with a time still ahead is a plan, offered at that time (#1540) FAILED
 NoteStudyCardsTest > a deck is the user's own English list, named after the note FAILED
-DateTimesIcuTest > a German note's deadline, with its time FAILED
-DateTimesIcuTest > a selection in the locale's language or the text's script FAILED
-DateTimesIcuTest > a Bengali note's next-day word, on an English phone FAILED
+DateTimesIcuTest > classMethod FAILED
 DateTimesTest > phrases DateSuggest knows are whole selections too FAILED
 DateTimesTest > a date with a time is an hour-long event FAILED
 KeyboardModeTest > replace mode swaps the pins outright FAILED
@@ -200,3 +194,9 @@ WebmVideoTest > an opaque video has no alpha FAILED
 WebmVideoTest > reads the frames and the alpha of a transparent VP9 sticker FAILED
 WaStickersFileTest > a pack written entirely as PNGs keeps every picture FAILED
 WaStickersFileTest > a pack whose only picture is the tray is refused rather than imported empty FAILED
+WaStickersFileTest > an archive with a folder in it reads the same as a flat one FAILED
+WaStickersFileTest > peek reads the header without a store FAILED
+WaStickersFileTest > looksLikeWaStickers is the two text files and no manifest FAILED
+WaStickersFileTest > cover and icon are tray names too FAILED
+WaStickersFileTest > reads a Sticker Maker export FAILED
+WaStickersFileTest > a missing or blank title takes the caller's name FAILED
