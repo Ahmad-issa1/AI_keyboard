@@ -2091,12 +2091,6 @@ object SmartSuggest {
                 return intentHit(ToolbarTool.LOCATION, it.value.trimStart { c -> !c.isLetter() }.trimEnd(' ', '?', '!', '.', ':'))
             }
         }
-        if (toolOn(ToolbarTool.MUSIC_ID, ctx)) {
-            val said = tail.replace('’', '\'')
-            (if (MUSIC_SEEN.containsMatchIn(said)) MUSIC_TAIL.find(said) else null)?.let {
-                return intentHit(ToolbarTool.MUSIC_ID, it.value.trimStart { c -> !c.isLetter() }.trimEnd(' ', '?', '!', '.', ':'))
-            }
-        }
         if (ctx.haReady && toolOn(ToolbarTool.HOME_ASSISTANT, ctx)) {
             // "turn off the kitchen lights", "dim the bedroom to 30%", "lock the front door":
             // the sentence goes to Assist as typed, which resolves the names itself.
@@ -2441,8 +2435,6 @@ object SmartSuggest {
         ToolbarTool.LOCATION to listOf("location", "gps", "定位", "現在地", "위치"),
         // Not "time" or "watch": those are ordinary prose far too often to offer a chip for.
         ToolbarTool.CLOCK to listOf("clock", "alarm", "timer", "stopwatch", "countdown", "planner", "date", "闹钟", "鬧鐘", "定时器", "計時器", "アラーム", "タイマー", "알람", "타이머"),
-        // Not "song" or "music" alone: both are everyday prose. "shazam" is what people type to mean this.
-        ToolbarTool.MUSIC_ID to listOf("shazam", "whatsong", "songid", "musicid", "听歌识曲", "聽歌識曲", "曲名検索", "노래찾기"),
         // Not "home" or "lights" alone: both are everyday prose.
         ToolbarTool.HOME_ASSISTANT to listOf("hass", "homeassistant", "smarthome", "googlehome", "smartthings", "hue", "openhab", "tuya", "smartlife", "switchbot", "智能家居", "智慧家庭", "スマートホーム", "스마트홈"),
         // Not "photo" or "picture" alone: said in passing far more often than meant as "send one".
