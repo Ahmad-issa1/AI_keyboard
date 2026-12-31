@@ -1,0 +1,104 @@
+name: Full unit suite
+
+# Runs the whole Kotlin unit suite on a pull request's own head commit with
+# --continue, so one red module cannot hide the rest, and lists every failing
+# test as a FAILTEST line that can be diffed between branches.
+#
+# Why this exists: ci.yml runs the suite without --continue, so Gradle stops at
+# the first failing module and nothing after it is checked. This workflow does
+# not replace or change ci.yml - it is a separate, additive check.
+#
+# How to read a run: compare its FAILTEST lines with the baseline run (the same
+# workflow on a branch cut from main). A branch is clean when its FAILTEST lines
+# are a subset of the baseline's; anything else is a new failure it introduced.
+#
+# The file is kept byte-identical on every branch that carries it, so merges
+# between those branches do not conflict.
+
+on:
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or SHA to run the suite on'
+        required: false
+        default: 'main'
+
+concurrency:
+  group: full-suite-${{ github.event.pull_request.number || inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The plain sideload build: no Google binary on the compile classpath.
+  WMKB_ENABLE_PLAY_STORE: "false"
+  WMKB_ENABLE_GMS: "false"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+
+jobs:
+  unit:
+    name: Kotlin unit tests (--continue)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: What is being tested
+        run: |
+          echo "event:  ${{ github.event_name }}"
+          echo "pr:     ${{ github.event.pull_request.number }}"
+          echo "base:   ${{ github.event.pull_request.base.ref }}"
+          echo "head:   ${{ github.event.pull_request.head.ref }}"
+          echo "ref:    ${{ inputs.ref }}"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The test tasks build native/wm-engine-jni for this runner first, so the
+      # JVM suites run the real Rust engine, same as ci.yml.
+      - name: Cache the Rust engine's host build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/wm-engine
+            native/wm-engine-jni
+
+      # --continue on purpose: without it Gradle stops at the first module whose
+      # tests fail and the rest of the suite never runs. This step is expected to
+      # fail while any test fails; the next step always runs and names them.
+      - name: Run the unit tests
+        run: ./gradlew unitTests -Pwmkb.skipBenchmarks=true --continue --stacktrace
+
+      - name: List the failing tests
+        if: always()
+        run: |
+          python3 - "$GITHUB_STEP_SUMMARY" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          rows = set()
+          for path in glob.glob('**/build/test-results/**/*.xml', recursive=True):
+              module = path.split('/build/test-results')[0].replace('/', ':') or '.'
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              for case in root.iter('testcase'):
+                  if case.find('failure') is not None or case.find('error') is not None:
+                      rows.add(f"{module} {case.get('classname')}#{case.get('name')}")
+          ordered = sorted(rows)
+          print(f"FAILTEST-COUNT {len(ordered)}")
+          for row in ordered:
+              print(f"FAILTEST {row}")
+          with open(sys.argv[1], 'a') as out:
+              out.write("### Failing tests\n\n")
+              out.write(f"{len(ordered)} failing\n\n")
+              for row in ordered:
+                  out.write(f"- `{row}`\n")
+          PY
