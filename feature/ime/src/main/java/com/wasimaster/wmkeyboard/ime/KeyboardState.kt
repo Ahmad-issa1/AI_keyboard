@@ -1412,11 +1412,6 @@ data class VoiceUi(
     /** The language id [engineChoices] are for. */
     val engineLanguage: String = "",
     /**
-     * What the panel's engine chip offers for [engineLanguage], when that
-     * chip is switched on: engines and downloaded models that serve it.
-     */
-    val engineChoices: List<com.wasimaster.wmkeyboard.core.voice.VoiceChoice> = emptyList(),
-    /**
      * The name the user gave the transcription server [engineLanguage] goes
      * to, shown in place of "Server" on the chip and pills (#1477); empty
      * when it has none.
