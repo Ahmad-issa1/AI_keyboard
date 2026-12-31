@@ -1,0 +1,42 @@
+name: wmkb-apply59
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply59.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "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" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
