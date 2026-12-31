@@ -59,13 +59,6 @@ import com.wasimaster.wmkeyboard.core.transliteration.KhiproSpecs
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitDownloads
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitLatinDownloads
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitModels
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtImport
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCustomModels
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleModelDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleModelStore
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -232,15 +225,12 @@ object OfflineImport {
         if (StarDictArchive.isTarName(name)) return Kind.DICTIONARY
         val leaf = name.substringAfterLast('/').substringAfterLast('\\')
         val extension = leaf.substringAfterLast('.', "").lowercase()
-        val model = (size > 0 && WhisperDownloadManager.recognises(leaf, size)) ||
-            // A whisper.cpp model of the user's own (#1224), by the name they come under.
-            (WhisperCatalog.cppAvailable && leaf.startsWith("ggml", ignoreCase = true) && extension == "bin") ||
-            leaf == WhistleModelStore.MODEL_FILE_NAME || leaf == CutoutModel.FILE_NAME ||
+        val model = leaf == CutoutModel.FILE_NAME ||
             PaddleOcrModel.partOf(leaf) != null || OcrPacks.packOf(leaf) != null || InkOcrModels.partOf(leaf) != null ||
             IndicXlitModels.partOf(leaf) != null ||
             ModelFormat.entries.any { it.extension == extension } ||
             (size > 0 && InkPackImports.isPackFile(context, leaf, size)) ||
-            EtImport.sizeMatches(size) || BergamotTranslator.sizeMatches(size)
+            BergamotTranslator.sizeMatches(size)
         return if (model) Kind.MODEL else null
     }
 

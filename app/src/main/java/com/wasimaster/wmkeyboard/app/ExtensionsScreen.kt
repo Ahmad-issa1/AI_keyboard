@@ -88,7 +88,6 @@ internal fun extensionTitle(extension: Extension): Int = when (extension) {
     Extension.APP_LAUNCHER -> R.string.extension_app_launcher_title
     Extension.WEATHER_AND_LOCATION -> R.string.extension_weather_location_title
     Extension.INSTRUMENTS -> R.string.extension_instruments_title
-    Extension.MUSIC_ID -> R.string.extension_music_id_title
     Extension.SPEED_TEST -> R.string.extension_speed_test_title
     Extension.KDE_CONNECT -> R.string.extension_kde_connect_title
     Extension.SEND_FILES -> R.string.extension_send_files_title
@@ -118,7 +117,6 @@ internal fun extensionDescription(extension: Extension): Int = when (extension) 
     Extension.APP_LAUNCHER -> R.string.extension_app_launcher_desc
     Extension.WEATHER_AND_LOCATION -> R.string.extension_weather_location_desc
     Extension.INSTRUMENTS -> R.string.extension_instruments_desc
-    Extension.MUSIC_ID -> R.string.extension_music_id_desc
     Extension.SPEED_TEST -> R.string.extension_speed_test_desc
     Extension.KDE_CONNECT -> R.string.extension_kde_connect_desc
     Extension.SEND_FILES -> R.string.extension_send_files_desc
@@ -163,7 +161,6 @@ internal fun extensionAccent(extension: Extension): Color = when (extension) {
     Extension.APP_LAUNCHER -> Color(0xFF26C6DA)
     Extension.WEATHER_AND_LOCATION -> Color(0xFF29B6F6)
     Extension.INSTRUMENTS -> Color(0xFFFF7043)
-    Extension.MUSIC_ID -> Color(0xFFAB47BC)
     Extension.SPEED_TEST -> Color(0xFF42A5F5)
     Extension.KDE_CONNECT -> Color(0xFF5C6BC0)
     Extension.SEND_FILES -> Color(0xFF26A69A)
