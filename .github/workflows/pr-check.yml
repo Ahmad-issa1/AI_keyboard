@@ -72,8 +72,11 @@ jobs:
             native/wm-engine
             native/wm-engine-jni
 
+      # --continue on purpose: without it Gradle stops at the first module
+      # whose tests fail, so one red module (the Home Assistant suites today)
+      # hides whether every other suite passed.
       - name: Run the unit tests
-        run: ./gradlew unitTests -Pwmkb.skipBenchmarks=true --stacktrace
+        run: ./gradlew unitTests -Pwmkb.skipBenchmarks=true --continue --stacktrace
 
       - name: Upload the test reports
         if: failure()
