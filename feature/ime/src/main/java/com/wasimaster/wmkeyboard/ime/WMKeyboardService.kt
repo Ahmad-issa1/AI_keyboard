@@ -987,7 +987,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import com.wasimaster.wmkeyboard.common.R as CommonR
-import com.wasimaster.wmkeyboard.voice.R as VoiceR
 
 /**
  * The WM Keyboard input method service.
@@ -1620,8 +1619,6 @@ open class WMKeyboardService : InputMethodService() {
             while (deviceLoad.level == LoadLevel.HEAVY && SystemClock.uptimeMillis() < heavyDeadline) {
                 delay(WARM_UP_LOAD_POLL_MS)
             }
-            // Ready before the first press of the mic, not after it (#305).
-            refreshVoiceBias()
         }
     }
 
@@ -4408,175 +4405,6 @@ open class WMKeyboardService : InputMethodService() {
     /** Between onStartInput and onFinishInput: a field has the keys, shown or not. */
     private var kdeInputOpen = false
 
-    // ---- voice input state ----
-    /** Bumped when a session ends/aborts so late recognizer callbacks drop. */
-    private var voiceGeneration = 0
-    /** Leading space needed when dictation begins mid-word/text. */
-    private var voiceNeedsLeadingSpace = false
-    /** Trailing space needed when dictation begins before a word. */
-    private var voiceNeedsTrailingSpace = false
-    /**
-     * Whether the caret sits where a sentence begins, by the same rule the keys
-     * shift for one. The recognizer capitalizes every utterance as if it did;
-     * this says whether to let that stand (issue #182).
-     */
-    private var voiceSentenceStart = false
-    /** User tapped stop: the pending final must not chain another utterance. */
-    private var voiceStopRequested = false
-    /**
-     * The voice tool was pressed over a running dictation (#283): the phrase is
-     * being finished, and the strip or panel it ran on goes once the words have
-     * landed. See [endVoiceFromTool].
-     */
-    private var voiceToolEnding = false
-    /** Consecutive empty utterances in continuous mode; give up after a few. */
-    private var voiceSilentRetries = 0
-    /** Last dictated commit, so the undo chip can take it back whole. */
-    private var lastVoiceCommit: String? = null
-    /** Active offline-Whisper capture, when the Whisper engine is in use. */
-    private var whisperRecorder: WhisperRecorder? = null
-    /** How [whisperRecorder] was set up, for [carriedMic]. */
-    private var captureSetup: CaptureSetup? = null
-    /**
-     * The microphone of a clip that ended by itself while dictation goes on
-     * (#957). It stays open while that clip is transcribed, recording the
-     * start of the next one, and [startWhisperCapture] takes it over instead
-     * of opening another; before, whatever was said while a phrase was being
-     * transcribed was never heard. Anything that ends the session instead
-     * shuts it ([dropCarriedMic]). Main thread.
-     */
-    private var carriedMic: CarriedMic? = null
-    /** [startVoice] is running, and its [cancelVoice] leaves [carriedMic] for the capture it starts. */
-    private var adoptingMic = false
-
-    /** What a capture was opened with: a carried one only goes to a clip that wants the same. */
-    private data class CaptureSetup(
-        val mic: String,
-        val maxSeconds: Int,
-        val silenceStopMs: Int,
-        val pauseCutSeconds: Int,
-        val denoise: String,
-    )
-
-    private class CarriedMic(val recorder: WhisperRecorder, val setup: CaptureSetup?)
-    /**
-     * A clip is off the microphone and being transcribed (or its words
-     * tidied), from [finishWhisper] until they have landed. Rail keys pressed
-     * meanwhile wait in [voiceKeysAfterClip] (#921). Main thread.
-     */
-    private var clipInFlight = false
-    /** Rail keys that go in after the words of the clip in flight, in order. */
-    private val voiceKeysAfterClip = ArrayDeque<Key>()
-    /**
-     * The clip in flight was ended by a rail key (#921), so listening starts
-     * again once its words and the key are in, whatever Keep listening says,
-     * as it does when a streamed phrase is split.
-     */
-    private var voiceResumeAfterClip = false
-
-    /**
-     * The streaming utterance decoding alongside [whisperRecorder], asr4all's
-     * (#289) or Sherpa's: the job that feeds it as the microphone delivers,
-     * and what it has been fed. Both belong to the engine's own thread
-     * ([liveDispatcher]).
-     */
-    private var asr4allJob: Job? = null
-    @Volatile private var asr4allCapture: Asr4AllCapture? = null
-
-    /** One streaming utterance, the engine it runs on, and how many of the clip's samples it has had. */
-    private class Asr4AllCapture(val stream: VoiceStream, val engine: EtEngine, var fed: Int = 0)
-
-    /**
-     * What asr4all has heard so far sits in the app's field as composing text,
-     * the way the system recognizer's partials do. It stays there while the
-     * clip's last moment decodes (TRANSCRIBING), until the finished phrase
-     * replaces it. Main thread.
-     */
-    private var asr4allComposed = false
-
-    /**
-     * The user's own words for the system recognizer to lean towards (#305),
-     * gathered off the main thread by [refreshVoiceBias]. Read when a phrase
-     * starts, which has to hand the recognizer its list at once.
-     */
-    @Volatile private var voiceBiasPersonal: List<String> = emptyList()
-    private var voiceBiasStamp = 0L
-    private var voiceBiasJob: Job? = null
-    /** Ends a session Android is feeding silence (Quick Settings mic tile, #193). */
-    private val micBlockWatcher = MicBlockWatcher(this)
-
-    /** The Bluetooth voice link a dictation through a headset holds (#581). */
-    private val voiceMicRoute by lazy { VoiceMics.Route(this) }
-
-    /** The microphone last announced on the voice surfaces, as "kind|name"; null shows the next one. */
-    private var lastMicNotice: String? = null
-
-    /** The chip was pressed: the next session says its microphone even if it is the same one. */
-    private var forceMicNotice = false
-
-    /** Keeps [VoiceUi.mics] in step with what is plugged in, for the panel's microphone chip. */
-    private val voiceMicWatcher by lazy {
-        VoiceMics.Watcher(this) { kinds ->
-            _uiState.update { if (it.voice.mics == kinds) it else it.copy(voice = it.voice.copy(mics = kinds)) }
-        }
-    }
-    /**
-     * The model and language [whisperRecorder] was started against. Recording
-     * can run for up to 30 seconds, during which the user can switch the
-     * keyboard's language or pick a different Whisper model in Settings;
-     * transcription must use what the clip was actually captured for, not
-     * whatever [onDeviceVoice] resolves to when the clip finishes.
-     */
-    private var whisperCapture: Pair<OnDeviceVoice, String>? = null
-
-    /** What a clip is transcribed with on the device: a Whisper graph, or Whistle (#548). */
-    private sealed interface OnDeviceVoice {
-        data class Whisper(val model: WhisperModel) : OnDeviceVoice
-        data object Whistle : OnDeviceVoice
-
-        /**
-         * A model on the ExecuTorch runtime: Asr4All (#289), decoded while it
-         * is said, or Parakeet or Moonshine, transcribed when the clip ends.
-         */
-        data class Et(val model: EtModel) : OnDeviceVoice
-    }
-    /**
-     * The language id [whisperRecorder] was started against when the clip is
-     * for the transcription server (#286) rather than a local model. Null for
-     * any other capture. Pinned for the same reason as [whisperCapture].
-     */
-    private var serverCapture: String? = null
-    /**
-     * The Gemini side of the clip in [whisperRecorder], when it is for Gemini
-     * (a [serverCapture] too): the row asked, the dictated text it may edit,
-     * and the live stream when the row's model is a live one.
-     */
-    private var geminiClip: GeminiClip? = null
-    /**
-     * What Gemini's phrases put into the field since the dictation in it
-     * began, exactly as it sits in front of the caret: the text the next
-     * phrase is sent as its source, so "make that more formal" or "delete
-     * the last sentence" can act on it ([landGeminiResult]).
-     */
-    private var geminiDraft: GeminiDraft? = null
-    /**
-     * Every language the clip in [whisperRecorder] was started to listen for
-     * (#416), the first being the one in [whisperCapture] or [serverCapture].
-     * More than one means the model or the server is left to tell them apart.
-     */
-    private var captureLanguages: List<String> = emptyList()
-    /**
-     * Data saving held the last server clip back with an ASK: the next mic tap
-     * is the user's "go ahead", and grants [MeteredFeature.CLOUD_VOICE].
-     */
-    private var voiceMeteredAsked = false
-    /**
-     * True while a key from the voice panel's own action rail is being
-     * dispatched, so it does not end the dictation session the way typing on the
-     * keyboard does. See [onVoiceRailKey].
-     */
-    private var voiceRailKeyInFlight = false
-
     // ---- handwriting recognition state ----
     private val hwRecognizer = HandwritingRecognizerCache().apply {
         // PaddleOCR's reader (the languages ML Kit has no model for) weighs
@@ -5643,51 +5471,6 @@ open class WMKeyboardService : InputMethodService() {
         // What was sent is the receiving app's after a day: the copies made
         // for it go then, whichever panel sent them.
         serviceScope.launch(Dispatchers.IO) { MediaPrep.sweepSent(applicationContext) }
-        // Dictation holds the audio focus while it listens, which is what
-        // pauses a player (#485). Given back a moment after the microphone
-        // closes rather than at once: a continuous session reopens it between
-        // utterances, and the music must not start and stop in every gap.
-        serviceScope.launch {
-            _uiState.map { it.settings.voiceBar.pauseMedia && voiceActive() }
-                .distinctUntilChanged()
-                .collectLatest { listening ->
-                    if (!listening) delay(VOICE_MEDIA_RESUME_MS)
-                    holdMediaFocus(listening)
-                }
-        }
-        // The user's own sound when the microphone opens (#1260). Once a
-        // session: a continuous one reopens the microphone between phrases,
-        // and a gap shorter than the one the audio focus waits out is the
-        // same session going on, not a new one.
-        serviceScope.launch {
-            var closedAt = 0L
-            _uiState.map { it.voice.status == VoiceStatus.LISTENING }
-                .distinctUntilChanged()
-                .collect { listening ->
-                    val now = SystemClock.uptimeMillis()
-                    if (!listening) {
-                        closedAt = now
-                    } else if (closedAt == 0L || now - closedAt > VOICE_MEDIA_RESUME_MS) {
-                        playVoiceStartSound(_uiState.value.settings.voiceBar.startSound)
-                    }
-                }
-        }
-        // A headset's voice link is what a call uses, and music on the headset
-        // drops to call quality while it is up (#581). [startVoice] takes it;
-        // it goes back once the microphone has been shut for the same moment
-        // the audio focus waits, so a continuous session keeps it between
-        // phrases instead of reconnecting the headset for each one.
-        serviceScope.launch {
-            _uiState.map { voiceActive() }
-                .distinctUntilChanged()
-                .collectLatest { active ->
-                    if (!active) {
-                        delay(VOICE_MEDIA_RESUME_MS)
-                        voiceMicRoute.release()
-                    }
-                }
-        }
-        voiceMicWatcher.start()
         // Marks the network activity log's rows made while incognito is on,
         // whether the switch or the field turned it on.
         serviceScope.launch {
