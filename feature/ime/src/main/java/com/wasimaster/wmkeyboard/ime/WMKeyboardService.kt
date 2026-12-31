@@ -12520,7 +12520,6 @@ open class WMKeyboardService : InputMethodService() {
         // reaching TalkBack. Withdrawn rather than cleared: the grid will not
         // publish it again when the next field brings the same board back.
         KeyboardPassthrough.setKeyboardShown(false)
-        stopReadAloud()
         stopReadBack()
         vocabProgress.save()
         // Nothing is showing a vocabulary card once the window is gone; the
@@ -47664,7 +47663,6 @@ open class WMKeyboardService : InputMethodService() {
 
     /** Typed words (lowercase) that already nudged in this field; see [retireVocabNudge]. */
     private val vocabRetired = mutableSetOf<String>()
-    private var vocabSpeaker: VocabSpeaker? = null
 
     private fun vocabToday(): Int =
         TypingStatsMath.localEpochDay(System.currentTimeMillis(), TimeZone.getDefault())
@@ -47897,22 +47895,6 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    /** The speaker button: Wiktionary's recording when the setting and the network allow, else the synthesiser. */
-    fun onVocabSpeak(word: VocabWord) {
-        val settings = _uiState.value.settings.vocabulary
-        val url = word.audioFor(settings.accent)?.takeIf {
-            settings.audioSource != VocabAudioSource.TTS &&
-                dataSaverStatus.decide(MeteredFeature.VOCAB_AUDIO) == MeteredDecision.ALLOWED
-        }
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        // The speaker is shared: this word ends Read back's reading.
-        if (_uiState.value.readingBack) _uiState.update { it.copy(readingBack = false) }
-        // In its pack's language: a Spanish deck is not read by an English voice (#1594).
-        val locale = VocabLanguages.speechLocale(vocabIndex?.packOf(word.word)?.langId, settings.accent.locale) { id ->
-            LanguageRegistry.all.firstOrNull { it.id == id }?.localeTag
-        }
-        speaker.speak(word.word, url, settings.ttsRate, settings.ttsPitch, locale)
-    }
 
     /** The strip's word-of-the-day chip: stage the card; the strip then taps the tool. */
     fun onVocabDailyOpen() {
@@ -47990,7 +47972,6 @@ open class WMKeyboardService : InputMethodService() {
         onAddToList = ::onVocabAddToList,
         onFlip = ::onVocabFlip,
         onReview = ::onVocabReview,
-        onSpeak = ::onVocabSpeak,
         onDailyOpen = ::onVocabDailyOpen,
         onDailyDismiss = ::onVocabDailyDismiss,
         onFullDictionary = ::onVocabFullDictionary,
@@ -50594,21 +50575,6 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    /**
-     * The speaker at the translation's corner (#1085): the translation read
-     * aloud in the language it was translated into, by a downloaded offline
-     * voice for that language or else the phone's own. A phone with no voice
-     * for it says so rather than reading it in another language's voice.
-     */
-    fun onTranslateSpeak() {
-        val state = _uiState.value
-        val text = state.translate.translated.takeIf { it.isNotBlank() } ?: return
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        // The speaker is shared: this ends Read back's reading.
-        if (state.readingBack) _uiState.update { it.copy(readingBack = false) }
-        val vocab = state.settings.vocabulary
-        speaker.speak(text, null, vocab.ttsRate, vocab.ttsPitch, Locale.forLanguageTag(state.settings.translateTargetLang))
-    }
 
     /** The panel's Translate button, while it translates only when asked (#1226). */
     fun onTranslateNow() {
@@ -51008,7 +50974,6 @@ open class WMKeyboardService : InputMethodService() {
             onPaste = ::onTranslatePaste,
             onClear = ::onTranslateClear,
             onTranslate = ::onTranslateNow,
-            onSpeak = ::onTranslateSpeak,
             onSuggestion = ::onTranslateSuggestion,
             // A word of the translation, tapped (#1085): the Dictionary on it.
             onLookUp = ::onVocabFullDictionary,
@@ -54944,8 +54909,7 @@ open class WMKeyboardService : InputMethodService() {
             // described, and there is nothing left to read aloud. The find
             // panel keeps its session: it moves the selection itself.
             if (_uiState.value.panel != PanelMode.FIND_REPLACE) macroUndo.clear()
-            stopReadAloud()
-            closeSelectionWordCard()
+                closeSelectionWordCard()
         }
         // Publishes [offer], or takes the bar down when it is null, and asks
         // the app to scroll the caret clear of a bar that has just arrived on
@@ -55050,7 +55014,6 @@ open class WMKeyboardService : InputMethodService() {
         if (!settings.selectionMacros.inEverySelection) return publish(null)
         val ic = currentInputConnection ?: return publish(null)
         if (_uiState.value.panel != PanelMode.FIND_REPLACE) macroUndo.clear()
-        stopReadAloud()
         val wholeField = selectionSpansField(ic, selStart, selEnd)
         val macros = SelectionMacros.offer(
             kind = SelectionKind.TEXT,
@@ -55098,7 +55061,6 @@ open class WMKeyboardService : InputMethodService() {
         // The selection is gone, so is what the undo stack and the reader
         // were about; the same housekeeping [clear] does, minus the row.
         if (_uiState.value.panel != PanelMode.FIND_REPLACE) macroUndo.clear()
-        stopReadAloud()
         val macros = SelectionMacros.offer(
             kind = SelectionKind.TEXT,
             allowed = prefs.macros.intersect(SelectionMacros.caretMacros),
@@ -55726,7 +55688,6 @@ open class WMKeyboardService : InputMethodService() {
             SelectionMacro.DEEPL_WRITE -> rephraseSelection(offer)
             SelectionMacro.AI -> onPanelChange(PanelMode.AI)
             SelectionMacro.EDIT_WORD -> selectedWord(text)?.let { publishWordCard(it, fromSelection = true) }
-            SelectionMacro.READ_ALOUD -> toggleReadAloud(offer)
             SelectionMacro.TO_BANGLA, SelectionMacro.TO_BANGLISH,
             SelectionMacro.TO_HINDI, SelectionMacro.TO_HINGLISH,
             -> convertRomanized(offer, macro)
@@ -56487,75 +56448,10 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    /** Reads the selection aloud, or stops a reading in progress. */
-    private fun toggleReadAloud(offer: SelectionMacroOffer) {
-        if (offer.speaking) {
-            stopReadAloud()
-            return
-        }
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        val locale = when {
-            offer.content.hasBengali -> Locale("bn", "BD")
-            // Devanagari is not only Hindi, but Hindi is the voice every device has.
-            offer.content.hasDevanagari -> Locale("hi", "IN")
-            else -> Locale.getDefault()
-        }
-        val vocab = _uiState.value.settings.vocabulary
-        // The speaker is shared: this reading ends Read back's.
-        if (_uiState.value.readingBack) _uiState.update { it.copy(readingBack = false) }
-        setSpeaking(true)
-        speaker.speak(offer.text, null, vocab.ttsRate, vocab.ttsPitch, locale) {
-            // The engine calls back on its own thread.
-            serviceScope.launch { setSpeaking(false) }
-        }
-    }
 
-    private fun stopReadAloud() {
-        vocabSpeaker?.stop()
-        if (_uiState.value.selectionMacros?.speaking == true) setSpeaking(false)
-    }
 
-    /**
-     * Read back: the selection, or else the whole field, read aloud in the
-     * keyboard's language; tapped while reading, it stops. A downloaded MMS
-     * voice reads it when there is one for the language, the phone's own
-     * voice otherwise (see [VocabSpeaker]). Never a password field.
-     */
-    private fun toggleReadBack() {
-        val state = _uiState.value
-        if (state.readingBack) {
-            stopReadBack()
-            return
-        }
-        if (state.secureField) return
-        val text = (selectedFieldText() ?: readBackFieldText())?.take(READ_BACK_MAX_CHARS)
-        if (text.isNullOrBlank()) return
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        if (state.selectionMacros?.speaking == true) setSpeaking(false)
-        val vocab = state.settings.vocabulary
-        _uiState.update { it.copy(readingBack = true) }
-        speaker.speak(text, null, vocab.ttsRate, vocab.ttsPitch, Locale.forLanguageTag(state.language.localeTag)) {
-            // The engine calls back on its own thread.
-            serviceScope.launch { _uiState.update { it.copy(readingBack = false) } }
-        }
-    }
 
-    /** The field's text for Read back: all of it when the editor hands it over, else a window around the caret. */
-    private fun readBackFieldText(): String? {
-        val ic = currentInputConnection ?: return null
-        val whole = runCatching { ic.getExtractedText(ExtractedTextRequest(), 0)?.text?.toString() }.getOrNull()
-        val text = whole ?: runCatching {
-            ic.getTextBeforeCursor(READ_BACK_MAX_CHARS, 0)?.toString().orEmpty() +
-                ic.getTextAfterCursor(READ_BACK_MAX_CHARS, 0)?.toString().orEmpty()
-        }.getOrNull()
-        return text?.takeIf { it.isNotBlank() }
-    }
 
-    private fun stopReadBack() {
-        if (!_uiState.value.readingBack) return
-        vocabSpeaker?.stop()
-        _uiState.update { it.copy(readingBack = false) }
-    }
 
     /**
      * The converter for [languageId]'s current sources, built when they change,
