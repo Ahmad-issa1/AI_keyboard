@@ -75,20 +75,33 @@ note "installing $APK"
 adb install -r -t "$APK" >/dev/null || die "adb install failed"
 
 note "making the keyboard the input method"
-# A freshly installed package takes a moment to show up as an input method;
-# enabling it before it registers fails with "Unknown input method".
-for _ in $(seq 1 30); do
-    adb shell ime list -a 2>/dev/null | grep -qF "$IME" && break
+# A freshly installed IME is not always picked up by the emulator's input
+# method service: on these images `ime list -a` keeps showing only the stock
+# keyboard while the package manager already has our service (dumpsys proves
+# it, see package.txt). `ime reset` makes the service rescan, and enable/set
+# work from there. The secure settings are the fallback, because that is what
+# the framework actually reads when it starts an input method.
+adb shell ime reset >/dev/null 2>&1 || true
+for _ in $(seq 1 20); do
+    adb shell ime enable "$IME" >/dev/null 2>&1 && break
     sleep 2
 done
-if ! adb shell ime list -a 2>/dev/null | grep -qF "$IME"; then
-    note "the IME never registered; what the device has:"
+adb shell ime set "$IME" >/dev/null 2>&1 || true
+if [ "$(adb shell settings get secure default_input_method | tr -d '\r')" != "$IME" ]; then
+    note "ime enable/set did not take; writing the secure settings directly"
+    current=$(adb shell settings get secure enabled_input_methods | tr -d '\r')
+    adb shell settings put secure enabled_input_methods "$IME:${current:-com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME}" >/dev/null 2>&1 || true
+    adb shell settings put secure default_input_method "$IME" >/dev/null 2>&1 || true
+fi
+if [ "$(adb shell settings get secure default_input_method | tr -d '\r')" != "$IME" ]; then
+    note "the keyboard did not become the input method; what the device has:"
     adb shell pm list packages | grep -i wmkeyboard || note "the package is not installed"
     adb shell ime list -a || true
     adb shell dumpsys package "$PKG" > "$OUT/package.txt" 2>/dev/null || true
     note "services the package declares:"
     grep -A3 -i "inputmethod\|WMKeyboardService" "$OUT/package.txt" | head -40 || true
-    die "the keyboard's IME is not registered after install"
+    die "the keyboard's IME did not become the input method"
+fi
 fi
 adb shell ime enable "$IME" >/dev/null || die "ime enable failed"
 adb shell ime set "$IME" >/dev/null || die "ime set failed"
