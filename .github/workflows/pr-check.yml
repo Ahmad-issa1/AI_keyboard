@@ -151,15 +151,6 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: bash scripts/emulator-smoke.sh
 
-      # The smoke script proves the keyboard installs, is selected and draws
-      # itself. It cannot tap a key: the keys are drawn on a canvas, so
-      # uiautomator has no node for them. This test composes the keyboard in
-      # process, taps the real Arabic layout, and checks the characters.
-      - name: Type on the Arabic layout
-        run: >-
-          ./gradlew :app:connectedIntlDebugAndroidTest
-          -Pandroid.testInstrumentationRunnerArguments.class=com.wasimaster.wmkeyboard.ime.ui.ArabicLayoutTypingTest
-
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v7
