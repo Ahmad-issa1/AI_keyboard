@@ -105,11 +105,6 @@ internal val RootEntries: List<RootEntry> = listOf(
         R.string.search_kw_emoji, RootGroup.FEATURES,
     ),
     RootEntry(
-        "voice", Icons.Outlined.Mic,
-        R.string.home_voice_title, R.string.home_voice_subtitle,
-        R.string.search_kw_voice, RootGroup.FEATURES,
-    ),
-    RootEntry(
         "clipboard", Icons.Outlined.ContentPaste,
         R.string.home_clipboard_title, R.string.home_clipboard_subtitle,
         R.string.search_kw_clipboard, RootGroup.FEATURES,
