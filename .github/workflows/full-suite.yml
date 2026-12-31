@@ -1,0 +1,89 @@
+name: Full unit suite
+
+# Runs the whole Kotlin unit suite on any ref with --continue, so one red
+# module cannot hide the rest, and lists every failing test in a form that is
+# easy to diff between runs.
+#
+# Dispatch it from this branch and name the ref to check - a PR branch, or
+# main for the baseline. It writes nothing to that ref and changes no other
+# workflow: the code comes from the ref, the workflow file from here.
+#
+# How to read it: a ref is clean when its FAILTEST lines are a subset of
+# main's. Anything else is a new failure that ref introduced.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or SHA to run the suite on'
+        required: true
+        default: 'main'
+
+concurrency:
+  group: full-suite-${{ inputs.ref }}
+  cancel-in-progress: true
+
+env:
+  # The plain sideload build: no Google binary on the compile classpath.
+  WMKB_ENABLE_PLAY_STORE: "false"
+  WMKB_ENABLE_GMS: "false"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+
+jobs:
+  unit:
+    name: Kotlin unit tests (--continue)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The test tasks build native/wm-engine-jni for this runner first, so
+      # the JVM suites run the real Rust engine.
+      - name: Cache the Rust engine's host build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/wm-engine
+            native/wm-engine-jni
+
+      # --continue on purpose: without it Gradle stops at the first module
+      # whose tests fail and the rest of the suite never runs.
+      - name: Run the unit tests
+        run: ./gradlew unitTests -Pwmkb.skipBenchmarks=true --continue --stacktrace
+
+      - name: List the failing tests
+        if: always()
+        run: |
+          python3 - "$GITHUB_STEP_SUMMARY" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          rows = set()
+          for path in glob.glob('**/build/test-results/**/*.xml', recursive=True):
+              module = path.split('/')[0]
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              for case in root.iter('testcase'):
+                  if case.find('failure') is not None or case.find('error') is not None:
+                      rows.add(f"{module} {case.get('classname')}#{case.get('name')}")
+          ordered = sorted(rows)
+          print(f"FAILTEST-COUNT {len(ordered)}")
+          for row in ordered:
+              print(f"FAILTEST {row}")
+          with open(sys.argv[1], 'a') as out:
+              out.write("### Failing tests\n\n")
+              out.write(f"{len(ordered)} failing\n\n")
+              for row in ordered:
+                  out.write(f"- `{row}`\n")
+          PY
