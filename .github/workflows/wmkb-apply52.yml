@@ -1,0 +1,42 @@
+name: wmkb-apply52
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply52.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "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" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
