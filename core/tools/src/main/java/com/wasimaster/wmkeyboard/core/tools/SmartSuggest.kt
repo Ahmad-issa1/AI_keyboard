@@ -206,7 +206,8 @@ object SmartSuggest {
         /** Text a tap types, or null when the chip only opens a tool. */
         val insert: String?,
         val replaceSpan: Int,
-        val tool: ToolbarTool,
+        /** The tool the chip's button opens, or null when it only answers. */
+        val tool: ToolbarTool? = null,
         val prefill: ToolPrefill?,
         /** True while a currency conversion is waiting on exchange rates. */
         val pending: Boolean = false,
