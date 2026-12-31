@@ -1,56 +1,129 @@
 diag3
 exit 1
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:210:23 Unresolved reference 'rememberVocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:222:40 Unresolved reference 'speakVocabWord'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:61:19 Unresolved reference 'rememberVocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:168:44 Unresolved reference 'speakVocabWord'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:108:56 'when' expression must be exhaustive. Add the 'TRANSCRIPTION', 'MUSIC_METADATA' branches or an 'else' branch.
-FAILURE: Build failed with an exception.
-* What went wrong:
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/LocalLlmSettings.kt:249:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'NpuBuild'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/LocalLlmSettings.kt:260:47 Unnecessary non-null assertion (!!) on a non-null receiver of type 'NpuBuild'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1075:5 'fun currentWindowAdaptiveInfo(supportLargeAndXLargeWidth: Boolean = ...): WindowAdaptiveInfo' is deprecated. Please use V2 version of this function to support L and XL width size classes.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1075:49 'val windowWidthSizeClass: WindowWidthSizeClass' is deprecated. Use either isWidthAtLeastBreakpoint or isAtLeastBreakpoint to check matching bounds.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1076:9 'class WindowWidthSizeClass : Any' is deprecated. WindowWidthSizeClass will not be developed further, use WindowSizeClass instead.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1076:30 'val EXPANDED: WindowWidthSizeClass' is deprecated. WindowWidthSizeClass not be developed further.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:4879:20 'fun unsafeCheckOpNoThrow(p0: String, p1: Int, p2: String): Int' is deprecated. Deprecated in Java.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:5065:35 Condition is always 'true'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/Onboarding.kt:586:13 'when' is exhaustive so 'else' is redundant here.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OnboardingPages.kt:620:5 'fun TabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryTabRow and SecondaryTabRow.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/PluginIdeDock.kt:292:41 Elvis operator (?:) always returns the left operand of non-nullable type 'PluginStorage'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/SettingsDepth.kt:232:20 Condition is always 'true'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/SettingsSince.kt:41:51 Unnecessary safe call on a non-null receiver of type 'String'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/SnippetScreens.kt:236:23 Elvis operator (?:) always returns the left operand of non-nullable type 'Unit'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/SoftInputResize.kt:147:40 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ThemeScreens.kt:2115:29 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ThemeScreens.kt:2172:25 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ThemeScreens.kt:2193:25 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ThemeScreens.kt:6761:33 Unnecessary safe call on a non-null receiver of type 'KeyMaterialSpec'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/TodoScreens.kt:376:32 'static field FORMAT_UTC: Int' is deprecated. Deprecated in Java.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolShortcutActivity.kt:127:103 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolShortcutActivity.kt:334:74 'static field SHOW_IMPLICIT: Int' is deprecated. Deprecated in Java.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/TypingSettingsScreens.kt:218:9 Variable is unused.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:210:23 Unresolved reference 'rememberVocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:222:40 Unresolved reference 'speakVocabWord'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:61:19 Unresolved reference 'rememberVocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:168:44 Unresolved reference 'speakVocabWord'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:108:56 'when' expression must be exhaustive. Add the 'TRANSCRIPTION', 'MUSIC_METADATA' branches or an 'else' branch.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetworkActivityScreen.kt:250:35 Unnecessary safe call on a non-null receiver of type 'NetCall'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/send/SendSettingsScreens.kt:298:9 Variable is unused.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:25:42 No parameter with name 'recognizer' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:25:62 No parameter with name 'voiceInput' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:33:42 No parameter with name 'recognizer' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:33:61 No parameter with name 'voiceInput' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:41:42 No parameter with name 'recognizer' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:41:61 No parameter with name 'voiceInput' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:49:42 No parameter with name 'recognizer' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:49:62 No parameter with name 'voiceInput' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:15:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:16:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:17:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:18:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:19:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:196:77 Unresolved reference 'whisperFacts'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:196:94 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:196:94 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:203:21 Unresolved reference 'WhisperCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:21 Unresolved reference 'whisperFacts'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:38 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:38 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:38 Inapplicable candidate(s): fun <K, V> mapOf(pair: Pair<K, V>): Map<K, V>
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:50 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:53 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:53 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:204:56 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:205:48 Unresolved reference 'displayName'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:205:67 Unresolved reference 'sizeBytes'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:207:67 Unresolved reference 'displayName'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:207:104 Unresolved reference 'sizeBytes'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:214:21 Unresolved reference 'WhisperCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:21 Unresolved reference 'whisperFacts'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:40 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:44 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:44 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:44 Inapplicable candidate(s): fun <K, V> mapOf(pair: Pair<K, V>): Map<K, V>
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:56 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:59 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:59 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:215:62 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:217:67 Unresolved reference 'displayName'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:225:31 Unresolved reference 'WhisperCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:225:31 Operator call 'component1()' is ambiguous for destructuring of type '??? (Ambiguity: take, [kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/sequences/take, kotlin/text/take, kotlin/text/take])'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:225:31 Operator call 'component2()' is ambiguous for destructuring of type '??? (Ambiguity: take, [kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/collections/take, kotlin/sequences/take, kotlin/text/take, kotlin/text/take])'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:21 Unresolved reference 'whisperFacts'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:41 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:45 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:45 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:45 Inapplicable candidate(s): fun <K, V> mapOf(pair: Pair<K, V>): Map<K, V>
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:57 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:60 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:60 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:226:63 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:227:49 Unresolved reference 'displayName'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:227:69 Unresolved reference 'sizeBytes'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:230:68 Unresolved reference 'displayName'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:238:22 Unresolved reference 'EtCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:238:42 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:238:74 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:239:57 Unresolved reference 'size'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:240:41 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:240:47 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:240:47 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:240:50 Unresolved reference 'EtDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:241:35 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:244:63 Unresolved reference 'label'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:245:39 Unresolved reference 'bytes'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:246:85 Unresolved reference 'size'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:248:26 Unresolved reference 'etFacts'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:248:34 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:250:45 Unresolved reference 'etFacts'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:250:53 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:250:73 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/ProviderSummaryTest.kt:250:73 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:9:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:10:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:11:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:149:20 Unresolved reference 'WhisperCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:149:48 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:149:61 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:149:61 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:170:20 Unresolved reference 'WhisperStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:175:21 Unresolved reference 'WhisperCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:175:51 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:176:21 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:176:74 Unresolved reference 'modelFile'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:176:91 Unresolved reference 'modelBytes'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:176:110 Unresolved reference 'modelFile'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:177:22 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:177:79 Unresolved reference 'vocabFile'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:178:21 Unresolved reference 'WhisperStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:180:9 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:180:62 Unresolved reference 'vocabFile'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:180:79 Unresolved reference 'vocabBytes'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:180:98 Unresolved reference 'vocabFile'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/dictionaries/OfflineInstallTest.kt:181:20 Unresolved reference 'WhisperStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/gesture/SwipeFrameTest.kt:78:45 Unresolved reference 'FutoSwipe'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/gesture/SwipeFrameTest.kt:79:45 Unresolved reference 'FutoSwipe'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/gesture/SwipeFrameTest.kt:80:41 Unresolved reference 'FutoSwipe'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/gesture/SwipeFrameTest.kt:81:46 Unresolved reference 'FutoSwipe'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/gesture/eval/GlideRerankOracleTest.kt:232:20 Redundant string template.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/gesture/eval/GlideShiftDetourEvalTest.kt:246:21 Initializer is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/input/composer/PinyinGraphTest.kt:86:26 Redundant string template.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/plugins/PluginApi5ManifestTest.kt:145:86 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/plugins/PluginApi5ManifestTest.kt:148:91 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/plugins/PluginApi5ManifestTest.kt:149:60 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/plugins/PluginSettingsWriteTest.kt:136:20 Check for instance is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/prediction/reference/KotlinFuzzyBeamSearch.kt:284:21 Unnecessary safe call on a non-null receiver of type 'KeySets'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/providers/ProviderFrameworkTest.kt:143:17 Assigned value is never read.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/selection/DateTimesTest.kt:61:39 'constructor(p0: String!, p1: String!): Locale' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/settings/ConfigBackupStreamingTest.kt:59:22 Redundant creation of Json format. Creating instances for each use can be slow.
 
-> Task :app:compileIntlDebugKotlin FAILED
+> Task :app:compileIntlDebugUnitTestKotlin FAILED
 
 [Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:compileIntlDebugKotlin' (registered by plugin 'com.android.internal.application').
+Execution failed for task ':app:compileIntlDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
-   > Kotlin compiler: UNRESOLVED_REFERENCE
+   > Kotlin compiler: NAMED_PARAMETER_NOT_FOUND
        Kotlin compiler error
-         Unresolved reference 'rememberVocabSpeaker'.
-         Location: /home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:210
+         No parameter with name 'recognizer' found.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/AssistComponentsTest.kt:25
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -64,8 +137,8 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 50s
-372 actionable tasks: 372 executed
+BUILD FAILED in 10m 48s
+375 actionable tasks: 375 executed
 Configuration cache entry stored.
 --- count
-5
+124
