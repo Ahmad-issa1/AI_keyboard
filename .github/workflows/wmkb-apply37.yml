@@ -1,0 +1,42 @@
+name: wmkb-apply37
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply37.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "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" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
