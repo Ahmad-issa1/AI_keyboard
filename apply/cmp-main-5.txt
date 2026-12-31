@@ -62,4 +62,4 @@ HaUrlTest > explicit https with custom port FAILED
 HaBackendTest > the credential reads across FAILED
 HaBackendTest > connects, stamps the home, fetches the registry and runs a call FAILED
 > Task :core:homeassistant:testDebugUnitTest FAILED
-BUILD FAILED in 3m 26s
+BUILD FAILED in 2m 41s

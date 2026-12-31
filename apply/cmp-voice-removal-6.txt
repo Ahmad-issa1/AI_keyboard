@@ -3,8 +3,9 @@ com.wasimaster.wmkeyboard.app.AddonDeepLinkTest > a signal pack link opens that 
 com.wasimaster.wmkeyboard.app.BarRowListTest > a reorder of the filtered list keeps the hidden row where it was
 com.wasimaster.wmkeyboard.app.BarRowListTest > sticker row is listed only while stickers are offered as you type
 com.wasimaster.wmkeyboard.app.BarRowListTest > tools row is listed only when the tools have a row of their own
+com.wasimaster.wmkeyboard.app.FeatureLibraryListTest > Play modules follow the same phone checks and have no files or sizes
+com.wasimaster.wmkeyboard.app.FeatureLibraryListTest > a GPU is offered its own builds and not the other GPU's
 com.wasimaster.wmkeyboard.app.FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone
-com.wasimaster.wmkeyboard.app.SettingsRoutesTest > every resources screen link opens a real screen
 com.wasimaster.wmkeyboard.app.SettingsSearchIndexTest > every string the index names is drawn by a settings screen
 com.wasimaster.wmkeyboard.app.SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries
 com.wasimaster.wmkeyboard.app.SettingsSearchRankingTest > the meant row is the first result
@@ -14,7 +15,6 @@ com.wasimaster.wmkeyboard.app.assistant.SettingsAssistantGateTest > both AI scre
 com.wasimaster.wmkeyboard.app.assistant.SettingsAssistantGateTest > off, no search result leads to the assistant
 com.wasimaster.wmkeyboard.app.assistant.SettingsAssistantGateTest > on, the search index and its results are what they were
 com.wasimaster.wmkeyboard.app.lock.AppLockTargetsTest > every locked action is wired to a call site
-com.wasimaster.wmkeyboard.app.storage.FeatureLibraryInfoTest > every library opens a screen a link can reach
 com.wasimaster.wmkeyboard.core.addons.AddonFilesTest > a record made with the switched-off name finds its file
 com.wasimaster.wmkeyboard.core.addons.AddonFilesTest > a vocabulary pack switched off and on keeps its record
 com.wasimaster.wmkeyboard.core.addons.AddonFilesTest > the file found for a switched-off pack can be removed
@@ -323,8 +323,9 @@ AddonDeepLinkTest > a signal pack link opens that pack's preview FAILED
 BarRowListTest > sticker row is listed only while stickers are offered as you type FAILED
 BarRowListTest > tools row is listed only when the tools have a row of their own FAILED
 BarRowListTest > a reorder of the filtered list keeps the hidden row where it was FAILED
+FeatureLibraryListTest > a GPU is offered its own builds and not the other GPU's FAILED
+FeatureLibraryListTest > Play modules follow the same phone checks and have no files or sizes FAILED
 FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone FAILED
-SettingsRoutesTest > every resources screen link opens a real screen FAILED
 SettingsSearchIndexTest > every string the index names is drawn by a settings screen FAILED
 SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries FAILED
 SettingsSearchRankingTest > the meant row is the first result FAILED
@@ -334,7 +335,6 @@ SettingsAssistantGateTest > both AI screens show the assistant's row only while 
 SettingsAssistantGateTest > off, no search result leads to the assistant FAILED
 SettingsAssistantGateTest > on, the search index and its results are what they were FAILED
 AppLockTargetsTest > every locked action is wired to a call site FAILED
-FeatureLibraryInfoTest > every library opens a screen a link can reach FAILED
 AddonFilesTest > the file found for a switched-off pack can be removed FAILED
 AddonFilesTest > a vocabulary pack switched off and on keeps its record FAILED
 AddonFilesTest > a record made with the switched-off name finds its file FAILED

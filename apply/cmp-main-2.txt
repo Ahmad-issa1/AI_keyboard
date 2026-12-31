@@ -23,4 +23,4 @@ e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:70:26 Unresolved reference 'StarDictFormat'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:71:29 Unresolved reference 'StarDictFormat'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:78:13 Unresolved reference 'StarDictFormat'.
-BUILD FAILED in 3m
+BUILD FAILED in 3m 22s
