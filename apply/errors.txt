@@ -1,26 +1,20 @@
 gradle exit: 1
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:71:42 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:72:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:73:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:74:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:77:46 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:80:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/ui/ToolColors.kt:131:17 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetLog.kt:292:45 Unresolved reference 'MUSIC_METADATA'.
 --- error count:
-7
+1
 --- tail:
+> Task :core:shell:bundleLibCompileToJarDebug
+
+> Task :core:smarthome:compileDebugKotlin
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/smarthome/src/main/java/com/wasimaster/wmkeyboard/core/smarthome/HomeHttp.kt:67:51 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/smarthome/src/main/java/com/wasimaster/wmkeyboard/core/smarthome/HomeHttp.kt:82:93 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/smarthome/src/main/java/com/wasimaster/wmkeyboard/core/smarthome/HomeHttp.kt:83:39 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+
+> Task :core:smarthome:compileDebugJavaWithJavac NO-SOURCE
 > Task :core:smarthome:bundleLibCompileToJarDebug
 
-> Task :core:common:compileDebugKotlin
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:71:42 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:72:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:73:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:74:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:77:46 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:80:50 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/ui/ToolColors.kt:131:17 Unresolved reference 'MUSIC_ID'.
-
 > Task :core:common:compileDebugKotlin FAILED
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetLog.kt:292:45 Unresolved reference 'MUSIC_METADATA'.
 
 [Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
 
@@ -31,8 +25,8 @@ Execution failed for task ':core:common:compileDebugKotlin' (registered by plugi
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
    > Kotlin compiler: UNRESOLVED_REFERENCE
        Kotlin compiler error
-         Unresolved reference 'MUSIC_ID'.
-         Location: /home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetSource.kt:71
+         Unresolved reference 'MUSIC_METADATA'.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/core/common/src/main/java/com/wasimaster/wmkeyboard/core/netlog/NetLog.kt:292
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -46,6 +40,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 55s
+BUILD FAILED in 3m 41s
 204 actionable tasks: 161 executed, 43 from cache
 Configuration cache entry stored.
