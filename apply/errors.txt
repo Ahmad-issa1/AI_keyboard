@@ -1,43 +1,83 @@
 gradle exit: 1
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:9:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:10:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:66:75 Unresolved reference 'WavEncoder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:68:20 Unresolved reference 'OpusEncoder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:70:13 Unresolved reference 'OpusEncoder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:75:58 Unresolved reference 'OpusEncoder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:75:81 Argument type mismatch: actual type is 'Any', but 'ByteArray' was expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:76:25 Unresolved reference 'WavEncoder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:76:64 Unresolved reference 'size' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:233:19 Unresolved reference 'WavEncoder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:4:45 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:14:66 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:3:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:4:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:5:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:6:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:16:21 Unresolved reference 'MusicTextFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:16:39 Unresolved reference 'MusicTextFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:18:20 Unresolved reference 'MusicCardStyle'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:18:37 Unresolved reference 'MusicCardStyle'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:26:28 Unresolved reference 'MusicClip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:30:19 Unresolved reference 'MusicLink'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/ProviderSettings.kt:752:40 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/ProviderSettings.kt:754:40 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/ProviderSettings.kt:761:40 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/ProviderSettings.kt:767:40 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:78:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:79:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:80:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:81:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:249:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:250:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:251:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:252:39 Unresolved reference 'music'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:836:67 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:837:40 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:7886:27 Unresolved reference 'WhisperCompute'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:7894:27 Unresolved reference 'VoiceDenoise'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:7904:23 Unresolved reference 'VoiceVad'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:7911:31 Unresolved reference 'VoiceVad'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:7947:36 Unresolved reference 'PunctuationChoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17774:26 Unresolved reference 'MusicTextFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17775:25 Unresolved reference 'MusicCardStyle'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17777:90 Unresolved reference 'MusicClip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17777:113 Unresolved reference 'MusicClip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17779:24 Unresolved reference 'MusicLink'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17864:58 Unresolved reference 'WhisperCompute'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17865:62 Unresolved reference 'VoiceDenoise'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17866:52 Unresolved reference 'VoiceDenoise'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17866:76 Unresolved reference 'VoiceDenoise'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17868:48 Unresolved reference 'VoiceVad'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17869:61 Unresolved reference 'VoiceVad'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17872:58 Unresolved reference 'VoiceVad'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:17875:75 Unresolved reference 'PunctuationChoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19685:43 Unresolved reference 'MusicTextFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19685:104 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19687:42 Unresolved reference 'MusicCardStyle'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19687:101 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19692:61 Unresolved reference 'MusicClip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19692:84 Unresolved reference 'MusicClip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19696:41 Unresolved reference 'MusicLink'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19697:100 Unresolved reference 'id' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:20030:62 Unresolved reference 'VoiceVad'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:20039:61 Unresolved reference 'VoiceVad'.
 --- error count:
-12
+52
 --- tail:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:233:19 Unresolved reference 'WavEncoder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:4:45 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:14:66 Unresolved reference 'VocabSpeaker'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/speedtest/CloudflareMeta.kt:26:64 Condition is always 'false'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/yomichan/YomichanImport.kt:93:29 Initializer is redundant.
-
-> Task :core:tools:compileDebugKotlin FAILED
-> Task :core:language:compileDebugKotlin
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/layout/LayoutRepair.kt:662:42 Cast is redundant.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/layout/json/LayoutJsonLookup.kt:83:47 Condition is always 'true'.
-w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/transliteration/PhoneticIndex.kt:114:58 Java type mismatch: inferred type is 'Int?', but 'Int' was expected.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798711753484.json
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonDriveSink.kt:492:27 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonDriveSink.kt:504:42 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:111:23 'constructor(p0: Int, p1: AsymmetricCipherKeyPair!, p2: Date!): BcPGPKeyPair' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:112:19 'constructor(p0: Int, p1: AsymmetricCipherKeyPair!, p2: Date!): BcPGPKeyPair' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:247:26 Cast is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:251:56 'val keyID: Long' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:252:39 'val keyID: Long' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:254:67 'constructor(p0: PGPPrivateKey!): BcPublicKeyDataDecryptorFactory' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:277:52 'val keyID: Long' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sink/proton/ProtonPgp.kt:278:51 'constructor(p0: PGPPrivateKey!): BcPublicKeyDataDecryptorFactory' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sync/SyncRunner.kt:281:23 Unnecessary safe call on a non-null receiver of type 'Map<String, Map<String, Remembered>>'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/sync/SyncScheduler.kt:72:80 'val networkType: Int' is deprecated. Deprecated in Java.
 
 [Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':core:tools:compileDebugKotlin' (registered by plugin 'com.android.internal.library').
+Execution failed for task ':core:settings:compileDebugKotlin' (registered by plugin 'com.android.internal.library').
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
    > Kotlin compiler: UNRESOLVED_IMPORT
        Kotlin compiler error
-         Unresolved reference 'voice'.
-         Location: /home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:9
+         Unresolved reference 'music'.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/MusicSettings.kt:3
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -51,6 +91,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 3m 48s
-213 actionable tasks: 170 executed, 43 from cache
+BUILD FAILED in 6m 10s
+230 actionable tasks: 187 executed, 43 from cache
 Configuration cache entry stored.
