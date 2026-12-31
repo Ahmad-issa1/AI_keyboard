@@ -89,7 +89,7 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 53s
+BUILD FAILED in 5m 48s
 370 actionable tasks: 370 executed
 Configuration cache entry stored.
 --- count
