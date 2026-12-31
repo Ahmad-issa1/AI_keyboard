@@ -1,19 +1,14 @@
 name: Full unit suite
 
-# Runs the whole Kotlin unit suite on a pull request's own head commit with
-# --continue, so one red module cannot hide the rest, and lists every failing
-# test as a FAILTEST line that can be diffed between branches.
+# Splits the Kotlin unit suite across one job per module, so each job stays
+# short and the modules run in parallel. Every job runs with --continue, so a
+# failing test in one module cannot hide the rest of that module, and prints
+# each failing test as a FAILTEST line.
 #
-# Why this exists: ci.yml runs the suite without --continue, so Gradle stops at
-# the first failing module and nothing after it is checked. This workflow does
-# not replace or change ci.yml - it is a separate, additive check.
+# A branch is clean when its FAILTEST lines are a subset of the baseline run's;
+# anything else is a new failure that branch introduced.
 #
-# How to read a run: compare its FAILTEST lines with the baseline run (the same
-# workflow on a branch cut from main). A branch is clean when its FAILTEST lines
-# are a subset of the baseline's; anything else is a new failure it introduced.
-#
-# The file is kept byte-identical on every branch that carries it, so merges
-# between those branches do not conflict.
+# This is additive: it does not touch ci.yml, and it changes no code.
 
 on:
   pull_request:
@@ -33,22 +28,51 @@ env:
   # The plain sideload build: no Google binary on the compile classpath.
   WMKB_ENABLE_PLAY_STORE: "false"
   WMKB_ENABLE_GMS: "false"
-  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false
 
 jobs:
-  unit:
-    name: Kotlin unit tests (--continue)
+  plan:
+    name: List the modules
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 10
+    outputs:
+      modules: ${{ steps.list.outputs.modules }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+
       - name: What is being tested
         run: |
-          echo "event:  ${{ github.event_name }}"
-          echo "pr:     ${{ github.event.pull_request.number }}"
-          echo "base:   ${{ github.event.pull_request.base.ref }}"
-          echo "head:   ${{ github.event.pull_request.head.ref }}"
-          echo "ref:    ${{ inputs.ref }}"
+          echo "event: ${{ github.event_name }}"
+          echo "pr:    ${{ github.event.pull_request.number }}"
+          echo "base:  ${{ github.event.pull_request.base.ref }}"
+          echo "head:  ${{ github.event.pull_request.head.ref }}"
 
+      - id: list
+        name: List every module that has a build file
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, pathlib
+          mods = []
+          for path in sorted(pathlib.Path('.').rglob('build.gradle.kts')):
+              parts = path.parts[:-1]
+              if not parts or parts[0] in ('build-logic', 'build') or 'build' in parts:
+                  continue
+              mods.append(':'.join(parts))
+          print('modules=' + json.dumps(mods))
+          PY
+
+  unit:
+    name: ${{ matrix.module }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJson(needs.plan.outputs.modules) }}
+    steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
@@ -71,16 +95,19 @@ jobs:
             native/wm-engine
             native/wm-engine-jni
 
-      # --continue on purpose: without it Gradle stops at the first module whose
-      # tests fail and the rest of the suite never runs. This step is expected to
-      # fail while any test fails; the next step always runs and names them.
-      - name: Run the unit tests
-        run: ./gradlew unitTests -Pwmkb.skipBenchmarks=true --continue --stacktrace
+      # `:app` carries the `languages` flavour, so its unit tests are named by
+      # variant; the library modules have no flavour and use `test`.
+      - name: Run this module's tests
+        run: |
+          task=":${{ matrix.module }}:test"
+          if [ "${{ matrix.module }}" = "app" ]; then task=":app:testIntlDebugUnitTest"; fi
+          echo "running $task"
+          ./gradlew "$task" -Pwmkb.skipBenchmarks=true --continue --stacktrace
 
       - name: List the failing tests
         if: always()
         run: |
-          python3 - "$GITHUB_STEP_SUMMARY" <<'PY'
+          python3 - "$GITHUB_STEP_SUMMARY" "${{ matrix.module }}" <<'PY'
           import glob, sys, xml.etree.ElementTree as ET
           rows = set()
           for path in glob.glob('**/build/test-results/**/*.xml', recursive=True):
@@ -97,8 +124,7 @@ jobs:
           for row in ordered:
               print(f"FAILTEST {row}")
           with open(sys.argv[1], 'a') as out:
-              out.write("### Failing tests\n\n")
-              out.write(f"{len(ordered)} failing\n\n")
+              out.write(f"### {sys.argv[2]}\n\n")
               for row in ordered:
                   out.write(f"- `{row}`\n")
           PY
