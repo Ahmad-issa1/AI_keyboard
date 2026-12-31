@@ -138,12 +138,6 @@ enum class Extension(
         tools = setOf(ToolbarTool.FLASHLIGHT, ToolbarTool.COMPASS, ToolbarTool.LEVEL, ToolbarTool.MOON_PHASE),
     ),
 
-    /** Naming the song that is playing. */
-    MUSIC_ID(
-        tools = setOf(ToolbarTool.MUSIC_ID),
-        routes = setOf("music/history"),
-    ),
-
     /** The internet speed test. */
     SPEED_TEST(
         tools = setOf(ToolbarTool.SPEED_TEST),

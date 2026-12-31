@@ -10508,7 +10508,6 @@ internal fun toolLabelRes(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.PASSWORD_MANAGER -> R.string.ime_tool_password_manager
     ToolbarTool.LOCATION -> R.string.ime_tool_location
     ToolbarTool.CLOCK -> R.string.ime_tool_clock
-    ToolbarTool.MUSIC_ID -> R.string.ime_tool_music_id
     ToolbarTool.HOME_ASSISTANT -> R.string.ime_tool_home_assistant
     ToolbarTool.SEND_FILES -> R.string.ime_tool_send_files
     ToolbarTool.FILES -> R.string.ime_tool_files
@@ -10626,7 +10625,6 @@ private fun toolActive(tool: ToolbarTool, state: KeyboardUiState): Boolean = whe
     ToolbarTool.QUICK_NOTE -> state.panel == PanelMode.NOTES && state.notes.quick
     ToolbarTool.LOCATION -> state.panel == PanelMode.LOCATION
     ToolbarTool.CLOCK -> state.panel == PanelMode.CLOCK
-    ToolbarTool.MUSIC_ID -> state.panel == PanelMode.MUSIC_ID
     ToolbarTool.HOME_ASSISTANT -> state.panel == PanelMode.HOME_ASSISTANT
     ToolbarTool.SEND_FILES -> state.panel == PanelMode.SEND_FILES
     ToolbarTool.FILES -> state.panel == PanelMode.FILES
@@ -16459,7 +16457,7 @@ private val FullBleedPanels = setOf(
     PanelMode.VOCABULARY, PanelMode.LEARN_FROM_TEXT, PanelMode.NOTES,
     PanelMode.APP_LAUNCHER, PanelMode.THEMES, PanelMode.SNIPPETS, PanelMode.WIKIPEDIA,
     PanelMode.AI_REPLY, PanelMode.LOCATION, PanelMode.CLOCK, PanelMode.TODO, PanelMode.WM_PASS,
-    PanelMode.GALLERY, PanelMode.HOME_ASSISTANT, PanelMode.MUSIC_ID,
+    PanelMode.GALLERY, PanelMode.HOME_ASSISTANT,
     PanelMode.GALLERY, PanelMode.SEND_FILES, PanelMode.SHARE, PanelMode.FILES,
     PanelMode.SPEED_TEST, PanelMode.NOTES_VAULT, PanelMode.WM_CHROMA, PanelMode.REMOTE,
 )
@@ -17857,11 +17855,6 @@ private fun KeyboardBody(
                     state = state,
                     callbacks = toolHold.clock,
                     onClose = { onPanelChange(PanelMode.CLOCK) },
-                )
-                PanelMode.MUSIC_ID -> com.wasimaster.wmkeyboard.ime.ui.music.MusicPanel(
-                    state = state,
-                    callbacks = toolHold.music,
-                    onClose = { onPanelChange(PanelMode.MUSIC_ID) },
                 )
                 PanelMode.SHARE -> com.wasimaster.wmkeyboard.ime.ui.share.SharePanel(
                     state = state,

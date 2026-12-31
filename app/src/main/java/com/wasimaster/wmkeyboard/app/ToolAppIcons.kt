@@ -64,7 +64,6 @@ internal val ToolAppIcons: Map<ToolbarTool, Int> = mapOf(
     ToolbarTool.TODO to R.mipmap.ic_tool_app_todo,
     ToolbarTool.WM_PASS to R.mipmap.ic_tool_app_wm_pass,
     ToolbarTool.EMOJI_MIX to R.mipmap.ic_tool_app_emoji_mix,
-    ToolbarTool.MUSIC_ID to R.mipmap.ic_tool_app_music_id,
     ToolbarTool.SPEED_TEST to R.mipmap.ic_tool_app_speed_test,
     ToolbarTool.FILES to R.mipmap.ic_tool_app_files,
     ToolbarTool.WM_CHROMA to R.mipmap.ic_tool_app_wm_chroma,

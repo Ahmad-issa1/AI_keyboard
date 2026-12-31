@@ -88,7 +88,6 @@ fun toolBlocker(tool: ToolbarTool, settings: KeyboardSettings): ToolBlocker? = w
         }
     ToolbarTool.VOICE -> if (settings.voiceBar.enabled) null else ToolBlocker.VOICE_OFF
     ToolbarTool.EMOJI_MIX -> if (settings.emoji.mix.active) null else ToolBlocker.NEEDS_MIX_SOURCE
-    ToolbarTool.MUSIC_ID -> if (settings.resolveProviders(ProviderTool.MUSIC).isNotEmpty()) null else ToolBlocker.NEEDS_MUSIC_PROVIDER
     else -> null
 }
 

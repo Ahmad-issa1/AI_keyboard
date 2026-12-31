@@ -296,7 +296,6 @@ internal fun panelForTool(tool: ToolbarTool): PanelMode? = when (tool) {
     ToolbarTool.SEND_FILES -> PanelMode.SEND_FILES
     ToolbarTool.FILES -> PanelMode.FILES
     ToolbarTool.GALLERY -> PanelMode.GALLERY
-    ToolbarTool.MUSIC_ID -> PanelMode.MUSIC_ID
     ToolbarTool.TRANSLATE -> PanelMode.TRANSLATE
     ToolbarTool.GIF -> PanelMode.GIF
     ToolbarTool.STICKER -> PanelMode.STICKER
