@@ -1,0 +1,36 @@
+name: wmkb-apply10
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply10.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIACkvNmsC/+2WW2/bNhSA/exfcaAVy4qBsp06ySrAWRPE6IbegrbAtpcFtERLjHkReLETID9+h5LtKgKSFBhWYBu/F0nn8Fx5RHDJBbOjtOSu8ovRRpvVUuiNHW3kakFyLWvUp7dSDP4GY+R4Om2eSP/5Yjw92r238snR0dHJAMaDb4C3jhoMP/h/oqhkGXR3e6hVNgSova3CE9+oq2z7CkDg4OlhORjWzEhuLdeqscy1ckw5i5EMd2zI1DqIf3v35vxq/v7s/O386vLt2R9Xnz5/+DjPIFlSYVnSW/H63aeu6vXHswuUfrj8jGJyoU2ZloYWmMH1WlJT2hn5Xd4cl/d1BWVSq1njZXitF9v0mtTbGo1XlmAPwC+8cp4I6ph1jcpxybR3RHLlUZjB8biRW8fqToe8DTqau1D+KK9YvkKrV+vpdgXABjuY7b8wJltmsNY8Z8RgfmsqOsolc3lFClajDYwfiGKZ8zW5pmv6WJyCW2f4wgebDByT3nDV0Qd7smbGNvqDw8lBL1zbxdH9qK3wS1wC7VTtBmpfpUend51waA4/so4gHbW+NpDRus62Dn5VTlywhS/faCe4AoKzpqwWbFYLGr4vwwCmdsXrc6byCnd/ZWfOeAanMHKyHi08F0UqdAmHp99Puo3PZ89+7nyzvNKQtEkAu+Eug2cmT3Z+mDHa2NTduI5NaVgNZA7Jn1hz0g94BxWjBZDpeAynj7lpQxNCoFFj93D8suRxozZ2/lDwrwzoKBdPRQprQhVfHWI3BbVfCG6rtiq798hx4qnY0Fv7w/OHJ0SuCm6A1IDjIG47irzuh22XdAV3d9salYYmYcCEw172V3Ybyl04rZa8DBNv0lBDezz2M+ivZDJ06MvSV0FqU6Vxi8Tt9tBMcaR7PmhRPJ2QlPggEpKc7/8rs20paHX/7EhC5WH8e27CkQ7a8BL/mV/mZxfZPau90XftNkxOXv50MnkxOXw5HET+q0hmLS3ZPxrjifsf3gB797/xCY5dvP99C8J5YvAM8ApcxXZHCzSXlvjfRyKRSCQSiUQikUgkEolEIpFIJBKJRCL/Lv4CTVK3fAAoAAA=" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              git rm -q -r --ignore-unmatch -- "$p" || echo "skip $p"
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          git push origin HEAD:voice-removal
