@@ -181,5 +181,11 @@ case "$english" in
     *) die "English did not reach the field (got: $english)" ;;
 esac
 
+note "typing on the Arabic layout (instrumentation)"
+# The emulator is only up inside this script, so the test runs here: the shell
+# steps above cannot tap a key (the keys are drawn on a canvas), this test
+# composes the keyboard and taps the real Arabic layout.
+./gradlew :app:connectedIntlDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wasimaster.wmkeyboard.ime.ui.ArabicLayoutTypingTest || die "the Arabic layout test failed"
+
 note "done, artifacts in $OUT"
 ls -la "$OUT"
