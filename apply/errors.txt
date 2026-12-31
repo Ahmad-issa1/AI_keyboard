@@ -1,206 +1,168 @@
 gradle exit: 1
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:990:34 Unresolved reference 'voice'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:1624:13 Unresolved reference 'refreshVoiceBias'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4412:31 Unresolved reference 'VoiceInputEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4438:34 Unresolved reference 'WhisperRecorder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4462:44 Unresolved reference 'WhisperRecorder'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4488:46 Unresolved reference 'VoiceStream'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4488:71 Unresolved reference 'EtEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4507:35 Unresolved reference 'MicBlockWatcher'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4510:31 Property delegate must have a 'getValue(WMKeyboardService, KProperty1<WMKeyboardService, ??? (Unknown type for type parameter T)>)' method. None of the following functions is applicable:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4510:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4510:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4510:41 Unresolved reference 'VoiceMics'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4519:33 Property delegate must have a 'getValue(WMKeyboardService, KProperty1<WMKeyboardService, ??? (Unknown type for type parameter T)>)' method. None of the following functions is applicable:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4519:36 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4519:36 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4520:9 Unresolved reference 'VoiceMics'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4520:35 Cannot infer type for value parameter 'kinds'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4535:39 Unresolved reference 'WhisperModel'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4542:34 Unresolved reference 'EtModel'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4555:29 Unresolved reference 'GeminiClip'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4562:30 Unresolved reference 'GeminiDraft'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5652:63 Unresolved reference 'voiceActive'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5656:21 Unresolved reference 'holdMediaFocus'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5672:25 Unresolved reference 'playVoiceStartSound'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5682:22 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5682:28 Unresolved reference 'voiceActive'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4437:34 Unresolved reference 'WhisperRecorder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4461:44 Unresolved reference 'WhisperRecorder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4487:46 Unresolved reference 'VoiceStream'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4487:71 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4506:35 Unresolved reference 'MicBlockWatcher'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4509:31 Property delegate must have a 'getValue(WMKeyboardService, KProperty1<WMKeyboardService, ??? (Unknown type for type parameter T)>)' method. None of the following functions is applicable:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4509:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4509:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4509:41 Unresolved reference 'VoiceMics'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4518:33 Property delegate must have a 'getValue(WMKeyboardService, KProperty1<WMKeyboardService, ??? (Unknown type for type parameter T)>)' method. None of the following functions is applicable:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4518:36 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4518:36 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4519:9 Unresolved reference 'VoiceMics'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4519:35 Cannot infer type for value parameter 'kinds'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4534:39 Unresolved reference 'WhisperModel'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4541:34 Unresolved reference 'EtModel'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4554:29 Unresolved reference 'GeminiClip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:4561:30 Unresolved reference 'GeminiDraft'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5651:63 Unresolved reference 'voiceActive'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5655:21 Unresolved reference 'holdMediaFocus'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5671:25 Unresolved reference 'playVoiceStartSound'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5681:22 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5681:28 Unresolved reference 'voiceActive'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5682:18 Cannot infer type for type parameter 'T'. Specify it explicitly.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5683:18 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5684:18 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5684:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5685:25 Unresolved reference 'not' for operator '!'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5687:39 Unresolved reference 'release'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5691:25 Unresolved reference 'start'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5763:9 Unresolved reference 'startFieldVoiceWatcher'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:6298:53 Unresolved reference 'putVoiceAway'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7881:35 Unresolved reference 'onVoiceToggle'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7882:46 Unresolved reference 'onVoicePermissionRequest'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7883:33 Unresolved reference 'onVoiceUndo'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7884:42 Unresolved reference 'onVoiceModelDownload'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7885:46 Unresolved reference 'onWhisperTranslateToggle'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7886:41 Unresolved reference 'onOpenVoiceSettings'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7887:44 Unresolved reference 'onVoiceUseSystemEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:7888:36 Unresolved reference 'onVoiceRailKey'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8309:13 Unresolved reference 'voiceBarShowing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8311:26 Unresolved reference 'voiceBarBounds'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8319:24 Unresolved reference 'bottom' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8320:65 Function invocation 'top(...)' expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8320:65 Candidate 'fun Map<Int, List<OctopusWord>>.top(keyCodePoint: Int): OctopusWord?' is inapplicable because of a receiver type mismatch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8321:40 Assignment type mismatch: actual type is 'Any?', but 'Int' was expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8322:40 Assignment type mismatch: actual type is 'Any?', but 'Int' was expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8328:43 None of the following candidates is applicable:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8477:30 Unresolved reference 'voiceBarShowing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:10323:59 Unresolved reference 'noteOfflineFallback'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:11501:9 Unresolved reference 'resumeVoiceSurface'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:11605:77 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:11606:13 Unresolved reference 'commitVoiceUtterance'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12155:14 Unresolved reference 'interactiveVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12158:78 Unresolved reference 'cancelVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12877:37 Unresolved reference 'voiceSurfaceToResume'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12881:9 Unresolved reference 'cancelVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12943:9 Unresolved reference 'holdMediaFocus'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12984:13 Unresolved reference 'latinXlitDelegate'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12984:48 Unresolved reference 'latinXlit'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12992:23 Unresolved reference 'shutdown'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13057:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13057:26 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13057:26 Candidate 'fun <T, R> T.let(block: (T) -> R): R' is inapplicable because of a receiver type mismatch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13057:32 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13057:63 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13057:81 Unresolved reference 'stop'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13058:21 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13058:57 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13058:88 Unresolved reference 'stop'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13059:23 Unresolved reference 'release'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13060:25 Unresolved reference 'stop'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13070:9 Unresolved reference 'WhisperEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13071:9 Unresolved reference 'WhisperCpp'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13360:44 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13361:64 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13362:48 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13366:44 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13367:64 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13368:48 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13399:9 Unresolved reference 'WhisperEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13400:9 Unresolved reference 'WhisperCpp'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13403:50 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13404:46 Unresolved reference 'EtNative'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13405:33 Unresolved reference 'EtNative'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13407:21 Unresolved reference 'EtNative'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13413:14 Unresolved reference 'SherpaEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13413:37 Unresolved reference 'OmnilingualEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13413:65 Unresolved reference 'Qwen3AsrEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13413:90 Unresolved reference 'DictationPunctuation'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13415:33 Unresolved reference 'SherpaNative'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13417:21 Unresolved reference 'SherpaEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13418:21 Unresolved reference 'OmnilingualEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13419:21 Unresolved reference 'Qwen3AsrEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13420:21 Unresolved reference 'DictationPunctuation'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13424:45 Unresolved reference 'VoskEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13425:33 Unresolved reference 'VoskNative'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13425:92 Unresolved reference 'VoskEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13428:9 Unresolved reference 'StrongDenoise'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13430:9 Unresolved reference 'SmartTurn'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13431:13 Unresolved reference 'latinXlitDelegate'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13431:51 Unresolved reference 'voiceActive'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13431:66 Unresolved reference 'latinXlit'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13436:9 Unresolved reference 'WhisperEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13436:48 Unresolved reference 'WhisperCpp'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13436:84 Unresolved reference 'EtNative'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13437:44 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13437:77 Unresolved reference 'SherpaEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13438:13 Unresolved reference 'OmnilingualEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13438:41 Unresolved reference 'Qwen3AsrEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13438:66 Unresolved reference 'VoskEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13802:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:15976:39 Unresolved reference 'endFieldVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:16018:39 Unresolved reference 'endFieldVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:22681:13 Unresolved reference 'voiceSendArmed'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24124:58 Unresolved reference 'voiceBarShowing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24124:79 Unresolved reference 'voiceActive'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24125:13 Unresolved reference 'voiceLanguageIds'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24125:35 Unresolved reference 'voiceSessionLanguages'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24127:13 Unresolved reference 'startVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:25604:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:25784:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:25836:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:25924:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:26002:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:26628:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:27073:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:27158:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:31645:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:31975:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:32658:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:32731:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:32873:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:35134:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:35798:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:39350:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40058:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40365:9 'when' expression must be exhaustive. Add the 'MUSIC_ID' branch or an 'else' branch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40460:75 Unresolved reference 'onCaptureVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40461:18 Unresolved reference 'endVoiceFromTool'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40584:13 Unresolved reference 'rerouteVoiceTool'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40585:9 Unresolved reference 'dismissVoiceSurfacesFor'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:41088:13 Unresolved reference 'startVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:41090:13 Unresolved reference 'cancelVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:42429:13 Unresolved reference 'voiceBarShowing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:43915:25 Unresolved reference 'onCaptureVoice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:47515:65 Unresolved reference 'noteOfflineFallback'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48042:31 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48282:39 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48282:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48282:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48289:17 Unresolved reference 'speak'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50913:21 Unresolved reference 'geminiFieldKey'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50981:39 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50981:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50981:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50985:17 Unresolved reference 'speak'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:51110:58 Unresolved reference 'noteOfflineFallback'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:51118:17 Unresolved reference 'noteOfflineFallback'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:51122:13 Unresolved reference 'noteOfflineFallback'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:52264:33 Unresolved reference 'onVoiceModePick'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:53201:29 Unresolved reference 'voiceLanguageTag'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56874:39 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56874:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56874:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56885:17 Unresolved reference 'speak'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56892:23 Unresolved reference 'stop'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56911:39 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56911:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56911:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56915:17 Unresolved reference 'speak'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56934:23 Unresolved reference 'stop'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:63213:36 Unresolved reference 'closeVoiceStrip'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:63640:13 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:64521:9 Unresolved reference 'stopVoiceForManualInput'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:66121:80 Unresolved reference 'EtEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:66121:100 Unresolved reference 'EtEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:67735:61 Unresolved reference 'VoiceBias'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5683:34 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5684:25 Unresolved reference 'not' for operator '!'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5686:39 Unresolved reference 'release'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5690:25 Unresolved reference 'start'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8298:13 Unresolved reference 'voiceBarShowing'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8300:26 Unresolved reference 'voiceBarBounds'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8308:24 Unresolved reference 'bottom' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8309:65 Function invocation 'top(...)' expected.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8309:65 Candidate 'fun Map<Int, List<OctopusWord>>.top(keyCodePoint: Int): OctopusWord?' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8310:40 Assignment type mismatch: actual type is 'Any?', but 'Int' was expected.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8311:40 Assignment type mismatch: actual type is 'Any?', but 'Int' was expected.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8317:43 None of the following candidates is applicable:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:8466:30 Unresolved reference 'voiceBarShowing'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:10312:59 Unresolved reference 'noteOfflineFallback'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:11593:77 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:11594:13 Unresolved reference 'commitVoiceUtterance'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12143:14 Unresolved reference 'interactiveVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12146:78 Unresolved reference 'cancelVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12865:37 Unresolved reference 'voiceSurfaceToResume'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12869:9 Unresolved reference 'cancelVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12931:9 Unresolved reference 'holdMediaFocus'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12972:13 Unresolved reference 'latinXlitDelegate'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12972:48 Unresolved reference 'latinXlit'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12980:23 Unresolved reference 'shutdown'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13044:9 Unresolved reference 'voiceEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13045:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13045:26 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13045:26 Candidate 'fun <T, R> T.let(block: (T) -> R): R' is inapplicable because of a receiver type mismatch.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13045:32 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13045:63 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13045:81 Unresolved reference 'stop'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13046:21 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13046:57 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13046:88 Unresolved reference 'stop'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13047:23 Unresolved reference 'release'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13048:25 Unresolved reference 'stop'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13058:9 Unresolved reference 'WhisperEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13059:9 Unresolved reference 'WhisperCpp'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13348:44 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13349:64 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13350:48 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13354:44 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13355:64 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13356:48 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13387:9 Unresolved reference 'WhisperEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13388:9 Unresolved reference 'WhisperCpp'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13391:50 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13392:46 Unresolved reference 'EtNative'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13393:33 Unresolved reference 'EtNative'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13395:21 Unresolved reference 'EtNative'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13401:14 Unresolved reference 'SherpaEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13401:37 Unresolved reference 'OmnilingualEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13401:65 Unresolved reference 'Qwen3AsrEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13401:90 Unresolved reference 'DictationPunctuation'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13403:33 Unresolved reference 'SherpaNative'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13405:21 Unresolved reference 'SherpaEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13406:21 Unresolved reference 'OmnilingualEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13407:21 Unresolved reference 'Qwen3AsrEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13408:21 Unresolved reference 'DictationPunctuation'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13412:45 Unresolved reference 'VoskEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13413:33 Unresolved reference 'VoskNative'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13413:92 Unresolved reference 'VoskEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13416:9 Unresolved reference 'StrongDenoise'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13418:9 Unresolved reference 'SmartTurn'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13419:13 Unresolved reference 'latinXlitDelegate'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13419:51 Unresolved reference 'voiceActive'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13419:66 Unresolved reference 'latinXlit'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13424:9 Unresolved reference 'WhisperEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13424:48 Unresolved reference 'WhisperCpp'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13424:84 Unresolved reference 'EtNative'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13425:44 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13425:77 Unresolved reference 'SherpaEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13426:13 Unresolved reference 'OmnilingualEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13426:41 Unresolved reference 'Qwen3AsrEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13426:66 Unresolved reference 'VoskEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24108:58 Unresolved reference 'voiceBarShowing'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24108:79 Unresolved reference 'voiceActive'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24109:13 Unresolved reference 'voiceLanguageIds'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24109:35 Unresolved reference 'voiceSessionLanguages'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:24111:13 Unresolved reference 'startVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40332:9 'when' expression must be exhaustive. Add the 'MUSIC_ID' branch or an 'else' branch.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40427:75 Unresolved reference 'onCaptureVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40428:18 Unresolved reference 'endVoiceFromTool'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40551:13 Unresolved reference 'rerouteVoiceTool'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40552:9 Unresolved reference 'dismissVoiceSurfacesFor'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:41055:13 Unresolved reference 'startVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:41057:13 Unresolved reference 'cancelVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:43881:25 Unresolved reference 'onCaptureVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:47481:65 Unresolved reference 'noteOfflineFallback'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48008:31 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48248:39 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48248:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48248:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:48255:17 Unresolved reference 'speak'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50879:21 Unresolved reference 'geminiFieldKey'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50947:39 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50947:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50947:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50951:17 Unresolved reference 'speak'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:51076:58 Unresolved reference 'noteOfflineFallback'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:51084:17 Unresolved reference 'noteOfflineFallback'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:51088:13 Unresolved reference 'noteOfflineFallback'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:52230:33 Unresolved reference 'onVoiceModePick'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:53167:29 Unresolved reference 'voiceLanguageTag'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56840:39 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56840:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56840:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56851:17 Unresolved reference 'speak'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56858:23 Unresolved reference 'stop'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56877:39 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56877:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56877:63 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56881:17 Unresolved reference 'speak'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:56900:23 Unresolved reference 'stop'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:63179:36 Unresolved reference 'closeVoiceStrip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:66085:80 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:66085:100 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:67699:61 Unresolved reference 'VoiceBias'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:57:45 Unresolved reference 'spokenLocale'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:248:60 Unresolved reference 'spokenLocale' on receiver of type 'DictEntry'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:338:71 Unresolved reference 'spokenLocale' on receiver of type 'DictEntry'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/IconDefaults.kt:147:51 'when' expression must be exhaustive. Add the 'MUSIC_ID' branch or an 'else' branch.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:2460:17 Unresolved reference 'VoiceBarLayer'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5013:17 Unresolved reference 'VoiceStripBar'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5035:84 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5377:63 Unresolved reference 'voiceMicAtEnd'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5378:5 Unresolved reference 'VoiceMicChip'.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:10436:53 'when' expression must be exhaustive. Add the 'MUSIC_ID' branch or an 'else' branch.
 e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:10555:78 'when' expression must be exhaustive. Add the 'MUSIC_ID' branch or an 'else' branch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:37606:46 Unresolved reference 'music'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:37606:99 Unresolved reference 'music'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoicePanel.kt:284:25 Unresolved reference 'rememberVoiceMicNotice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoicePanel.kt:307:9 None of the following candidates is applicable:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoicePanel.kt:407:19 Unresolved reference 'voiceMicSwitchVisible' on receiver of type 'KeyboardUiState'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoicePanel.kt:408:13 Unresolved reference 'VoiceMicSwitch'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoiceToolbar.kt:453:40 Unresolved reference 'voiceMicSwitchVisible' on receiver of type 'KeyboardUiState'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoiceToolbar.kt:454:17 Unresolved reference 'VoiceMicSwitch'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoiceToolbar.kt:610:40 Unresolved reference 'voiceMicSwitchVisible' on receiver of type 'KeyboardUiState'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoiceToolbar.kt:611:17 Unresolved reference 'VoiceMicSwitch'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoiceToolbar.kt:682:21 Unresolved reference 'rememberVoiceMicNotice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:16880:13 Unresolved reference 'FieldVoiceStatus'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:16952:13 Unresolved reference 'FieldVoiceMic'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:17761:9 'when' expression must be exhaustive. Add the 'VOICE' branch or an 'else' branch.
 --- error count:
-197
+159
 --- tail:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoiceToolbar.kt:611:17 Unresolved reference 'VoiceMicSwitch'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/VoiceToolbar.kt:682:21 Unresolved reference 'rememberVoiceMicNotice'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/TrackpadField.kt:115:31 Unnecessary safe call on a non-null receiver of type 'PointerController'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/TranslatePanel.kt:1495:29 Cast is redundant.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarInviteFace.kt:185:33 Assigned value is never read.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1721:92 Assigned value is never read.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarText.kt:82:48 'static field FORMAT_24HOUR: Int' is deprecated. Deprecated in Java.
@@ -236,6 +198,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 4m 56s
+BUILD FAILED in 6m 25s
 240 actionable tasks: 197 executed, 43 from cache
 Configuration cache entry stored.
