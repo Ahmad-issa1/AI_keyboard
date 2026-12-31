@@ -23,7 +23,7 @@ class ContactPhonesTest {
         SmartSuggest.detect(
             text,
             SmartSuggest.Context(
-                calcEnabled = false, currencyEnabled = false, unitsEnabled = false,
+                currencyEnabled = false, unitsEnabled = false,
                 keywordsEnabled = false, dateChips = false, weatherChips = false,
                 lookupChips = false, intentChips = false, gifChips = false,
                 vocabChips = false, numberChips = false,
@@ -92,7 +92,7 @@ class ContactPhonesTest {
         fun detectIn(text: String) = SmartSuggest.detect(
             text,
             SmartSuggest.Context(
-                calcEnabled = false, currencyEnabled = false, unitsEnabled = false,
+                currencyEnabled = false, unitsEnabled = false,
                 keywordsEnabled = false, dateChips = false, weatherChips = false,
                 lookupChips = false, intentChips = false, gifChips = false,
                 vocabChips = false, numberChips = false,
