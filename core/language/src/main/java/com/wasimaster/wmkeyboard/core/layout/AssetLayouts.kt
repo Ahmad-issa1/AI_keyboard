@@ -255,9 +255,6 @@ object AssetLayouts {
     const val IPA_ID = "asset_ipa"
 
     // --- Notation layouts: like IPA, notations offered as pseudo-languages. ---
-    /** Western musical notation symbols, drawn with the Noto Music face. */
-    const val MUSIC_ID = "asset_music"
-
     /** Six-key chorded braille: dot keys feed the service's chord engine. */
     const val BRAILLE_CHORD_ID = "asset_braille_chord"
 
