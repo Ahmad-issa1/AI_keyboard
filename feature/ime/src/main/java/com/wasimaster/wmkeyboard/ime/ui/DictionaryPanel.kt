@@ -54,7 +54,6 @@ import com.wasimaster.wmkeyboard.core.tools.pronounce.Recording
 import com.wasimaster.wmkeyboard.core.tools.yomichan.PitchNotation
 import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
-import com.wasimaster.wmkeyboard.core.vocab.spokenLocale
 import com.wasimaster.wmkeyboard.ime.DictionaryUi
 import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.PanelMode
@@ -245,7 +244,7 @@ private fun DictionaryEntries(
         val recording = voices[entryIndex]?.getOrNull(voice) ?: return
         picked[entryIndex] = voice
         scope.launch {
-            player.value.play(recording, entry.word, entry.spokenLocale(), options, vocab.ttsRate, vocab.ttsPitch)
+            player.value.play(recording, entry.word, if (entry.language.isBlank()) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag(entry.language), options, vocab.ttsRate, vocab.ttsPitch)
         }
     }
 
@@ -335,7 +334,7 @@ private fun DictionaryEntries(
                                 onClick = {
                                     scope.launch {
                                         val found = voices[entryIndex] ?: player.value
-                                            .voices(entry.word, entry.spokenLocale().language, options)
+                                            .voices(entry.word, entry.language.ifBlank { "en" }, options)
                                             .also { voices[entryIndex] = it }
                                         if (found.isNotEmpty()) {
                                             playVoice(entryIndex, entry, picked[entryIndex] ?: 0)

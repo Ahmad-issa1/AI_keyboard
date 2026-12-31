@@ -95,7 +95,6 @@ import com.wasimaster.wmkeyboard.core.vocab.VocabPacks
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationPlayer
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationSource
 import com.wasimaster.wmkeyboard.core.tools.pronounce.Recording
-import com.wasimaster.wmkeyboard.core.vocab.spokenLocale
 import com.wasimaster.wmkeyboard.ime.aichat.AskAiContext
 import com.wasimaster.wmkeyboard.ime.lookup.LookupLaunch
 import com.wasimaster.wmkeyboard.ime.lookup.WordLookup
@@ -460,7 +459,7 @@ private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSetting
     fun playVoice(index: Int, entry: DictEntry, voice: Int) {
         val recording = voices[index]?.getOrNull(voice) ?: return
         picked[index] = voice
-        scope.launch { player.value.play(recording, entry.word, entry.spokenLocale(), options) }
+        scope.launch { player.value.play(recording, entry.word, if (entry.language.isBlank()) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag(entry.language), options) }
     }
     found.entries.forEachIndexed { index, entry ->
         if (index > 0) Spacer(Modifier.size(14.dp))
@@ -487,7 +486,7 @@ private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSetting
                 onClick = {
                     scope.launch {
                         val heard = voices[index] ?: player.value
-                            .voices(entry.word, entry.spokenLocale().language, options)
+                            .voices(entry.word, entry.language.ifBlank { "en" }, options)
                             .also { voices[index] = it }
                         if (heard.isNotEmpty()) playVoice(index, entry, picked[index] ?: 0)
                     }
