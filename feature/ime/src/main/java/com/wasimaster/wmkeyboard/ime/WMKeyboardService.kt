@@ -8078,29 +8078,6 @@ open class WMKeyboardService : InputMethodService() {
         super.onComputeInsets(outInsets)
         // The collapsed voice bar wins over floating mode because it is what
         // the screen actually shows — KeyboardScreen branches to it first.
-        if (voiceBarShowing()) {
-            val decorHeight = window?.window?.decorView?.height ?: return
-            val bounds = voiceBarBounds
-            // A horizontal bar resting at the bottom lets the app resize to
-            // just above it, keeping the text field in view while dictating.
-            // A bar dragged anywhere else floats over a full-sized app.
-            // Judged from the published rectangle, not the stored bias — the
-            // rectangle is always current, the bias is a DataStore round
-            // trip behind a drag.
-            val docked = bounds != null && !_uiState.value.settings.voiceBar.vertical &&
-                bounds.bottom >= decorHeight - voiceBarDockSlopPx()
-            val topInset = if (docked && bounds != null) bounds.top else decorHeight
-            outInsets.contentTopInsets = topInset
-            outInsets.visibleTopInsets = topInset
-            // Until the bar has published a rectangle the whole window stays
-            // touchable — an empty region would make the bar itself untappable.
-            if (bounds != null) {
-                outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
-                outInsets.touchableRegion.setEmpty()
-                outInsets.touchableRegion.set(bounds)
-            }
-            return
-        }
         if (handwritingFullScreen(_uiState.value)) {
             // Full-screen handwriting: the app keeps its whole height under
             // the see-through canvas. The window takes every touch while the
@@ -8246,7 +8223,7 @@ open class WMKeyboardService : InputMethodService() {
      */
     override fun onEvaluateFullscreenMode(): Boolean {
         val behavior = _uiState.value.settings.layoutBehavior
-        if (floatingNow() || voiceBarShowing() ||
+        if (floatingNow() ||
             handwritingFullScreen(_uiState.value) ||
             (pinnedNow() && isNullField()) ||
             DeviceForm.of(resources.configuration.smallestScreenWidthDp).isTablet
@@ -11371,11 +11348,6 @@ open class WMKeyboardService : InputMethodService() {
         // ran while the keyboard was down, so they can only insert now,
         // as the target field regains the input connection.
         commitScanPages(DocScanActivity.consumePendingPages())
-        // Words from the phone's voice window, a dictation last resort: the
-        // window ran while the keyboard was down, so they land now.
-        com.wasimaster.wmkeyboard.app.VoiceWindowActivity.consumePending()?.let { heard ->
-            commitVoiceUtterance(heard, _uiState.value.voice.languageTag)
-        }
         // Fresh field: re-arm the on-keyboard writing hint and check the model
         // up front so the first swipe writes rather than nagging.
         hwModelHintShown = false
@@ -11917,15 +11889,6 @@ open class WMKeyboardService : InputMethodService() {
         // can't follow a cursor jump without duplicating what's already
         // committed — end the session instead, keeping the partial.
         val voiceStatus = _uiState.value.voice.status
-        val partialInField = (voiceStatus == VoiceStatus.LISTENING || voiceStatus == VoiceStatus.FINISHING) &&
-            _uiState.value.voice.partial.isNotEmpty() &&
-            // Interactive voice typing puts no partial in the field, so a
-            // cursor jump costs it nothing: the next phrase lands wherever
-            // the caret now is. Moving the caret mid-sentence is a normal
-            // part of using the keys while the microphone is open.
-            !interactiveVoice()
-        // asr4all's words wait in the field while its last moment decodes.
-        val asr4allFinishing = voiceStatus == VoiceStatus.TRANSCRIBING && asr4allComposed
         // The caret right behind a letter of the word being composed: no caps
         // mode asks for a capital there (TextUtils.getCapsMode answers 0 for a
         // letter before the caret, sentence and word modes alike), so the shift
@@ -12533,8 +12496,6 @@ open class WMKeyboardService : InputMethodService() {
         if (_uiState.value.allUpCountdown != null) _uiState.update { it.copy(allUpCountdown = null) }
         // The next show is a first show, which the app answers itself.
         boardTopForReveal = -1
-        // The next keyboard says which microphone its first dictation uses.
-        lastMicNotice = null
         // The drag that put it up cannot finish with the keyboard gone.
         caretMagnifier.stop()
         // Nor can a mouse button held on the trackpad (#1411).
@@ -12642,9 +12603,6 @@ open class WMKeyboardService : InputMethodService() {
         ) {
             _uiState.update { it.copy(stripChips = it.stripChips.copy(autofillChips = emptyList(), smartReplyChips = emptyList())) }
         }
-        // Which voice view the keyboard is leaving on, for the next show to
-        // open again (#699). Read before the cancel below settles the session.
-        persistentSurface.saveVoice(voiceSurfaceToResume(_uiState.value))
         // The keyboard is going away mid-dictation: release the mic (the
         // privacy indicator must never outlive the keyboard) and keep the
         // partial that was already on screen.
@@ -12749,7 +12707,6 @@ open class WMKeyboardService : InputMethodService() {
         voikkoChecker = null
         indicXlit?.shutdown()
         indicXlit = null
-        if (latinXlitDelegate.isInitialized()) latinXlit.shutdown()
         pluginRuntime?.shutdown()
         pluginRuntime = null
         pluginActionRunner?.shutdown()
@@ -12757,8 +12714,6 @@ open class WMKeyboardService : InputMethodService() {
         pluginActionRunner = null
         pluginServicesOrNull?.shutdown()
         pluginServicesOrNull = null
-        vocabSpeaker?.shutdown()
-        vocabSpeaker = null
         vocabProgress.save()
         KeyboardPassthrough.publishRegion(null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -12820,12 +12775,6 @@ open class WMKeyboardService : InputMethodService() {
         runBlocking { withTimeoutOrNull(DESTROY_SAVE_WAIT_MS) { finalSave.join() } }
         // Counts only, never a clip (#1215): what the capture path did this run.
         DebugLog.i("clipboard", ClipboardDiagnostics.summary())
-        micBlockWatcher.stop()
-        voiceEngine.cancel()
-        whisperRecorder?.let { rec -> whisperRecorder = null; runCatching { rec.stop() } }
-        carriedMic?.let { carried -> carriedMic = null; runCatching { carried.recorder.stop() } }
-        voiceMicRoute.release()
-        voiceMicWatcher.stop()
         mediaController.stop()
         hwRecognizer.close()
         releaseTranslateEngine()
@@ -12835,8 +12784,6 @@ open class WMKeyboardService : InputMethodService() {
         // the end on the big cores; stopped, it is freed as the run lets go.
         stopAiWhileHidden()
         LocalLlmEngine.release()
-        WhisperEngine.release()
-        WhisperCpp.release()
         serviceScope.cancel()
         // Before the owner is destroyed: super.onDestroy runs a full input
         // teardown, and onFinishInputView pauses the owner on the way out.
@@ -13039,7 +12986,6 @@ open class WMKeyboardService : InputMethodService() {
         // The next-word model: about 170 MB for the smallest one.
         if (onScreen) nextWordModelResting = true
         releaseNextWordModel()
-        if (!keepVoice) releaseVoiceModels()
         // Reloads on the next translation; the panel's state is untouched.
         // Whoever translated, not only the panel ([translateEngineLoaded]):
         // the AI's translate tool, WM Translate in other apps' selection
@@ -13125,17 +13071,7 @@ open class WMKeyboardService : InputMethodService() {
         // Kokoro's 114 MB model and its ONNX Runtime session; the next reading
         // opens it again in about a second. On the speech-out thread, behind
         // any sentence it is making.
-        if (com.wasimaster.wmkeyboard.core.voice.speech.KokoroSpeech.loaded() != null) {
-            serviceScope.launch(com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.dispatcher) {
-                com.wasimaster.wmkeyboard.core.voice.speech.KokoroSpeech.release()
-            }
-        }
         // An MMS voice, 114 MB of ONNX like Kokoro's, the same way.
-        if (com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.loadedVoice() != null) {
-            serviceScope.launch(com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.dispatcher) {
-                com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.release()
-            }
-        }
         if (!onScreen) BackgroundBitmapCache.evictAll()
         // The decoders' working memory for the next stroke and keystroke:
         // the glide workspace a long stroke grew (5.7 MB on each thread that
@@ -13163,48 +13099,8 @@ open class WMKeyboardService : InputMethodService() {
      * writing a dictation in Latin letters. None of it while a dictation uses
      * it. Whistle is not here, since its library cannot unload a model.
      */
-    private fun releaseVoiceModels() {
-        WhisperEngine.release()
-        WhisperCpp.release()
-        // Only between dictations: the program is the running stream's.
-        // Parakeet's and Moonshine's NPU builds (QnnSpeech) share the thread and the check.
-        val qnn = com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech
-        if (asr4allJob?.isActive != true && (EtNative.isOpen || qnn.isOpen)) {
-            serviceScope.launch(EtNative.dispatcher) {
-                if (asr4allJob?.isActive != true) {
-                    EtNative.release()
-                    qnn.release()
-                }
-            }
-        }
-        if (asr4allJob?.isActive != true &&
-            (SherpaEngine.isOpen || OmnilingualEngine.isOpen || Qwen3AsrEngine.isOpen || DictationPunctuation.isOpen)
-        ) {
-            serviceScope.launch(SherpaNative.dispatcher) {
-                if (asr4allJob?.isActive != true) {
-                    SherpaEngine.release()
-                    OmnilingualEngine.release()
-                    Qwen3AsrEngine.release()
-                    DictationPunctuation.release()
-                }
-            }
-        }
-        if (asr4allJob?.isActive != true && VoskEngine.isOpen) {
-            serviceScope.launch(VoskNative.dispatcher) { if (asr4allJob?.isActive != true) VoskEngine.release() }
-        }
-        // Strong noise reduction's idle model; a clip recording now keeps its own.
-        StrongDenoise.release()
-        // Smart Turn's model; the next pause opens it again.
-        SmartTurn.release()
-        if (latinXlitDelegate.isInitialized()) latinXlit.release()
-    }
 
     /** Whether a transcriber [releaseVoiceModels] frees is loaded. Only reads flags the engines keep. */
-    private fun voiceModelLoaded(): Boolean =
-        WhisperEngine.loadedModel() != null || WhisperCpp.loadedModel() != null || EtNative.isOpen ||
-            com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech.isOpen || SherpaEngine.isOpen ||
-            OmnilingualEngine.isOpen || Qwen3AsrEngine.isOpen || VoskEngine.isOpen
-
     /** Pending [schedulePanelTrim]'s trim. */
     private var panelTrimJob: Job? = null
 
@@ -13285,7 +13181,6 @@ open class WMKeyboardService : InputMethodService() {
             DebugLog.i("ime", "idle: released the heavy engines" + if (keepVoice) ", kept voice typing's" else "")
             // A GPU engine released just now may have kept its memory too.
             recycleIfGpuStranded()
-            if (keepVoice) holdVoiceModels(waitMs)
         }
     }
 
@@ -13319,20 +13214,6 @@ open class WMKeyboardService : InputMethodService() {
      * levels that mean the phone is short. The wait is the ordinary kind, so
      * it never wakes a sleeping phone.
      */
-    private suspend fun holdVoiceModels(hiddenMs: Long) {
-        var hidden = hiddenMs
-        while (voiceModelLoaded()) {
-            val left = voiceModelKeepMs() - hidden
-            if (left <= 0 || withContext(Dispatchers.Default) { phoneLowOnMemory() }) {
-                releaseVoiceModels()
-                DebugLog.i("ime", "idle: released voice typing's models after ${hidden / 1000} s hidden")
-                return
-            }
-            val step = minOf(left, VOICE_HOLD_CHECK_MS)
-            delay(step)
-            hidden += step
-        }
-    }
 
     /** Whether the system counts itself short of memory right now, the point where it ends apps to get some. */
     private fun phoneLowOnMemory(): Boolean {
