@@ -1,0 +1,42 @@
+name: wmkb-apply53
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply53.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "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" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
