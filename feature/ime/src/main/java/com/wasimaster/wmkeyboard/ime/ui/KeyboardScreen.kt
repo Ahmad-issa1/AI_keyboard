@@ -17990,18 +17990,6 @@ private fun KeyboardBody(
                         onClose = { onPanelChange(PanelMode.QR_SCAN) },
                     )
                 }
-                PanelMode.VOICE -> VoicePanel(
-                    state = state,
-                    onToggle = onVoiceToggle,
-                    onUndo = onVoiceUndo,
-                    onRequestPermission = onVoicePermissionRequest,
-                    onDownloadModel = onVoiceModelDownload,
-                    onToggleTranslate = onWhisperTranslateToggle,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onUseSystemEngine = onVoiceUseSystemEngine,
-                    onRailKey = onVoiceRailKey,
-                    onClose = { onPanelChange(PanelMode.VOICE) },
-                )
                 PanelMode.PLUGINS -> FullBleedTool(
                     state,
                     // An API 5 plugin may title the page it pushed; the
@@ -37603,7 +37591,6 @@ data class ToolHoldCallbacks(
     /** The Clock panel's callbacks and state; here for the same reason as [dictionaryBar]. */
     val clock: com.wasimaster.wmkeyboard.ime.clock.ClockCallbacks = com.wasimaster.wmkeyboard.ime.clock.ClockCallbacks(),
     /** The Music ID panel's callbacks and state; its state is the controller's, like [clock]. */
-    val music: com.wasimaster.wmkeyboard.ime.music.MusicCallbacks = com.wasimaster.wmkeyboard.ime.music.MusicCallbacks(),
     /** The share sheet (#970); see `ime.share.ShareController`. */
     val share: com.wasimaster.wmkeyboard.ime.share.ShareCallbacks = com.wasimaster.wmkeyboard.ime.share.ShareCallbacks(),
     /** The To-do panel's state and actions (#920); here for the same reason as [dictionaryBar]. */
