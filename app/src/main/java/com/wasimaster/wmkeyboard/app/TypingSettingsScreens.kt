@@ -2116,7 +2116,6 @@ internal fun TypingSmartChipsSettings(
     // What decides which rows the group holds — each switch, and the banner
     // under it when its tools are off; each row reads its own value.
     val smartOn = settings.watch { it.smartSuggestions }
-    val calcOn = settings.watch { it.smartCalc }
     val currencyOn = settings.watch { it.smartCurrency }
     val unitsOn = settings.watch { it.smartUnits }
     val datesOn = settings.watch { it.smartChips.dates }
@@ -2142,16 +2141,6 @@ internal fun TypingSmartChipsSettings(
             ) { scope.launch { repository.setSmartSuggestions(it) } }
         }
         if (smartOn) {
-            item(level = SettingLevel.STANDARD) {
-                ToggleSetting(
-                    R.string.typing_smart_calc_title,
-                    stringResource(R.string.typing_smart_calc_subtitle),
-                    calcOn,
-                    default = SettingsDefaults.smartCalc,
-                    info = stringResource(R.string.typing_smart_calc_info),
-                ) { scope.launch { repository.setSmartCalc(it) } }
-            }
-            chipToolsOffItem(SmartSuggest.Family.CALC, calcOn, usable, repository)
             item(level = SettingLevel.STANDARD) {
                 ToggleSetting(
                     R.string.typing_smart_currency_title,
