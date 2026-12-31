@@ -1,93 +1,23 @@
 diag3
 exit 1
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:627:21 Unresolved reference 'WhistleModelStore'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:628:41 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:629:21 Unresolved reference 'WhistleModelStore'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:630:21 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:13:45 Unresolved reference 'GeminiTranscribe'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:14:45 Unresolved reference 'TranscriptionClient'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:111:21 Unresolved reference 'GeminiTranscribe'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:112:70 Unresolved reference 'GeminiTranscribe'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:222:21 Unresolved reference 'TranscriptionClient'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:38:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:39:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:40:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:41:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:42:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:43:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:44:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:45:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:325:64 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:327:9 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:328:12 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:328:105 Unresolved reference 'bytes' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:328:119 Unresolved reference 'total' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:329:12 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:332:19 Unresolved reference 'WhisperCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:332:58 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:333:18 Unresolved reference 'WhisperCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:334:34 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:335:12 Unresolved reference 'WhisperCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:335:56 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:335:100 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:337:39 Unresolved reference 'displayName' on receiver of type 'Nothing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:337:59 Unresolved reference 'sizeBytes' on receiver of type 'Nothing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:337:85 Unresolved reference 'id' on receiver of type 'Nothing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:337:115 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:337:131 Unresolved reference 'id' on receiver of type 'Nothing'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:344:30 Unresolved reference 'EtEngine'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:344:60 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:345:18 Unresolved reference 'EtCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:345:58 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:346:42 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:346:52 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:347:5 Unresolved reference 'EtStore'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:347:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:347:41 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:347:41 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:347:47 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:348:41 Unresolved reference 'label'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:348:53 Unresolved reference 'bytes'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:348:95 Unresolved reference 'size'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:350:35 Cannot infer type for value parameter 'model'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:351:41 Unresolved reference 'id'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:352:16 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:353:43 Unresolved reference 'label'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:353:56 Unresolved reference 'bytes'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:353:103 Unresolved reference 'bytes' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:353:117 Unresolved reference 'total' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:354:16 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:354:77 Unresolved reference 'label'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:354:90 Unresolved reference 'bytes'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:357:8 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:357:8 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:357:8 Candidate 'fun <T, R> T.let(block: (T) -> R): R' is inapplicable because of a receiver type mismatch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:357:12 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:362:35 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:363:5 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:364:8 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:365:86 Unresolved reference 'bytes' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:365:100 Unresolved reference 'total' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:366:8 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:435:20 Property delegate must have a 'getValue(Nothing?, KProperty0<??? (Unknown type for type parameter T)>)' method. None of the following functions is applicable:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:435:23 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:435:23 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:435:53 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:436:62 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:440:20 Property delegate must have a 'getValue(Nothing?, KProperty0<??? (Unknown type for type parameter T)>)' method. None of the following functions is applicable:
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:440:23 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:440:23 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:440:58 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:441:62 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:442:64 Unresolved reference 'WhistleModelStore'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:445:17 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:446:20 Property delegate must have a 'getValue(Nothing?, KProperty0<??? (Unknown type for type parameter T)>)' method. None of the following functions is applicable:
-fun <T> State<T>.getValue(thisObj: Any?, property: KProperty<*>): T
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:446:23 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:446:23 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:446:48 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:447:62 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:448:46 Unresolved reference 'id'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:210:23 Unresolved reference 'rememberVocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:222:40 Unresolved reference 'speakVocabWord'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:61:19 Unresolved reference 'rememberVocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:168:44 Unresolved reference 'speakVocabWord'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:108:56 'when' expression must be exhaustive. Add the 'TRANSCRIPTION', 'MUSIC_METADATA' branches or an 'else' branch.
+FAILURE: Build failed with an exception.
+* What went wrong:
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/LocalLlmSettings.kt:249:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'NpuBuild'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/LocalLlmSettings.kt:260:47 Unnecessary non-null assertion (!!) on a non-null receiver of type 'NpuBuild'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1075:5 'fun currentWindowAdaptiveInfo(supportLargeAndXLargeWidth: Boolean = ...): WindowAdaptiveInfo' is deprecated. Please use V2 version of this function to support L and XL width size classes.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1075:49 'val windowWidthSizeClass: WindowWidthSizeClass' is deprecated. Use either isWidthAtLeastBreakpoint or isAtLeastBreakpoint to check matching bounds.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1076:9 'class WindowWidthSizeClass : Any' is deprecated. WindowWidthSizeClass will not be developed further, use WindowSizeClass instead.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:1076:30 'val EXPANDED: WindowWidthSizeClass' is deprecated. WindowWidthSizeClass not be developed further.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:4879:20 'fun unsafeCheckOpNoThrow(p0: String, p1: Int, p2: String): Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:5065:35 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/Onboarding.kt:586:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OnboardingPages.kt:620:5 'fun TabRow(selectedTabIndex: Int, modifier: Modifier = ..., containerColor: Color = ..., contentColor: Color = ..., indicator: ComposableFunction1<List<TabPosition>, Unit> = ..., divider: ComposableFunction0<Unit> = ..., tabs: ComposableFunction0<Unit>): Unit' is deprecated. Replaced with PrimaryTabRow and SecondaryTabRow.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/PluginIdeDock.kt:292:41 Elvis operator (?:) always returns the left operand of non-nullable type 'PluginStorage'.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/SettingsDepth.kt:232:20 Condition is always 'true'.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/SettingsSince.kt:41:51 Unnecessary safe call on a non-null receiver of type 'String'.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/SnippetScreens.kt:236:23 Elvis operator (?:) always returns the left operand of non-nullable type 'Unit'.
@@ -100,14 +30,11 @@ w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasima
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolShortcutActivity.kt:127:103 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolShortcutActivity.kt:334:74 'static field SHOW_IMPLICIT: Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/TypingSettingsScreens.kt:218:9 Variable is unused.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:140:45 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:230:38 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:232:19 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:232:30 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:233:53 Unresolved reference 'shutdown'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:258:14 Unresolved reference 'VocabSpeaker'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:270:13 Unresolved reference 'speak'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:126:15 Unresolved reference 'MUSIC_SERVER'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:210:23 Unresolved reference 'rememberVocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:222:40 Unresolved reference 'speakVocabWord'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:61:19 Unresolved reference 'rememberVocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyReviewScreen.kt:168:44 Unresolved reference 'speakVocabWord'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:108:56 'when' expression must be exhaustive. Add the 'TRANSCRIPTION', 'MUSIC_METADATA' branches or an 'else' branch.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetworkActivityScreen.kt:250:35 Unnecessary safe call on a non-null receiver of type 'NetCall'.
 w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/send/SendSettingsScreens.kt:298:9 Variable is unused.
 
@@ -122,8 +49,8 @@ Execution failed for task ':app:compileIntlDebugKotlin' (registered by plugin 'c
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
    > Kotlin compiler: UNRESOLVED_REFERENCE
        Kotlin compiler error
-         Unresolved reference 'WhistleModelStore'.
-         Location: /home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:627
+         Unresolved reference 'rememberVocabSpeaker'.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabDailyCard.kt:210
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -137,8 +64,8 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 7m 8s
+BUILD FAILED in 7m 50s
 372 actionable tasks: 372 executed
 Configuration cache entry stored.
 --- count
-97
+5
