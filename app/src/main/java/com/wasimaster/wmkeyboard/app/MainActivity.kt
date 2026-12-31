@@ -2761,15 +2761,6 @@ private fun SettingsNavGraph(
                 KaomojiTagsScreen(repository)
             }
         }
-        composable("voice") {
-            SettingsScreen(
-                stringResource(R.string.home_voice_title),
-                { navController.popBackStack() },
-                route = "voice",
-            ) {
-                VoiceSettings(repository, settings)
-            }
-        }
         composable("clipboard") {
             SettingsScreen(
                 stringResource(R.string.home_clipboard_title),

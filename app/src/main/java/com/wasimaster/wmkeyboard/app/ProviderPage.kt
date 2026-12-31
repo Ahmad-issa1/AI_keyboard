@@ -342,27 +342,6 @@ internal fun ProviderOwnSettings(
     onNavigate: (String) -> Unit,
 ) {
     when (type.id) {
-        // ---- Voice typing: what the voice screen used to stack under its dictation rows.
-        ProviderTypes.SYSTEM_RECOGNIZER.id -> SystemRecognizerSettings(repository, settings)
-        ProviderTypes.WHISPER.id -> if (isWhisperEnabled()) {
-            WhisperOfflineSettings(repository, settings)
-            WhisperModelManager(repository, settings)
-        }
-        ProviderTypes.WHISTLE.id -> if (WhistleEngine.shipped) WhistleModelManager(settings)
-        ProviderTypes.ASR4ALL.id, ProviderTypes.PARAKEET.id, ProviderTypes.MOONSHINE.id,
-        ProviderTypes.SHERPA.id, ProviderTypes.OMNILINGUAL.id, ProviderTypes.QWEN3.id, ProviderTypes.VOSK.id,
-        -> EtEngine.byId(type.id)?.takeIf { it.runtimeShipped }?.let {
-            EtModelManager(it, settings)
-            // Models of the user's own, from files or Hugging Face (#1005, #1437).
-            if (it.takesCustomModels) EtCustomModelsGroup(it, settings)
-            // How long Asr4All looks ahead before it writes (#1322).
-            if (it == EtEngine.ASR4ALL) Asr4AllTierGroup(repository, settings)
-            // Parakeet Ultra past 50 seconds, cut at its own pauses (#1173).
-            if (it == EtEngine.PARAKEET) ParakeetUltraHeadGroup(settings)
-            // Where the engine's phrase ends, next to the engine (#1174).
-            if (it.live) VoicePhraseEndGroup(repository, settings)
-        }
-        ProviderTypes.TRANSCRIPTION_SERVER.id -> VoiceServerSettings(repository, settings)
         // ---- Translate: the model lists that sat above the list, and DeepL's own use besides translating.
         ProviderTypes.ML_KIT.id -> if (OnDeviceTranslator.offered) TranslateModelManager(settings)
         ProviderTypes.BERGAMOT.id -> if (BergamotTranslator.available) BergamotModelManager(settings)
