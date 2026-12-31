@@ -75,6 +75,18 @@ note "installing $APK"
 adb install -r -t "$APK" >/dev/null || die "adb install failed"
 
 note "making the keyboard the input method"
+# A freshly installed package takes a moment to show up as an input method;
+# enabling it before it registers fails with "Unknown input method".
+for _ in $(seq 1 30); do
+    adb shell ime list -a 2>/dev/null | grep -qF "$IME" && break
+    sleep 2
+done
+if ! adb shell ime list -a 2>/dev/null | grep -qF "$IME"; then
+    note "the IME never registered; what the device has:"
+    adb shell pm list packages | grep -i wmkeyboard || note "the package is not installed"
+    adb shell ime list -a || true
+    die "the keyboard's IME is not registered after install"
+fi
 adb shell ime enable "$IME" >/dev/null || die "ime enable failed"
 adb shell ime set "$IME" >/dev/null || die "ime set failed"
 adb shell settings put secure default_input_method "$IME" >/dev/null
