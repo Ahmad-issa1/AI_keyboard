@@ -31155,7 +31155,7 @@ open class WMKeyboardService : InputMethodService() {
         }
         if (prev.kind != SmartSuggest.Kind.INTENT && prev.kind != SmartSuggest.Kind.LOOKUP) return
         if (next != null && next.kind == prev.kind && next.tool == prev.tool) return
-        intentChipsRetired += prev.tool
+        prev.tool?.let { intentChipsRetired += it }
     }
 
     /**
