@@ -1,0 +1,33 @@
+name: wmkb-apply66
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply66.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 1
+      - name: apply
+        run: |
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIAB7gNmsC/+2WTXPaMBCGOfMrdrgUBmxD+Ty0nRza5pK2mUl7z2LLtoosuZKA0Ez+e1d2SMgHSTOTdDJTPQcj2VrtvtJr4RJtnIcJT9PGi9EnJqNR9Uvc/h0OJuNt+/L+dNofNqDf+AcsjUVNKRv/J27nIQgybgEjLMvI6DiyzNjoJ64wilURrdHwAo1lOloXC7aZK9RJNfYzQ7vU7IjPNerNETf2O0WGCwvz55uryWXCzmA2m70d4yQMh+l0OpkyGFSmagZB8JyVN7vd7rNWf3AAwWjQm0GXroM+UD8WaAzcHwLnTXAcuE7dTJcSThEOj38AN6DSlGmWALfUXkuYL7lIDKBMQCoLNmeg6KLd+DfmtN3ZzuigvEzbT7+WKExbUMpvabulpDxr9aBlNUoj0DLXEQILzMplq9MDnpg2NeE9GFZFXD/sdJrd7eRRBOucm5Lp1VIsULpqjeVCAELJJRhVsLpciOlpjFpvenSjLprJjEtGsm5MSOWunFgDmZKsR3PQCMjRkFjQag1WgXDauQz3yGwGsMPjouviXfeGGlqI68qeNBMF7sbtWc69aXfDO3XzonLVZOhcNRnT9S9Mdb+tjgVuoFDJUjADqRLCLSnthkHaqzKnNYc4Z/GiNliOK+YWPuVuuNJg+G926bGrVV6hcDtjSN/dasJUq+JLne/KgKSWxbmTLslTu+a7uyeZUplgOVnJOZOM8LVayZR2muxBMYe0Ay43K0q7OWG2TRYNHvT/ZXqazpUdFljCObks5Alc7Nj76bpuOOKFpHUflHZdwR51978yVQIn692J1VxmH9rbcEM9wdqdsLLAvvj+0e3h8429Gn7RbHheCwUzBjP2ojke+f6jz73R7e+/4WDsv//+BR+1KqsTf6V4zAIlxQay6pxxJ1r1JK1PO/rDq447Ov3PXN/419jj8Xg8Ho/H4/F4PB6Px+PxeDwej8fjeWX8AW5mqCMAKAAA" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="$(cat /tmp/p/message)"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin voice-removal || true
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"; exit 1
