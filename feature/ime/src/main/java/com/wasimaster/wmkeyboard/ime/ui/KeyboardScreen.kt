@@ -2456,17 +2456,6 @@ private fun KeyboardScreenFrame(
         }
         val chromeHeight = remember { mutableIntStateOf(0) }
         Box(contentAlignment = Alignment.BottomCenter) {
-            if (barTarget) {
-                VoiceBarLayer(
-                    state = state,
-                    onToggle = onVoiceToggle,
-                    onUndo = onVoiceUndo,
-                    onRequestPermission = onVoicePermissionRequest,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onRestoreKeyboard = { onToolTap(ToolbarTool.VOICE) },
-                    onAction = onVoiceRailKey,
-                )
-            }
             // The keyboard stays composed until the slide has fully carried it
             // out. Judged from the animation's value, not a flag an effect
             // sets: an effect runs after the composition that flipped the
@@ -5006,37 +4995,6 @@ private fun TopBar(
         // Interactive voice typing gets a microphone button instead and the
         // strip carries on: there the keys are used all through the session,
         // so the candidates have to stay reachable. See [VoiceMicChip].
-        if (state.voiceStripShown()) {
-            if (state.voiceChipOnly()) {
-                StripMicChip(state, atEnd = false, onVoiceToggle, onVoiceAction)
-            } else {
-                VoiceStripBar(
-                    state = state,
-                    onToggle = onVoiceToggle,
-                    onUndo = onVoiceUndo,
-                    onRequestPermission = onVoicePermissionRequest,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onCollapse = {
-                        // Opened from the mic chip, it folds back to the chip:
-                        // this mode needs the keys and the words beside them.
-                        onVoiceAction(
-                            if (state.voice.controlsOpen) {
-                                VoiceBarAction.ShowControls(false)
-                            } else {
-                                VoiceBarAction.SwitchSurface(VoiceBarSettings.MODE_BAR)
-                            },
-                        )
-                    },
-                    // Not the tool tap: over a running dictation that finishes
-                    // the phrase (#283), and this button is the way to drop it.
-                    onClose = { onVoiceAction(VoiceBarAction.CloseStrip) },
-                    modifier = Modifier.weight(1f),
-                    onCycleMic = { onVoiceAction(VoiceBarAction.CycleMic) },
-                    onPickLanguages = { onVoiceAction(VoiceBarAction.PickLanguages(it)) },
-                )
-                return@Row
-            }
-        }
         if (emojiBarOpen && !emojiRowSuppressed && !hasSuggestions) {
             EmojiBarStrip(
                 state = state,
@@ -5059,8 +5017,7 @@ private fun TopBar(
                     )
                 }
             }
-            StripMicChip(state, atEnd = true, onVoiceToggle, onVoiceAction)
-            return@Row
+                return@Row
         }
         val motionMs = if (state.settings.reduceMotion) 0 else ToolbarMotionMs
         // One chevron that spins between the two directions, rather than
@@ -5357,29 +5314,9 @@ private fun TopBar(
                 onPanelChange(PanelMode.TOOLBOX)
             }
         }
-        StripMicChip(state, atEnd = true, onVoiceToggle, onVoiceAction)
     }
     }
     }
-}
-
-/**
- * Type while you speak's microphone button ([VoiceMicChip]), at the end of the
- * strip the user picked (#1623): called at both, and draws at one of them.
- */
-@Composable
-private fun StripMicChip(
-    state: KeyboardUiState,
-    atEnd: Boolean,
-    onToggle: () -> Unit,
-    onVoiceAction: (VoiceBarAction) -> Unit,
-) {
-    if (!state.voiceStripShown() || !state.voiceChipOnly() || voiceMicAtEnd(state) != atEnd) return
-    VoiceMicChip(
-        state = state,
-        onToggle = onToggle,
-        onHold = { onVoiceAction(VoiceBarAction.ShowControls(true)) },
-    )
 }
 
 /**
@@ -16876,9 +16813,7 @@ private fun CaptureStrip(state: KeyboardUiState, capture: CaptureCallbacks) {
             clipActions != null && state.settings.clipboard.suggestRecent &&
                 it.kind.isTextual && !it.sensitive && it.text.isNotBlank()
         }
-        if (dictation && state.fieldVoiceSpeaks()) {
-            FieldVoiceStatus(state.voice, capture.onVoice)
-        } else if (clipActions != null && fieldClips.isNotEmpty()) {
+        if (clipActions != null && fieldClips.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -16947,11 +16882,6 @@ private fun CaptureStrip(state: KeyboardUiState, capture: CaptureCallbacks) {
         if (undo != null && undo.key == state.captureKey() && undo.text == state.captureBuffer()) {
             if (undo.canUndo) CaptureUndoButton(redo = false, side) { capture.onSelectionAction(CaptureSelectionAction.UNDO) }
             if (undo.canRedo) CaptureUndoButton(redo = true, side) { capture.onSelectionAction(CaptureSelectionAction.REDO) }
-        }
-        if (dictation) {
-            FieldVoiceMic(state.voice, mine = state.voice.field == state.captureKey(), side = side) {
-                capture.onVoice(CaptureVoiceAction.TOGGLE)
-            }
         }
         // The keys go down to show the panel under them (#961); a tap on the
         // field brings them back. Last, where a keyboard's strip keeps its own
@@ -17759,6 +17689,7 @@ private fun KeyboardBody(
             modifier = if (shownPanel == PanelMode.NONE) Modifier else Modifier.leaveRoomBelow(roomBelow),
         ) {
         when (shownPanel) {
+                PanelMode.VOICE -> Unit
                 PanelMode.EMOJI -> EmojiPanelHost(state, panelCallbacks)
                 PanelMode.CLIPBOARD -> ClipboardPanelHost(state, panelCallbacks)
                 // The snippet cards are two columns of wrapped text, so the

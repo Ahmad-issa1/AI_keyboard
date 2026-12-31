@@ -12519,7 +12519,6 @@ open class WMKeyboardService : InputMethodService() {
         // reaching TalkBack. Withdrawn rather than cleared: the grid will not
         // publish it again when the next field brings the same board back.
         KeyboardPassthrough.setKeyboardShown(false)
-        stopReadBack()
         vocabProgress.save()
         // Nothing is showing a vocabulary card once the window is gone; the
         // nudges only need the triggers, which stay. The next card reads the
@@ -13173,10 +13172,8 @@ open class WMKeyboardService : InputMethodService() {
         val waitMs = idleWaitMs()
         idleReleaseJob = serviceScope.launch {
             delay(waitMs)
-            // Voice typing's models can be asked to stay longer (#1610).
-            val keepVoice = voiceModelKeepMs() > waitMs && voiceModelLoaded()
-            releaseHeavyEngines(onScreen = false, keepVoice = keepVoice)
-            DebugLog.i("ime", "idle: released the heavy engines" + if (keepVoice) ", kept voice typing's" else "")
+            releaseHeavyEngines(onScreen = false)
+            DebugLog.i("ime", "idle: released the heavy engines")
             // A GPU engine released just now may have kept its memory too.
             recycleIfGpuStranded()
         }
@@ -23757,17 +23754,6 @@ open class WMKeyboardService : InputMethodService() {
             keyboardHandwriteActive(_uiState.value)
         ) {
             refreshHandwritingStatus()
-        }
-        // Same for dictation: restart the session in the new language. The
-        // collapsed bar's language switch lands here too — but only mid-
-        // session: the bar idles with the mic closed, and a language change
-        // must not open it uninvited.
-        // A dictation with languages of its own (#416) has nothing to restart
-        // for, nor does a switch between two layouts of the same language.
-        if ((_uiState.value.panel == PanelMode.VOICE || (voiceBarShowing() && voiceActive())) &&
-            voiceLanguageIds() != voiceSessionLanguages
-        ) {
-            startVoice()
         }
         if (toOneHandedPick) {
             mirrorSubtypeToOs(spec)
@@ -40005,7 +39991,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.TYPE_CLIPBOARD -> onTextEdit(TextEditAction.TYPE_CLIPBOARD)
             ToolbarTool.PRIVACY_SHADE -> onPrivacyShadeToggle()
             ToolbarTool.QUICK_NOTE -> onQuickNote()
-            ToolbarTool.READ_BACK -> toggleReadBack()
 
             ToolbarTool.SNIPPETS -> onPanelChange(PanelMode.SNIPPETS)
             ToolbarTool.TEXT_EDIT -> onPanelChange(PanelMode.TEXT_EDIT)
@@ -40081,11 +40066,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.QR_SCAN -> onPanelChange(PanelMode.QR_SCAN)
             // Not a panel: the scanner is a full-screen Google activity.
             ToolbarTool.DOC_SCAN -> onDocScanStart()
-            ToolbarTool.VOICE -> when {
-                // A keyboard-owned field has the keys: the tool dictates into it (#353).
-                _uiState.value.captureTarget()?.takesDictation == true -> onCaptureVoice(CaptureVoiceAction.TOGGLE)
-                !endVoiceFromTool() -> onPanelChange(PanelMode.VOICE)
-            }
             ToolbarTool.GRAMMAR -> onPanelChange(PanelMode.GRAMMAR)
             ToolbarTool.WIKIPEDIA -> onPanelChange(PanelMode.WIKIPEDIA)
             ToolbarTool.SYMBOLS -> onPanelChange(PanelMode.SYMBOLS)
@@ -40207,8 +40187,6 @@ open class WMKeyboardService : InputMethodService() {
         ) {
             return
         }
-        if (rerouteVoiceTool(panel)) return
-        dismissVoiceSurfacesFor(panel)
         if (panel == PanelMode.TOOLBOX) publishToolUsage()
         // Panels have their own key semantics — the panel would eat the
         // modified key — so a pending latch does not survive opening one.
@@ -40709,11 +40687,6 @@ open class WMKeyboardService : InputMethodService() {
                 it.copy(handwriting = it.handwriting.copy(strokes = emptyList(), recognizing = false))
             }
         }
-        if (_uiState.value.panel == PanelMode.VOICE) {
-            // Opening the tool is the intent to speak: listen right away.
-            startVoice()
-        } else {
-            }
         syncMediaTracking()
         syncKdeConnect()
         syncHomeAssistant()
@@ -43536,7 +43509,7 @@ open class WMKeyboardService : InputMethodService() {
             onKde = ::onKdeAction,
             onKdeKey = ::onKdeSpecialKey,
             onKdeSend = ::kdeSendComposed,
-            onVoice = ::onCaptureVoice,
+            onVoice = {},
             onFocusSwitch = ::onCaptureFocusSwitch,
             onKeysLower = ::onCaptureKeysLower,
             onEmojiQueryClear = ::onEmojiQueryClear,
@@ -50515,7 +50488,7 @@ open class WMKeyboardService : InputMethodService() {
         val typed = liveTranslation
         val edit = liveTranslationEdit(typed, wanted) ?: return
         val ic = currentInputConnection
-        val field = geminiFieldKey()
+        val field = liveTranslationField
         val inPlace = ic != null && ic.getSelectedText(0).isNullOrEmpty() &&
             (typed.isEmpty() || (field == liveTranslationField &&
                 ic.getTextBeforeCursor(typed.length, 0)?.toString() == typed))
@@ -51847,7 +51820,7 @@ open class WMKeyboardService : InputMethodService() {
             onFloat = ::openFloatingApplet,
             onSelectionHold = ::onSelectionHold,
             onTrackpadHold = ::onTrackpadHold,
-            onVoiceModePick = ::onVoiceModePick,
+            onVoiceModePick = {},
             onHardwareKeysToggle = { onHardwareKeysToggle() },
             onIncognitoBadge = ::onIncognitoBadge,
             onAlternatePicked = ::onAlternatePicked,
@@ -52784,7 +52757,7 @@ open class WMKeyboardService : InputMethodService() {
             endText = { _uiState.update { it.copy(toolText = it.toolText.copy(ha = null)) } },
             currentText = { _uiState.value.haText },
             commitImage = { file, mime -> commitImageFile(file, mime) },
-            languageTag = ::voiceLanguageTag,
+            languageTag = { _uiState.value.language.localeTag },
         )
     }
     private val haTool by haToolDelegate
@@ -55636,6 +55609,7 @@ open class WMKeyboardService : InputMethodService() {
         val masks = settings.clipboard.phoneFormats.toList()
         val text = offer.text
         when (macro) {
+            SelectionMacro.READ_ALOUD -> Unit
             SelectionMacro.UNDO -> onSelectionUndo()
             // The field answers with a selection update, and the offer that
             // brings is for the whole text, without this chip on it.
@@ -62727,7 +62701,6 @@ open class WMKeyboardService : InputMethodService() {
             // The GIF/sticker action sheet is a layer above the panel, so back
             // closes it first rather than the panel underneath it.
             state.mediaAction != null -> ::onMediaActionDismiss
-            state.voice.strip -> ::closeVoiceStrip
             // A snippet waiting on its fill-in row: Back is its Cancel.
             state.toolText.snippetAsk != null -> ({ cancelSnippetAsk(restore = true) })
             // The clip row (#1339): Back keeps what was typed, as the tick does;
@@ -65632,9 +65605,6 @@ open class WMKeyboardService : InputMethodService() {
         /** The most learned words, commonest first, checked against the word lists for voice bias. */
         private const val VOICE_BIAS_SCAN = 5_000
 
-        /** The engines that take the user's words as a hint (#305, #548, #440), Sherpa's and Qwen3-ASR's as hotwords. */
-        private val VOICE_BIAS_ENGINES = setOf("system", "whistle", "whisper", EtEngine.SHERPA.id, EtEngine.QWEN3.id)
-
         /** How often the line under the microphone reads whisper.cpp's decoding so far. */
         private const val VOICE_PARTIAL_POLL_MS = 200L
 
@@ -67241,14 +67211,6 @@ private const val READ_BACK_MAX_CHARS = 4_000
  * binding already chose never pins it.
  */
 internal fun modeKeyPick(id: String, activeModeId: String?): String? = if (activeModeId == id) null else id
-
-/**
- * A transcription server's prompt limit that cutting the words could not
- * meet: the user's own prompt text is longer than [limit] by itself, or the
- * server refused the cut prompt too. [parts] says where the characters went.
- */
-private class VoicePromptTooLong(val limit: Int, val parts: VoiceBias.PromptBreakdown) :
-    java.io.IOException("Voice prompt over the server's $limit-character limit")
 
 /** The settings app's overview of every paid service's credit (#1382), opened by holding the search panel's readout. */
 private const val PROVIDER_CREDITS_ROUTE = "provider_credits"
