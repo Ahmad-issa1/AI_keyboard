@@ -11622,8 +11622,6 @@ open class WMKeyboardService : InputMethodService() {
         if (filesToolDelegate.isInitialized()) filesTool.onKeyboardShown()
         // The shared board: a change made offline goes out, and a board not read for a while is read (#1201).
         if (_uiState.value.settings.clipboard.boardLocation.isNotEmpty()) clipBoardTool.onKeyboardShown()
-        // And the microphone or music grant the Music ID panel asked for.
-        if (musicToolDelegate.isInitialized()) musicTool.onKeyboardShown()
         // And WM Pass, back from its fingerprint prompt, or a fill on its way to the password box.
         if (wmPassToolDelegate.isInitialized()) wmPassTool.onKeyboardShown()
         // And a colour picked from the screen in WM Chroma, waiting to be typed.
@@ -12933,8 +12931,6 @@ open class WMKeyboardService : InputMethodService() {
         // privacy indicator must never outlive the keyboard) and keep the
         // partial that was already on screen.
         cancelVoice()
-        // The same for a Music ID clip in progress.
-        if (musicToolDelegate.isInitialized()) musicTool.release()
         // The language the field asked for dies with the field; leaving it
         // set would apply an ASCII lock or a locale hint to whatever the
         // user types in next.
@@ -13028,7 +13024,6 @@ open class WMKeyboardService : InputMethodService() {
         if (floatingAppletDelegate.isInitialized()) floatingApplet.close()
         closeScreenTranslation()
         summonJob?.cancel()
-        if (musicToolDelegate.isInitialized()) musicTool.release()
         // Hunspell's dictionaries are native memory the process keeps otherwise.
         hunspellChecker?.second?.close()
         hunspellChecker = null
@@ -40559,7 +40554,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.PASSWORD_MANAGER -> onPasswordManagerTool()
             ToolbarTool.LOCATION -> onPanelChange(PanelMode.LOCATION)
             ToolbarTool.CLOCK -> onPanelChange(PanelMode.CLOCK)
-            ToolbarTool.MUSIC_ID -> onPanelChange(PanelMode.MUSIC_ID)
             ToolbarTool.HOME_ASSISTANT -> onPanelChange(PanelMode.HOME_ASSISTANT)
             ToolbarTool.GALLERY -> openGalleryTool()
             ToolbarTool.SEND_FILES -> openSendTool()
@@ -40698,8 +40692,6 @@ open class WMKeyboardService : InputMethodService() {
             // A timer started or an alarm set there shows on the toolbar (#1453).
             refreshStatusIcons()
         }
-        // Leaving the Music ID panel: the microphone goes with it.
-        if (_uiState.value.panel == PanelMode.MUSIC_ID) musicTool.onPanelClose()
         // Leaving the share sheet, by any way out: the share it was open for goes with it (#970).
         if (_uiState.value.panel == PanelMode.SHARE && shareToolDelegate.isInitialized()) shareTool.onPanelClose()
         // Leaving the To-do panel: the same (#920). Every change is saved as it is made.
@@ -40969,7 +40961,6 @@ open class WMKeyboardService : InputMethodService() {
             }
             PanelMode.LOCATION -> locationTool.onPanelOpen()
             PanelMode.CLOCK -> clockTool.onPanelOpen()
-            PanelMode.MUSIC_ID -> musicTool.onPanelOpen()
             PanelMode.TODO -> todoTool.onPanelOpen()
             PanelMode.WM_PASS -> wmPassTool.onPanelOpen()
             PanelMode.WM_CHROMA -> chromaTool.onPanelOpen()
@@ -56029,7 +56020,6 @@ open class WMKeyboardService : InputMethodService() {
             notes = notesCallbacks(),
             location = locationTool.callbacks,
             clock = clockTool.callbacks,
-            music = musicTool.callbacks,
             share = shareTool.callbacks,
             todo = todoTool.callbacks,
             calendar = calendarTool.callbacks,
@@ -56158,26 +56148,6 @@ open class WMKeyboardService : InputMethodService() {
      * is kept so the keyboard-shown hook and the teardown can skip a
      * controller nobody opened.
      */
-    private val musicToolDelegate = lazy {
-        com.wasimaster.wmkeyboard.ime.music.MusicController(
-            context = this,
-            scope = serviceScope,
-            settings = { _uiState.value.settings },
-            insertText = ::onToolTextInsert,
-            insertImage = { file, mime -> commitImageFile(file, mime) },
-            haptic = { vibrate() },
-            panelOpen = { _uiState.value.panel == PanelMode.MUSIC_ID },
-            openToolSettings = { openToolSettings(ToolbarTool.MUSIC_ID) },
-            nowPlaying = { mediaController.peek() },
-            voiceBusy = ::voiceActive,
-            secureField = { isSecretField(currentInputEditorInfo) },
-            incognito = { _uiState.value.incognitoOn },
-            dataSaver = { dataSaverStatus },
-            grantMetered = { dataSaverStatus = dataSaverStatus.granting(MeteredFeature.CLOUD_MUSIC) },
-            requestMic = ::onVoicePermissionRequest,
-        )
-    }
-    private val musicTool by musicToolDelegate
 
     /**
      * The keyboard's own share sheet (#970). Every share the keyboard makes
@@ -70243,7 +70213,7 @@ open class WMKeyboardService : InputMethodService() {
          */
         private val UnparkedPanels = setOf(
             PanelMode.VOICE, PanelMode.CAMERA, PanelMode.OCR, PanelMode.QR_SCAN, PanelMode.DOC_SCAN,
-            PanelMode.MUSIC_ID, PanelMode.WM_PASS, PanelMode.FIND_REPLACE, PanelMode.LEARN_FROM_TEXT,
+            PanelMode.WM_PASS, PanelMode.FIND_REPLACE, PanelMode.LEARN_FROM_TEXT,
             PanelMode.SHARE, PanelMode.TYPING_TEST, PanelMode.CANDIDATES, PanelMode.IMAGE_SEARCH,
         )
 
