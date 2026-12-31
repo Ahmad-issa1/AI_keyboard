@@ -31268,7 +31268,7 @@ open class WMKeyboardService : InputMethodService() {
             // immune — they carry information, not advice.
             if (hit != null &&
                 (hit.kind == SmartSuggest.Kind.INTENT || hit.kind == SmartSuggest.Kind.LOOKUP) &&
-                hit.tool in intentChipsRetired
+                hit.tool != null && hit.tool in intentChipsRetired
             ) {
                 hit = null
             }
@@ -31971,7 +31971,7 @@ open class WMKeyboardService : InputMethodService() {
         }
         // A hint that was taken has done its job for this field.
         if (hit.kind == SmartSuggest.Kind.INTENT || hit.kind == SmartSuggest.Kind.LOOKUP) {
-            intentChipsRetired += hit.tool
+            hit.tool?.let { intentChipsRetired += it }
         }
         if (hit.kind == SmartSuggest.Kind.VOCAB) retireVocabNudge(hit.query)
         if (hit.kind == SmartSuggest.Kind.REPEAT) repeatChipsRetired += hit.query.lowercase(Locale.ROOT)
