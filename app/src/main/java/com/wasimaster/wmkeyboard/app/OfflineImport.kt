@@ -61,7 +61,6 @@ import com.wasimaster.wmkeyboard.core.xlit.IndicXlitLatinDownloads
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitModels
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtImport
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCustomModels
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperDownloadManager
@@ -238,7 +237,7 @@ object OfflineImport {
             (WhisperCatalog.cppAvailable && leaf.startsWith("ggml", ignoreCase = true) && extension == "bin") ||
             leaf == WhistleModelStore.MODEL_FILE_NAME || leaf == CutoutModel.FILE_NAME ||
             PaddleOcrModel.partOf(leaf) != null || OcrPacks.packOf(leaf) != null || InkOcrModels.partOf(leaf) != null ||
-            IndicXlitModels.partOf(leaf) != null || FutoSwipe.sizeMatches(size) ||
+            IndicXlitModels.partOf(leaf) != null ||
             ModelFormat.entries.any { it.extension == extension } ||
             (size > 0 && InkPackImports.isPackFile(context, leaf, size)) ||
             EtImport.sizeMatches(size) || BergamotTranslator.sizeMatches(size)
@@ -701,17 +700,6 @@ object OfflineImport {
                     !downloads.install(context, part, file) -> Outcome(name, false, R.string.offline_import_mismatch)
                     pack.isDownloaded(context.noBackupFilesDir) -> Outcome(name, true, R.string.offline_import_xlit_ready)
                     else -> Outcome(name, true, R.string.offline_import_xlit_waiting)
-                }
-            }
-        }
-        // FUTO Swipe's two files (#1002), both served as model_fp32.pte, so
-        // told by size and digest whatever they are called.
-        if (FutoSwipe.sizeMatches(file.length())) {
-            return attempt(name) {
-                when {
-                    !FutoSwipe.install(filesDir, file) -> Outcome(name, false, R.string.offline_import_mismatch)
-                    FutoSwipe.isDownloaded(filesDir) -> Outcome(name, true, R.string.offline_import_futo_ready)
-                    else -> Outcome(name, true, R.string.offline_import_futo_waiting)
                 }
             }
         }
