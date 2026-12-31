@@ -12,14 +12,7 @@ name: PR check
 on:
   pull_request:
     branches: [main]
-  # A dispatch can name another ref: the suite then runs that branch's code
-  # (main for the baseline, or any PR branch) with this workflow file, and the
-  # emulator job steps aside. Nothing is written to that ref.
   workflow_dispatch:
-    inputs:
-      ref:
-        description: 'Run the unit suite on this branch, tag or SHA (empty: this branch)'
-        required: false
 
 concurrency:
   group: pr-check-${{ github.ref }}
@@ -59,7 +52,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # The code under test: this branch's, unless a dispatch named another ref.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
@@ -95,7 +91,6 @@ jobs:
 
   emulator:
     name: Emulator smoke test
-    if: ${{ !inputs.ref }}
     # x86_64 on Linux, not arm64 on Apple silicon: GitHub's arm64 runners are
     # virtual machines without nested virtualization, so the emulator there
     # fails with "HVF error: HV_UNSUPPORTED" (ReactiveCircus/android-emulator-runner
