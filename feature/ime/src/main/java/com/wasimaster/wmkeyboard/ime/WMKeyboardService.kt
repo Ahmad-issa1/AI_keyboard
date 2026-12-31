@@ -4409,7 +4409,6 @@ open class WMKeyboardService : InputMethodService() {
     private var kdeInputOpen = false
 
     // ---- voice input state ----
-    private val voiceEngine = VoiceInputEngine(this)
     /** Bumped when a session ends/aborts so late recognizer callbacks drop. */
     private var voiceGeneration = 0
     /** Leading space needed when dictation begins mid-word/text. */
@@ -5760,7 +5759,6 @@ open class WMKeyboardService : InputMethodService() {
         startGesturePreviewConsumer()
         startGlideReadinessWatcher()
         startCaptureSuggestionWatcher()
-        startFieldVoiceWatcher()
         // A process that started on the lock screen never ran ML Kit's init
         // provider, and every ML Kit tool in it — handwriting, OCR, QR, doc
         // scan — stays broken until it is initialized by hand.
@@ -6295,7 +6293,6 @@ open class WMKeyboardService : InputMethodService() {
                         ),
                     )
                 }
-                if (!modeSettings.voiceBar.enabled) putVoiceAway()
                 // The stored settings are in the state from here on; the
                 // dictionary load may now read them (#91).
                 storedSettingsApplied.complete(Unit)
@@ -7878,14 +7875,6 @@ open class WMKeyboardService : InputMethodService() {
                 onScannedInsert = ::onScannedTextInsert,
                 onScannedShare = ::onScannedTextShare,
                 onScannedUrlOpen = ::onScannedUrlOpen,
-                onVoiceToggle = ::onVoiceToggle,
-                onVoicePermissionRequest = ::onVoicePermissionRequest,
-                onVoiceUndo = ::onVoiceUndo,
-                onVoiceModelDownload = ::onVoiceModelDownload,
-                onWhisperTranslateToggle = ::onWhisperTranslateToggle,
-                onOpenVoiceSettings = ::onOpenVoiceSettings,
-                onVoiceUseSystemEngine = ::onVoiceUseSystemEngine,
-                onVoiceRailKey = ::onVoiceRailKey,
                 onMediaPlayPause = ::onMediaPlayPause,
                 onMediaNext = ::onMediaNext,
                 onMediaPrevious = ::onMediaPrevious,
@@ -11498,7 +11487,6 @@ open class WMKeyboardService : InputMethodService() {
         // as it was, never in a password or incognito field or over the lock screen.
         if (!restarting) restoreParkedTool(info, blocked = secret || fieldIncognito || deviceLocked)
         // Left with voice typing on screen: it opens again here, listening (#699).
-        resumeVoiceSurface()
         // Chord and morse state belongs to the field it was typed over.
         resetChordInputs()
         refreshKarContext()
@@ -13799,7 +13787,6 @@ open class WMKeyboardService : InputMethodService() {
             return
         }
         if (key.action.typesIntoField()) lastTypedKeyAt = SystemClock.uptimeMillis()
-        stopVoiceForManualInput()
         // Armed by the enter key itself, below, and spent by the caret update
         // that answers it. Cleared here so a field that reports no update at
         // all cannot leave it armed over the next word the user types.
@@ -15973,7 +15960,6 @@ open class WMKeyboardService : InputMethodService() {
             return
         }
         // A dictation into the field would land nowhere once it lets go.
-        if (state.voice.field == key) endFieldVoice()
         captureComposition = null
         _uiState.update { it.copy(captureToApp = key, captureSuggestions = emptyList()) }
     }
@@ -16015,7 +16001,6 @@ open class WMKeyboardService : InputMethodService() {
         if (!captureKeysLowerable(state)) return false
         val key = state.panelFieldKey() ?: return false
         // A dictation would go on with nothing on screen to say it is listening.
-        if (state.voice.field == key) endFieldVoice()
         if (state.panelFieldTarget() == CaptureTarget.MEDIA_SEARCH) {
             _uiState.update { it.copy(mediaSearchActive = false) }
         } else {
@@ -22678,7 +22663,6 @@ open class WMKeyboardService : InputMethodService() {
         if (action != null) {
             ic.performEditorAction(action)
             // Sent by hand: a dictation ending later owes no second Send.
-            voiceSendArmed = false
             // The action is the app's to answer, and a message box answers it by
             // emptying itself. Neither the cached caret nor the words the
             // pattern gate remembers survive that, and an app that empties the
@@ -25601,7 +25585,6 @@ open class WMKeyboardService : InputMethodService() {
         val picture = image?.let { SnippetStore.imageFile(filesDir, it) }?.takeIf { it.isFile }
         val asks = if (picture == null) SnippetStore.asks(expanded.text) else emptyList()
         if (picture == null && asks.isEmpty()) return false
-        stopVoiceForManualInput()
         lastRevertible = null
         ic.beginBatchEdit()
         // Same reason as [tryPatternExpansion]: a live composing region and
@@ -25781,7 +25764,6 @@ open class WMKeyboardService : InputMethodService() {
         )
         if (!snippetFitsField(expanded.text, state.fieldKind)) return false
         if (takeOverSnippet(ic, snippet.image, expanded, consumed)) return true
-        stopVoiceForManualInput()
         ic.beginBatchEdit()
         ic.deleteSurroundingText(consumed.length, 0)
         commitSplitAtCaret(ic, expanded.text, expanded.cursorOffset)
@@ -25833,7 +25815,6 @@ open class WMKeyboardService : InputMethodService() {
         // What the user actually typed, case included, is what is taken back
         // and what a revert puts back.
         val consumed = read.takeLast(hit.typed.length)
-        stopVoiceForManualInput()
         val expanded = SnippetStore.expandWithCursor(
             hit.snippet.text,
             context = snippetContext(ic),
@@ -25921,7 +25902,6 @@ open class WMKeyboardService : InputMethodService() {
             swallowTerminatorAfterCommit = false
             return true
         }
-        stopVoiceForManualInput()
         lastRevertible = null
         ic.beginBatchEdit()
         // Same reason as [tryPatternExpansion]: a live composing region and
@@ -25999,7 +25979,6 @@ open class WMKeyboardService : InputMethodService() {
         val before = read.toString().removeSuffix(typed)
         if (before.length == read.length) return false
         val hit = snippetStore.matchPrefix(typed, before) ?: return false
-        stopVoiceForManualInput()
         // Taken from the field rather than from the trigger: the lead-in
         // matched case-insensitively, so what has to be deleted — and what a
         // revert has to put back — is what the user actually typed.
@@ -26625,7 +26604,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         // The button is on the strip, which the toolbox takes the row from.
         if (_uiState.value.panel == PanelMode.TOOLBOX) onPanelChange(PanelMode.TOOLBOX, haptic = false)
-        stopVoiceForManualInput()
         passwordRequest.ask(field)
         val manager = passwordManagerUi(secret = true, asked = true)
         // First, so nothing the word being typed goes through on its way in learns it.
@@ -27070,7 +27048,6 @@ open class WMKeyboardService : InputMethodService() {
             }
             ""
         }
-        stopVoiceForManualInput()
         vibrate()
         // A swap replaces text already in the field and keeps the chips up
         // for the next swap, so it has no moment to ask in: fill-in fields
@@ -27155,7 +27132,6 @@ open class WMKeyboardService : InputMethodService() {
             clearSnippetOffer()
             return
         }
-        stopVoiceForManualInput()
         vibrate()
         val inserted = chip.text + tail
         val original = offer.consumed + tail
@@ -31642,7 +31618,6 @@ open class WMKeyboardService : InputMethodService() {
     fun onAiSuggestTapped() {
         val continuation = _uiState.value.aiSuggest ?: return
         clearAiSuggest()
-        stopVoiceForManualInput()
         vibrate()
         val ic = currentInputConnection ?: return
         if (aiSuggestConversion && composing.isNotEmpty()) {
@@ -31972,7 +31947,6 @@ open class WMKeyboardService : InputMethodService() {
 
     /** Types a chip's [insert] over the [span] characters before the caret. */
     private fun typeSmartAnswer(hit: SmartSuggest.SmartHit, insert: String, span: Int) {
-        stopVoiceForManualInput()
         vibrate()
         val ic = currentInputConnection ?: return
         ic.beginBatchEdit()
@@ -32655,7 +32629,6 @@ open class WMKeyboardService : InputMethodService() {
             vibrate()
             return
         }
-        stopVoiceForManualInput()
         vibrate()
         val editor = currentInputEditorInfo
         val packageName = editor?.packageName
@@ -32728,7 +32701,6 @@ open class WMKeyboardService : InputMethodService() {
             vibrate()
             return
         }
-        stopVoiceForManualInput()
         val trigger = offer.trigger
         emojiMixBeforeSend = if (state.settings.emoji.mix.replaceTypedEmoji) {
             {
@@ -32870,7 +32842,6 @@ open class WMKeyboardService : InputMethodService() {
             vibrate()
             return
         }
-        stopVoiceForManualInput()
         val ic = currentInputConnection
         if (ic != null &&
             state.settings.gif.stickerSuggestTrigger == com.wasimaster.wmkeyboard.core.settings.StickerTriggerAction.DELETE
@@ -35131,7 +35102,6 @@ open class WMKeyboardService : InputMethodService() {
         if (takeHomophone(suggestion)) return
         noSpaceEndToArm()
         replacedGlideShape = null
-        stopVoiceForManualInput()
         vibrate()
         notePhoneticPick(suggestion)
         val ic = currentInputConnection ?: return
@@ -35795,7 +35765,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         noSpaceEndToArm()
         if (word.isEmpty()) return
-        stopVoiceForManualInput()
         vibrate()
         val state = _uiState.value
         // A next word flicked off a key right after a glide that left no
@@ -39347,7 +39316,6 @@ open class WMKeyboardService : InputMethodService() {
     ) {
         // This stroke is lifted: it joins the word's gestures, not the live ones.
         points.firstOrNull()?.let { liveDuetStrokes.remove(it.t) }
-        stopVoiceForManualInput()
         val state = _uiState.value
         if (!glideAllowed(state) || keys.isEmpty()) {
             retireUnglidedStroke(state)
@@ -40055,7 +40023,6 @@ open class WMKeyboardService : InputMethodService() {
         keyWidthPx: Float,
         verdict: GlideVerdict = GlideVerdict.Leader(),
     ) {
-        stopVoiceForManualInput()
         val state = _uiState.value
         if (!glideAllowed(state) || keys.isEmpty() || segments.isEmpty()) {
             retireUnglidedStroke(state)
@@ -42426,7 +42393,6 @@ open class WMKeyboardService : InputMethodService() {
             ).show()
             return
         }
-        if (voiceBarShowing()) return
         if (settings.oneHandedMode != OneHandedMode.OFF) onOneHandedChange(OneHandedMode.OFF)
         // Through the full close path, not a bare `panel = NONE`: a panel
         // leaves media searches, focus rings and edit buffers behind it.
@@ -63637,7 +63603,6 @@ open class WMKeyboardService : InputMethodService() {
         val ic = currentInputConnection ?: return false
         val state = _uiState.value
         if (state.settings.hardwareKeyboardInput && hardwareIntercepts(state)) {
-            stopVoiceForManualInput()
             clearForHardwareTyping()
             hardwareKeyTyping = true
             try {
@@ -64518,7 +64483,6 @@ open class WMKeyboardService : InputMethodService() {
         }
 
         if (handleCandidateKey(event)) return consumeHardwareKey(keyCode)
-        stopVoiceForManualInput()
         return when (keyCode) {
             KeyEvent.KEYCODE_SPACE -> {
                 clearForHardwareTyping()
