@@ -42,6 +42,11 @@ jobs:
       - name: Test the Rust engine
         run: cargo test --release --lib --manifest-path native/wm-engine/Cargo.toml
 
+  # Known red, on purpose: the Home Assistant suites (HaStateFormat, HaAuth,
+  # HaSocket, HaModels, HaIconsAssistCache) fail on CI with string
+  # ComparisonFailures. They predate this workflow and have never run here
+  # before; group 1 removes that code and its tests, so they are left alone.
+  # The emulator job below is a separate job, so its result is its own.
   unit:
     name: Kotlin unit tests
     runs-on: ubuntu-latest
