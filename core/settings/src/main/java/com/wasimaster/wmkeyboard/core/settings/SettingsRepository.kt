@@ -75,10 +75,6 @@ import com.wasimaster.wmkeyboard.core.prediction.PhoneticCandidateList
 import com.wasimaster.wmkeyboard.core.prediction.SuggestionEngine
 import com.wasimaster.wmkeyboard.core.prediction.SlipFixes
 import com.wasimaster.wmkeyboard.core.prediction.UndoMemory
-import com.wasimaster.wmkeyboard.core.voice.VoiceDenoise
-import com.wasimaster.wmkeyboard.core.voice.punctuation.PunctuationChoice
-import com.wasimaster.wmkeyboard.core.voice.vad.VoiceVad
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCompute
 import com.wasimaster.wmkeyboard.prediction.R as PredictionR
 import com.wasimaster.wmkeyboard.core.snippets.MultiExpandMode
 import com.wasimaster.wmkeyboard.core.snippets.SnippetStore
@@ -828,9 +824,7 @@ enum class KeyboardAlignment { LEFT, CENTER, RIGHT }
  * strips the prebuilt libraries — settings hide the engine option and the IME
  * never routes dictation through it.
  */
-fun isWhisperEnabled(): Boolean =
-    (BuildConfig.ENABLE_WHISPER && com.wasimaster.wmkeyboard.core.voice.whisper.WhisperEngine.AVAILABLE) ||
-        com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog.cppAvailable
+fun isWhisperEnabled(): Boolean = false
 
 /**
  * Backend for the AI tool — cloud APIs (bring your own key), a self-hosted
@@ -7876,7 +7870,7 @@ data class WhisperSettings(
      * [WhisperCompute.CPU] or [WhisperCompute.GPU]. A GPU that fails hands
      * the clip to the CPU. LiteRT graphs always run on the CPU.
      */
-    val compute: String = WhisperCompute.AUTO,
+    val compute: String = "auto",
     /**
      * Noise reduction in front of the on-device engines (Whisper, Whistle,
      * the ExecuTorch engines, Sherpa): [VoiceDenoise.OFF], [VoiceDenoise.LIGHT]
@@ -7884,7 +7878,7 @@ data class WhisperSettings(
      * back to Light without its model or runtime). The system recognizer and
      * the transcription server get the audio as it is.
      */
-    val denoise: String = VoiceDenoise.OFF,
+    val denoise: String = "off",
     /**
      * Phrase end detector (#976): how the engines that decode while the user
      * speaks (Asr4All, Sherpa, Omnilingual) hear the pause in "Stop after a
@@ -7894,14 +7888,14 @@ data class WhisperSettings(
      * imported. The engines that record a whole clip keep the recorder's own
      * loudness stop.
      */
-    val vad: String = VoiceVad.AUTO,
+    val vad: String = "auto",
     /**
      * The detector's speech threshold, [VoiceVad.THRESHOLD_RANGE]: the
      * probability a model must give a frame for it to count as speech, and
      * for loudness, how loud (0.5 is the recorder's own level). Lower hears
      * softer speech and keeps going through noise; higher stops sooner.
      */
-    val vadThreshold: Float = VoiceVad.DEFAULT_THRESHOLD,
+    val vadThreshold: Float = 0.5f,
     /**
      * Smart Turn: at each pause, ask a model whether the speaker sounds
      * finished, and end the phrase then if so; otherwise the whole pause is
@@ -7937,7 +7931,7 @@ data class WhisperSettings(
      */
     val punctuate: Boolean = true,
     /** Which listed model [punctuate] may use, [PunctuationChoice.CHOICES]; #1005. */
-    val punctuationModel: String = PunctuationChoice.AUTO,
+    val punctuationModel: String = "auto",
     /**
      * The transcription server's API root for the "server" engine, e.g.
      * `http://192.168.1.10:8000/v1`. Any server that speaks OpenAI's
@@ -17837,19 +17831,16 @@ class SettingsRepository(private val context: Context) {
             modelByLang = p[WHISPER_MODEL_BY_LANG]?.let { decodeWhisperModelByLang(it) }
                 ?: defaults.whisper.modelByLang,
             translate = p[WHISPER_TRANSLATE] ?: defaults.whisper.translate,
-            compute = p[WHISPER_COMPUTE]?.takeIf { it in WhisperCompute.CHOICES } ?: defaults.whisper.compute,
-            denoise = p[VOICE_DENOISE_LEVEL]?.takeIf { it in VoiceDenoise.LEVELS }
-                ?: p[VOICE_DENOISE]?.let { if (it) VoiceDenoise.LIGHT else VoiceDenoise.OFF }
-                ?: defaults.whisper.denoise,
-            vad = p[VOICE_VAD]?.takeIf { it in VoiceVad.CHOICES } ?: defaults.whisper.vad,
-            vadThreshold = p[VOICE_VAD_THRESHOLD]?.coerceIn(VoiceVad.THRESHOLD_RANGE) ?: defaults.whisper.vadThreshold,
+            compute = p[WHISPER_COMPUTE] ?: defaults.whisper.compute,
+            denoise = p[VOICE_DENOISE_LEVEL] ?: defaults.whisper.denoise,
+            vad = p[VOICE_VAD] ?: defaults.whisper.vad,
+            vadThreshold = p[VOICE_VAD_THRESHOLD] ?: defaults.whisper.vadThreshold,
             smartTurn = p[VOICE_SMART_TURN] ?: defaults.whisper.smartTurn,
             smartTurnConservative = p[VOICE_SMART_TURN_CONSERVATIVE] ?: defaults.whisper.smartTurnConservative,
-            vadGraceMs = p[VOICE_VAD_GRACE_MS]?.coerceIn(VoiceVad.GRACE_RANGE_MS) ?: defaults.whisper.vadGraceMs,
+            vadGraceMs = p[VOICE_VAD_GRACE_MS] ?: defaults.whisper.vadGraceMs,
             asr4allTier = p[VOICE_ASR4ALL_TIER] ?: defaults.whisper.asr4allTier,
             punctuate = p[VOICE_PUNCTUATE] ?: defaults.whisper.punctuate,
-            punctuationModel = p[VOICE_PUNCTUATION_MODEL]?.takeIf { it in PunctuationChoice.CHOICES }
-                ?: defaults.whisper.punctuationModel,
+            punctuationModel = p[VOICE_PUNCTUATION_MODEL] ?: defaults.whisper.punctuationModel,
             serverUrl = p[VOICE_SERVER_URL] ?: defaults.whisper.serverUrl,
             serverKey = p[VOICE_SERVER_KEY] ?: defaults.whisper.serverKey,
             serverModel = p[VOICE_SERVER_MODEL] ?: defaults.whisper.serverModel,
@@ -19987,7 +19978,7 @@ class SettingsRepository(private val context: Context) {
         editPrefs { it[VOICE_VAD] = value }
 
     suspend fun setVoiceVadThreshold(value: Float) =
-        editPrefs { it[VOICE_VAD_THRESHOLD] = value.coerceIn(VoiceVad.THRESHOLD_RANGE) }
+        editPrefs { it[VOICE_VAD_THRESHOLD] = value }
 
     suspend fun setVoiceSmartTurn(value: Boolean) =
         editPrefs { it[VOICE_SMART_TURN] = value }
@@ -19996,7 +19987,7 @@ class SettingsRepository(private val context: Context) {
         editPrefs { it[VOICE_SMART_TURN_CONSERVATIVE] = value }
 
     suspend fun setVoiceVadGraceMs(value: Int) =
-        editPrefs { it[VOICE_VAD_GRACE_MS] = value.coerceIn(VoiceVad.GRACE_RANGE_MS) }
+        editPrefs { it[VOICE_VAD_GRACE_MS] = value }
 
     suspend fun setVoiceAsr4AllTier(value: String) =
         editPrefs { it[VOICE_ASR4ALL_TIER] = value }
