@@ -85,6 +85,9 @@ if ! adb shell ime list -a 2>/dev/null | grep -qF "$IME"; then
     note "the IME never registered; what the device has:"
     adb shell pm list packages | grep -i wmkeyboard || note "the package is not installed"
     adb shell ime list -a || true
+    adb shell dumpsys package "$PKG" > "$OUT/package.txt" 2>/dev/null || true
+    note "services the package declares:"
+    grep -A3 -i "inputmethod\|WMKeyboardService" "$OUT/package.txt" | head -40 || true
     die "the keyboard's IME is not registered after install"
 fi
 adb shell ime enable "$IME" >/dev/null || die "ime enable failed"
