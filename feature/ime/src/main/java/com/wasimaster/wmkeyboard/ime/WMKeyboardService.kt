@@ -827,8 +827,6 @@ import com.wasimaster.wmkeyboard.core.voice.VoiceCasing
 import com.wasimaster.wmkeyboard.core.voice.VoiceSpacing
 import com.wasimaster.wmkeyboard.core.voice.VoiceTidy
 import com.wasimaster.wmkeyboard.core.voice.WhisperRecorder
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipeModel
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperLanguages
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCpp
 import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCppPlan
@@ -36883,8 +36881,6 @@ open class WMKeyboardService : InputMethodService() {
      * FUTO Swipe adapted to the decoder's model interface, and the loaded
      * model it wraps: a model deleted and downloaded again is a new one.
      */
-    @Volatile
-    private var futoGlide: Pair<FutoSwipeModel, NeuralGlide>? = null
 
     /**
      * Google's gesture library engine, made once the library has loaded into
@@ -36911,7 +36907,6 @@ open class WMKeyboardService : InputMethodService() {
         val state = _uiState.value
         return when (state.settings.gesture.engine) {
             GlideEngine.BUILT_IN -> null
-            GlideEngine.FUTO_SWIPE -> if (state.language.isEnglish) futoGlideNow() else null
             GlideEngine.GOOGLE_LIBRARY -> latinImeGlideNow(state.language.id)
         }
     }
@@ -36931,19 +36926,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         val glide = latinImeGlide ?: LatinImeGlide(noBackupFilesDir).also { latinImeGlide = it }
         glide.language = LatinImeGlide.aospLocale(languageId)
-        return glide
-    }
-
-    private fun futoGlideNow(): NeuralGlide? {
-        val model = FutoSwipe.model(filesDir) ?: return null
-        futoGlide?.let { (loaded, glide) -> if (loaded === model) return glide }
-        val glide = NeuralGlide(
-            object : SwipeModel {
-                override fun emissions(features: FloatArray): SwipeEmissions? =
-                    model.emissions(features)?.let { SwipeEmissions(it.size / SwipeEmissions.CLASSES, it) }
-            },
-        )
-        futoGlide = model to glide
         return glide
     }
 

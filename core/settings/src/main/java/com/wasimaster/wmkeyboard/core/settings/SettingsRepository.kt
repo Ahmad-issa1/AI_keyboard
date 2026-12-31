@@ -2028,7 +2028,6 @@ enum class GlidePauseLetters(@StringRes val labelRes: Int) {
  */
 enum class GlideEngine(@StringRes val labelRes: Int) {
     BUILT_IN(R.string.core_settings_glide_engine_built_in_label),
-    FUTO_SWIPE(R.string.core_settings_glide_engine_futo_label),
     GOOGLE_LIBRARY(R.string.core_settings_glide_engine_google_label),
 }
 

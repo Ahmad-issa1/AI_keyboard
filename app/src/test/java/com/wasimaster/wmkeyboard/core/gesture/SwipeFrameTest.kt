@@ -2,7 +2,6 @@ package com.wasimaster.wmkeyboard.core.gesture
 
 import com.wasimaster.wmkeyboard.core.gesture.eval.GlideGrid
 import com.wasimaster.wmkeyboard.core.layout.BuiltInLayouts
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

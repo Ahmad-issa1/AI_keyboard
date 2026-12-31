@@ -15,7 +15,6 @@ import com.wasimaster.wmkeyboard.core.translate.OfflineTranslation
 import com.wasimaster.wmkeyboard.core.translate.OnDeviceTranslator
 import com.wasimaster.wmkeyboard.core.voice.StrongDenoise
 import com.wasimaster.wmkeyboard.core.voice.executorch.EtNative
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
 import com.wasimaster.wmkeyboard.core.voice.punctuation.DictationPunctuation
 import com.wasimaster.wmkeyboard.core.voice.sherpa.OmnilingualEngine
 import com.wasimaster.wmkeyboard.core.voice.sherpa.Qwen3AsrEngine
@@ -254,8 +253,6 @@ object ResidentModels {
         ),
         Part(
             "futo_swipe", ModelKind.GLIDE,
-            { if (FutoSwipe.isLoaded) LoadedModel("futo_swipe", ModelKind.GLIDE, null, FutoSwipe.bytes) else null },
-            { FutoSwipe.release() },
         ),
         Part(
             "tashkeel", ModelKind.DIACRITICS,
