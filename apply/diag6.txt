@@ -1,0 +1,96 @@
+diag3
+exit 1
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12522:9 Unresolved reference 'stopReadBack'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:13177:60 Unresolved reference 'voiceModelLoaded'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:23767:58 Unresolved reference 'voiceBarShowing'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:23767:79 Unresolved reference 'voiceActive'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:23768:13 Unresolved reference 'voiceLanguageIds'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:23768:35 Unresolved reference 'voiceSessionLanguages'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:23770:13 Unresolved reference 'startVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40008:38 Unresolved reference 'toggleReadBack'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40086:75 Unresolved reference 'onCaptureVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40087:18 Unresolved reference 'endVoiceFromTool'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40210:13 Unresolved reference 'rerouteVoiceTool'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40211:9 Unresolved reference 'dismissVoiceSurfacesFor'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:40714:13 Unresolved reference 'startVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:43539:25 Unresolved reference 'onCaptureVoice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:50518:21 Unresolved reference 'geminiFieldKey'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:51850:33 Unresolved reference 'onVoiceModePick'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:52787:29 Unresolved reference 'voiceLanguageTag'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:55638:9 'when' expression must be exhaustive. Add the 'READ_ALOUD' branch or an 'else' branch.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:62730:36 Unresolved reference 'closeVoiceStrip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:65636:80 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:65636:100 Unresolved reference 'EtEngine'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:67250:61 Unresolved reference 'VoiceBias'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:2460:17 Unresolved reference 'VoiceBarLayer'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5013:17 Unresolved reference 'VoiceStripBar'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5035:84 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5377:63 Unresolved reference 'voiceMicAtEnd'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5378:5 Unresolved reference 'VoiceMicChip'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:16880:13 Unresolved reference 'FieldVoiceStatus'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:16952:13 Unresolved reference 'FieldVoiceMic'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:17761:9 'when' expression must be exhaustive. Add the 'VOICE' branch or an 'else' branch.
+FAILURE: Build failed with an exception.
+* What went wrong:
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:15355:35 Initializer is redundant.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:16880:13 Unresolved reference 'FieldVoiceStatus'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:16952:13 Unresolved reference 'FieldVoiceMic'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:17761:9 'when' expression must be exhaustive. Add the 'VOICE' branch or an 'else' branch.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:18000:61 Cast is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:19483:79 Unnecessary safe call on a non-null receiver of type 'Key'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:19724:85 Unnecessary safe call on a non-null receiver of type 'Key'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:24447:21 Variable is unused.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:30111:22 'fun announceForAccessibility(p0: CharSequence!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:30777:43 'fun announceForAccessibility(p0: CharSequence!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:30781:48 'fun announceForAccessibility(p0: CharSequence!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:35309:88 Unnecessary non-null assertion (!!) on a non-null receiver of type 'FlickDirection'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/MathSheetPanel.kt:172:38 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/MathSheetPanel.kt:192:35 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/OcrPanel.kt:231:9 Variable is unused.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/RecentStackStrip.kt:285:37 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/TextSelectionOverlay.kt:1019:42 Elvis operator (?:) always returns the left operand of non-nullable type 'TextLayoutResult'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/ToolPanels.kt:490:30 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/ToolbarApps.kt:185:26 Initializer is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/TrackpadField.kt:103:24 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/TrackpadField.kt:115:31 Unnecessary safe call on a non-null receiver of type 'PointerController'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/TranslatePanel.kt:1495:29 Cast is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarInviteFace.kt:185:33 Assigned value is never read.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1721:92 Assigned value is never read.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarText.kt:82:48 'static field FORMAT_24HOUR: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/files/FileListing.kt:309:39 Initializer is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/files/FilePreview.kt:751:9 Variable is unused.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/gallery/GalleryGrid.kt:216:39 Initializer is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/send/SendLinkBody.kt:199:39 Cast is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/todo/TodoPanel.kt:1150:89 'static field FORMAT_UTC: Int' is deprecated. Deprecated in Java.
+
+> Task :feature:ime:compileDebugKotlin FAILED
+
+[Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':feature:ime:compileDebugKotlin' (registered by plugin 'com.android.internal.library').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'stopReadBack'.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:12522
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 7m 53s
+370 actionable tasks: 370 executed
+Configuration cache entry stored.
+--- count
+30
