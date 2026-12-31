@@ -99,8 +99,16 @@ jobs:
       # variant; the library modules have no flavour and use `test`.
       - name: Run this module's tests
         run: |
-          task=":${{ matrix.module }}:test"
-          if [ "${{ matrix.module }}" = "app" ]; then task=":app:testIntlDebugUnitTest"; fi
+          # Same task names the repo's own `unitTests` aggregate uses: :app
+          # carries the `languages` flavour, the library modules do not, and the
+          # plain JVM tools take `test`. Running a library's `test` would also
+          # run its release variant, which the aggregate never does.
+          mod="${{ matrix.module }}"
+          case "$mod" in
+            app) task=":app:testIntlDebugUnitTest" ;;
+            core:*|feature:*) task=":$mod:testDebugUnitTest" ;;
+            *) task=":$mod:test" ;;
+          esac
           echo "running $task"
           ./gradlew "$task" -Pwmkb.skipBenchmarks=true --continue --stacktrace
 
