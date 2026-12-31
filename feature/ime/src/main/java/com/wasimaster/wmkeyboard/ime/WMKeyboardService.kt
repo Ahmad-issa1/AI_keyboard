@@ -50477,6 +50477,10 @@ open class WMKeyboardService : InputMethodService() {
         writeLiveTranslation(ui.translated)
     }
 
+    /** Which field the live translation is being typed into, so a field switch stops it. */
+    private fun geminiFieldKey(): String =
+        currentInputEditorInfo?.let { "${it.packageName}/${it.fieldId}/${it.inputType}" }.orEmpty()
+
     /**
      * Makes what Translate typed into the field read [wanted] (#1624). Only
      * while it is still right in front of the caret in the same field, with
@@ -50488,7 +50492,7 @@ open class WMKeyboardService : InputMethodService() {
         val typed = liveTranslation
         val edit = liveTranslationEdit(typed, wanted) ?: return
         val ic = currentInputConnection
-        val field = liveTranslationField
+        val field = geminiFieldKey()
         val inPlace = ic != null && ic.getSelectedText(0).isNullOrEmpty() &&
             (typed.isEmpty() || (field == liveTranslationField &&
                 ic.getTextBeforeCursor(typed.length, 0)?.toString() == typed))
