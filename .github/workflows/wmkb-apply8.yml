@@ -1,0 +1,36 @@
+name: wmkb-apply8
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply8.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIAL4tNmsC/+3VPW4CMRAFYNecwumgiZefYImaJkUOMXgH2GSNJc8Q4PYsFkqxTUQBFLyvGWmsp6meXHPLyu96VHM3VWc+m5XZ6c9q7P/ernvvPybGVuYB9qKUu5PmNYWU2WlKrTjJwUVqdu6bfsmFFN2BpIkkytkd4g+fVoly7Uok7qUJg15aWfSGtIGniyxCG77rjf/6X/l5v//TsUf/HyHzmoKmPCyVHL0tbF1+BKtbtl+Xnf1c2tA2vFOx65yivTR4UUqPBgMAAAAAAAAAAAAAAAAAAAA83RmFT6+cACgAAA==" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              git rm -q -r --ignore-unmatch -- "$p" || echo "skip $p"
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          git push origin HEAD:voice-removal
