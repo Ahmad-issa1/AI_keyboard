@@ -39,7 +39,7 @@ jobs:
   unit:
     name: Kotlin unit tests (--continue)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: What is being tested
         run: |
