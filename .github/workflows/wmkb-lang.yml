@@ -1,0 +1,53 @@
+name: wmkb-lang
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-lang.yml'
+permissions:
+  contents: write
+env:
+  WMKB_ENABLE_PLAY_STORE: "false"
+  WMKB_ENABLE_GMS: "false"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+jobs:
+  lang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: test
+        run: |
+          set +e
+          echo "lang diag" > /tmp/lang.txt
+          ./gradlew :core:language:testDebugUnitTest --continue --console=plain > /tmp/l.log 2>&1
+          echo "lang exit $?" >> /tmp/lang.txt
+          grep -E "^e: |FAILED" /tmp/l.log | head -80 >> /tmp/lang.txt
+          echo "--- app" >> /tmp/lang.txt
+          ./gradlew :app:testIntlDebugUnitTest --continue --console=plain > /tmp/a.log 2>&1
+          echo "app exit $?" >> /tmp/lang.txt
+          grep -E "^e: |FAILED" /tmp/a.log | head -120 >> /tmp/lang.txt
+          tail -5 /tmp/lang.txt
+      - name: publish
+        if: always()
+        run: |
+          mkdir -p apply
+          cp /tmp/lang.txt apply/lang.txt || echo "none" > apply/lang.txt
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          git add apply/lang.txt
+          git commit -m "ci: language and app unit test detail" || true
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin voice-removal || true
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"
