@@ -64,12 +64,19 @@ jobs:
           ./gradlew -q projects --console=plain > /tmp/projects.txt || true
           head -40 /tmp/projects.txt
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, re
+          import json, pathlib, re
           mods = []
           for line in open('/tmp/projects.txt'):
               m = re.search(r"Project '(:[^']+)'", line)
-              if m:
-                  mods.append(m.group(1)[1:])
+              if not m:
+                  continue
+              path = m.group(1)[1:]
+              # `:core`, `:feature` and `:tools` are bare containers: projects to
+              # Gradle, but with no build file and no tasks. A job for one can
+              # only fail, so only real modules get a job.
+              if not pathlib.Path(path.replace(':', '/'), 'build.gradle.kts').exists():
+                  continue
+              mods.append(path)
           print('modules=' + json.dumps(mods))
           PY
 
