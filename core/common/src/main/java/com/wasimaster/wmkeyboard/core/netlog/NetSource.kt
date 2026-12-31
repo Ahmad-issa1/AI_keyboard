@@ -67,6 +67,9 @@ enum class NetSource(
     AI_MCP("ai_mcp", ToolbarTool.AI),
     TRANSCRIPTION("transcription", ToolbarTool.VOICE),
 
+    /** A song named without cover art or a store link: the metadata look-up (#1173). */
+    MUSIC_METADATA("music_metadata"),
+
     WIKIPEDIA("wikipedia", ToolbarTool.WIKIPEDIA),
     DICTIONARY("dictionary", ToolbarTool.DICTIONARY),
     VOCABULARY("vocabulary", ToolbarTool.VOCABULARY),
