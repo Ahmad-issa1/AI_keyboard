@@ -208,7 +208,7 @@ object SmartSuggest {
         val replaceSpan: Int,
         /** The tool the chip's button opens, or null when it only answers. */
         val tool: ToolbarTool? = null,
-        val prefill: ToolPrefill?,
+        val prefill: ToolPrefill? = null,
         /** True while a currency conversion is waiting on exchange rates. */
         val pending: Boolean = false,
         /** True when what is missing is the coin table rather than the fiat one. */
