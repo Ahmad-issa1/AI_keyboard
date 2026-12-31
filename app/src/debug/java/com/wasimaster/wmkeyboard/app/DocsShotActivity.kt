@@ -45,6 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.inputmethod.EditorInfoCompat
 import androidx.core.view.inputmethod.InputConnectionCompat
+import androidx.lifecycle.lifecycleScope
+import com.wasimaster.wmkeyboard.core.script.LanguageRegistry
+import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Debug-only host for documentation screenshots. Never shipped: lives in the
@@ -73,6 +78,25 @@ class DocsShotActivity : ComponentActivity() {
         val prefill = intent.getStringExtra("text") ?: ""
         val dark = (intent.getStringExtra("theme") ?: "dark") == "dark"
         val whiteBg = intent.getStringExtra("bg") == "white"
+        // Test-only: the emulator check opens this screen with a language, and
+        // the keyboard starts on that language's layout. The preference is
+        // written straight into the settings and that language's first layout
+        // goes to the front of the enabled list, which is the one the keyboard
+        // opens on - switching language on screen is not what this exercises.
+        intent.getStringExtra("lang")?.let { lang ->
+            val repository = SettingsRepository(applicationContext)
+            lifecycleScope.launch {
+                val first = runCatching { LanguageRegistry.byId(lang) }.getOrNull()?.layoutIds?.firstOrNull()
+                if (first != null) {
+                    val current = repository.settings.first()
+                    repository.setEnabledLayoutIds(
+                        (listOf(first) + current.enabledLayoutIds.filter { it != first }).distinct(),
+                    )
+                    repository.setLanguageOff(lang, null)
+                }
+            }
+        }
+
 
         setContent {
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
@@ -229,7 +253,7 @@ private fun Bubble(text: String, mine: Boolean) {
 }
 
 /**
- * EditText that accepts commitContent (stickers, GIFs, images) from the IME —
+ * EditText that accepts commitContent (stickers, GIFs, images) from the IME â
  * the piece a plain Compose TextField can't provide. Received images are
  * decoded and handed to [onImage] for display as a chat bubble.
  */
