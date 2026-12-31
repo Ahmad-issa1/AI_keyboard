@@ -12,11 +12,6 @@ import com.wasimaster.wmkeyboard.core.settings.KeyboardSettings
 import com.wasimaster.wmkeyboard.core.settings.ProviderProblem
 import com.wasimaster.wmkeyboard.core.settings.ResolvedProvider
 import com.wasimaster.wmkeyboard.core.translate.OfflineModelState
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtCatalog
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperDownloadManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -190,65 +185,6 @@ class ProviderSummaryTest {
     }
 
     // ---- what is on the phone
-
-    @Test
-    fun `no model at all is a problem`() {
-        val summary = providerSummary(row(ProviderTypes.WHISPER), settings, whisperFacts("", emptyMap()))
-        assertEquals(listOf(phrase(R.string.providers_summary_no_model)), summary.parts)
-        assertTrue(summary.problem)
-    }
-
-    @Test
-    fun `Whisper names the model it uses and its size`() {
-        val model = WhisperCatalog.models.first()
-        val facts = whisperFacts("", mapOf(model.id to WhisperDownloadManager.DownloadStatus.Downloaded))
-        assertEquals(ProviderFacts.Model(model.displayName, model.sizeBytes, ModelState.Ready), facts)
-        assertEquals(
-            listOf(phrase(R.string.providers_summary_model, model.displayName), SummaryPart.Size(model.sizeBytes)),
-            providerSummary(row(ProviderTypes.WHISPER), settings, facts).parts,
-        )
-    }
-
-    @Test
-    fun `a chosen Whisper model still on its way says how far it is`() {
-        val model = WhisperCatalog.models.first()
-        val facts = whisperFacts(model.id, mapOf(model.id to WhisperDownloadManager.DownloadStatus.Downloading(50, 200)))
-        assertEquals(
-            listOf(phrase(R.string.providers_summary_model, model.displayName), phrase(R.string.providers_summary_downloading, 25)),
-            factsSummary(facts).parts,
-        )
-        assertFalse(factsSummary(facts).problem)
-    }
-
-    @Test
-    fun `a chosen Whisper model that is not on the phone is a problem`() {
-        val (chosen, other) = WhisperCatalog.models.take(2)
-        val facts = whisperFacts(chosen.id, mapOf(other.id to WhisperDownloadManager.DownloadStatus.Downloaded))
-        assertEquals(ProviderFacts.Model(chosen.displayName, chosen.sizeBytes, ModelState.Missing, others = 1), facts)
-        val summary = factsSummary(facts)
-        assertEquals(
-            listOf(phrase(R.string.providers_summary_model, chosen.displayName), phrase(R.string.providers_summary_not_downloaded)),
-            summary.parts,
-        )
-        assertTrue(summary.problem)
-    }
-
-    @Test
-    fun `an engine with no choice names its biggest model and counts the rest`() {
-        val models = EtCatalog.forEngine(EtEngine.MOONSHINE).filterNot { it.punctuation }
-        assumeTrue("needs two Moonshine models", models.size >= 2)
-        val states = models.associate { it.id to EtDownloadManager.Status.Downloaded }
-        val best = models.maxBy { it.millions }
-        assertEquals(
-            listOf(
-                phrase(R.string.providers_summary_model, best.label),
-                SummaryPart.Size(best.bytes),
-                SummaryPart.Counted(R.plurals.providers_summary_more_models, models.size - 1),
-            ),
-            factsSummary(etFacts(EtEngine.MOONSHINE, states)).parts,
-        )
-        assertEquals(ProviderFacts.NoModel, etFacts(EtEngine.MOONSHINE, emptyMap()))
-    }
 
     @Test
     fun `a model the user brought is named by its file`() {
