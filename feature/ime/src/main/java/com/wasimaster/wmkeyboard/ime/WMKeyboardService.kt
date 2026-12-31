@@ -31595,11 +31595,9 @@ open class WMKeyboardService : InputMethodService() {
     private fun smartContext(state: KeyboardUiState): SmartSuggest.Context =
         SmartSuggest.Context(
             colourChips = state.settings.smartChips.colours && !state.fieldKind.isNumericPad,
-            calcEnabled = state.settings.smartCalc,
             currencyEnabled = state.settings.smartCurrency,
             unitsEnabled = state.settings.smartUnits,
             keywordsEnabled = state.settings.smartToolKeywords,
-            degrees = state.settings.calcDegrees,
             precision = state.settings.calcPrecision,
             rates = (state.currency as? CurrencyUi.Ready)?.rates,
             currencyFrom = state.settings.currencyFrom,
