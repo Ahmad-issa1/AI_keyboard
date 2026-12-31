@@ -6034,7 +6034,7 @@ private fun RowScope.StripAnswerChips(
             onSmartOpen()
             // A contact chip's button texts the contact; the
             // service does that alone, with no panel to open.
-            if (!contactChip) onToolTap(shownSmart.tool)
+            if (!contactChip) shownSmart.tool?.let { onToolTap(it) }
         }
         // A vocabulary nudge has two doors: the card and the swap. The
         // setting says which one the tap is; the hold is the other.
@@ -6049,11 +6049,12 @@ private fun RowScope.StripAnswerChips(
         SmartSuggestionChip(
             hit = shownSmart,
             reduceMotion = state.settings.reduceMotion,
-            icon = if (contactChip) Icons.Outlined.Call else toolIcon(shownSmart.tool),
+            icon = if (contactChip) Icons.Outlined.Call else shownSmart.tool?.let { toolIcon(it) } ?: Icons.Outlined.Check,
             // An answer chip still shows with its tool switched off,
             // and onToolTap would drop the gear's press without a word.
-            canOpen = contactChip || shownSmart.tool in state.settings.enabledTools &&
-                isSupportedTool(shownSmart.tool) && isUsableTool(shownSmart.tool, state.settings),
+            canOpen = contactChip || shownSmart.tool?.let {
+                it in state.settings.enabledTools && isSupportedTool(it) && isUsableTool(it, state.settings)
+            } == true,
             // The tool it opens grows out of the chip.
             modifier = Modifier.panelOrigin().then(
                 if (keywordInSlot) {

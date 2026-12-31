@@ -315,7 +315,7 @@ internal fun SmartSuggestionChip(
                         contentDescription = if (contact) {
                             stringResource(R.string.ime_smart_contact_message, hit.query)
                         } else {
-                            stringResource(R.string.ime_smart_open_tool, toolLabel(hit.tool))
+                            stringResource(R.string.ime_smart_open_tool, hit.tool?.let { toolLabel(it) }.orEmpty())
                         },
                         tint = tint.copy(alpha = 0.85f),
                         modifier = Modifier.size(m.close + 2.dp),
@@ -417,7 +417,7 @@ private fun narrowChipLabel(hit: SmartSuggest.SmartHit): String = when (hit.kind
             ToolbarTool.GIF, ToolbarTool.STICKER -> R.string.ime_smart_gif_offer
             else -> R.string.ime_smart_open_tool
         },
-        toolLabel(hit.tool),
+        hit.tool?.let { toolLabel(it) }.orEmpty(),
     )
     // The face is the call: the phone icon beside the name says so.
     SmartSuggest.Kind.CONTACT -> hit.query
@@ -431,10 +431,10 @@ private fun narrowChipLabel(hit: SmartSuggest.SmartHit): String = when (hit.kind
     SmartSuggest.Kind.SEARCH -> stringResource(
         R.string.ime_smart_search_offer,
         // "@weather dhaka" names the plugin, not the Plugins tool.
-        (hit.prefill as? com.wasimaster.wmkeyboard.core.tools.ToolPrefill.Plugin)?.name ?: toolLabel(hit.tool),
+        (hit.prefill as? com.wasimaster.wmkeyboard.core.tools.ToolPrefill.Plugin)?.name ?: hit.tool?.let { toolLabel(it) }.orEmpty(),
         hit.query,
     )
-    else -> stringResource(R.string.ime_smart_open_tool, toolLabel(hit.tool))
+    else -> stringResource(R.string.ime_smart_open_tool, hit.tool?.let { toolLabel(it) }.orEmpty())
 }
 
 /**
