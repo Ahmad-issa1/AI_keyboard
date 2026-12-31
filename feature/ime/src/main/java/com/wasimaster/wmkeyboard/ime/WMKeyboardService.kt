@@ -39975,6 +39975,8 @@ open class WMKeyboardService : InputMethodService() {
         if (!isUsableTool(tool, settings)) return
         toolUsage.record(tool.key)
         when (tool) {
+            // Voice typing and Read back are gone with the voice removal.
+            ToolbarTool.VOICE, ToolbarTool.READ_BACK -> Unit
             ToolbarTool.EMOJI -> onPanelChange(emojiOpenerTarget())
             ToolbarTool.CLIPBOARD -> {
                 if (isClipboardAccessible()) onPanelChange(PanelMode.CLIPBOARD)
