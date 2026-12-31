@@ -58,7 +58,6 @@ internal fun VocabReviewScreen(
     val context = LocalContext.current
     val index = rememberVocabIndex(0, settings)
     val progress = rememberVocabProgress()
-    val speaker = rememberVocabSpeaker()
     val today = remember { vocabToday() }
     var ahead by remember { mutableStateOf(false) }
     var queue by remember { mutableStateOf<List<VocabWord>?>(null) }
@@ -164,9 +163,6 @@ internal fun VocabReviewScreen(
                     Text(current.word, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
                     current.ipaFor(settings.watch { it.vocabulary.accent })?.let {
                         Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { speakVocabWord(context, settings.value, speaker, current, index.packOf(current.word)?.langId) }) {
-                        Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = stringResource(R.string.vocab_word_speak_desc))
                     }
                     Text(
                         stringResource(R.string.vocab_review_flip_hint),

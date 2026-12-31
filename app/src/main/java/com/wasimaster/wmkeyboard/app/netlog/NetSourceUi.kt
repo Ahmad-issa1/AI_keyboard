@@ -106,6 +106,9 @@ internal fun NetSourceTile(look: NetSourceLook, modifier: Modifier = Modifier, s
 }
 
 private fun texts(source: NetSource): Pair<Int, Int> = when (source) {
+    // Sources nothing emits any more, kept so the switch stays exhaustive.
+    NetSource.TRANSCRIPTION -> R.string.netlog_source_transcription to R.string.netlog_sent_transcription
+    NetSource.MUSIC_METADATA -> R.string.netlog_source_music_metadata to R.string.netlog_sent_music_metadata
     NetSource.TRANSLATE -> R.string.netlog_source_translate to R.string.netlog_sent_translate
     NetSource.DEEPL_WRITE -> R.string.netlog_source_deepl_write to R.string.netlog_sent_deepl_write
     NetSource.LANGUAGETOOL -> R.string.netlog_source_languagetool to R.string.netlog_sent_languagetool
