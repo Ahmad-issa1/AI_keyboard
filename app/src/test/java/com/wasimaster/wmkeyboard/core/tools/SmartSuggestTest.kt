@@ -107,8 +107,7 @@ class SmartSuggestTest {
         // "150 try" is a sentence far more often than Turkish lira; the
         // capitalised form still reads as the currency.
         val onlyCurrency = ctx.copy(
-            rates = rates.copy(rates = rates.rates + ("TRY" to 32.0)),
-            calcEnabled = false, unitsEnabled = false, keywordsEnabled = false,
+            rates = rates.copy(rates = rates.rates + ("TRY" to 32.0)), unitsEnabled = false, keywordsEnabled = false,
         )
         assertNull(hit("150 try", onlyCurrency))
         assertEquals("150 TRY", hit("150 TRY", onlyCurrency)?.query)
@@ -168,7 +167,6 @@ class SmartSuggestTest {
 
     private val coinCtx = ctx.copy(
         rates = coinRates,
-        calcEnabled = false,
         unitsEnabled = false,
         keywordsEnabled = false,
     )
@@ -350,39 +348,7 @@ class SmartSuggestTest {
         assertTrue(hit("150 usd")!!.tiers.none { it.result.startsWith("~") })
     }
 
-    @Test
-    fun calcOffersARoundedPreviewTier() {
-        val tiers = hit("1/3")!!.tiers
-        assertEquals("0.3333", tiers.first().result)
-        assertEquals("~0.33", tiers.last().result)
-        // Exact sums have nothing to round away.
-        assertEquals(1, hit("12*4")!!.tiers.size)
-    }
 
-    @Test
-    fun aSecondSumOnTheSameLineIsStillRead() {
-        // The answer to the first sum sits in the character class the second
-        // one is spelled with, so without looking past it "60 5*5" is all the
-        // scanner sees and the chip goes quiet for the rest of the line.
-        for (typed in listOf(
-            "12*5=60 5*5=",
-            "12*5=60  5*5=",
-            "12*5=60. 5*5=",
-            "12*5=60, 5*5=",
-            "12*5=60 and 5*5=",
-        )) {
-            val h = hit(typed)
-            assertNotNull("no hit for \"$typed\"", h)
-            assertEquals(typed, SmartSuggest.Kind.CALC, h!!.kind)
-            assertEquals(typed, "5*5", h.query)
-            assertEquals(typed, "25", h.result)
-            assertEquals(typed, 0, h.replaceSpan)
-        }
-        // Without the "=" the span still covers only the second expression.
-        val open = hit("12*5=60  5*5")!!
-        assertEquals("5*5", open.query)
-        assertEquals(3, open.replaceSpan)
-    }
 
     @Test
     fun theWholeExpressionStillWinsOverItsTail() {
@@ -575,42 +541,9 @@ class SmartSuggestTest {
 
     // ---- arithmetic ----
 
-    @Test
-    fun sumsAreOfferedWithTheirResult() {
-        assertEquals("48", hit("12*4")?.result)
-        assertEquals("4", hit("2+2")?.result)
-        assertEquals("3.5", hit("(3+4)/2")?.result)
-        assertEquals(SmartSuggest.Kind.CALC, hit("12 × 4")?.kind)
-    }
 
-    @Test
-    fun trailingEqualsAppendsInsteadOfReplacing() {
-        val h = hit("12*4=")
-        assertEquals("48", h?.result)
-        assertEquals("nothing should be deleted after an explicit =", 0, h?.replaceSpan)
-    }
 
-    @Test
-    fun datesAndPhoneNumbersAreNotSums() {
-        assertNull(hit("12/04"))
-        assertNull(hit("2024-07"))
-        assertNull(hit("555-1234"))
-        assertNull(hit("12/04/2025"))
-        // Unless the user asks outright.
-        assertEquals("3", hit("12/4=")?.result)
-    }
 
-    @Test
-    fun numbersInsideALinkAreNotSums() {
-        assertNull(hit("https://www.nature.com/articles/d41586-026-03638-3"))
-        // The window has cut the scheme off; the domain and path still say link.
-        assertNull(hit("see nature.com/articles/d41586-026-03638-3"))
-        assertNull(hit("example.org?page=2+3"))
-        assertNull(hit("wiki/item-12-4"))
-        // A sum typed after a link, as its own word, still gets its chip.
-        assertEquals("8", hit("https://example.com 12-4")?.result)
-        assertEquals("3", hit("12/4")?.result)
-    }
 
     @Test
     fun aShortSubtractionIsASumWithoutTheEquals() {
@@ -620,20 +553,7 @@ class SmartSuggestTest {
         assertNull(hit("2024-25"))
     }
 
-    @Test
-    fun aPlainDivisionIsASumOfItsOwn() {
-        assertEquals("0.5", hit("1/2")?.result)
-        assertEquals("3", hit("12/4")?.result)
-        assertEquals("1/2".length, hit("1/2")?.replaceSpan)
-    }
 
-    @Test
-    fun countingOperatorsAreOffered() {
-        assertEquals("60", hit("5p3")?.result)
-        assertEquals("6", hit("4c2")?.result)
-        assertEquals("120", hit("10C3")?.result)
-        assertEquals(SmartSuggest.Kind.CALC, hit("5P3")?.kind)
-    }
 
     @Test
     fun aStrayLetterBesideANumberIsNotACount() {
@@ -667,21 +587,7 @@ class SmartSuggestTest {
         assertEquals("3", hit("√9")?.result)
     }
 
-    @Test
-    fun aTrailingSpaceStaysInsideTheSpan() {
-        // The span has to cover the space too — deleting "expression.length"
-        // characters would eat the space and leave the first digit behind.
-        val h = hit("12*4 ")
-        assertEquals("48", h?.result)
-        assertEquals("12*4 ".length, h?.replaceSpan)
-    }
 
-    @Test
-    fun aSumInsideASentenceStillOnlyReplacesTheSum() {
-        val h = hit("the total is 12*4")
-        assertEquals("48", h?.result)
-        assertEquals("12*4".length, h?.replaceSpan)
-    }
 
     // ---- tool keywords ----
 
@@ -817,7 +723,6 @@ class SmartSuggestTest {
 
     @Test
     fun eachKindCanBeTurnedOffOnItsOwn() {
-        assertNull(hit("12*4", ctx.copy(calcEnabled = false)))
         assertNull(hit("150 usd", ctx.copy(currencyEnabled = false)))
         assertNull(hit("1 ft", ctx.copy(unitsEnabled = false)))
         assertNull(hit("wiki", ctx.copy(keywordsEnabled = false)))
@@ -836,23 +741,7 @@ class SmartSuggestTest {
 
     // ---- spoken arithmetic ----
 
-    @Test
-    fun percentPhrasesComputeTheShare() {
-        val of = hit("15% of 200")
-        assertEquals(SmartSuggest.Kind.CALC, of?.kind)
-        assertEquals("30", of?.result)
-        assertEquals("15% of 200".length, of?.replaceSpan)
-        assertEquals("30", hit("15% tip on 200")?.result)
-        assertEquals("1200", hit("20% off 1500")?.result)
-    }
 
-    @Test
-    fun splitPhrasesDivide() {
-        assertEquals("1500", hit("split 4500 3 ways")?.result)
-        assertEquals("1500", hit("split 4500 between 3")?.result)
-        assertEquals("1500", hit("4500 split 3 ways")?.result)
-        assertNull(hit("split 4500 0 ways"))
-    }
 
     // ---- dates ----
 
@@ -912,11 +801,6 @@ class SmartSuggestTest {
         )
     }
 
-    @Test
-    fun sumsStillOutrankDates() {
-        // "12/4" is a division (or a fraction) before it is ever a date.
-        assertEquals(SmartSuggest.Kind.CALC, hit("12/4", dateCtx)?.kind)
-    }
 
     // ---- weather ----
 
@@ -1108,7 +992,6 @@ class SmartSuggestTest {
 
     /** A trigger per family, with the context its chip shows in while every tool is on. */
     private fun familyTrigger(family: SmartSuggest.Family): Pair<String, SmartSuggest.Context> = when (family) {
-        SmartSuggest.Family.CALC -> "12*4" to ctx
         SmartSuggest.Family.CURRENCY -> "150 usd" to ctx
         SmartSuggest.Family.UNITS -> "1 ft" to ctx
         SmartSuggest.Family.NUMBERS -> "1234567" to ctx
@@ -1219,9 +1102,6 @@ class SmartSuggestTest {
         )) {
             assertNull("\"$typed\" should raise no number chip", hit(typed))
         }
-        // A slash between numbers is a division the calculator already
-        // answers; either way it is never read as one long number.
-        assertEquals(SmartSuggest.Kind.CALC, hit("12/34567")?.kind)
     }
 
     @Test
@@ -1229,7 +1109,6 @@ class SmartSuggestTest {
         // Currency, units and sums all read the same digits and all say more.
         assertEquals(SmartSuggest.Kind.CURRENCY, hit("1234567 usd")?.kind)
         assertEquals(SmartSuggest.Kind.UNIT, hit("1234567 km")?.kind)
-        assertEquals(SmartSuggest.Kind.CALC, hit("1234567*2")?.kind)
     }
 
     @Test
@@ -1272,8 +1151,7 @@ class SmartSuggestVocabTest {
         ),
     )
 
-    private val ctx = SmartSuggest.Context(
-        calcEnabled = false, currencyEnabled = false, unitsEnabled = false,
+    private val ctx = SmartSuggest.Context( currencyEnabled = false, unitsEnabled = false,
         dateChips = false, weatherChips = false,
         enabledTools = ToolbarTool.entries,
         vocab = index,
