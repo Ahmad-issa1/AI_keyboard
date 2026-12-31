@@ -4259,7 +4259,6 @@ internal fun ToolDetailSettings(
             }
         }
         ToolbarTool.CLOCK -> ClockToolSettings(onNavigate)
-        ToolbarTool.MUSIC_ID -> MusicToolSettings(repository, settings, onNavigate)
         ToolbarTool.HOME_ASSISTANT -> com.wasimaster.wmkeyboard.app.homeassistant.SmartHomeToolSettings(repository, settings, onNavigate)
         ToolbarTool.GALLERY -> GalleryToolSettings(repository, settings)
         // The panel's own header switches it too; this is the same setting (#1267).

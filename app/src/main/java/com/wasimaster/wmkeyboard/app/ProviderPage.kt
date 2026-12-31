@@ -35,8 +35,6 @@ import com.wasimaster.wmkeyboard.core.settings.isWhisperEnabled
 import com.wasimaster.wmkeyboard.core.translate.BergamotTranslator
 import com.wasimaster.wmkeyboard.core.translate.NllbTranslator
 import com.wasimaster.wmkeyboard.core.translate.OnDeviceTranslator
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleEngine
 import com.wasimaster.wmkeyboard.core.settings.ProviderEdits
 import com.wasimaster.wmkeyboard.core.settings.ResolvedProvider
 import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
@@ -499,58 +497,3 @@ private fun SearxSettings(repository: SettingsRepository, settings: LiveSettings
     }
 }
 
-/** The phone's recognizer: which app's service it is, and whether it may go online. */
-@Composable
-private fun SystemRecognizerSettings(repository: SettingsRepository, settings: LiveSettings) {
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val picked = settings.watch { it.whisper.systemService }
-    SettingsGroup {
-        // #993: any app's recognition service, not only the phone's default.
-        item(level = SettingLevel.STANDARD) {
-            val installed = remember { com.wasimaster.wmkeyboard.core.voice.recognitionServices(context) }
-            val defaultLabel = stringResource(R.string.voice_system_service_default)
-            val options = listOf("" to defaultLabel) +
-                installed.map { (component, label) -> component.flattenToString() to label } +
-                // A pick whose app has gone stays listed, so it can be changed back.
-                listOfNotNull(
-                    picked.takeIf { it.isNotBlank() && installed.none { (c, _) -> c.flattenToString() == it } }
-                        ?.let { it to stringResource(R.string.voice_system_service_missing) },
-                )
-            ChoiceSetting(
-                R.string.voice_system_service_title,
-                subtitle = stringResource(R.string.voice_system_service_subtitle),
-                info = stringResource(R.string.voice_system_service_info),
-                options = options,
-                selected = picked,
-                default = SettingsDefaults.whisper.systemService,
-            ) { scope.launch { repository.setVoiceSystemService(it) } }
-        }
-        item(level = SettingLevel.STANDARD, visible = picked.isBlank()) {
-            ToggleSetting(
-                R.string.voice_system_on_device_title,
-                stringResource(R.string.voice_system_on_device_subtitle),
-                settings.watch { it.whisper.systemOnDevice },
-                info = stringResource(R.string.voice_system_info) + "\n\n" + stringResource(R.string.voice_system_on_device_info),
-                default = SettingsDefaults.whisper.systemOnDevice,
-            ) { scope.launch { repository.setVoiceSystemOnDevice(it) } }
-        }
-    }
-}
-
-/** Whisper's translate-to-English switch, above its models. */
-@Composable
-private fun WhisperOfflineSettings(repository: SettingsRepository, settings: LiveSettings) {
-    val scope = rememberCoroutineScope()
-    SettingsGroup(stringResource(R.string.voice_offline_group), level = SettingLevel.ADVANCED) {
-        item {
-            ToggleSetting(
-                R.string.voice_translate_title,
-                stringResource(R.string.voice_translate_subtitle),
-                settings.watch { it.whisper.translate },
-                default = SettingsDefaults.whisper.translate,
-                info = stringResource(R.string.voice_translate_info),
-            ) { scope.launch { repository.setWhisperTranslate(it) } }
-        }
-    }
-}

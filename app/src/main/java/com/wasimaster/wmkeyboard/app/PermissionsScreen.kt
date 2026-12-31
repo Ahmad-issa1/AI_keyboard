@@ -63,15 +63,6 @@ internal fun PermissionsSettings(repository: SettingsRepository) {
         stringResource(R.string.privacy_permissions_runtime_group_title),
         info = stringResource(R.string.privacy_permissions_intro_info),
     ) {
-        if (false) {
-item {
-            RuntimePermissionRow(
-                R.string.privacy_permissions_mic_title,
-                R.string.privacy_permissions_mic_subtitle,
-                PermissionDisclosures.MICROPHONE,
-            )
-        }
-}
         item {
             if (false) {
 RuntimePermissionRow(
