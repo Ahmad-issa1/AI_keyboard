@@ -1,0 +1,42 @@
+name: wmkb-apply49
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply49.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIANduNmsC/+1b63LbOLKe33kKxHNqV5rIsi6Wb1PeiSwrsSa25UjKZKemplwQCUkYk4SWIK3RmU3VeYjzhOdJtrsBUiR1yVx2t07Vij8SCgQaQKMvX3fDcx45s6orJ5Mv/mVPDZ6T42P6H57C/83mcb2VtNn209Pa8Res9sW/4Yl1xEOY8ov/zOfw8JDxo4ngURyKI+mLIx06Rz6XwdFP/JkfOco/WnAtfa4jER4t/CexHCseutT34907+3MowmfpiOpT9OLVq1ds/M8l+fo1O6w3WvXzyil7ZV5O2OvXL1jyHB2xUHBnJoMpG3Hv6Yo7T1X2UUYzN+SLgIU8momQRTMeMMcTPBTuBfwSbBpKly2k57FARTl683jsST1jMmJ8Cotni5kIaEwgfo7YRArPZeMQZtTUqrkvGC2cjXH2FbFkQw9c62gWqng6q2oRpfucqUVQmnBPi/KLw2SQjtR8ILiLOymVV8SelcPHD6GahkLrqubPIvsV1n2vImKD1EwDZXzlZlTs8XDJHFyhChxBq4bvrlpg56kKxNfYlqMWxO5UaOjvLWHfwqVBUSinUxHqCvBEOjNYK19W2ShhDc0Ax+ESY8zhNeunzUq9BqcHb43KWe70nrnHFlxGd5pdMul64iP9yG4MWwcCTk6Lb9UYumkjHUNHzUXV43EA6/hl1R8fV3h8WTKEM5y1O/tOSeTBcg4c+rNmvoLuGtYesLFgXD/hXhVtjXkqgO2y0pf1k3qtXM2TwsU/CTE39C6B1fD/HVJ7B624C/aXZHd/+lPm863irnBLhZWFZpM3gj8vu8FUBkKXVDB0QgHSd8lITCq5CdP3AqVrMY6nt2palaUD0KyDCjtALl4kU5iznOFETJiZDtgrJiestCLJDnCyeWTWnbLrgAGzBDs4KL949VtXXxjye5ZZzh80nGabvX34YL+vRv4E1h0Ue8F8OMUZ6IrZi4zgvIWvQBsipap5YqFwlmAiepO383gYhTwwh5R+/0QC3Wiets4qdTBH+NYqmKNyURRDMQF9nd0AtUUoI+DhMAL7qPOEDzMbGqI5maiQudKBrlIFyBF0VpExN6D+0MhkYpMWzOPBNOZTQaqYI+Yoz+Nz5MiYhyDsSU+mFxL8P/4GZQULKZAh7P/+53/ZOI6M1vvSPcwRszMb+wn0SDc1WJJoRk2+dMDGKpitwoAuWJ90Ogfs7zS/NN8cEUw2BxEBYxsHMniWkXCruX7tFSPMVAlRME4TOlGwoqCix/WTMhy1RppkB0GJLd9y9IC1FegD/FVAgiecGItogbIaLRTMsFRxRPRTA5/yeEUMFab0GEs8UVEFcxCL6pwHwmOXl+wBX1Ddq9/1e50u+/vfWYlU6YqHQ2OewUAkdqHtRBINehmbCmYGv9/a2XsumpWX1tgMzYEkH/VqIMphjgrxgTQ7a3c+ZewsbCZS/UDckOA/SOdpTZh9GYYqHMZjsAZipPq6pOfCKRclHtx/QLpyDKCuhZ67eX5+Xi+oCj4jpTwQJPyvOvr+ofvYue09XPXbg2t2+BeQwhF4la4ro1LygnxSQaFveTvRh0Hvu3bn+8fhTfu6a2g+hPKZO8vhDIzwSE2nXs6PFgm8/9DrvHu874/s6PcxMAY8rSia7+ygQbd9/XjV7rzDMRHNkfXo22cb3vceHrqjoV0pilCHNKe0Eqekz45Fj7p/HT12r3ujXXTSTuXkrM7qlXqdvYK3k5PPHNb7weOw077fRd92WbfYwD1QO1IUY0o0+N4A3KxEdZzEnneojd94qxSwjnFUDhktq9vXc93vZBZ0rZwh0ByizO86J6OZMIQQXkFjUvOToNRDsDNgSA3+Q0ODa4eP2uwC7KdnTRXYFRmA+QGjVvqy2WoWkQM+Bbvh8Dmi5hEPpwLW/E014k9CX6eWDyxKFMbC7K9jOht1zv5I1KP/9u1tt7w+6UsRuNTxTah8ZAEYkx1HSPwpkPm0/RDeDtp3d+3BLoq2yw7Z/dh713sAsWzvIpN22kFo+P3dVf92tyqZLokCNGqngE9B/utnp5/362TlNvlwtKShALQfmUMhPpO4g3W349LOrtS+1Jo6DuNwwh2h36jQ9s+b5w2+ZdTv3171/1pOghac64MGX1CIDWiENkgIhFWG5DRBeMGp+zyIpKPJ+aMgm2kWKgYxh1huLTIAwCxBCVwajoO0Qn0G0UKv62FewfhWdO46BrQOk6KTx88Qa1Qtu09r59benKzxO912VAWcvyzNVvgJI4WommkwPXQUKtAY+Cr8ebS8lRrUqIKgTk0D+d9moIGhBaH5tPUUf6VvX3O2wKS+3W9qGaSxF2AXRBBRgDEX/OmCwalBC4PAagZmcQHx1K9y3AaG/7JVN/UycO6EK/koBK9DYCP/8Z0rOgrMrhMVv9woX7QBWMDMAX6k0wIrdoKeHF5qGIwXD0sFQBA4fHFBb8YQVTb0geB31W0I8EFyiJeWm7oOQaSo75N57yh/Tugyv2sVJAERUs2aw0o+4Fh1/OXT2nxvlBProcGCOUqZD+uLBOt/qxbgu3JD0ua1AV1f/STfxyJcdjAZYYcVWivE8latVSfw1Kodn50VWI6xJ4Iw5I8H+gWnHGiPXEW+E4hAtN6HMBWNh0geTlm4ZfbNxZpRQwKA6S+ZE4chiG0vmMeRlRqc6TDb0fjFSzYVvgzkG/wFfChlgr5sr8KCqHth4uDB43RasARAvAEAA8TL0qmCixxCpOfAuhEYliA0l/oevvfDLio/Aes8681uoVvSAfG4Xczm1ayRIKtAk+OkVwICCdGJQw3W2hD3IAqNZhVWQ/etIIQ0GB9dN34vG1Vq1c+OT+lc62eN2kZVeuMpHhnZADNCv4BUez73RLQmUoYTsOob5blWoHJtayPIJMy5mxmQbdqsXmjuMCiwA3Jtm/UsM2KDvt0AolpwoysGhmO/jR+Ah+vjewEZ9khdcXeaKH++cW1M24tEGIBBx2WJZO+FVqt9jdOzYzqlxmnrdMMpgT1CMaBFp34inrvwH7QkfgtNv+0GTcmvxKcxI9UACz6t7dCq3PocxhfNOH1ZG6V8X0Y9n08NOyfSExWI23xCjpmvb+BDafWVOJw79iTeHfEp8SkXhkJj4czz3deWm0bPnnK4R72yS7ceyPqvOUZowEa0ArBP9J7jpX27BsmewkdzSK2TJkYqr+BlzSvhaJ/rJ005wwg1SFcdT84JzFfnM4AigLR8Hmk4GIMXCgbW8F5NJiKs4o/VZwoYSj53QoXeP8eKVPnu8LMJBtu3/Q8U034A6cwfWaH7h/vrvsGs6YcPgatK63EUpl2NBQPDBc7GZmI47NYOZEYeTTYG0QdtBZPh0Ro1m9AGmIK5J8oQzxQoJe67QpQB0EI7dHBmcs4wAxUZKHfSOG2QRYOX2qYw3y72be/NkY5QyUKK6YCEngkRmcDP40tsHysDUQ0MrSC4xKz6GkFKNGkMsSYy1FEu0b9CsXHggm4Dip3RalkBWYF8+giSDFxJvQywHw3D3erTtYHpa9AMBRwVowrwE5hCA2llBtBj44aMpQ7kfA77xuSwAcWUxwJ19A4lYEG1uGCYLEDG4IcODxzhbVx+alIszbZ+ym6j9AsmtmHwMP1cwqQYuC5mIkrQ/M2ihaqCS8Hsd7N5XrZLwgwxSBqIECxfMwsibDSMh0vY/2sjGKCfjco5CAboZzFVevTVVzSPr+D0EPZgcL1QoasrZKhAPbU9XGiYCbLYVJDRJhGKfQk+G5E1eeqx5LrKvjpazZNYE0fhQNRrAu2PV7320OQMLlnrsVarvWCZPKFdnM07k8owDMlp5lgLTKbSYnHrnM0A12OsD7tkX7aOz+Df4+MaxB9DEMo5h86ogu8XImgetoeDP9OwmYqIBK33sLjewkq79297992hMWb9SelALyFw8DFrvgCljDyRvM5FCK/dyKThq8Ob7uChXZVupu39x+59E5ogosgfyA2ct5pEtt7lYU6dVCjJ74aK7KYt8tjZqs58DjtyIdSiEBBUdsLDX3cKD+3BqNe+fXzo394+3uH2GrXaLRwFyc9p47hRqTdBgE4b9UalZQQI6WIcBU4bAGUcUAkH4AL675J0L5iBXhWTOCIc0ktbvymnb+iUIcrL9kKwBmwx+kMhlnRRLoA3cEJfge5iYUA7oNfGfonwmWRhHkJwAnIswcEaaXFi8jmpqILdpJAay41IygfLd5EVJ4zILRnyPKD8tv5ERu0Hov0jukKwCcKbVJgx1ETNLATLDXFSOYEFpPSUqrIf5hBJ6h+Z5ks8Osr5zyg1D+AvIv8BgAPDTxTH9MA8rrWpmT0QMfDCt7CsEp4hLemC9QJQUfxNM1yY3leoiWbIFYjLkwv7K7MLI+hYD65KVe31uz87gnhZOjDRmV2yerZSl7L4v2i2w3S9ZvYDkuFEXxNHzziJJBJ5lgJlmgl4X8IKpZuUEKGDE1KAhCburAHqingbiyUANwAJJ8enwTpBWEguBQah8IMzNAK+LtgPg/53vevu4LEzwPTq8HHQ/zDqgrAdwNaeJWjTo5lWH7x48cfK8LE8SovJlDL942X4jSSp8HXcOjF1L3zJ2/JPeeDkzOAMxY2gnMYl8MsX/hgO7BfmxxEfewIEhtAh2LFaOTv6Sv1cAk5ijqTtyWngY7LkkqXv1SsVRcrvCFT/tbwLajOm/yiJWt6U0P3OVmBuEWyU1r+njhXtLP5f2dwHIqYkZrHRjvm9tTtiuFVn/LW160D8LQbX9yBChByU/E3Grdpsp61EMP9kMEiiEZebWncsgkBCIgo2NkMEPuLz0loSfT1+yERdBlylmxhwaTI+a/13p5otLkmklSr0aFRNUgj8VCQ9o64eKBll6LGYQBcfQsxXynXUS2r8LV51cNkEhJbG8wB0A9cMuk7hS4VSmZxNPIhbwBQLgNHOOjEwPmD80u8sjAMwRJPIGjKzUknMIA8x8RCTueldiVatdlJpYpLt/Ly1fs+lhzJvnFWuKM9A2BGDZNzzGHwPlYhBw7mbwP8cNQNYDWvwmge5IusSsKjBIARn5Eu4h2yl2yvZAnQlT06ZPcJU0qUKiMk124sUdEcHNb8K8Y5gP5gEgXQ6EEr8WCipZmA1AWhzTaa8UdszfZFUP/CWG3pSmIWk7IxmGOADwEPu6m5FXpOTn0Z8i6K5Mf+aWhiaDMzM3sJstzAdezUBTcvmPplUelY96ZoBnGKFgj9w05oiRJQ1g2fk/GInQQpiETPSxSadEXkbJhu4NhYa7Qg0+NXt9HJSUtreb4PEVtHThcrTuMPyLi4U3Zet86FmdCyNtXtkm57tYvu5mSj/bQtUpeRjcsbVu/41hClY19s9fWX79y1Dtw2xdeS0vBLx+YXBjBztLtVeVvdGjLmVgdQzobcSpLTBLOTAodKXjbNmOUmcgLgkFtVIy4LjBSLmgr2lvMI2EcdMgHWdWSkpMJe6kcnY7kZt0Q0rBnf2tboggFWqT8rblQxvNN1RDv9zi7A9d3lyDLDSyyafJ5nrXpJReTPtDSdvChGvB2pRRATbrq4ILKHA1KhKWCV4SQ1AYBjP53hjUrjUDKhgGE9hPbhCvVbW7VoydBqlF5+z3LZOc45l41atvilPXEhx7sA3n/J73eWwMHHzm/xVhqGvdjB7G6D3FSUotY2YjQ1Lk6oQzMSY7qd5Wc3YGAsR7+zIHFjoB2imxXOYqKYGHKNXV7BQqRegXjI0eUxdyab3DNebrdNKswFsb9aPK/XGRr5vvfpiq+a/pg78R48hS3r13ye8BZQkFUbLOWZbJTj7pYpNYRgvpq7huVIeN6F9MiYQC6XmsppJBhC2S1ILbG6qHXiLtdEsXwBI8zzEdREbK6xXoZHD29Iam3A6Q8pPUgGvTeEV4dsqL4B5lxxvDMuIQxfpzecPpgpgtZ74dgFBnvIED2xjAnQumLmMghny9FOGlfA9b1+yvVPvieL5cguCxJrfy42IEb88W9a2cZHmpOmmHS06f3Ejewql7M3tzbAuB+XWUFxauPuMNc05e8rcrswpaDuIrElTMRCAAUYeP9hA+sfkqigmcyXllawEIKSi3G1yi9Lj/tjlFxhMiGimUKiIXvLdEnLFz0Zqkna8ZbEKbjRdzSagn4sJiJQ2GAJJ/TBSCJJ/NFWE+snZ6Qkmi+Gl3txgSTEhbXihs/XggjFaVXi0sfMD4WASYWM1N6o+yQCrwphCjznRewmtWgS4FwhgsOAcUfEHS8wquvJ48LTl8i7K3gpzpEujGo3BxKjZekOA8mbVxdwOzkhphdm7YVUrHuvXQHDiLdyhyTvwTZv12/J3rmj1+4bnOAnOY4O33ABaNjvHDJSxsnB+fEaXg0AYzpobSkq45hhinCpIF8Y6ZWbvXuCPKzKXJfBLahXdIZiHdWe4mRbYrMJZCoVmqsiVi846O/9A7JzfeInfPf2gW5h+m8TtkCqwVXmR8jGzf5mrYKWXIUyjk15lwWtUFAldJptYB2wFEf3VlxI3A7pVpgf/OoVh5pgyCWABi7U9clTg2s5P6uWvwW5BHMAIVeSzHcU/2vHNn+qwW47VJZMM52lqCZyvcaGm2GWtXI7gDBli3LI1X6enLfzjpFf105OzTTekMspAGAp90sP6jbL7/n23nKqL0e8U8YPbfBYDpfwr4YHGhclbubLlqqKpU6/mWitW41O8qr6xTJ3v2L3rf9vDjgSYqf1G6SgBSHRAHXAyyGVd3kUpd+O7kxjv307RykxSWsU/RTI5LESSjvJiP6AL/YuQm6Qb1bVN2urFf+Df//kQE0Fc9i+dY/fff9bwzz2Lf//ZbNT2f//573gGECDbmxa2cs7DijV7CO2MxcRcW5p4SzPvH3ovvtg/+2f/7J/9s3/2z/7ZP/tn/+yf/bN/9s/+2T/7Z//8/33+AT+49qIAUAAA" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
