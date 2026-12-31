@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,21 +88,23 @@ private fun Category.hue(): Color = when (this) {
 /** The periodic table (#1574), or the element that was tapped in it. */
 @Composable
 internal fun ElementsPage(onInsert: (String) -> Unit, onUse: (String) -> Unit) {
-    val mem = MathToolMemory
-    // Held here, so the table comes back where it was after an element.
+    // Which element was tapped, held here so the table comes back where it
+    // was; the page keeps its own state now that the math pages' shared
+    // memory is gone.
+    val picked = remember { mutableStateOf<Int?>(null) }
     val across = rememberScrollState()
     val down = rememberScrollState()
-    val element = mem.element?.let(PeriodicTable::byNumber)
+    val element = picked.value?.let(PeriodicTable::byNumber)
     if (element == null) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
             val width = (maxWidth / PeriodicTable.COLUMNS).coerceAtLeast(CellMinWidth)
             val height = ((maxHeight - RowGap) / PeriodicTable.ROWS).coerceIn(CellMinHeight, CellMaxHeight)
             Box(Modifier.fillMaxSize().verticalScroll(down).horizontalScroll(across)) {
-                ElementTable(width, height) { mem.element = it }
+                ElementTable(width, height) { picked.value = it }
             }
         }
     } else {
-        ElementDetail(element, onBack = { mem.element = null }, onInsert, onUse)
+        ElementDetail(element, onBack = { picked.value = null }, onInsert, onUse)
     }
 }
 
