@@ -158,6 +158,10 @@ else
 fi
 
 note "typing English"
+# What this phase proves: the field takes text. `adb shell input text` injects
+# it straight into the field, so it does not go through the keyboard's layout,
+# and the keyboard's keys are drawn on a canvas rather than published as
+# accessibility nodes - which is also why the Arabic phase cannot tap them.
 # A restart with the English layout at the front, so this phase types on the
 # English keyboard rather than the Arabic one the first phase left on.
 adb shell am start -S -W -n "$HARNESS" --es mode field --es kind text --es hint "Type here" --es lang en >/dev/null || die "harness did not restart"
