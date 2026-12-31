@@ -56,3 +56,5 @@ jobs:
             sleep 5
           done
           echo "push failed"
+
+# rerun: app list at the post-fix head
