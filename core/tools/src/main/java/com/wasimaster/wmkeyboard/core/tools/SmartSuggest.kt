@@ -115,7 +115,7 @@ object SmartSuggest {
      * [NOTE_LINE] is a line from the user's notes (#1099): the rest of the
      * line whose first words were typed, or the line after one already there.
      */
-    enum class Kind { CALC, CURRENCY, UNIT, NUMBER, DATE, WEATHER, TOOL, LOOKUP, INTENT, VOCAB, CONTACT, REPEAT, SEND_LINK, SEARCH, APP, COLOUR, NOTE_LINE }
+    enum class Kind { CURRENCY, UNIT, NUMBER, DATE, WEATHER, TOOL, LOOKUP, INTENT, VOCAB, CONTACT, REPEAT, SEND_LINK, SEARCH, APP, COLOUR, NOTE_LINE }
 
     /** The kinds that only claim the space their label needs. */
     val narrowKinds: Set<Kind> =
@@ -127,7 +127,7 @@ object SmartSuggest {
      * left to hand off to, says so (#176) instead of reading on while nothing
      * happens.
      */
-    enum class Family { CALC, CURRENCY, UNITS, NUMBERS, DATES, WEATHER, LOOKUPS, TRANSLATE, GIFS, REPEATS }
+    enum class Family { CURRENCY, UNITS, NUMBERS, DATES, WEATHER, LOOKUPS, TRANSLATE, GIFS, REPEATS }
 
     /**
      * Whether [family] still raises its chip with every tool it names switched
@@ -136,7 +136,7 @@ object SmartSuggest {
      * the tool, so their detectors stay silent without it.
      */
     fun answersWithoutTool(family: Family): Boolean = when (family) {
-        Family.CALC, Family.CURRENCY, Family.UNITS, Family.NUMBERS -> true
+        Family.CURRENCY, Family.UNITS, Family.NUMBERS -> true
         Family.DATES, Family.WEATHER, Family.LOOKUPS, Family.TRANSLATE, Family.GIFS, Family.REPEATS -> false
     }
 
@@ -148,9 +148,7 @@ object SmartSuggest {
      * same tools; `SmartSuggestTest` pins the two together.
      */
     fun toolsFor(family: Family): List<List<ToolbarTool>> = when (family) {
-        // The calculator tool is gone; its chip answers in place, gated by
-        // the smart-calculator setting rather than by a tool.
-        Family.CALC, Family.NUMBERS -> emptyList()
+        Family.NUMBERS -> emptyList()
         Family.CURRENCY -> listOf(listOf(ToolbarTool.CURRENCY))
         Family.UNITS -> listOf(listOf(ToolbarTool.UNIT_CONVERT))
         Family.DATES -> listOf(listOf(ToolbarTool.CALENDAR))
@@ -240,24 +238,13 @@ object SmartSuggest {
      */
     data class OtherAnswer(val label: String, val insert: String, val replaceSpan: Int)
 
-    /** The [OtherAnswer] to [result], for a sum typed as [raw] with or without its "=" ([explicit]). */
-    private fun otherAnswer(raw: String, result: String, explicit: Boolean): OtherAnswer {
-        val typed = raw.trimStart()
-        if (explicit) return OtherAnswer(result, result, typed.length + 1)
-        // Spaced the way the sum is: "2+4=6", "2 + 4 = 6".
-        val equals = if (' ' in typed.trimEnd()) " = " else "="
-        return OtherAnswer("=$result", typed.trimEnd() + equals + result, typed.length)
-    }
-
     /** Everything [detect] needs from settings and live tool state. */
     data class Context(
         /** `#3b82f6`, `rgb(…)` and the other CSS colours → the same colour in another format (WM Chroma). */
         val colourChips: Boolean = false,
-        val calcEnabled: Boolean = true,
         val currencyEnabled: Boolean = true,
         val unitsEnabled: Boolean = true,
         val keywordsEnabled: Boolean = true,
-        val degrees: Boolean = true,
         val precision: Int = 8,
         val rates: CurrencyClient.Rates? = null,
         val currencyFrom: String = "USD",
@@ -459,12 +446,9 @@ object SmartSuggest {
         // The amount and unit patterns all need a digit (`\d`): text without
         // one cannot match them, so they are skipped, and never compiled for a
         // session of plain words.
-        // A sum also needs a √ or π to stand in for its digits (see calcHit).
         val digit = hasDecimalDigit(tail)
         if (ctx.currencyEnabled && digit) detectCurrency(tail, ctx)?.let { return it }
         if (ctx.unitsEnabled && digit) detectUnit(tail, ctx)?.let { return it }
-        if (ctx.calcEnabled && digit) detectCalcPhrase(tail, ctx)?.let { return it }
-        if (ctx.calcEnabled && (digit || '√' in tail || 'π' in tail)) detectCalc(tail, ctx, text)?.let { return it }
         if (ctx.numberChips) detectNumber(tail, ctx)?.let { return it }
         if (ctx.dateChips) detectDate(tail, ctx)?.let { return it }
         if (ctx.weatherChips) detectWeather(tail, ctx)?.let { return it }
@@ -1354,100 +1338,9 @@ object SmartSuggest {
         "L/100km" to "mpg", "km/L" to "mpg", "mpg" to "L/100km", "mpg UK" to "L/100km",
     )
 
-    // ---- arithmetic ----
 
-    private val CALC_TAIL by lazy { Regex("""(?<![\w.])([\d.,()+\-*/^%×÷−√πePpCc ]{2,40}?)(=?)$""") }
-    private const val CALC_OPERATORS = "+-*/^%×÷−√"
-    /** nPr and nCr, the only letters the strip reads as operators. */
-    private const val CHOOSE_OPS = "pPcC"
-    /** A written date: "12/04/2025", "2025-01-02", "3.4.26". */
-    private val DATE_LIKE by lazy { Regex("""^\d{1,4}([/.\-])\d{1,2}\1\d{1,4}$""") }
-    /** "12/04" — a zero-padded pair is a date, not a division. */
-    private val PADDED_PAIR by lazy { Regex("""^0\d+/\d+$|^\d+/0\d+$""") }
 
-    /**
-     * Arithmetic at the cursor. Spaces and "." are part of what a sum may be
-     * spelled with, so the leftmost run of sum-shaped characters reaching the
-     * cursor often starts inside the *previous* answer: after "12*5=60 5*5="
-     * the run is "60 5*5", which parses as nothing. Rather than guess where
-     * one sum ends and the next begins, every start the regex offers is tried
-     * left to right and the first that reads as a sum wins — so the longest
-     * genuine expression is still preferred, and a second sum on the same line
-     * is found instead of being shadowed by the first one's result.
-     */
-    private fun detectCalc(tail: String, ctx: Context, text: String = tail): SmartHit? {
-        // [tail] is the end of [text]; the link check reads [text] so it can
-        // still see a scheme the 48-character window has cut off.
-        val offset = text.length - tail.length
-        var from = 0
-        while (from <= tail.length) {
-            val match = CALC_TAIL.find(tail, from) ?: return null
-            if (!insideLink(text, offset + match.range.first)) calcHit(match, ctx)?.let { return it }
-            from = match.range.first + 1
-        }
-        return null
-    }
 
-    /**
-     * What, earlier in the same word, says the digits belong to a link or a
-     * path: a scheme, "www.", a domain followed by its path or query, or a
-     * letter before a slash. "nature.com/articles/d41586-026-03638-3" ends in
-     * a run the sum scanner reads as "026-03638-3", which is part of an
-     * address and not a subtraction.
-     */
-    private val LINK_PREFIX by lazy {
-        Regex(
-            """://|^www\.|\p{L}[\p{L}\d-]*\.\p{L}{2,}[/:?#]|\p{L}[^/\s]*/""",
-            RegexOption.IGNORE_CASE,
-        )
-    }
-
-    /** True when the word holding [start] in [text] reads as a link before it. */
-    private fun insideLink(text: String, start: Int): Boolean {
-        var wordStart = start
-        while (wordStart > 0 && !text[wordStart - 1].isWhitespace()) wordStart--
-        return wordStart < start && LINK_PREFIX.containsMatchIn(text.substring(wordStart, start))
-    }
-
-    private fun calcHit(match: MatchResult, ctx: Context): SmartHit? {
-        val explicit = match.groupValues[2] == "="
-        val raw = match.groupValues[1]
-        val expression = raw.trim()
-        // Three characters is the shortest real sum ("1+1"); a root is the
-        // one shape that says what it is in two ("√9").
-        if (expression.length < 3 && '√' !in expression) return null
-        if (!looksLikeArithmetic(expression, explicit)) return null
-
-        val value = runCatching { CalcEngine.evaluate(expression, ctx.degrees) }.getOrNull() ?: return null
-        if (value.isNaN() || value.isInfinite()) return null
-        val result = CalcEngine.format(value, ctx.precision)
-        // "5" evaluating to "5" is not an answer worth a chip.
-        if (result == expression.replace(" ", "")) return null
-
-        // The narrow tier keeps two decimals; "~" says it is a preview and
-        // the tap still inserts the full-precision answer.
-        val short = CalcEngine.format(value, 2)
-        val tiers = buildList {
-            add(ChipTier(expression, result))
-            if (short != result) add(ChipTier(expression, "~$short"))
-        }
-
-        return SmartHit(
-            kind = Kind.CALC,
-            query = expression,
-            result = result,
-            insert = result,
-            // A typed "=" is the user asking for the answer to follow it,
-            // so the chip appends instead of swallowing what they wrote.
-            // Otherwise the span covers the expression *as typed* — leading
-            // whitespace is not part of it, trailing whitespace is, or
-            // "12*4 " would delete four characters ending in the space and
-            // leave the 1 behind.
-            replaceSpan = if (explicit) 0 else raw.trimStart().length,
-            tiers = tiers,
-            other = otherAnswer(raw, result, explicit),
-        )
-    }
 
     // ---- plain numbers ----
 
@@ -1553,143 +1446,9 @@ object SmartSuggest {
         )
     }
 
-    /**
-     * Filters the many number-and-punctuation runs that are not sums.
-     * A trailing "=" is taken as the user explicitly asking, and skips the
-     * ambiguity checks below.
-     */
-    private fun looksLikeArithmetic(expression: String, explicit: Boolean): Boolean {
-        val compact = expression.replace(" ", "")
-        if (compact.isEmpty()) return false
-        if (!compact.last().let { it.isDigit() || it == ')' || it == '%' || it == 'π' || it == 'e' }) {
-            return false
-        }
-        if (!compact.first().let { it.isDigit() || it == '(' || it == '-' || it == '√' || it == 'π' }) {
-            return false
-        }
-        // nPr and nCr only count glued between two digits — "5p3". Spread
-        // out ("page 5 c 2") or up against anything else it is prose that
-        // happens to hold a number, so the whole reading is dropped.
-        if (expression.any { it in CHOOSE_OPS }) {
-            val glued = expression.indices.filter { expression[it] in CHOOSE_OPS }.all { index ->
-                index > 0 && expression[index - 1].isDigit() &&
-                    expression.getOrNull(index + 1)?.isDigit() == true
-            }
-            if (!glued) return false
-        }
 
-        // A sign at the very front is part of the number, not a sum — but a
-        // leading root is the whole point of "√9".
-        val operators = compact.filterIndexed { index, c ->
-            c in CHOOSE_OPS || c in CALC_OPERATORS && (index > 0 || c == '√')
-        }
-        if (operators.isEmpty()) return false
-        if (compact.count { it.isDigit() } < 2 && '√' !in compact && 'π' !in compact) return false
-        if (explicit) return true
 
-        // "100%" is how people write a percentage, not a request to divide
-        // it by a hundred. Infix "%" still counts, as does "50%+10".
-        if (operators == "%" && compact.endsWith("%")) return false
 
-        // A whole date is never a sum, and neither is the zero-padded half of
-        // one: "12/04" is December. A plain "1/2" is a half, though, so an
-        // unpadded pair earns its chip.
-        if (DATE_LIKE.matches(compact)) return false
-        if (PADDED_PAIR.matches(compact)) return false
-
-        // "555-1234" is a phone number, "2024-25" a season and "2024-07" a
-        // month, far more often than subtractions. A lone dash between plain
-        // integers is a sum only when neither side is that shape — "12-4" is.
-        if (operators == "-") {
-            val parts = compact.split('-')
-            if (parts.size == 2 && parts.all { it.isNotEmpty() && it.all(Char::isDigit) } &&
-                parts.any { it.length >= 4 || it.length > 1 && it[0] == '0' }
-            ) {
-                return false
-            }
-        }
-        return true
-    }
-
-    // ---- spoken arithmetic ----
-
-    /** "15% of 200", "15% tip on 4500" — a share of an amount. */
-    private val PERCENT_OF by lazy {
-        Regex(
-            """(?<![\w.,])($NUM)\s?%\s(?:tip\s)?(?:of|on)\s($NUM)$""",
-            RegexOption.IGNORE_CASE,
-        )
-    }
-
-    /** "20% off 1500" — the amount after the discount. */
-    private val PERCENT_OFF by lazy {
-        Regex(
-            """(?<![\w.,])($NUM)\s?%\soff\s(?:of\s)?($NUM)$""",
-            RegexOption.IGNORE_CASE,
-        )
-    }
-
-    /** "split 4500 between 3", "split 4500 3 ways", "4500 split 3 ways". */
-    private val SPLIT_LEAD by lazy {
-        Regex(
-            """(?<![\p{L}])split\s($NUM)\s(?:(?:between|among|by)\s)?($NUM)(?:\s?(?:ways|people|persons|friends))?$""",
-            RegexOption.IGNORE_CASE,
-        )
-    }
-    private val SPLIT_TRAIL by lazy {
-        Regex(
-            """(?<![\w.,])($NUM)\ssplit\s(?:(?:between|among|by)\s)?($NUM)(?:\s?(?:ways|people|persons|friends))?$""",
-            RegexOption.IGNORE_CASE,
-        )
-    }
-
-    /**
-     * The arithmetic people write as prose rather than as a sum: percentages
-     * of an amount, discounts, and bills split between friends. Same chip as
-     * [detectCalc]; only the trigger's spelling differs, so the calculator
-     * still opens with an equivalent expression.
-     */
-    private fun detectCalcPhrase(tail: String, ctx: Context): SmartHit? {
-        data class Phrase(val expression: String, val value: Double, val span: Int)
-
-        val hit = run {
-            PERCENT_OF.find(tail)?.let { m ->
-                val p = parseNumber(m.groupValues[1]) ?: return@run null
-                val base = parseNumber(m.groupValues[2]) ?: return@run null
-                return@run Phrase("${digits(p)}/100*${digits(base)}", p / 100 * base, m.value.length)
-            }
-            PERCENT_OFF.find(tail)?.let { m ->
-                val p = parseNumber(m.groupValues[1]) ?: return@run null
-                val base = parseNumber(m.groupValues[2]) ?: return@run null
-                return@run Phrase(
-                    "${digits(base)}-${digits(p)}/100*${digits(base)}",
-                    base - p / 100 * base,
-                    m.value.length,
-                )
-            }
-            val split = SPLIT_LEAD.find(tail) ?: SPLIT_TRAIL.find(tail) ?: return@run null
-            val total = parseNumber(split.groupValues[1]) ?: return@run null
-            val parts = parseNumber(split.groupValues[2]) ?: return@run null
-            if (parts == 0.0) return@run null
-            Phrase("${digits(total)}/${digits(parts)}", total / parts, split.value.length)
-        } ?: return null
-
-        if (hit.value.isNaN() || hit.value.isInfinite()) return null
-        val result = CalcEngine.format(hit.value, ctx.precision)
-        val query = tail.takeLast(hit.span)
-        val short = CalcEngine.format(hit.value, 2)
-        return SmartHit(
-            kind = Kind.CALC,
-            query = query,
-            result = result,
-            insert = result,
-            replaceSpan = hit.span,
-            tiers = buildList {
-                add(ChipTier(query, result))
-                if (short != result) add(ChipTier(query, "~$short"))
-            },
-        )
-    }
 
     /** A parsed amount back as plain digits for a calculator expression. */
     private fun digits(value: Double): String = CalcEngine.format(value, 8)
