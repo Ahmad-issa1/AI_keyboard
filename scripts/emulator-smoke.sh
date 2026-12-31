@@ -105,9 +105,13 @@ if [ "$(adb shell settings get secure default_input_method | tr -d '\r')" != "$I
 fi
 adb shell settings put secure show_ime_with_hard_keyboard 1 >/dev/null
 
-note "opening the harness"
-adb shell am start -W -n "$HARNESS" --es mode field --es kind text --es hint "Type here" >/dev/null || die "harness did not start"
-sleep 4
+note "opening the harness, Arabic first"
+# The keyboard opens on the first enabled layout, and the harness puts a
+# language's first layout at the front when it is started with the "lang"
+# extra, so this phase types on the Arabic layout without hunting for a
+# language key. Switching language on screen is not what this checks.
+adb shell am start -W -n "$HARNESS" --es mode field --es kind text --es hint "Type here" --es lang ar >/dev/null || die "harness did not start"
+sleep 6
 dump 01-open
 shot 01-open
 
@@ -118,47 +122,7 @@ shot 02-keyboard
 adb shell dumpsys input_method > "$OUT/input_method.txt" 2>/dev/null || true
 grep -q "$PKG" "$OUT/input_method.txt" || die "the keyboard is not the active input method"
 
-note "typing English"
-adb shell input text "Hello%sworld%sfrom%sthe%semulator"
-sleep 2
-dump 03-english
-shot 03-english
-english=$(field_text 03-english)
-note "field now: $english"
-case "$english" in
-    *Hello*world*) note "English landed" ;;
-    *) die "English did not reach the field (got: $english)" ;;
-esac
-
-# Arabic: the layout's language key is the app's own, so find it by what it
-# announces rather than by where it sits.
-note "looking for the language key"
-dump 04-language-key
-key=$(python3 - "$OUT/04-language-key.xml" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-try:
-    root = ET.parse(sys.argv[1]).getroot()
-except Exception:
-    raise SystemExit
-for node in root.iter("node"):
-    label = (node.get("content-desc") or "") + " " + (node.get("text") or "")
-    if re.search(r"language|globe|Ø¹Ø±Ø¨Ù|Arabic", label, re.I):
-        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
-        if m:
-            x1, y1, x2, y2 = map(int, m.groups())
-            print((x1 + x2) // 2, (y1 + y2) // 2)
-            break
-PY
-)
-if [ -z "$key" ]; then
-    echo "::warning::no language key on the keyboard, so Arabic was not typed"
-else
-    note "switching language at $key"
-    adb shell input tap $key
-    sleep 2
-    dump 05-arabic-layout
-    shot 05-arabic-layout
-    letters=$(python3 - "$OUT/05-arabic-layout.xml" <<'PY'
+letters=$(python3 - "$OUT/02-keyboard.xml" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 try:
     root = ET.parse(sys.argv[1]).getroot()
@@ -173,27 +137,45 @@ for node in root.iter("node"):
             print(label, (x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
-    if [ -z "$letters" ]; then
-        echo "::warning::the Arabic layout has no keys the dump can name, so Arabic was not typed"
+if [ -z "$letters" ]; then
+    echo "::warning::the Arabic layout has no keys the dump can name, so Arabic was not typed"
+else
+    note "tapping Arabic keys"
+    echo "$letters" | head -5 | while read -r letter x y; do
+        adb shell input tap "$x" "$y"
+        sleep 0.4
+    done
+    sleep 1
+    dump 03-arabic-typed
+    shot 03-arabic-typed
+    arabic=$(field_text 03-arabic-typed)
+    note "field now: $arabic"
+    if printf '%s' "$arabic" | grep -qP '[\x{0621}-\x{064A}]'; then
+        note "Arabic landed"
     else
-        note "tapping Arabic keys"
-        echo "$letters" | head -5 | while read -r letter x y; do
-            note "key $letter"
-            adb shell input tap "$x" "$y"
-            sleep 0.4
-        done
-        sleep 1
-        dump 06-arabic-typed
-        shot 06-arabic-typed
-        arabic=$(field_text 06-arabic-typed)
-        note "field now: $arabic"
-        if printf '%s' "$arabic" | grep -qP '[\x{0621}-\x{064A}]'; then
-            note "Arabic landed"
-        else
-            echo "::warning::no Arabic letters reached the field"
-        fi
+        echo "::warning::no Arabic letters reached the field"
     fi
 fi
+
+note "typing English"
+# A restart with the English layout at the front, so this phase types on the
+# English keyboard rather than the Arabic one the first phase left on.
+adb shell am start -S -W -n "$HARNESS" --es mode field --es kind text --es hint "Type here" --es lang en >/dev/null || die "harness did not restart"
+sleep 5
+dump 04-open
+shot 04-open
+tap_field 04-open || die "no text field on screen after restart"
+sleep 2
+adb shell input text "Hello%sworld%sfrom%sthe%semulator"
+sleep 2
+dump 05-english
+shot 05-english
+english=$(field_text 05-english)
+note "field now: $english"
+case "$english" in
+    *Hello*world*) note "English landed" ;;
+    *) die "English did not reach the field (got: $english)" ;;
+esac
 
 note "done, artifacts in $OUT"
 ls -la "$OUT"
