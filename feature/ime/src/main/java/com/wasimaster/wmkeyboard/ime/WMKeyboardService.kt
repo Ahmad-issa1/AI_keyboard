@@ -10309,7 +10309,7 @@ open class WMKeyboardService : InputMethodService() {
                     if (!showing) screenTranslationApp = null
                 }
 
-                override fun stoodIn(byDevice: Boolean) = noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, byDevice)
+                override fun stoodIn(byDevice: Boolean) = Unit
 
                 override fun copy(text: String) {
                     KeyboardClipboard.copy(this@WMKeyboardService, text)
@@ -12143,7 +12143,6 @@ open class WMKeyboardService : InputMethodService() {
             !interactiveVoice()
         // asr4all's words wait in the field while its last moment decodes.
         val asr4allFinishing = voiceStatus == VoiceStatus.TRANSCRIBING && asr4allComposed
-        if ((partialInField || asr4allFinishing) && cursorOutsideCandidates) cancelVoice()
         // The caret right behind a letter of the word being composed: no caps
         // mode asks for a capital there (TextUtils.getCapsMode answers 0 for a
         // letter before the caret, sentence and word modes alike), so the shift
@@ -12866,7 +12865,6 @@ open class WMKeyboardService : InputMethodService() {
         // The keyboard is going away mid-dictation: release the mic (the
         // privacy indicator must never outlive the keyboard) and keep the
         // partial that was already on screen.
-        cancelVoice()
         // The language the field asked for dies with the field; leaving it
         // set would apply an ASCII lock or a locale hint to whatever the
         // user types in next.
@@ -12928,7 +12926,6 @@ open class WMKeyboardService : InputMethodService() {
         hideGrace.cancel()
         com.wasimaster.wmkeyboard.ime.files.FilePicks.panel = null
         com.wasimaster.wmkeyboard.ime.files.FilePicks.panelReady = { false }
-        holdMediaFocus(false)
         // The controls promise a keyboard to come back to; without one running
         // they are three buttons that do nothing.
         KeyboardControls.host = null
@@ -13416,7 +13413,7 @@ open class WMKeyboardService : InputMethodService() {
         StrongDenoise.release()
         // Smart Turn's model; the next pause opens it again.
         SmartTurn.release()
-        if (latinXlitDelegate.isInitialized() && !voiceActive()) latinXlit.release()
+        if (latinXlitDelegate.isInitialized()) latinXlit.release()
     }
 
     /** Whether a transcriber [releaseVoiceModels] frees is loaded. Only reads flags the engines keep. */
@@ -41054,8 +41051,7 @@ open class WMKeyboardService : InputMethodService() {
             // Opening the tool is the intent to speak: listen right away.
             startVoice()
         } else {
-            cancelVoice()
-        }
+            }
         syncMediaTracking()
         syncKdeConnect()
         syncHomeAssistant()
@@ -47478,7 +47474,6 @@ open class WMKeyboardService : InputMethodService() {
             // A superseded or cancelled run never gets past here, so it is
             // never recorded either.
             if (seq != aiRunSeq) return@launch
-            if (localStandIn && (fellBack || result.isSuccess)) noteOfflineFallback(OFFLINE_FALLBACK_AI, fellBack)
             // What the model looked up stays over the finished answer.
             val toolUses = aiToolsOf(_uiState.value.ai)
             val next = result.fold(
@@ -51073,7 +51068,6 @@ open class WMKeyboardService : InputMethodService() {
         // notice can be put up from here.
         if (standIn && !networkWatcher.state.value.online) {
             val local = translateOnDevice(state, source, target, sourceLang)
-            if (local is OfflineTranslateResult.Success) noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, true)
             return offlineTranslateUi(source, local, standIn = true)
         }
         val online = translateOnline(state.settings, source, target, sourceLang)
@@ -51081,11 +51075,9 @@ open class WMKeyboardService : InputMethodService() {
         if (standIn && failure != null && ToolHttp.isUnreachable(failure)) {
             val local = translateOnDevice(state, source, target, sourceLang)
             if (local is OfflineTranslateResult.Success) {
-                noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, true)
                 return offlineTranslateUi(source, local, standIn = true)
             }
         } else if (standIn && online.isSuccess) {
-            noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, false)
         }
         return onlineTranslateUi(source, online)
     }
