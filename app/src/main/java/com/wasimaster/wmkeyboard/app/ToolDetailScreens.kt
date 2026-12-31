@@ -4190,7 +4190,6 @@ internal fun ToolDetailSettings(
             }
         }
         ToolbarTool.TEXT_REPEAT -> TextRepeatToolSettings(repository, settings)
-        ToolbarTool.READ_BACK -> ReadBackToolSettings(settings)
         ToolbarTool.TYPING_TEST -> TypingTestToolSettings(repository, settings)
         ToolbarTool.SPEED_TEST -> SpeedTestToolSettings(repository, settings)
         ToolbarTool.REMOTE -> RemoteToolSettings()
