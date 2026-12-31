@@ -56,7 +56,7 @@ class TabletExpansionCorpusTest {
 
     @Test
     fun `the corpus is the whole shipped set`() {
-        assertEquals("built-ins plus hand-authored assets", 56 + 1_256, handAuthored.size)
+        assertEquals("built-ins plus hand-authored assets", 56 + 1_255, handAuthored.size)
         assertTrue(
             "converted Keyman grids are missing from the corpus",
             corpus.size - handAuthored.size > 800,
@@ -126,7 +126,7 @@ class TabletExpansionCorpusTest {
                 "pt_thumbkey", "ru_messagease", "ru_thumbkey", "sk_thumbkey", "sr_latn_en_de_thumbkey", "sr_latn_thumbkey",
                 "sr_thumbkey", "sv_messagease", "sv_scandinavian_messagease", "sv_thumbkey", "th_thumbkey", "tok_thumbkey",
                 "tr_thumbkey", "uk_be_ru_thumbkey", "uk_thumbkey", "vi_thumbkey",
-                "ipa", "music", "nqo_nko",
+                "ipa", "nqo_nko",
                 "zh_cangjie", "zh_cangjie_quick", "zh_pinyin_t9", "zh_wubi", "zh_zhuyin",
                 // Pinyin's shift slot is the '词 syllable separator (#580,
                 // 1969f7090): letters are typed lower case, so no shift to mirror.
