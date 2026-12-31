@@ -1,12 +1,9 @@
-module app on voice-removal: 323 failing
+module app on voice-removal: 320 failing
 com.wasimaster.wmkeyboard.app.AddonDeepLinkTest > a signal pack link opens that pack's preview
 com.wasimaster.wmkeyboard.app.BarRowListTest > a reorder of the filtered list keeps the hidden row where it was
 com.wasimaster.wmkeyboard.app.BarRowListTest > sticker row is listed only while stickers are offered as you type
 com.wasimaster.wmkeyboard.app.BarRowListTest > tools row is listed only when the tools have a row of their own
-com.wasimaster.wmkeyboard.app.ExtensionsTest > every route a bundle owns is an addressable screen
 com.wasimaster.wmkeyboard.app.FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone
-com.wasimaster.wmkeyboard.app.SettingsDeepLinkTest > every destination is either addressable or excluded on purpose
-com.wasimaster.wmkeyboard.app.SettingsRoutesTest > every icon and colour is for a real destination
 com.wasimaster.wmkeyboard.app.SettingsRoutesTest > every resources screen link opens a real screen
 com.wasimaster.wmkeyboard.app.SettingsSearchIndexTest > every string the index names is drawn by a settings screen
 com.wasimaster.wmkeyboard.app.SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries
@@ -326,10 +323,7 @@ AddonDeepLinkTest > a signal pack link opens that pack's preview FAILED
 BarRowListTest > sticker row is listed only while stickers are offered as you type FAILED
 BarRowListTest > tools row is listed only when the tools have a row of their own FAILED
 BarRowListTest > a reorder of the filtered list keeps the hidden row where it was FAILED
-ExtensionsTest > every route a bundle owns is an addressable screen FAILED
 FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone FAILED
-SettingsDeepLinkTest > every destination is either addressable or excluded on purpose FAILED
-SettingsRoutesTest > every icon and colour is for a real destination FAILED
 SettingsRoutesTest > every resources screen link opens a real screen FAILED
 SettingsSearchIndexTest > every string the index names is drawn by a settings screen FAILED
 SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries FAILED
@@ -402,3 +396,6 @@ NoteHighlightsTest > a relative day with a time reads against the anchor FAILED
 NoteHighlightsTest > a Bengali deadline with Bengali digits and month reads as the same date FAILED
 NoteRemindersTest > a plain date with a time still ahead is a plan, offered at that time (#1540) FAILED
 NoteStudyCardsTest > a deck is the user's own English list, named after the note FAILED
+DateTimesIcuTest > a German note's deadline, with its time FAILED
+DateTimesIcuTest > a selection in the locale's language or the text's script FAILED
+DateTimesIcuTest > a Bengali note's next-day word, on an English phone FAILED
