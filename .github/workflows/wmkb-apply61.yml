@@ -1,0 +1,42 @@
+name: wmkb-apply61
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply61.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIAC++NmsC/+2WX0/bMBDA+9xPYeW1TdwCa7cJUCuotEoDTRSeq4vjNqaJHdlOC0J899lpgSZNYUMCTZp/L0l8f3znO9vJQJM4iNhs1vgwOobe0VHxNFSfh4fd/tP7Zrzf7xw0UKfxCeRKgzRTNv5PfN9HgCHLsJIEp8A4HvJIChZdAGczqnRwlybNVquFwrfVBgPkH3R63Xb3G2oVLz00GDTRNseYcU259mcs0VSeNrckQDRbMn3vQ8JAbYvKkqa/7RHWkXznkNITj4g0WIFiKSjjPlilC3ofCpBRoIVIgoubyfhsOj736n1QDmFCoxNvBomi+5TuMiG11dIy36fEiOAn3iBlWQoZZmRqp5+aJZymuTKfLNpjmEBIE2OptGR8jllK16ZvmEmR82j83knNJphTPdys8muraJwF18brJDZrQPJnG++07Pm4UuaS8LmmglfKt/kK1tbBWie4GI4vPYTrvBDQdC7k/et+nrSCn8Oby7Mfo6tdbzuN6e9vTH9fY6J3N+bk12h0Pr0eTa69ei/V1kR/0prNmg1+C0vAJhr8Eg1+iabQnVCtTfOpK5FrqoKFrjsB3uXHHhHdbqfdRy37KJ8PHk3FLTMeVkJGymtvScIEyCJhSpdGEwqS04gIKWnRKdbouThe0fQmjrKrBHJOYipN6KGoFxkbu3/LQmLuCpFOw1zrtajIpfe1yKXXr+ayFARCHEqxMtVq7whsivghM1mNo0f8YD8fy9Mlgix208GxWQTTySXdWKQUlDIS4BqbJmaa0XL0XOi6EUwjpvGDfR8XAazP8C82qYPOYTWpBQhbopKfzRieAanM8CTRMC8XZikYoZVsWVb0Tf1obdYvUhKzosgNx9+RUqVgTj90jjf+/4xw5//P/hK6/79P4FyKDOmYouJsQfYmQsVNZm+UQhBRiJDanONIFge522cOh8PhcDgcDofD4XA4HA6Hw+FwOBwOx7/IbxHvqfMAKAAA" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
