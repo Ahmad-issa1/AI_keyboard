@@ -15,7 +15,6 @@ import com.wasimaster.wmkeyboard.core.tools.TranscriptionClient
 import com.wasimaster.wmkeyboard.core.grammar.GrammarProviders
 import com.wasimaster.wmkeyboard.core.grammar.LanguageToolClient
 import com.wasimaster.wmkeyboard.core.imagegen.OnlineImageGen
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperMel
 import com.wasimaster.wmkeyboard.core.providers.ProviderTool
 import com.wasimaster.wmkeyboard.core.providers.ProviderType
 import com.wasimaster.wmkeyboard.core.providers.ProviderTypes
@@ -110,7 +109,7 @@ internal object ProviderProbes {
                         }.orEmpty()
                     }
                     GeminiTranscribe.transcribe(
-                        asked, credential.model, FloatArray(WhisperMel.SAMPLE_RATE), GeminiTranscribe.Request(),
+                        asked, credential.model, FloatArray(16_000), GeminiTranscribe.Request(),
                     )
                 }
             }
@@ -222,7 +221,7 @@ internal object ProviderProbes {
                 {
                     TranscriptionClient.transcribe(
                         credential.url, key, credential.model, null,
-                        FloatArray(WhisperMel.SAMPLE_RATE),
+                        FloatArray(16_000),
                         path = credential.extra[CredentialSpec.PATH].orEmpty(),
                     )
                 }

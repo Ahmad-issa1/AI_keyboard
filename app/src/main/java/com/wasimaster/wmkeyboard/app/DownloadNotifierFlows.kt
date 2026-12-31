@@ -15,7 +15,6 @@ import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
 import com.wasimaster.wmkeyboard.core.notify.DownloadProgress
 import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaryDownloads
 import com.wasimaster.wmkeyboard.core.vocab.VocabDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperDownloadManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -81,23 +80,6 @@ internal object DownloadProgressFlows {
                 // shade has nothing to add.
                 is CjkDictDownloadManager.DownloadStatus.Paused,
                 CjkDictDownloadManager.DownloadStatus.NotDownloaded,
-                null,
-                -> DownloadProgress.Gone
-            }
-        }
-
-    fun whisper(context: Context, id: String): Flow<DownloadProgress> =
-        WhisperDownloadManager.states.map { states ->
-            when (val status = states[id]) {
-                is WhisperDownloadManager.DownloadStatus.Downloading ->
-                    DownloadProgress.Running(status.bytes, status.total)
-                WhisperDownloadManager.DownloadStatus.Downloaded -> DownloadProgress.Done
-                is WhisperDownloadManager.DownloadStatus.Failed ->
-                    DownloadProgress.Failed(context.reason(status.messageRes, status.messageArg))
-                // Paused is resumable and the user paused it: the shade has
-                // nothing to add, exactly as for a paused dictionary pack.
-                is WhisperDownloadManager.DownloadStatus.Paused,
-                WhisperDownloadManager.DownloadStatus.NotDownloaded,
                 null,
                 -> DownloadProgress.Gone
             }
