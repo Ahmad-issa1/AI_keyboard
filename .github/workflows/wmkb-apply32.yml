@@ -1,0 +1,42 @@
+name: wmkb-apply32
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply32.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIAA1HNmsC/+2W32/TMBDH+9y/4igPbP0RN1tZpPJDlXhkSEhD8ID2cEsujVliR7bbsv8e20k7qTyAEBsg7vOQOInvzvdV7uwWXV4lhSzLwYMx91wsFvHuOb6n52fn+3H/PrvIng9gPngENtah8SEH/yez2QxQlIRuY0jIhoQ1uWhQKvEFtyhy3YgdWtmgdWTErrmluxuNpohz3/YPVw4dJbduOJlM4Ob3uVutYJYu0rNpmsIkDi5gtRpCQIzH8KEiqFGtN7gmkAV8JrWWit5UWuZkrwENQalNAmPRGW2xhm7OZW+2hCtnpFrDKxiNpgfXw1kcjeFThQ6cj9OiovqZ7c0hr2QLuizJ2BBiH3rv9noKu4qUt0R38BVtpAW7k77qqACtlr0/C6gKKPRO1RoL/6nRBdU22oMls/X5uWTvSXSD+2z6jJdwKa176VVO7lVO7lVOcm0o2Ya5ycdw7exe++Spad1dsD45nXbegwrQrzwIrbChqMTGrwfWuO2enEFlcyNbJ7Xqlvq9GrDWZA/enJ6CrXyuIBW0NebklYTRVbQdeVWi46hWUKWVtVfi5Gm6yLLTF91KD76iytJBhRaUVpQMB8zP438y8rXmvro/1v/naZod9/9skXH/fwx+tVVvpGg2VubiXbi+D70xNGwuqH+Mhqz1DfpBY/y4/ufH9X8+X3D9PwaGSsydNifxUHD6ZAmF0W3cf7stfJbHIwKUkuoibsfhW0Hojyih9LtzERc+wzAMwzAMwzAMwzAMwzAMwzAMw/wFfAPondNBACgAAA==" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
