@@ -1,0 +1,52 @@
+gradle exit: 1
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2094:32 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2097:46 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2407:59 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2407:59 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2407:59 Inapplicable candidate(s): fun <K, V> mapOf(vararg pairs: Pair<K, V>): Map<K, V>
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2445:21 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2445:30 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2445:30 Cannot infer type for type parameter 'B'. Specify it explicitly.
+--- error count:
+8
+--- tail:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2445:21 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2445:30 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2445:30 Cannot infer type for type parameter 'B'. Specify it explicitly.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/speedtest/CloudflareMeta.kt:26:64 Condition is always 'false'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/yomichan/YomichanImport.kt:93:29 Initializer is redundant.
+
+> Task :core:tools:compileReleaseKotlin FAILED
+
+> Task :core:language:compileReleaseKotlin
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/layout/LayoutRepair.kt:662:42 Cast is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/layout/json/LayoutJsonLookup.kt:83:47 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/transliteration/PhoneticIndex.kt:114:58 Java type mismatch: inferred type is 'Int?', but 'Int' was expected.
+
+[Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:tools:compileReleaseKotlin' (registered by plugin 'com.android.internal.library').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'MUSIC_ID'.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggest.kt:2094
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 4m 49s
+508 actionable tasks: 436 executed, 72 from cache
+Configuration cache entry stored.
