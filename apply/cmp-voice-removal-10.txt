@@ -1,0 +1,115 @@
+module core:content on voice-removal: 56 failing
+com.wasimaster.wmkeyboard.core.media.gallery.AlbumOrderTest > a folder's date is the newest change to anything listed in it
+com.wasimaster.wmkeyboard.core.media.gallery.AlbumOrderTest > an album without a date comes last by date
+com.wasimaster.wmkeyboard.core.media.gallery.AlbumOrderTest > names sort by the language's own alphabet, whatever their case
+com.wasimaster.wmkeyboard.core.media.gallery.AlbumOrderTest > sorting moves folders and Immich albums, each in their own part of the list
+com.wasimaster.wmkeyboard.core.media.gallery.AlbumOrderTest > the default order is the list's own
+com.wasimaster.wmkeyboard.core.media.gallery.AlbumOrderTest > the order is the same whichever order the albums come in
+com.wasimaster.wmkeyboard.core.media.gallery.AlbumOrderTest > the search goes by the names on screen and keeps the order
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > a letter matches itself however it is stored
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > a name that matches passes every pattern
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > a pattern leaves open what SQLite would compare differently
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > case is ignored outside ASCII too
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > every word has to be in the name, in any order and either case
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > only the listed ASCII characters are folded to from outside ASCII
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > the four letters i are one, whatever the language
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > the patterns join a query as arguments, after its own
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > the wildcards and the escape stand for themselves in a pattern
+com.wasimaster.wmkeyboard.core.media.gallery.NameMatchTest > words are told apart by any script's space
+com.wasimaster.wmkeyboard.core.stickers.dynamic.ArtLibraryTest > aBrokenFileKeepsWhatCameBeforeTheBreak
+com.wasimaster.wmkeyboard.core.stickers.dynamic.ArtLibraryTest > aDrawingWithoutItsBoxIsNotOne
+com.wasimaster.wmkeyboard.core.stickers.dynamic.ArtLibraryTest > everyDrawingReadsAsTheWholeFileParsedDid
+com.wasimaster.wmkeyboard.core.stickers.dynamic.ArtLibraryTest > spansSkipPunctuationInsideStrings
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > commonMessagesFindSeveralTemplatesByMeaning
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > everyDrawingAScenesNamesIsInTheLibrary
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > everyPhraseParsesAndFitsItsOwnTemplate
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > everySceneCompilesToWhatTheManifestSays
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > everyTemplateHasAMainSlotItsSampleFits
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > memesSplitAMessageOverTheirSlots
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > stillsOnlyEnterAndLoopsCloseOnThemselves
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > theArtLibraryIsWellFormed
+com.wasimaster.wmkeyboard.core.stickers.dynamic.BuiltinPackTest > theManifestLoadsWithEveryTemplate
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > aFontOverrideIsAddedToTheFontsList
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > aLineRulesFontBoundsWin
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > aManifestRoundTrips
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > aPhraseInsideTheMessageMatches
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > aPlainLottieGetsASlotPerTextLayer
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > aSceneCompilesToAReadableTemplate
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > bengaliAndEmojiNeedPlatformShaping
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > conceptMisspellingsFoldIntoOne
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > disabledAndLimitedAreRespected
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > downscaleOnlyNeverGrows
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > emojiAndWordsFindConcepts
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > favouritesLeadTheirTier
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > fillingForLottieFitsAndCasesTheText
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > fillingForTheExactEngineOnlyReplacesWords
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > fontsXmlMapsFamiliesToFiles
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > motionBecomesKeyframes
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > normalizingDropsEmojiAndApostrophes
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > oneLineTakesTheWholeText
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > ourFeedIndexResolvesRelativeLinks
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > phrasesComeBeforeGenericTemplates
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > propsReadTheMessyKeysTemplatesShip
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > scaleToFitGrowsShortText
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > splitHonoursEachLinesCharacterRange
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > splitPrefersEvenLines
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > templatesTheMessageDoesNotFitAreLeftOut
+com.wasimaster.wmkeyboard.core.stickers.dynamic.DynStickerCoreTest > theOtherManifestShapeIsAssembledIntoOnePack
+AlbumOrderTest > sorting moves folders and Immich albums, each in their own part of the list FAILED
+AlbumOrderTest > the search goes by the names on screen and keeps the order FAILED
+AlbumOrderTest > the order is the same whichever order the albums come in FAILED
+AlbumOrderTest > names sort by the language's own alphabet, whatever their case FAILED
+AlbumOrderTest > an album without a date comes last by date FAILED
+AlbumOrderTest > the default order is the list's own FAILED
+AlbumOrderTest > a folder's date is the newest change to anything listed in it FAILED
+NameMatchTest > case is ignored outside ASCII too FAILED
+NameMatchTest > only the listed ASCII characters are folded to from outside ASCII FAILED
+NameMatchTest > the wildcards and the escape stand for themselves in a pattern FAILED
+NameMatchTest > every word has to be in the name, in any order and either case FAILED
+NameMatchTest > a pattern leaves open what SQLite would compare differently FAILED
+NameMatchTest > a name that matches passes every pattern FAILED
+NameMatchTest > words are told apart by any script's space FAILED
+NameMatchTest > a letter matches itself however it is stored FAILED
+NameMatchTest > the patterns join a query as arguments, after its own FAILED
+NameMatchTest > the four letters i are one, whatever the language FAILED
+ArtLibraryTest > aBrokenFileKeepsWhatCameBeforeTheBreak FAILED
+ArtLibraryTest > spansSkipPunctuationInsideStrings FAILED
+ArtLibraryTest > everyDrawingReadsAsTheWholeFileParsedDid FAILED
+ArtLibraryTest > aDrawingWithoutItsBoxIsNotOne FAILED
+BuiltinPackTest > theManifestLoadsWithEveryTemplate FAILED
+BuiltinPackTest > everyPhraseParsesAndFitsItsOwnTemplate FAILED
+BuiltinPackTest > commonMessagesFindSeveralTemplatesByMeaning FAILED
+BuiltinPackTest > everyTemplateHasAMainSlotItsSampleFits FAILED
+BuiltinPackTest > memesSplitAMessageOverTheirSlots FAILED
+BuiltinPackTest > theArtLibraryIsWellFormed FAILED
+BuiltinPackTest > everyDrawingAScenesNamesIsInTheLibrary FAILED
+BuiltinPackTest > stillsOnlyEnterAndLoopsCloseOnThemselves FAILED
+BuiltinPackTest > everySceneCompilesToWhatTheManifestSays FAILED
+DynStickerCoreTest > downscaleOnlyNeverGrows FAILED
+DynStickerCoreTest > theOtherManifestShapeIsAssembledIntoOnePack FAILED
+DynStickerCoreTest > normalizingDropsEmojiAndApostrophes FAILED
+DynStickerCoreTest > favouritesLeadTheirTier FAILED
+DynStickerCoreTest > aFontOverrideIsAddedToTheFontsList FAILED
+DynStickerCoreTest > scaleToFitGrowsShortText FAILED
+DynStickerCoreTest > ourFeedIndexResolvesRelativeLinks FAILED
+DynStickerCoreTest > aManifestRoundTrips FAILED
+DynStickerCoreTest > templatesTheMessageDoesNotFitAreLeftOut FAILED
+DynStickerCoreTest > emojiAndWordsFindConcepts FAILED
+DynStickerCoreTest > fillingForTheExactEngineOnlyReplacesWords FAILED
+DynStickerCoreTest > splitPrefersEvenLines FAILED
+DynStickerCoreTest > phrasesComeBeforeGenericTemplates FAILED
+DynStickerCoreTest > splitHonoursEachLinesCharacterRange FAILED
+DynStickerCoreTest > motionBecomesKeyframes FAILED
+DynStickerCoreTest > aPlainLottieGetsASlotPerTextLayer FAILED
+DynStickerCoreTest > aLineRulesFontBoundsWin FAILED
+DynStickerCoreTest > disabledAndLimitedAreRespected FAILED
+DynStickerCoreTest > bengaliAndEmojiNeedPlatformShaping FAILED
+DynStickerCoreTest > aPhraseInsideTheMessageMatches FAILED
+DynStickerCoreTest > oneLineTakesTheWholeText FAILED
+DynStickerCoreTest > aSceneCompilesToAReadableTemplate FAILED
+DynStickerCoreTest > fontsXmlMapsFamiliesToFiles FAILED
+DynStickerCoreTest > fillingForLottieFitsAndCasesTheText FAILED
+DynStickerCoreTest > conceptMisspellingsFoldIntoOne FAILED
+DynStickerCoreTest > propsReadTheMessyKeysTemplatesShip FAILED
+> Task :core:content:testDebugUnitTest FAILED
+BUILD FAILED in 3m 23s

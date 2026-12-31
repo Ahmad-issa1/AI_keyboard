@@ -1,0 +1,26 @@
+module core:tools on voice-removal: 0 failing
+> Task :core:tools:compileDebugUnitTestKotlin FAILED
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationsTest.kt:82:25 Unresolved reference 'PronunciationStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationsTest.kt:92:34 Unresolved reference 'PronunciationStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationsTest.kt:92:60 Unresolved reference 'PronunciationStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:18:19 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:21:41 Unresolved reference 'bookName'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:22:30 Unresolved reference 'offsetBits'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:23:31 Unresolved reference 'sameTypeSequence'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:24:20 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:25:20 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:38:30 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:39:9 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:39:90 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:40:9 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:40:89 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:41:39 Unresolved reference 'word'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:42:43 Unresolved reference 'offset'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:43:41 Unresolved reference 'offset'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:44:33 Unresolved reference 'size'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:50:41 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:65:37 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:70:26 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:71:29 Unresolved reference 'StarDictFormat'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/stardict/StarDictFormatTest.kt:78:13 Unresolved reference 'StarDictFormat'.
+BUILD FAILED in 3m 29s

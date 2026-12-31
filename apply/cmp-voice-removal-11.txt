@@ -1,0 +1,65 @@
+module core:homeassistant on voice-removal: 31 failing
+com.wasimaster.wmkeyboard.core.homeassistant.HaAuthTest > authorize url names client redirect and state
+com.wasimaster.wmkeyboard.core.homeassistant.HaAuthTest > callback parses and rejects other links
+com.wasimaster.wmkeyboard.core.homeassistant.HaAuthTest > exchange and refresh against a server
+com.wasimaster.wmkeyboard.core.homeassistant.HaAuthTest > rest ping and token rejection
+com.wasimaster.wmkeyboard.core.homeassistant.HaIconsAssistCacheTest > assist reply parses targets and speech
+com.wasimaster.wmkeyboard.core.homeassistant.HaIconsAssistCacheTest > found instance picks internal url
+com.wasimaster.wmkeyboard.core.homeassistant.HaModelsTest > iso time variants
+com.wasimaster.wmkeyboard.core.homeassistant.HaModelsTest > registry joins device area and hides diagnostics
+com.wasimaster.wmkeyboard.core.homeassistant.HaModelsTest > rest state parses with iso times
+com.wasimaster.wmkeyboard.core.homeassistant.HaSocketTest > a refused token stops and reports
+com.wasimaster.wmkeyboard.core.homeassistant.HaSocketTest > authenticates subscribes and applies the stream
+com.wasimaster.wmkeyboard.core.homeassistant.HaSocketTest > compressed removal and unknown change
+com.wasimaster.wmkeyboard.core.homeassistant.HaSocketTest > nothing listening is unreachable
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > alarm lock vacuum weather person
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > binary sensors read by class
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > climate shows action and target
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > cover with position
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > insert formats
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > light with brightness
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > media with title
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > number respects step
+com.wasimaster.wmkeyboard.core.homeassistant.HaStateFormatTest > sensor with unit and precision
+com.wasimaster.wmkeyboard.core.homeassistant.HaUrlTest > bare LAN name is http on 8123
+com.wasimaster.wmkeyboard.core.homeassistant.HaUrlTest > explicit https with custom port
+com.wasimaster.wmkeyboard.core.homeassistant.HaUrlTest > ip with port keeps port
+com.wasimaster.wmkeyboard.core.homeassistant.HaUrlTest > ipv6 literal
+com.wasimaster.wmkeyboard.core.homeassistant.HaUrlTest > pasted page address is cut to the server
+com.wasimaster.wmkeyboard.core.homeassistant.HaUrlTest > public domain is https on 443
+com.wasimaster.wmkeyboard.core.homeassistant.HaUrlTest > same server ignores how it was typed
+com.wasimaster.wmkeyboard.core.homeassistant.backend.HaBackendTest > connects, stamps the home, fetches the registry and runs a call
+com.wasimaster.wmkeyboard.core.homeassistant.backend.HaBackendTest > the credential reads across
+HaAuthTest > rest ping and token rejection FAILED
+HaAuthTest > exchange and refresh against a server FAILED
+HaAuthTest > callback parses and rejects other links FAILED
+HaAuthTest > authorize url names client redirect and state FAILED
+HaIconsAssistCacheTest > found instance picks internal url FAILED
+HaIconsAssistCacheTest > assist reply parses targets and speech FAILED
+HaModelsTest > rest state parses with iso times FAILED
+HaModelsTest > iso time variants FAILED
+HaModelsTest > registry joins device area and hides diagnostics FAILED
+HaSocketTest > nothing listening is unreachable FAILED
+HaSocketTest > a refused token stops and reports FAILED
+HaSocketTest > authenticates subscribes and applies the stream FAILED
+HaSocketTest > compressed removal and unknown change FAILED
+HaStateFormatTest > cover with position FAILED
+HaStateFormatTest > number respects step FAILED
+HaStateFormatTest > climate shows action and target FAILED
+HaStateFormatTest > light with brightness FAILED
+HaStateFormatTest > binary sensors read by class FAILED
+HaStateFormatTest > alarm lock vacuum weather person FAILED
+HaStateFormatTest > insert formats FAILED
+HaStateFormatTest > sensor with unit and precision FAILED
+HaStateFormatTest > media with title FAILED
+HaUrlTest > pasted page address is cut to the server FAILED
+HaUrlTest > same server ignores how it was typed FAILED
+HaUrlTest > ip with port keeps port FAILED
+HaUrlTest > public domain is https on 443 FAILED
+HaUrlTest > bare LAN name is http on 8123 FAILED
+HaUrlTest > ipv6 literal FAILED
+HaUrlTest > explicit https with custom port FAILED
+HaBackendTest > the credential reads across FAILED
+HaBackendTest > connects, stamps the home, fetches the registry and runs a call FAILED
+> Task :core:homeassistant:testDebugUnitTest FAILED
+BUILD FAILED in 2m 49s
