@@ -683,7 +683,7 @@ internal fun ToolDetailSettings(
             ToolHomeScreenShortcutRow(tool)
         }
         // An entry of its own in the app list, and a line in the menu a press
-        // and hold on the app icon opens: Tools › Shortcuts to tools has them
+        // and hold on the app icon opens: Tools âº Shortcuts to tools has them
         // for every tool at once.
         item(visible = launchable, level = SettingLevel.STANDARD, waitsOnSetting = false) {
             val context = LocalContext.current
@@ -816,7 +816,7 @@ internal fun ToolDetailSettings(
         }
         ToolbarTool.APP_LAUNCHER -> {
             val launcherContext = LocalContext.current
-            // Re-read on resume: turning the helper on in Settings ›
+            // Re-read on resume: turning the helper on in Settings âº
             // Accessibility is what brings split screen in below Android 12L.
             val splitHelperOn = rememberGrantState { SplitScreenHelperService.isEnabled(it) }
             val askSplitHelper = rememberDisclosedSpecialAccess(SpecialAccess.SPLIT_SCREEN)
@@ -1905,8 +1905,8 @@ internal fun ToolDetailSettings(
         // moves measure (#662), so its page carries the same rows.
         ToolbarTool.SELECT_WORD -> WordStepsGroup(repository, settings)
         // The caret movers, which are the only tools a hold repeats. Home, End
-        // and the two select tools are not in the set — a second press of those
-        // lands exactly where the first one did — so their pages stay plain.
+        // and the two select tools are not in the set â a second press of those
+        // lands exactly where the first one did â so their pages stay plain.
         in HoldRepeatCursorTools -> {
             // Decides which rows the group holds; the rows read everything else.
             val anyRepeat = settings.watch {
@@ -1956,15 +1956,6 @@ internal fun ToolDetailSettings(
             }
         }
         ToolbarTool.NUMPAD -> SettingsGroup(stringResource(R.string.tooldetail_options_group), level = SettingLevel.STANDARD) {
-            item {
-                ToggleSetting(
-                    R.string.tooldetail_numpad_calc_title,
-                    stringResource(R.string.tooldetail_numpad_calc_subtitle),
-                    settings.watch { it.numpadCalculatorLayout },
-                    default = SettingsDefaults.numpadCalculatorLayout,
-                    info = stringResource(R.string.tooldetail_numpad_calc_info),
-                ) { scope.launch { repository.setNumpadCalculatorLayout(it) } }
-            }
             item(level = SettingLevel.ADVANCED) {
                 // The pad is a panel layout now (issue #63): the same editor
                 // and the same row the text-editing pad has.
@@ -3562,7 +3553,7 @@ internal fun ToolDetailSettings(
                 // A server's answers were for its old setup.
                 onChanged = { LanguageToolChecker.reset() },
             )
-            // GiellaLT's own checkers for the Sámi languages and Faroese, on the phone.
+            // GiellaLT's own checkers for the SÃ¡mi languages and Faroese, on the phone.
             GiellaGrammarGroup(settings)
             SettingsGroup(stringResource(R.string.tooldetail_options_group)) {
                 item(level = SettingLevel.STANDARD) {
@@ -4386,7 +4377,7 @@ internal fun ToolDetailSettings(
 }
 /**
  * The coins the keyboard reads and offers. An empty stored set means the
- * catalogue's defaults, so the last coin cannot be switched off — turning
+ * catalogue's defaults, so the last coin cannot be switched off â turning
  * it off would silently bring all of them back.
  */
 @Composable
@@ -4472,7 +4463,7 @@ private fun CryptoCoinPicker(repository: SettingsRepository, settings: LiveSetti
 }
 /**
  * The typing test's settings. These are the same values the panel's own
- * chip row edits — this screen is the slower way round to them, plus the
+ * chip row edits â this screen is the slower way round to them, plus the
  * records the panel only shows one config of at a time.
  */
 /**
@@ -4606,7 +4597,7 @@ private fun TextRepeatToolSettings(repository: SettingsRepository, settings: Liv
                 info = stringResource(R.string.tooldetail_repeat_chip_insert_info),
             ) { scope.launch { repository.setTextRepeatChipInsert(it) } }
         }
-        // The same row as Typing → Smart chips; the chip is this tool's door.
+        // The same row as Typing â Smart chips; the chip is this tool's door.
         item {
             StepperSetting(
                 R.string.tooldetail_repeat_chip_after_title,
@@ -4826,7 +4817,7 @@ private fun TypingTestToolSettings(repository: SettingsRepository, settings: Liv
         }
     }
 
-    // The full badge list, locked ones greyed — the keyboard's results screen
+    // The full badge list, locked ones greyed â the keyboard's results screen
     // only shows what is already earned; this is where the goals are visible.
     SettingsGroup(
         stringResource(R.string.toolai_typing_achievements_title),
@@ -4901,7 +4892,7 @@ private fun typingBestLabel(key: String): String {
 }
 /**
  * The words that make this tool offer itself on the suggestion strip.
- * Only tools that ship a default get the row — a keyword for "Undo" would
+ * Only tools that ship a default get the row â a keyword for "Undo" would
  * fire on prose and there is nothing to open anyway.
  */
 @Composable
@@ -4911,7 +4902,7 @@ private fun ToolKeywordSetting(
     tool: ToolbarTool,
 ) {
     if (tool !in SmartSuggest.defaultKeywords) return
-    // Only the defaults the user's languages can type: no 翻译 for someone
+    // Only the defaults the user's languages can type: no ç¿»è¯ for someone
     // with no Chinese layout.
     val scripts = settings.watch { it.toolKeywordScripts }
     val defaults = SmartSuggest.defaultKeywordsFor(tool, scripts)
@@ -5066,7 +5057,7 @@ internal fun TextFieldSetting(
 /**
  * One API-key input. Saves as you type (it's a paste, in practice). The
  * user's key always beats any key baked into the build via
- * local.properties — leaving the field blank falls back to the built-in
+ * local.properties â leaving the field blank falls back to the built-in
  * key when the build has one. [wmPassTitle], the service the key is for,
  * adds the WM Pass button that fills the field from WM Pass or saves it there.
  */
@@ -5121,12 +5112,12 @@ internal fun AltCalendarSetting(
     onChange: (AltCalendar) -> Unit,
 ) {
     var dialogOpen by remember { mutableStateOf(false) }
-    // The label of every calendar but NONE reads "English name · own name";
+    // The label of every calendar but NONE reads "English name Â· own name";
     // the row has room for the first half only. NONE's label is already short.
     NavRow(
         title,
         subtitle = subtitle,
-        value = stringResource(selected.labelRes).substringBefore(" ·"),
+        value = stringResource(selected.labelRes).substringBefore(" Â·"),
         icon = icon,
         onClick = { dialogOpen = true },
     )
@@ -5243,7 +5234,7 @@ private fun TranslateLanguageSetting(repository: SettingsRepository, settings: L
     }
 }
 /**
- * Open Android's Spell checker settings screen — where WM Keyboard's Harper
+ * Open Android's Spell checker settings screen â where WM Keyboard's Harper
  * service can be picked as the system checker.
  *
  * There is no public [Settings] action for this screen, so we aim the direct
@@ -5268,7 +5259,7 @@ private fun openSpellCheckerSettings(context: Context) {
     }
 }
 /**
- * Opens Android's subtype enabler for this keyboard — the screen where the user
+ * Opens Android's subtype enabler for this keyboard â the screen where the user
  * ticks which of our registered languages the system switcher may list. Needed
  * on Android 13 and older, where an IME cannot enable its own subtypes and the
  * framework otherwise picks one from the phone's language list.
@@ -5383,7 +5374,7 @@ private fun handwritingControlOf(status: String): Int = when (status) {
 
 /**
  * Download/delete state for the handwriting model of every language the user
- * types in — drawn from ML Kit's full ink catalogue and zinnia's three
+ * types in â drawn from ML Kit's full ink catalogue and zinnia's three
  * models, then narrowed to the enabled languages so the list is only ever as
  * long as it is useful. Status is re-read after every action.
  */
@@ -5403,8 +5394,8 @@ private fun HandwritingModelManager(settings: LiveSettings) {
     val startDownload = rememberDownloadStarter()
     // tag -> "checking" | "missing" | "downloaded" | "downloading" | "error"
     val statuses = remember { mutableStateMapOf<String, String>() }
-    // Live byte counts while a download runs, measured off disk — ML Kit's
-    // API reports no progress — and checked against the size it ships in its
+    // Live byte counts while a download runs, measured off disk â ML Kit's
+    // API reports no progress â and checked against the size it ships in its
     // own asset manifest.
     val progress = remember { mutableStateMapOf<String, HandwritingDownloadProgress>() }
     val sizes = remember { mutableStateMapOf<String, Long>() }
@@ -5516,7 +5507,7 @@ private fun HandwritingModelManager(settings: LiveSettings) {
                                         progress[language.tag] = HandwritingDownloadProgress()
                                         // ML Kit fetches ink models through Mobile Data
                                         // Download, which can stall for a minute and a
-                                        // half before this gives up on it — far longer
+                                        // half before this gives up on it â far longer
                                         // than anyone waits on the screen.
                                         val notify = startDownload(
                                             DownloadKeys.handwriting(language.tag),
@@ -5883,7 +5874,7 @@ private fun grammarCategoryInfo(category: GrammarCategory): Int = when (category
 /**
  * The AI reply tool's page (#234).
  *
- * The provider, the key and the model are the AI tool's and stay there — this
+ * The provider, the key and the model are the AI tool's and stay there â this
  * tool borrows them, and two places to set the same key would be two places to
  * get it wrong. What is here is only what a drafted reply needs: how many, how
  * long, who the user is, and what happens to the copies it was built from.
@@ -6073,7 +6064,7 @@ private fun CalendarNewEventRows(repository: SettingsRepository, settings: LiveS
             val calendars = remember(readable) { if (readable) DeviceCalendar.writableCalendars(context) else emptyList() }
             val chosen = settings.watch { it.calendarTool.defaultCalendarId }
             val options = listOf(-1L to stringResource(R.string.tooldetail_calendar_default_calendar_primary)) +
-                calendars.map { c -> c.id to listOf(c.name, c.account).filter { it.isNotBlank() }.distinct().joinToString(" · ") }
+                calendars.map { c -> c.id to listOf(c.name, c.account).filter { it.isNotBlank() }.distinct().joinToString(" Â· ") }
             if (readable) {
                 ChoiceSetting(
                     R.string.tooldetail_calendar_default_calendar_title,
@@ -6152,7 +6143,7 @@ private fun TrackpadMouseSettings(repository: SettingsRepository, settings: Live
         ShellAccess.init(context)
         ShellAccess.refresh()
     }
-    // The keyboard's Shizuku switch, the same one Privacy › Permissions ›
+    // The keyboard's Shizuku switch, the same one Privacy âº Permissions âº
     // Shizuku or root keeps: it lives in device preferences, not the settings
     // store, so this page holds its own copy for the row.
     var shellOn by remember { mutableStateOf(ShellFeatures.isEnabled(context)) }
