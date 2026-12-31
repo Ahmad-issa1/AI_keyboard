@@ -83,9 +83,10 @@ note "making the keyboard the input method"
 # the framework actually reads when it starts an input method.
 adb shell ime reset >/dev/null 2>&1 || true
 for _ in $(seq 1 20); do
-    adb shell ime enable "$IME" >/dev/null 2>&1 && break
+    enable_out=$(adb shell ime enable "$IME" 2>&1) && break
     sleep 2
 done
+note "ime enable said: ${enable_out:-nothing}"
 adb shell ime set "$IME" >/dev/null 2>&1 || true
 if [ "$(adb shell settings get secure default_input_method | tr -d '\r')" != "$IME" ]; then
     note "ime enable/set did not take; writing the secure settings directly"
@@ -102,10 +103,6 @@ if [ "$(adb shell settings get secure default_input_method | tr -d '\r')" != "$I
     grep -A3 -i "inputmethod\|WMKeyboardService" "$OUT/package.txt" | head -40 || true
     die "the keyboard's IME did not become the input method"
 fi
-fi
-adb shell ime enable "$IME" >/dev/null || die "ime enable failed"
-adb shell ime set "$IME" >/dev/null || die "ime set failed"
-adb shell settings put secure default_input_method "$IME" >/dev/null
 adb shell settings put secure show_ime_with_hard_keyboard 1 >/dev/null
 
 note "opening the harness"
@@ -145,7 +142,7 @@ except Exception:
     raise SystemExit
 for node in root.iter("node"):
     label = (node.get("content-desc") or "") + " " + (node.get("text") or "")
-    if re.search(r"language|globe|عربي|Arabic", label, re.I):
+    if re.search(r"language|globe|Ø¹Ø±Ø¨Ù|Arabic", label, re.I):
         m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
         if m:
             x1, y1, x2, y2 = map(int, m.groups())
