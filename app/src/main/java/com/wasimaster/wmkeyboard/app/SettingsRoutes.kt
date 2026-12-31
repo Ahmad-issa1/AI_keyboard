@@ -111,6 +111,7 @@ internal object SettingsRoutes {
         "blacklist",
         "learnedcorrections",
         "launchercombos",
+        "musicapps",
         "launcherappicons",
         "custom_buttons",
         "app_shortcuts",
