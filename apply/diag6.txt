@@ -1,117 +1,117 @@
 diag3
 exit 1
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ExtensionsScreen.kt:91:15 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ExtensionsScreen.kt:121:15 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ExtensionsScreen.kt:166:15 Unresolved reference 'MUSIC_ID'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/GoogleLibrariesSettings.kt:52:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/GoogleLibrariesSettings.kt:53:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/GoogleLibrariesSettings.kt:208:27 Unresolved reference 'WhisperCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/GoogleLibrariesSettings.kt:209:28 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/GoogleLibrariesSettings.kt:209:39 Unresolved reference 'WhisperStore'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/GoogleLibrariesSettings.kt:209:75 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/GoogleLibrariesSettings.kt:210:24 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:43:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:44:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:45:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:46:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:47:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:71:24 Unresolved reference 'Found'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:72:27 Unresolved reference 'Found'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:73:28 Unresolved reference 'Found'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:74:29 Unresolved reference 'Found'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:112:18 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:113:21 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:119:35 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:122:49 Unresolved reference 'repo'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:131:31 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:131:88 Cannot infer type for value parameter 'done'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:131:94 Cannot infer type for value parameter 'all'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:160:30 Unresolved reference 'WhisperCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:164:33 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:169:53 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:252:35 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:252:73 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:270:24 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:270:50 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:270:79 Null cannot be a value of a non-null type 'uninferred T (of fun <T> mutableStateOf)'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:276:19 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:284:31 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:285:27 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:285:63 Unresolved reference 'folder' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:288:52 Unresolved reference 'repo' on receiver of type 'Any'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:289:45 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:289:79 Function invocation 'files()' expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:289:86 Unresolved reference 'firstOrNull' on receiver of type 'Map<String, ByteArray>'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:293:25 'when' expression must be exhaustive. Add an 'else' branch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:294:32 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:295:32 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:296:32 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:317:16 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:317:51 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:318:23 Function invocation 'files()' expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:322:79 Argument type mismatch: actual type is 'Any', but 'List<??? (Unresolved qualified name: HuggingFaceModels.RepoFile)>' was expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:370:38 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:375:48 Function invocation 'files()' expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:375:48 Candidate 'fun PluginReadResult.Ok.files(): Map<String, ByteArray>' is inapplicable because of a receiver type mismatch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:382:50 Unresolved reference 'name' on receiver of type 'Map.Entry<String, ByteArray>'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:382:77 Unresolved reference 'bytes' on receiver of type 'Map.Entry<String, ByteArray>'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:388:50 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:390:43 Function invocation 'files()' expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:391:55 Unresolved reference 'bytes'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:418:43 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:419:47 Unresolved reference 'HuggingFaceModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:455:42 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:455:74 'when' expression must be exhaustive. Add an 'else' branch.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:456:5 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:457:5 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:458:5 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:459:5 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:460:5 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:461:5 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/HuggingFaceImport.kt:462:5 Unresolved reference 'EtCustomModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:2185:20 Unresolved reference 'MUSIC_HISTORY_ROUTE'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:2186:116 Unresolved reference 'MUSIC_HISTORY_ROUTE'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/MainActivity.kt:2187:17 Unresolved reference 'MusicHistoryScreen'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:62:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:63:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:64:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:65:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:66:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:67:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:68:39 Unresolved reference 'voice'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:235:34 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:628:32 Unresolved reference 'MmsVoices'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:638:21 Unresolved reference 'KokoroVoices'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:638:59 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:638:66 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:638:71 Unresolved reference 'isDirectory'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:638:86 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:638:92 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:650:21 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:652:21 Unresolved reference 'StrongDenoise'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:654:21 Unresolved reference 'DictationPunctuation'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:656:21 Unresolved reference 'VadModels'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:658:21 Unresolved reference 'EtCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:659:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:659:27 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:659:31 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:659:33 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:663:21 Unresolved reference 'KokoroDownloads'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:669:21 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:673:17 Unresolved reference 'WhisperCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:673:64 Suspension functions can only be called within coroutine body.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:673:93 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:675:26 Unresolved reference 'WhisperStore'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:676:17 Unresolved reference 'WhisperDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:677:17 Unresolved reference 'WhistleModelDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:678:17 Unresolved reference 'EtCatalog'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:678:44 Unresolved reference 'EtDownloadManager'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:678:86 Unresolved reference 'it'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:679:26 Unresolved reference 'MmsVoices'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:680:17 Unresolved reference 'KokoroDownloads'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:681:17 Unresolved reference 'StrongDenoise'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:682:17 Unresolved reference 'DictationPunctuation'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/storage/StorageCategories.kt:683:17 Unresolved reference 'VadModels'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:330:21 Unresolved reference 'EtImport'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:567:52 Unresolved reference 'EtImport'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:569:13 Unresolved reference 'EtDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:574:22 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:574:36 Unresolved reference 'EtImport'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:578:26 Method 'iterator()' is ambiguous for this expression. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:578:26 Unresolved reference 'results' on receiver of type 'Nothing'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:579:25 'when' expression must be exhaustive. Add an 'else' branch.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:580:20 Unresolved reference 'EtImport'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:580:52 Unresolved reference 'ready' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:581:31 Unresolved reference 'fileName' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:581:90 Unresolved reference 'ready' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:581:117 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:583:31 Unresolved reference 'fileName' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:583:91 Unresolved reference 'models' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:583:119 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:585:20 Unresolved reference 'EtImport'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:585:56 Unresolved reference 'fileName' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:588:9 Unresolved reference 'EtDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:589:30 Unresolved reference 'unclaimed' on receiver of type 'Nothing'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:647:13 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:648:48 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:649:17 Return type mismatch: expected 'OfflineImport.Outcome', actual 'Unit'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:649:36 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:650:24 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:651:98 Unresolved reference 'model' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:652:24 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:654:39 Unresolved reference 'model' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:654:65 Unresolved reference 'vocabFile' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:656:24 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:657:104 Unresolved reference 'models' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:664:17 Unresolved reference 'WhisperCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:664:48 Unresolved reference 'WhisperCustomModels'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:669:13 Unresolved reference 'WhisperCatalog'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:670:13 Unresolved reference 'WhisperCustomModels'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:670:47 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:670:47 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:670:53 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:671:45 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:672:33 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:696:21 Unresolved reference 'WhistleModelStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:697:41 Unresolved reference 'WhistleModelDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:698:21 Unresolved reference 'WhistleModelStore'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:699:21 Unresolved reference 'WhistleModelDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/PermissionsScreen.kt:71:39 Unresolved reference 'MICROPHONE'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:38:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:39:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:511:29 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:511:71 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:514:33 Cannot infer type for implicit value parameter 'it'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:514:33 Operator call 'component1()' is ambiguous for destructuring of type '??? (Unknown type for value parameter <destruct>)'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:514:33 Operator call 'component2()' is ambiguous for destructuring of type '??? (Unknown type for value parameter <destruct>)'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:514:65 Unresolved reference 'flattenToString'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:514:83 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:514:83 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:517:73 Cannot infer type for implicit value parameter 'it'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:517:73 Operator call 'component1()' is ambiguous for destructuring of type '??? (Unknown type for value parameter <destruct>)'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:517:73 Operator call 'component2()' is ambiguous for destructuring of type '??? (Unknown type for value parameter <destruct>)'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:517:85 Unresolved reference 'flattenToString'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:520:13 None of the following candidates is applicable:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderPage.kt:527:65 Unresolved reference 'it'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:13:45 Unresolved reference 'GeminiTranscribe'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:14:45 Unresolved reference 'TranscriptionClient'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:111:21 Unresolved reference 'GeminiTranscribe'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:112:70 Unresolved reference 'GeminiTranscribe'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderProbes.kt:222:21 Unresolved reference 'TranscriptionClient'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:38:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:39:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:40:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:41:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:42:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:43:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:44:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:45:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:325:64 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:327:9 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:328:12 Unresolved reference 'WhisperDownloadManager'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:328:105 Unresolved reference 'bytes' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:328:119 Unresolved reference 'total' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ProviderSummary.kt:329:12 Unresolved reference 'WhisperDownloadManager'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ThemeScreens.kt:6761:33 Unnecessary safe call on a non-null receiver of type 'KeyMaterialSpec'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/TodoScreens.kt:376:32 'static field FORMAT_UTC: Int' is deprecated. Deprecated in Java.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDashboard.kt:69:78 Unresolved reference 'MICROPHONE'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDashboard.kt:90:62 Cannot infer type for type parameter 'K'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDashboard.kt:90:62 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDashboard.kt:90:62 Inapplicable candidate(s): fun <K, V> mapOf(vararg pairs: Pair<K, V>): Map<K, V>
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDashboard.kt:92:17 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDashboard.kt:92:26 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDashboard.kt:92:26 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDetailScreens.kt:4262:21 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolDetailScreens.kt:4262:33 Unresolved reference 'MusicToolSettings'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolShortcutActivity.kt:127:103 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolShortcutActivity.kt:334:74 'static field SHOW_IMPLICIT: Int' is deprecated. Deprecated in Java.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolsScreens.kt:153:17 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolsScreens.kt:269:17 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolsScreens.kt:861:17 Unresolved reference 'MUSIC_ID'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ToolsScreens.kt:869:111 Unresolved reference 'MUSIC_ID'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/TypingSettingsScreens.kt:218:9 Variable is unused.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:140:45 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:230:38 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:232:19 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:232:30 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:233:53 Unresolved reference 'shutdown'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:258:14 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/VocabularyScreens.kt:270:13 Unresolved reference 'speak'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:126:15 Unresolved reference 'MUSIC_AUDD'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:127:15 Unresolved reference 'MUSIC_ACRCLOUD'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:128:15 Unresolved reference 'MUSIC_AUDIOTAG'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:129:15 Unresolved reference 'MUSIC_RAPIDAPI'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetSourceUi.kt:130:15 Unresolved reference 'MUSIC_SERVER'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/netlog/NetworkActivityScreen.kt:250:35 Unnecessary safe call on a non-null receiver of type 'NetCall'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/send/SendSettingsScreens.kt:298:9 Variable is unused.
 
 [Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
 
@@ -122,8 +122,8 @@ Execution failed for task ':app:compileIntlDebugKotlin' (registered by plugin 'c
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
    > Kotlin compiler: UNRESOLVED_REFERENCE
        Kotlin compiler error
-         Unresolved reference 'MUSIC_ID'.
-         Location: /home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/ExtensionsScreen.kt:91
+         Unresolved reference 'EtImport'.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:330
 
 * Try:
 > Run with --stacktrace option to get the stack trace.
@@ -137,8 +137,8 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 6m 35s
+BUILD FAILED in 6m 39s
 372 actionable tasks: 372 executed
 Configuration cache entry stored.
 --- count
-352
+171
