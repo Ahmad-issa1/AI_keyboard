@@ -1,0 +1,56 @@
+gradle exit: 1
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:9:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:10:39 Unresolved reference 'voice'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:66:75 Unresolved reference 'WavEncoder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:68:20 Unresolved reference 'OpusEncoder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:70:13 Unresolved reference 'OpusEncoder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:75:58 Unresolved reference 'OpusEncoder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:75:81 Argument type mismatch: actual type is 'Any', but 'ByteArray' was expected.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:76:25 Unresolved reference 'WavEncoder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:76:64 Unresolved reference 'size' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:233:19 Unresolved reference 'WavEncoder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:4:45 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:14:66 Unresolved reference 'VocabSpeaker'.
+--- error count:
+12
+--- tail:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:233:19 Unresolved reference 'WavEncoder'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:4:45 Unresolved reference 'VocabSpeaker'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/pronounce/PronunciationPlayer.kt:14:66 Unresolved reference 'VocabSpeaker'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/speedtest/CloudflareMeta.kt:26:64 Condition is always 'false'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/yomichan/YomichanImport.kt:93:29 Initializer is redundant.
+
+> Task :core:tools:compileDebugKotlin FAILED
+> Task :core:language:compileDebugKotlin
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/layout/LayoutRepair.kt:662:42 Cast is redundant.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/layout/json/LayoutJsonLookup.kt:83:47 Condition is always 'true'.
+w: file:///home/runner/work/AI_keyboard/AI_keyboard/core/language/src/main/java/com/wasimaster/wmkeyboard/core/transliteration/PhoneticIndex.kt:114:58 Java type mismatch: inferred type is 'Int?', but 'Int' was expected.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798711753484.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:tools:compileDebugKotlin' (registered by plugin 'com.android.internal.library').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_IMPORT
+       Kotlin compiler error
+         Unresolved reference 'voice'.
+         Location: /home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/main/java/com/wasimaster/wmkeyboard/core/music/MusicClients.kt:9
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 3m 48s
+213 actionable tasks: 170 executed, 43 from cache
+Configuration cache entry stored.
