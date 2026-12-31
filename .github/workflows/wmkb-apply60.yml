@@ -1,0 +1,42 @@
+name: wmkb-apply60
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-apply60.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: voice-removal
+          fetch-depth: 0
+      - name: apply payload
+        run: |
+          set -euo pipefail
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIANq1NmsC/+1Wy3LbNhTVWl9xRxs/JJKSHT+aTGbsWGmrGb8mSqbTlQciL0XEJMEBQMva9SO66S/0B7rvp+RLegmQlsmOm0WTTDLBWYgUAZx7ce7BJQumw8SPeBz3PhvGhMNnz8yV0L3uH0z2mvv6+dHh0VEPxr0vgFJpJilk7/uE53nAglBIDFKWL0u2xEDJMMgYz4P37K4ay4IVUzxjSqMMVtktrheCyciuUqHkhQ7O68X+re4Ph0NYfGLOkxPw9sbHx6O9MQzNzSGcnPThMVIRshTfsiW8hEFWpoNRZ5ytRalnkaLxlCt9FW+fKoX63DxX/o+nl2e/3symO4/W0b3X3AcB/IJVwjlkpeIUDHKhmeYihw+//Q5s8zfltwiz69NR9YgGGh18eJtgi9EmtaWAJFBAwmRcg04QLuoQ83W2EKmCBW3vFrbnF9c7UKSlMpNeXVy32CgaQpgwyULKU72AuZFyFvkX7+azM8B72jeFSTjG6Rq0gILnhulS0B8Ts0UYsxBHoHgeIkR4x+kSi5woJJNIDCGTcg3vhpPpZDz2fVim6yJRPlxLKq5ct7hUudBUHFMaUMKEtTWD6nnBpEJKeeDde0bfAWmChQISJKK0KQfdzk2KzJAI+pE1b6GwjITXCK4oXWkmXc1NAusCTfH9DVXjsynG25unFXhkrVQlM2oPUUYF1e6SZVjN+fDHn/D3X1bABxt012C+pNBJs+a/J9tDQPPaJezM6nr+QbvuvI9433Bb73uPvA+P5J7ze49MSuYRMsIIFpLxNLWWhohsbh1cjZLgUpTLxAivUFa+2VIttnp1pQnPEVgeNeaPMBQV/0+SRehNQOO9hu0UdeXoEQm/5Fq1UytK8kZpZNwxR7GuuWQr8ube8Xjs2eMTYprCKkHreZtrJFDlW7rf/9+90IoctIT9FP3wCV7TEw8ORj9QR6TLpiGGIlca7qh5UAuiolbeYNXiG16wQR/6jW7Vji8fepZlft5uXmZMgYhjlFQUpv51wvyKxrom2N19ukUq28ioglSWHFZcJ53OY7qND7uBZdtso3HnZiPW5H2v3grFfcKezzfWjBGjtiNrB1gPmsAd/V69OZ2dn7++Ofv56s20lUBNf2MYKk2/zfd/hkpRET9rjI98/9HgUff7b3/ivv++CKZSFOZMZK2X0cMHC50NTS94c1ip7dZNot9zcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHD4+vAPSXwWAAAoAAA=" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r p; do
+              [ -z "$p" ] && continue
+              rm -rf -- "$p" || true
+            done < /tmp/p/delete.txt
+          fi
+          if [ -d /tmp/p/files ]; then cp -a /tmp/p/files/. .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="chore(voice): apply change set"
+          if [ -f /tmp/p/message ]; then MSG="$(cat /tmp/p/message)"; fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin voice-removal
+            git rebase -q origin/voice-removal || git rebase --abort || true
+            if git push origin HEAD:voice-removal; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
