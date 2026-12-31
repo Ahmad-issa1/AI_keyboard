@@ -532,11 +532,6 @@ private fun openBatteryUsage(context: Context) {
 @StringRes
 private fun titleOf(kind: ModelKind): Int = when (kind) {
     ModelKind.LANGUAGE_MODEL -> R.string.resources_model_llm
-    ModelKind.VOICE_TYPING -> R.string.resources_model_speech
-    ModelKind.PUNCTUATION -> R.string.resources_model_punctuation
-    ModelKind.NOISE_REDUCTION -> R.string.resources_model_denoise
-    ModelKind.END_OF_SPEECH -> R.string.resources_model_smart_turn
-    ModelKind.READ_ALOUD -> R.string.resources_model_read_aloud
     ModelKind.TRANSLATION -> R.string.resources_model_translate
     ModelKind.TEXT_SCANNING -> R.string.resources_model_ocr
     ModelKind.GRAMMAR -> R.string.resources_model_grammar
@@ -546,9 +541,6 @@ private fun titleOf(kind: ModelKind): Int = when (kind) {
 
 private fun iconOf(kind: ModelKind): ImageVector = when (kind) {
     ModelKind.LANGUAGE_MODEL -> Icons.Outlined.Psychology
-    ModelKind.VOICE_TYPING, ModelKind.PUNCTUATION, ModelKind.NOISE_REDUCTION, ModelKind.END_OF_SPEECH ->
-        Icons.Outlined.Mic
-    ModelKind.READ_ALOUD -> Icons.Outlined.RecordVoiceOver
     ModelKind.TRANSLATION -> Icons.Outlined.Translate
     ModelKind.TEXT_SCANNING -> Icons.Outlined.DocumentScanner
     ModelKind.GRAMMAR -> Icons.Outlined.Spellcheck
@@ -559,8 +551,6 @@ private fun iconOf(kind: ModelKind): ImageVector = when (kind) {
 /** Where a model is set up, switched off or deleted. Null where there is no one place for it. */
 internal fun manageRouteOf(kind: ModelKind): String? = when (kind) {
     ModelKind.LANGUAGE_MODEL -> "ai"
-    ModelKind.VOICE_TYPING, ModelKind.PUNCTUATION, ModelKind.NOISE_REDUCTION, ModelKind.END_OF_SPEECH,
-    ModelKind.READ_ALOUD -> "voice"
     ModelKind.TRANSLATION -> "tool/TRANSLATE"
     ModelKind.TEXT_SCANNING -> "tool/OCR"
     ModelKind.GRAMMAR -> "tool/GRAMMAR"

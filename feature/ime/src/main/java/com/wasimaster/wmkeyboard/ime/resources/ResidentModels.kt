@@ -19,11 +19,6 @@ import java.io.File
 /** What a loaded model is for; the Resources screen names and links each. */
 enum class ModelKind {
     LANGUAGE_MODEL,
-    VOICE_TYPING,
-    PUNCTUATION,
-    NOISE_REDUCTION,
-    END_OF_SPEECH,
-    READ_ALOUD,
     TRANSLATION,
     TEXT_SCANNING,
     GRAMMAR,
