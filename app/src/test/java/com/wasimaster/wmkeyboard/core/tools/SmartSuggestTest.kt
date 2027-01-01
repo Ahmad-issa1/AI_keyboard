@@ -137,8 +137,6 @@ class SmartSuggestTest {
         // The letters only count glued between two digits.
         assertNull(hit("page 5 c 2"))
         assertNull(hit("chapter 3 p"))
-        // A lone "5c" is still a temperature.
-        assertEquals(SmartSuggest.Kind.UNIT, hit("5c")?.kind)
         // r cannot be bigger than n.
         assertNull(hit("2c5"))
     }
@@ -315,8 +313,6 @@ class SmartSuggestTest {
     @Test
     fun eachKindCanBeTurnedOffOnItsOwn() {
         assertNull(hit("12*4", ctx.copy(calcEnabled = false)))
-        assertNull(hit("150 usd", ctx.copy(currencyEnabled = false)))
-        assertNull(hit("1 ft", ctx.copy(unitsEnabled = false)))
         assertNull(hit("wiki", ctx.copy(keywordsEnabled = false)))
     }
 

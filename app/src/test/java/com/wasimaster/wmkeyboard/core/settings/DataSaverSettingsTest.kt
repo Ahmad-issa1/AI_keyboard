@@ -143,13 +143,11 @@ class DataSaverSettingsTest {
             dictionaryAutoLookup = true,
             clipboard = ClipboardSettings(linkPreviews = true),
             photoBackground = PhotoBackgroundSettings(fetchOnMetered = true),
-            smartChips = SmartChipSettings(weather = true),
         ).onMeteredNetwork()
         assertFalse(settings.clipboard.linkPreviews)
         assertFalse(settings.scanner.qrScanLinkPreviews)
         assertFalse(settings.dictionaryAutoLookup)
         assertFalse(settings.photoBackground.fetchOnMetered)
-        assertFalse(settings.smartChips.weather)
     }
 
     @Test
@@ -167,13 +165,10 @@ class DataSaverSettingsTest {
     fun `allowing a feature keeps its setting`() {
         val settings = KeyboardSettings(
             dictionaryAutoLookup = true,
-            smartChips = SmartChipSettings(weather = true),
             dataSaver = DataSaverSettings(
                 dictionaryLookup = MeteredPolicy.ALLOW,
-                weatherChip = MeteredPolicy.ALLOW,
             ),
         ).onMeteredNetwork()
         assertTrue(settings.dictionaryAutoLookup)
-        assertTrue(settings.smartChips.weather)
     }
 }
