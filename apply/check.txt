@@ -16,7 +16,6 @@ ClockLogicTest > isoCarriesTheOffset FAILED
 LocalDayParseTest > yearFirstAndMonthFirst FAILED
 LocalDayParseTest > dayFirstByDefault FAILED
 LocalDayParseTest > twoDigitYearsAndNonDates FAILED
-AiToolLenientCallTest > a function-style call with positional arguments follows the tool's parameters FAILED
 DatePhrasesTest > findAll reads a whole note, today included FAILED
 DatePhrasesTest > Hindi, where कल points both ways FAILED
 DatePhrasesTest > the chip speaks the phrase's language FAILED
@@ -162,8 +161,9 @@ VocabProgressTest > unlearning resets scheduling FAILED
 VocabProgressTest > due words are ordered and filtered FAILED
 VocabSchedulerTest > word of the day is deterministic and skips exclusions FAILED
 VocabSchedulerTest > slots divide the local day and daily slots are days FAILED
+VocabSchedulerTest > word of the day walks every word once and ignores input order FAILED
 --- junit ---
-tests=746 failures=161 errors=0 skipped=0
+tests=746 failures=160 errors=0 skipped=0
 com.wasimaster.wmkeyboard.core.clock.ClockLogicTest.citiesWithoutAZoneOfTheirOwnAreFoundByName
 com.wasimaster.wmkeyboard.core.clock.ClockLogicTest.dayShiftAndDelta
 com.wasimaster.wmkeyboard.core.clock.ClockLogicTest.distanceBetweenDates
@@ -178,7 +178,6 @@ com.wasimaster.wmkeyboard.core.clock.ClockLogicTest.zoneSearchMatchesWordStartsA
 com.wasimaster.wmkeyboard.core.clock.LocalDayParseTest.dayFirstByDefault
 com.wasimaster.wmkeyboard.core.clock.LocalDayParseTest.twoDigitYearsAndNonDates
 com.wasimaster.wmkeyboard.core.clock.LocalDayParseTest.yearFirstAndMonthFirst
-com.wasimaster.wmkeyboard.core.tools.AiToolLenientCallTest.a function-style call with positional arguments follows the tool's parameters
 com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest.Arabic, marks and digits of either kind
 com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest.Bengali from ICU and the hand entries it lacks
 com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest.Bengali is read on an English keyboard by its script
