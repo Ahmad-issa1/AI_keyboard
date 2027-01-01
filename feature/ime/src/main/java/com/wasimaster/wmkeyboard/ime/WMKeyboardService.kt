@@ -42532,8 +42532,7 @@ open class WMKeyboardService : InputMethodService() {
             summary = WikipediaClient.Summary(
                 title = article.title,
                 description = opened.source,
-                // Formulas are typeset in the full article only (#937).
-                extract = WikipediaClient.plainMath(article.lead),
+                extract = article.lead,
                 url = article.url,
             ),
             source = opened.source,
