@@ -1,12 +1,17 @@
 COMPILE_EXIT=1
 TEST_EXIT=1
 --- compile errors ---
-> Task :feature:tools:compileDebugKotlin FAILED
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:4:48 Unresolved reference 'fiatRateProviders'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:5:48 Unresolved reference 'cryptoRateProviders'.
-BUILD FAILED in 5m 18s
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:5:45 Unresolved reference 'NoRateProviderException'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:31289:17 Unresolved reference 'awaitingTap' on receiver of type 'SmartSuggest.SmartHit'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:6004:32 Unresolved reference 'awaitingTap' on receiver of type 'SmartSuggest.SmartHit'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/SmartSuggestionChip.kt:195:29 Unresolved reference 'awaitingTap' on receiver of type 'SmartSuggest.SmartHit'.
+> Task :feature:ime:compileDebugKotlin FAILED
+BUILD FAILED in 5m 59s
 --- test failures ---
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/PluginRepliesTest.kt:66:35 Unresolved reference 'fiatRates'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/PluginRepliesTest.kt:72:34 Unresolved reference 'fiatRates'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/PluginRepliesTest.kt:77:35 Unresolved reference 'cryptoRates'.
 > Task :core:tools:compileDebugUnitTestKotlin FAILED
-BUILD FAILED in 31s
+BUILD FAILED in 34s
 --- junit ---
 tests=0 failures=0 errors=0 skipped=0
