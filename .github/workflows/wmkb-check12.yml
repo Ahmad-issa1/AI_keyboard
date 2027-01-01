@@ -1,0 +1,48 @@
+name: wmkb-check12
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-check12.yml
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WMKB_ENABLE_PLAY_STORE: "false"
+      WMKB_ENABLE_GMS: "false"
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check
+        run: |
+          set +e
+          ./gradlew :app:assembleIntlDebug --stacktrace > /tmp/c.log 2>&1
+          C=$?
+          ./gradlew :core:tools:testDebugUnitTest --continue > /tmp/t.log 2>&1
+          T=$?
+          FAILS=$(grep -c " FAILED$" /tmp/t.log)
+          mkdir -p apply
+          {
+            echo "app_assemble_exit=$C"
+            echo "tests_exit=$T"
+            echo "failed_test_lines=$FAILS"
+            echo "--- compile e lines"
+            grep -E "^e: " /tmp/c.log | head -20
+            echo "--- compile tail"
+            grep -E "^> Task .*FAILED|error:|Could not|What went wrong" /tmp/c.log | head -20
+            echo "--- test classes failed"
+            grep -E " FAILED$" /tmp/t.log | sed 's/ > .*//' | sort -u | head -30
+            echo "--- end"
+          } > apply/check12.txt
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/check12.txt
+          git commit -m "Weather stage check 12" || true
+          git push
