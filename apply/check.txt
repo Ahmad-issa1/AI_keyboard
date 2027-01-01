@@ -1,24 +1,6 @@
-COMPILE_EXIT=1
+COMPILE_EXIT=0
 TEST_EXIT=1
 --- compile errors ---
-> Task :app:compileIntlDebugUnitTestKotlin FAILED
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/OnboardingGraphTest.kt:102:74 Unresolved reference 'WEATHER'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:26:9 Inapplicable candidate(s): constructor(epochDay: Int, total: NetTally = ..., sources: Map<String, NetTally> = ..., hosts: Map<String, NetTally> = ..., hostSources: Map<String, String> = ..., hours: Map<Int, Map<String, NetTally>> = ...): NetDay
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:26:66 Cannot infer type for type parameter 'K'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:26:66 Cannot infer type for type parameter 'V'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:26:66 Inapplicable candidate(s): fun <K, V> mapOf(pair: Pair<K, V>): Map<K, V>
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:26:82 Unresolved reference 'WEATHER'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:26:93 Cannot infer type for type parameter 'A'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:26:93 Cannot infer type for type parameter 'B'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/app/netlog/NetLogViewTest.kt:46:68 Unresolved reference 'WEATHER'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/settings/DataSaverSettingsTest.kt:146:44 No parameter with name 'weather' found.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/settings/DataSaverSettingsTest.kt:152:41 Unresolved reference 'weather' on receiver of type 'SmartChipSettings'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/settings/DataSaverSettingsTest.kt:170:44 No parameter with name 'weather' found.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/settings/DataSaverSettingsTest.kt:177:40 Unresolved reference 'weather' on receiver of type 'SmartChipSettings'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggestTest.kt:141:40 Unresolved reference 'UNIT'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggestTest.kt:318:44 No parameter with name 'currencyEnabled' found.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/test/java/com/wasimaster/wmkeyboard/core/tools/SmartSuggestTest.kt:319:41 No parameter with name 'unitsEnabled' found.
-BUILD FAILED in 8m 32s
 --- test failures ---
 ClockLogicTest > jerusalemFollowsThePhonesRegion FAILED
 ClockLogicTest > dayShiftAndDelta FAILED
