@@ -1,0 +1,8 @@
+app_compile_exit=1
+tests_exit=1
+--- compile errors
+--- test failures
+> Task :core:tools:compileDebugKotlin FAILED
+BUILD FAILED in 1m 41s
+--- task line
+--- end
