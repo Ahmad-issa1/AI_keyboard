@@ -1,5 +1,6 @@
 name: wmkb-check
 on:
+  workflow_dispatch:
   push:
     branches: [converter-removal]
     paths-ignore:
@@ -41,18 +42,18 @@ jobs:
             grep -E 'FAILED|tests completed' /tmp/test.log | head -120
             echo '--- junit ---'
             python3 - <<'PY'
-import glob, xml.etree.ElementTree as ET
-t=f=e=s=0
-bad=[]
-for p in glob.glob('core/tools/build/test-results/testDebugUnitTest/*.xml'):
-    r=ET.parse(p).getroot()
-    t+=int(r.get('tests',0)); f+=int(r.get('failures',0)); e+=int(r.get('errors',0)); s+=int(r.get('skipped',0))
-    for tc in r.iter('testcase'):
-        if tc.find('failure') is not None or tc.find('error') is not None:
-            bad.append(tc.get('classname','')+'.'+tc.get('name',''))
-print(f'tests={t} failures={f} errors={e} skipped={s}')
-for b in sorted(bad): print(b)
-PY
+          import glob, xml.etree.ElementTree as ET
+          t=f=e=s=0
+          bad=[]
+          for p in glob.glob('core/tools/build/test-results/testDebugUnitTest/*.xml'):
+              r=ET.parse(p).getroot()
+              t+=int(r.get('tests',0)); f+=int(r.get('failures',0)); e+=int(r.get('errors',0)); s+=int(r.get('skipped',0))
+              for tc in r.iter('testcase'):
+                  if tc.find('failure') is not None or tc.find('error') is not None:
+                      bad.append(tc.get('classname','')+'.'+tc.get('name',''))
+          print(f'tests={t} failures={f} errors={e} skipped={s}')
+          for b in sorted(bad): print(b)
+          PY
           } > apply/check.txt 2>&1
           git config user.name 'wmkb-check'
           git config user.email 'wmkb-check@users.noreply.github.com'
