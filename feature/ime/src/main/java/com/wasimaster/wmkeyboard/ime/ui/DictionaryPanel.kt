@@ -51,7 +51,6 @@ import com.wasimaster.wmkeyboard.core.tools.DictionarySource
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationPlayer
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationSource
 import com.wasimaster.wmkeyboard.core.tools.pronounce.Recording
-import com.wasimaster.wmkeyboard.core.tools.yomichan.PitchNotation
 import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
 import com.wasimaster.wmkeyboard.ime.DictionaryUi
@@ -59,7 +58,6 @@ import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.R
 import com.wasimaster.wmkeyboard.ime.aichat.AskAiContext
-import com.wasimaster.wmkeyboard.ime.lookup.SearchCompletions
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelField
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelFieldButton
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelMetrics
@@ -137,30 +135,8 @@ internal fun DictionaryPanel(
         // the header; the body would only flash clipped content, so skip it.
         if (state.dictionarySearchActive && state.dictionaryQuery.isBlank()) return@Box
         Column(Modifier.fillMaxSize()) {
-            // What the typing could be heading for (#1085), idioms included.
-            if (state.dictionarySearchActive) DictionaryCompletions(onLookup)
             Box(Modifier.weight(1f).fillMaxWidth()) { DictionaryBody(state, onLookup, onInsert, onAddToVocab) }
         }
-    }
-}
-
-/**
- * The offline dictionaries' headwords that start with what is typed (#1085),
- * a row of chips over the live result; a tap looks one up. Nothing without
- * an offline dictionary on the phone.
- */
-@Composable
-private fun DictionaryCompletions(onLookup: (String) -> Unit) {
-    val words by SearchCompletions.dictionary.collectAsState()
-    if (words.isEmpty()) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = PanelMetrics.RowGap),
-        horizontalArrangement = Arrangement.spacedBy(PanelMetrics.ChipGap),
-    ) {
-        for (word in words) DictionaryChip(label = word, filled = false) { onLookup(word) }
     }
 }
 
@@ -363,8 +339,6 @@ private fun DictionaryEntries(
                             ) { onAddToVocab(entry.word) }
                         }
                     }
-                    // Pitch accent and frequency, from an imported dictionary (#765).
-                    DictionaryPitchLine(entry)
                     // Who else says it (#1146): one chip per recorded voice, the
                     // one the speaker plays lit. Shown once the speaker found any.
                     voices[entryIndex]?.takeIf { it.isNotEmpty() }?.let { found ->
@@ -544,27 +518,6 @@ private fun DictionaryTranslations(
             }
         }
     }
-}
-
-/**
- * The pitch accent and frequency an imported dictionary gives (#765), on one
- * quiet line under the headword: たべꜜる [2] · Frequency 1234. Nothing for
- * an entry with neither.
- */
-@Composable
-private fun DictionaryPitchLine(entry: DictEntry) {
-    val reading = entry.reading.ifEmpty { entry.word }
-    val parts = entry.pitch.map { PitchNotation.format(reading, it) } +
-        listOfNotNull(entry.frequency.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.ime_dict_frequency, it) })
-    if (parts.isEmpty()) return
-    Text(
-        parts.joinToString(" · "),
-        color = LocalKbTheme.current.toolbarIcon,
-        fontSize = 12.sp,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(top = 2.dp),
-    )
 }
 
 /** Label plus a scrolling row of tappable related words (tap = look up). */

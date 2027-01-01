@@ -17,13 +17,8 @@ class DictionarySourcesTest {
         val choices = listOf(
             DictionarySourceChoice(DictionarySource.DICTIONARY_API),
             DictionarySourceChoice(DictionarySource.WIKTIONARY, enabled = false),
-            DictionarySourceChoice(DictionarySource.IMPORTED),
             DictionarySourceChoice(DictionarySource.VOCAB_PACKS),
-            DictionarySourceChoice(DictionarySource.OFFLINE_WORDNET, enabled = false),
             DictionarySourceChoice(DictionarySource.WIKTIONARY_REST, enabled = false),
-            DictionarySourceChoice(DictionarySource.OFFLINE_WIKTIONARY),
-            DictionarySourceChoice(DictionarySource.OFFLINE_BENGALI, enabled = false),
-            DictionarySourceChoice(DictionarySource.OFFLINE_LANGUAGES),
             DictionarySourceChoice(DictionarySource.URBAN_DICTIONARY),
         )
         assertEquals(DictionarySource.builtIn.size, choices.size)
@@ -38,11 +33,6 @@ class DictionarySourcesTest {
                 DictionarySourceChoice(DictionarySource.WIKTIONARY, enabled = false),
                 DictionarySourceChoice(DictionarySource.VOCAB_PACKS),
                 DictionarySourceChoice(DictionarySource.WIKTIONARY_REST),
-                DictionarySourceChoice(DictionarySource.OFFLINE_WIKTIONARY),
-                DictionarySourceChoice(DictionarySource.OFFLINE_WORDNET),
-                DictionarySourceChoice(DictionarySource.OFFLINE_BENGALI),
-                DictionarySourceChoice(DictionarySource.OFFLINE_LANGUAGES),
-                DictionarySourceChoice(DictionarySource.IMPORTED),
                 DictionarySourceChoice(DictionarySource.URBAN_DICTIONARY, enabled = false),
             ),
             DictionarySources.decode("dictionary_api,-bogus,-wiktionary,dictionary_api"),
@@ -50,29 +40,14 @@ class DictionarySourcesTest {
     }
 
     @Test
-    fun `default asks the packs first, the free dictionary API last online, then the offline and imported dictionaries`() {
+    fun `default asks the packs first and the free dictionary API last online`() {
         val order = DictionarySources.DEFAULT.filter { it.enabled }.map { it.source }
         assertEquals(DictionarySource.VOCAB_PACKS, order.first())
         assertEquals(DictionarySource.DICTIONARY_API, order.last { it.online })
         assertEquals(
-            listOf(
-                DictionarySource.OFFLINE_WIKTIONARY, DictionarySource.OFFLINE_WORDNET,
-                DictionarySource.OFFLINE_BENGALI, DictionarySource.OFFLINE_LANGUAGES, DictionarySource.IMPORTED,
-            ),
-            order.dropWhile { it != DictionarySource.DICTIONARY_API }.drop(1),
-        )
-        assertEquals(
             listOf(DictionarySource.URBAN_DICTIONARY),
             DictionarySources.DEFAULT.filterNot { it.enabled }.map { it.source },
         )
-    }
-
-    @Test
-    fun `every offline dictionary source names a catalogue pack and is not online`() {
-        for (source in DictionarySource.entries.filter { it.packId != null }) {
-            assertTrue(source.name, !source.online)
-            assertTrue(source.name, com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaryCatalog.byId(source.packId!!) != null)
-        }
     }
 
     @Test
@@ -129,20 +104,6 @@ class DictionarySourcesTest {
         }
         assertEquals(DictionaryLookup.Result.Found(found, DictionarySource.WIKTIONARY), result)
         assertEquals(listOf(DictionarySource.DICTIONARY_API, DictionarySource.VOCAB_PACKS, DictionarySource.WIKTIONARY), asked)
-    }
-
-    @Test
-    fun `the same spelling in a language pack follows an English answer`() = runBlocking {
-        val german = DictEntry("Motte", "", null, found.single().meanings, language = "de")
-        val english = found.single().copy(word = "motte", language = "en")
-        val sources = listOf(DictionarySource.OFFLINE_WIKTIONARY, DictionarySource.OFFLINE_LANGUAGES)
-        val result = DictionaryLookup.resolve("motte", sources) { source, _ ->
-            if (source == DictionarySource.OFFLINE_LANGUAGES) listOf(german) else listOf(english)
-        }
-        assertEquals(DictionaryLookup.Result.Found(listOf(english, german), DictionarySource.OFFLINE_WIKTIONARY), result)
-        // Language packs switched off: only the English entry.
-        val alone = DictionaryLookup.resolve("motte", listOf(DictionarySource.OFFLINE_WIKTIONARY)) { _, _ -> listOf(english) }
-        assertEquals(DictionaryLookup.Result.Found(listOf(english), DictionarySource.OFFLINE_WIKTIONARY), alone)
     }
 
     @Test

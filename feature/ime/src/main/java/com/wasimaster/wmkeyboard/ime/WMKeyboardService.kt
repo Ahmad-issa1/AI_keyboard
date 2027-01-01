@@ -154,7 +154,6 @@ import com.wasimaster.wmkeyboard.core.xlit.IndicXlitLatinDownloads
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitModels
 import com.wasimaster.wmkeyboard.core.semantic.MeaningSync
 import com.wasimaster.wmkeyboard.ime.lookup.CaretWord as LookupCaretWord
-import com.wasimaster.wmkeyboard.ime.lookup.SearchCompletions
 import com.wasimaster.wmkeyboard.ime.semantic.MeaningHits
 import com.wasimaster.wmkeyboard.ime.semantic.MeaningSearch
 import com.wasimaster.wmkeyboard.ime.semantic.MeaningSpace
@@ -13006,10 +13005,6 @@ open class WMKeyboardService : InputMethodService() {
         if (panel != PanelMode.GIF) {
             com.wasimaster.wmkeyboard.core.tools.offlinegif.OfflineGifPacks.releaseDatabases()
         }
-        // And one per imported dictionary (#765).
-        if (panel != PanelMode.DICTIONARY) {
-            com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries.releaseDatabases()
-        }
         // Media thumbnails, and the gallery's and the file manager's: shared
         // by every panel that shows pictures, so they only go when none of
         // them is the one on screen.
@@ -16006,8 +16001,6 @@ open class WMKeyboardService : InputMethodService() {
                     PanelMode.EMOJI_MIX -> emojiMixTool.onQuery(text)
                     else -> scheduleMediaLiveSearch()
                 }
-                // Words and idioms the box could be heading for (#1085).
-                if (_uiState.value.toolUp(PanelMode.TRANSLATE)) SearchCompletions.translate(serviceScope, text)
             }
             CaptureTarget.DICTIONARY_SEARCH -> {
                 updateQuery { it.copy(dictionaryQuery = text) }
@@ -47995,7 +47988,6 @@ open class WMKeyboardService : InputMethodService() {
 
     fun onDictionaryLookup(rawWord: String) {
         dictionaryLiveJob?.cancel()
-        SearchCompletions.clearDictionary()
         lookUpWord(rawWord, live = false)
     }
 
@@ -48008,9 +48000,6 @@ open class WMKeyboardService : InputMethodService() {
     private fun scheduleLiveDictionaryLookup(text: String) {
         dictionaryLiveJob?.cancel()
         dictionaryJob?.cancel()
-        // The headwords the typing could be heading for (#1085), from the
-        // offline dictionaries: phrases and idioms are headwords too.
-        SearchCompletions.dictionary(serviceScope, text)
         val word = text.trim()
         if (word.isEmpty()) {
             _uiState.update { it.copy(dictionary = DictionaryUi.Idle) }
@@ -50951,25 +50940,9 @@ open class WMKeyboardService : InputMethodService() {
             onPaste = ::onTranslatePaste,
             onClear = ::onTranslateClear,
             onTranslate = ::onTranslateNow,
-            onSuggestion = ::onTranslateSuggestion,
             // A word of the translation, tapped (#1085): the Dictionary on it.
             onLookUp = ::onVocabFullDictionary,
         )
-    }
-
-    /**
-     * A suggestion under Translate's box, tapped (#1085): the phrase becomes
-     * the box's text and is translated, the keys put away so the result shows.
-     */
-    fun onTranslateSuggestion(phrase: String) {
-        vibrate()
-        SearchCompletions.clearTranslate()
-        _uiState.update { it.copy(mediaQuery = phrase, mediaSearchActive = false, mediaAction = null) }
-        if (_uiState.value.settings.translate.manual) {
-            scheduleTranslate(immediate = true, force = true, explicit = true)
-        } else {
-            runMediaSearch()
-        }
     }
 
     /**
@@ -50987,7 +50960,6 @@ open class WMKeyboardService : InputMethodService() {
     private fun clearTranslateBox() {
         translateJob?.cancel()
         translateCaretWord = null
-        SearchCompletions.clearTranslate()
         _uiState.update {
             it.copy(
                 mediaQuery = "",

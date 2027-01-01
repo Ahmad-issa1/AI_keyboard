@@ -86,8 +86,6 @@ import com.wasimaster.wmkeyboard.core.tools.DictEntry
 import com.wasimaster.wmkeyboard.core.tools.DictionarySource
 import com.wasimaster.wmkeyboard.core.tools.anki.AnkiDroid
 import com.wasimaster.wmkeyboard.core.tools.lookup.LookupScanner
-import com.wasimaster.wmkeyboard.core.tools.yomichan.PitchNotation
-import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries
 import com.wasimaster.wmkeyboard.core.vocab.VocabAutofill
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
 import com.wasimaster.wmkeyboard.core.vocab.VocabPackFile
@@ -212,7 +210,6 @@ private fun LookupScreen(request: LookupRequest, settings: LiveSettings, onClose
         job?.cancel()
         job = scope.launch {
             val found = withContext(Dispatchers.IO) {
-                YomichanDictionaries.attach(context.filesDir)
                 LookupScanner.scan(text, offset)
             }
             scan = found
@@ -223,11 +220,7 @@ private fun LookupScreen(request: LookupRequest, settings: LiveSettings, onClose
             val word = found.span.of(text)
             state = CardState.Loading(word)
             val current = settings.value
-            val outcome = if (found.entries.isNotEmpty()) {
-                WordLookup.found(found.entries, DictionarySource.IMPORTED, current)
-            } else {
-                WordLookup.lookUp(word, current, context.filesDir, unlocked = isUnlocked(context))
-            }
+            val outcome = WordLookup.lookUp(word, current, context.filesDir, unlocked = isUnlocked(context))
             state = CardState.Done(word, outcome)
             if (outcome is WordLookup.Outcome.Found && outcome.translationsPending) {
                 val translations = WordLookup.translationsFor(outcome.entries.first(), current)
@@ -519,15 +512,6 @@ private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSetting
                 }
             }
         }
-        val pitchAndFrequency = entry.pitch.map { PitchNotation.format(entry.reading.ifEmpty { entry.word }, it) } +
-            listOfNotNull(entry.frequency.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.lookup_frequency, it) })
-        if (pitchAndFrequency.isNotEmpty()) {
-            Text(
-                pitchAndFrequency.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         for (meaning in entry.meanings) {
             if (meaning.partOfSpeech.isNotEmpty()) {
                 Text(
@@ -697,7 +681,7 @@ private fun ankiNote(context: Context, request: LookupRequest, scan: LookupScann
     return AnkiDroid.Note(
         word = entry.word,
         reading = entry.reading,
-        pitch = entry.pitch.joinToString(" ") { PitchNotation.format(entry.reading.ifEmpty { entry.word }, it) },
+        pitch = "",
         meaning = meaning,
         sentence = TextUtils.htmlEncode(sentence),
         source = entry.origin.ifEmpty { context.getString(found.source.labelRes) },
@@ -708,12 +692,7 @@ private fun ankiNote(context: Context, request: LookupRequest, scan: LookupScann
 private fun addToMyWords(context: Context, word: String, found: WordLookup.Outcome.Found) {
     val lemma = VocabPackFile.normalizeLemma(found.entries.first().word.ifEmpty { word }) ?: return
     val record = VocabAutofill.fromDictionary(found.entries, lemma) ?: return
-    val origin = found.entries.first().origin
-    val language = if (origin.isEmpty()) {
-        "en"
-    } else {
-        YomichanDictionaries.installed().firstOrNull { it.info.title == origin }?.info?.sourceLanguage?.ifEmpty { null } ?: "en"
-    }
+    val language = "en"
     val name = context.getString(ToolsR.string.core_tools_vocab_my_words)
     val added = VocabPacks.addToMyWords(context.filesDir, language, record, name, 0, "")
     Toast.makeText(context, if (added) R.string.lookup_my_words_added else R.string.lookup_my_words_already, Toast.LENGTH_SHORT).show()

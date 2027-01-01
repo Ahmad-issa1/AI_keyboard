@@ -164,14 +164,8 @@ open class WMApplication : Application() {
             mlKitOcr = com.wasimaster.wmkeyboard.config.BuildConfig.ENABLE_ML_KIT_SCANNERS,
             tesseract = com.wasimaster.wmkeyboard.core.ocr.TesseractOcr.available,
         )
-        // Where the Dictionary tool's offline dictionaries live, for a
-        // look-up from the keyboard or the AI tool alike. Only a path: before
-        // the unlock nothing is read, and a look-up then finds nothing.
-        com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaries.attach(filesDir)
         // Where the paid services' usage counts are kept (#1135).
         com.wasimaster.wmkeyboard.core.tools.ServiceUsage.attach(filesDir)
-        // The same for the dictionaries the user imported (#765).
-        com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries.attach(filesDir)
         // Where zinnia's and PaddleOCR's handwriting models are downloaded
         // to, for the keyboard's panel and the Handwriting settings alike.
         com.wasimaster.wmkeyboard.core.handwriting.ZinniaModels.attach(filesDir)
