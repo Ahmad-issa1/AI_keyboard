@@ -269,7 +269,7 @@ enum class AutoThemeTrigger {
     SCHEDULE,
 
     /**
-     * The actual sun at the weather tool's saved location — light between
+     * The actual sun at the saved place — light between
      * sunrise and sunset. Falls back to [SYSTEM] when no location is saved, and
      * on the polar days when the sun does not rise or set at all.
      */
@@ -3843,29 +3843,18 @@ enum class BlacklistScope {
 }
 
 /**
- * The weather tool: the units it reports in and the place it reports for.
+ * The place the compass and the Location tool report for.
  *
  * Grouped because `KeyboardSettings` is at the JVM's 255-argument ceiling for
  * the `copy$default` Kotlin generates for it — see the note on
  * [CameraSettings]. The DataStore keys stay flat.
  */
-data class WeatherSettings(
-    /** Report temperatures in °F rather than °C. */
-    val fahrenheit: Boolean = false,
-    /** Saved location; null until the tool has been given one. */
+data class PlaceSettings(
+    /** Saved location; null until the user has given one. */
     val latitude: Float? = null,
     val longitude: Float? = null,
-    /** What to call [latitude]/[longitude] in the tool's header. */
+    /** What to call [latitude]/[longitude] in a tool's header. */
     val placeName: String = "",
-    /**
-     * Fetch the forecast the moment a weather chip needs it. Off, the chip
-     * waits for a tap first, so typing a weather question never reaches the
-     * network by itself. The panel fetches on open either way. Off on F-Droid,
-     * like [RateSourceSettings.autoFetch].
-     */
-    val autoFetch: Boolean = !BuildConfig.ENABLE_FDROID,
-    /** A line under the panel's numbers with the phase of the moon, as the Moon phase tool works it out (#1589). */
-    val showMoon: Boolean = true,
 )
 
 /**
@@ -3900,12 +3889,6 @@ data class CalendarToolSettings(
     val defaultReminderMinutes: Int = 10,
     /** Where Save puts an event: straight into the calendar, or the calendar app's editor. */
     val saveMode: CalendarSaveMode = CalendarSaveMode.KEYBOARD,
-    /**
-     * A small forecast beside each event still to come (#1212), for the
-     * event's place or else the weather tool's. Off by default: it sends the
-     * events' places to Open-Meteo's place search.
-     */
-    val weatherOnEvents: Boolean = false,
     /**
      * A sideways swipe across the month, day or agenda moves to the view
      * beside it, and the header's view pill gives way to arrows that step the
@@ -4371,7 +4354,7 @@ data class KeyboardSettings(
      * one outgrows its fast interpreter. Twelve families came out in one pass
      * ([HapticSettings], [KeySoundSettings], [AccessibilitySettings],
      * [AutocorrectSettings], [AutoTextSettings], [SuggestionSourceSettings],
-     * [SensorToolSettings], [WeatherSettings], [CalendarToolSettings],
+     * [SensorToolSettings], [CalendarToolSettings],
      * [ScannerSettings], [GifSettings], [WebSearchSettings]). A field past 245
      * does not fail to compile, it fails to load. So: recount before adding a
      * flat field, prefer nesting regardless, and trust
@@ -4811,8 +4794,8 @@ data class KeyboardSettings(
     val sensorTools: SensorToolSettings = SensorToolSettings(),
     /** Redo sends Ctrl+Y instead of Ctrl+Shift+Z. */
     val redoUsesCtrlY: Boolean = false,
-    /** Units and saved place for the weather tool (see [WeatherSettings]). */
-    val weather: WeatherSettings = WeatherSettings(),
+    /** The place the compass and the Location tool report for (see [PlaceSettings]). */
+    val place: PlaceSettings = PlaceSettings(),
     /** The Location tool (#350): format, map, precision, saved places (see [LocationSettings]). */
     val location: LocationSettings = LocationSettings(),
     /** The network activity log's two switches (see [NetworkLogSettings]). */
@@ -5051,7 +5034,7 @@ data class KeyboardSettings(
     val smartSuggestions: Boolean = true,
     /** Answers worked out from what is typed, and the words for each tool. See [SmartAnswerSettings]; read through the getters below. */
     val smartAnswers: SmartAnswerSettings = SmartAnswerSettings(),
-    /** The contextual chip families (dates, weather, lookups, intents, GIFs). */
+    /** The contextual chip families (dates, lookups, intents, GIFs). */
     val smartChips: SmartChipSettings = SmartChipSettings(),
     /** One-tap actions for the current selection. Off until it is asked for. */
     val selectionMacros: SelectionMacroSettings = SelectionMacroSettings(),
@@ -6497,12 +6480,6 @@ data class AiMemorySettings(
  */
 data class ToolLimitSettings(
     /**
-     * How long a weather reading is reused before the tool fetches again, in
-     * minutes. Was 15, hard-coded, while the currency tool exposed its own
-     * cache — so someone watching a storm could not ask for fresher numbers.
-     */
-    val weatherRefreshMinutes: Int = 15,
-    /**
      * How many outgoing links the Wikipedia tool lists. Was capped at 200 while
      * the API allows 500, and a longer article's Links tab simply stopped with
      * nothing to say it had.
@@ -6916,8 +6893,6 @@ data class SmartChipSettings(
      * next. Empty keeps the chip's own "Tue 11 Aug".
      */
     val dateFormats: List<String> = emptyList(),
-    /** "will it rain" → the forecast on the strip. */
-    val weather: Boolean = true,
     /** "define X" / "who is X" → the dictionary or Wikipedia lookup. */
     val lookups: Boolean = true,
     /** "how do you say" / "in spanish" → a translator hint. */
@@ -14232,7 +14207,6 @@ class SettingsRepository(private val context: Context) {
         private val SYMBOL_ROW_HEIGHT = intPreferencesKey("symbol_row_height")
         private val SYMBOL_ROW_LINES = intPreferencesKey("symbol_row_lines")
         private val SYMBOL_ROW_SCROLL = stringPreferencesKey("symbol_row_scroll")
-        private val WEATHER_REFRESH_MINUTES = intPreferencesKey("weather_refresh_minutes")
         private val WIKI_LINK_LIMIT = intPreferencesKey("wiki_link_limit")
         private val QR_MAX_CHARS = intPreferencesKey("qr_max_chars")
         private val PASSWORD_SYMBOLS = stringPreferencesKey("password_symbols")
@@ -14708,12 +14682,6 @@ class SettingsRepository(private val context: Context) {
         private val FEEDBACK_SHAKE = booleanPreferencesKey("feedback_shake")
         private val FEEDBACK_SCREENSHOT = booleanPreferencesKey("feedback_screenshot")
         private val FEEDBACK_TELEGRAM_ROUTE = stringPreferencesKey("feedback_telegram_route")
-        private val WEATHER_FAHRENHEIT = booleanPreferencesKey("weather_fahrenheit")
-        private val WEATHER_LAT = floatPreferencesKey("weather_lat")
-        private val WEATHER_LON = floatPreferencesKey("weather_lon")
-        private val WEATHER_PLACE = stringPreferencesKey("weather_place")
-        private val WEATHER_AUTO_FETCH = booleanPreferencesKey("weather_auto_fetch")
-        private val WEATHER_SHOW_MOON = booleanPreferencesKey("weather_show_moon")
         private val LOCATION_FORMAT = stringPreferencesKey("location_format")
         private val LOCATION_MAP_LINK = stringPreferencesKey("location_map_link")
         private val LOCATION_PRECISION = stringPreferencesKey("location_precision")
@@ -14734,7 +14702,6 @@ class SettingsRepository(private val context: Context) {
         private val CALENDAR_DEFAULT_DURATION = intPreferencesKey("calendar_default_duration")
         private val CALENDAR_DEFAULT_REMINDER = intPreferencesKey("calendar_default_reminder")
         private val CALENDAR_SAVE_MODE = stringPreferencesKey("calendar_save_mode")
-        private val CALENDAR_EVENT_WEATHER = booleanPreferencesKey("calendar_event_weather")
         private val CALENDAR_SWIPE_VIEW = booleanPreferencesKey("calendar_swipe_view")
         private val CALENDAR_AGENDA_MIDDLE = booleanPreferencesKey("calendar_agenda_middle")
         private val CALENDAR_HOLIDAYS = booleanPreferencesKey("calendar_holidays")
@@ -15254,7 +15221,6 @@ class SettingsRepository(private val context: Context) {
         private val SMART_TOOL_KEYWORDS = booleanPreferencesKey("smart_tool_keywords")
         private val SMART_CHIP_DATES = booleanPreferencesKey("smart_chip_dates")
         private val SMART_CHIP_DATE_FORMATS = stringPreferencesKey("smart_chip_date_formats")
-        private val SMART_CHIP_WEATHER = booleanPreferencesKey("smart_chip_weather")
         private val SMART_CHIP_LOOKUPS = booleanPreferencesKey("smart_chip_lookups")
         private val SMART_CHIP_INTENTS = booleanPreferencesKey("smart_chip_intents")
         private val SMART_CHIP_GIFS = booleanPreferencesKey("smart_chip_gifs")
@@ -15951,7 +15917,7 @@ class SettingsRepository(private val context: Context) {
             ),
             verifyChecksums = p[VERIFY_CHECKSUMS] ?: defaults.verifyChecksums,
             settingsHistory = p[SETTINGS_HISTORY] ?: defaults.settingsHistory,
-            weather = readWeather(p, defaults),
+            place = readPlace(p, defaults),
             location = readLocation(p, defaults),
             calendarTool = readCalendarTool(p, defaults),
             handwritingBehavior = HandwritingBehaviorSettings(
@@ -16649,8 +16615,6 @@ class SettingsRepository(private val context: Context) {
 
     private fun readToolLimits(p: Preferences, defaults: KeyboardSettings) =
         ToolLimitSettings(
-            weatherRefreshMinutes = p[WEATHER_REFRESH_MINUTES]
-                ?: defaults.toolLimits.weatherRefreshMinutes,
             wikiLinkLimit = p[WIKI_LINK_LIMIT] ?: defaults.toolLimits.wikiLinkLimit,
             qrMaxChars = p[QR_MAX_CHARS] ?: defaults.toolLimits.qrMaxChars,
             passwordSymbols = p[PASSWORD_SYMBOLS] ?: defaults.toolLimits.passwordSymbols,
@@ -17705,16 +17669,6 @@ class SettingsRepository(private val context: Context) {
             tileUrl = p[LOCATION_TILE_URL] ?: defaults.location.tileUrl,
         )
 
-    private fun readWeather(p: Preferences, defaults: KeyboardSettings) =
-        WeatherSettings(
-            fahrenheit = p[WEATHER_FAHRENHEIT] ?: defaults.weather.fahrenheit,
-            latitude = p[WEATHER_LAT],
-            longitude = p[WEATHER_LON],
-            placeName = p[WEATHER_PLACE] ?: defaults.weather.placeName,
-            autoFetch = p[WEATHER_AUTO_FETCH] ?: defaults.weather.autoFetch,
-            showMoon = p[WEATHER_SHOW_MOON] ?: defaults.weather.showMoon,
-        )
-
     private fun readCalendarTool(p: Preferences, defaults: KeyboardSettings) =
         CalendarToolSettings(
             altOne = calendarAltFromPrefs(p, first = true),
@@ -17728,7 +17682,6 @@ class SettingsRepository(private val context: Context) {
             defaultReminderMinutes = p[CALENDAR_DEFAULT_REMINDER] ?: defaults.calendarTool.defaultReminderMinutes,
             saveMode = p[CALENDAR_SAVE_MODE]?.let { v -> CalendarSaveMode.entries.firstOrNull { it.name == v } }
                 ?: defaults.calendarTool.saveMode,
-            weatherOnEvents = p[CALENDAR_EVENT_WEATHER] ?: defaults.calendarTool.weatherOnEvents,
             swipeChangesView = p[CALENDAR_SWIPE_VIEW] ?: defaults.calendarTool.swipeChangesView,
             agendaInMiddle = p[CALENDAR_AGENDA_MIDDLE] ?: defaults.calendarTool.agendaInMiddle,
             holidays = p[CALENDAR_HOLIDAYS] ?: defaults.calendarTool.holidays,
@@ -18255,7 +18208,6 @@ class SettingsRepository(private val context: Context) {
         SmartChipSettings(
             dates = p[SMART_CHIP_DATES] ?: defaults.smartChips.dates,
             dateFormats = p[SMART_CHIP_DATE_FORMATS]?.let(::splitDateFormats) ?: defaults.smartChips.dateFormats,
-            weather = p[SMART_CHIP_WEATHER] ?: defaults.smartChips.weather,
             lookups = p[SMART_CHIP_LOOKUPS] ?: defaults.smartChips.lookups,
             intents = p[SMART_CHIP_INTENTS] ?: defaults.smartChips.intents,
             gifs = p[SMART_CHIP_GIFS] ?: defaults.smartChips.gifs,
@@ -19609,17 +19561,11 @@ class SettingsRepository(private val context: Context) {
             if (next.isEmpty()) prefs.remove(LOCATION_PLACES) else prefs[LOCATION_PLACES] = SavedPlaces.encode(next)
         }
 
-    suspend fun setWeatherFahrenheit(value: Boolean) =
-        editPrefs { it[WEATHER_FAHRENHEIT] = value }
 
-    suspend fun setWeatherAutoFetch(value: Boolean) =
-        editPrefs { it[WEATHER_AUTO_FETCH] = value }
 
-    suspend fun setWeatherShowMoon(value: Boolean) =
-        editPrefs { it[WEATHER_SHOW_MOON] = value }
 
     /** Passing nulls clears the stored location. */
-    suspend fun setWeatherLocation(latitude: Float?, longitude: Float?, place: String) =
+    suspend fun setPlaceLocation(latitude: Float?, longitude: Float?, place: String) =
         editPrefs { prefs ->
             if (latitude == null || longitude == null) {
                 prefs.remove(WEATHER_LAT)
@@ -19653,9 +19599,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setCalendarSaveMode(value: CalendarSaveMode) =
         editPrefs { it[CALENDAR_SAVE_MODE] = value.name }
-
-    suspend fun setCalendarWeatherOnEvents(value: Boolean) =
-        editPrefs { it[CALENDAR_EVENT_WEATHER] = value }
 
     suspend fun setCalendarSwipeChangesView(value: Boolean) =
         editPrefs { it[CALENDAR_SWIPE_VIEW] = value }
@@ -27392,9 +27335,6 @@ class SettingsRepository(private val context: Context) {
         else -> null
     }
 
-    suspend fun setWeatherRefreshMinutes(value: Int) =
-        editPrefs { it[WEATHER_REFRESH_MINUTES] = value.coerceIn(1, 180) }
-
     suspend fun setWikiLinkLimit(value: Int) =
         editPrefs { it[WIKI_LINK_LIMIT] = value.coerceIn(50, 500) }
 
@@ -29433,9 +29373,6 @@ class SettingsRepository(private val context: Context) {
     /** [value] as typed: patterns separated by `|`; see [splitDateFormats]. */
     suspend fun setSmartChipDateFormats(value: String) =
         editPrefs { it[SMART_CHIP_DATE_FORMATS] = value }
-
-    suspend fun setSmartChipWeather(value: Boolean) =
-        editPrefs { it[SMART_CHIP_WEATHER] = value }
 
     suspend fun setSmartChipLookups(value: Boolean) =
         editPrefs { it[SMART_CHIP_LOOKUPS] = value }

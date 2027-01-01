@@ -1059,7 +1059,6 @@ internal fun ToolSetupPage(repository: SettingsRepository, settings: LiveSetting
     val scope = rememberCoroutineScope()
     // Which sections the page holds; each row reads its own value.
     val calendarOn = settings.watch { ToolbarTool.CALENDAR in it.enabledTools }
-    val weatherOn = settings.watch { ToolbarTool.WEATHER in it.enabledTools }
     val compassOn = settings.watch { ToolbarTool.COMPASS in it.enabledTools }
     if (calendarOn) {
         OnboardingSectionTitle(stringResource(toolTitle(ToolbarTool.CALENDAR)))
@@ -1106,26 +1105,6 @@ internal fun ToolSetupPage(repository: SettingsRepository, settings: LiveSetting
             onChange = { scope.launch { repository.setCalendarWeekend(it) } },
         )
     }
-    if (weatherOn) {
-        OnboardingSectionTitle(stringResource(toolTitle(ToolbarTool.WEATHER)))
-        // The tool is dead without a place, so the same search-or-coordinates
-        // editor the settings screen uses is right here rather than a pointer
-        // to it.
-        WeatherLocationSetting(repository, settings)
-        ListItem(
-            leadingContent = { OnboardingRowIcon(Icons.Outlined.Thermostat) },
-            headlineContent = { Text(stringResource(R.string.onboarding_weather_fahrenheit_title)) },
-            supportingContent = {
-                Text(stringResource(R.string.onboarding_weather_fahrenheit_subtitle))
-            },
-            trailingContent = {
-                Switch(
-                    checked = settings.watch { it.weather.fahrenheit },
-                    onCheckedChange = { scope.launch { repository.setWeatherFahrenheit(it) } },
-                )
-            },
-        )
-    }
     if (compassOn) {
         OnboardingSectionTitle(stringResource(toolTitle(ToolbarTool.COMPASS)))
         ListItem(
@@ -1156,11 +1135,7 @@ internal fun ToolSetupPage(repository: SettingsRepository, settings: LiveSetting
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
-                // Same place, so only offer the editor here when the weather
-                // section above isn't already showing one.
-                if (!weatherOn) {
-                    WeatherLocationSetting(repository, settings)
-                }
+                PlaceLocationSetting(repository, settings)
             }
         }
     }

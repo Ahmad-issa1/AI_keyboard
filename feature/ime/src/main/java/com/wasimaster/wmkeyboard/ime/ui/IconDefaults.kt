@@ -176,7 +176,6 @@ object IconDefaults {
         ToolbarTool.UNDO -> Icons.AutoMirrored.Outlined.Undo
         ToolbarTool.REDO -> Icons.AutoMirrored.Outlined.Redo
         ToolbarTool.MOON_PHASE -> Icons.Outlined.DarkMode
-        ToolbarTool.WEATHER -> SymbolIcons.PartlyCloudyDay
         ToolbarTool.CALENDAR -> Icons.Outlined.CalendarMonth
         ToolbarTool.INCOGNITO -> Icons.Outlined.VisibilityOff
         ToolbarTool.SELECTION_ACTIONS -> Icons.Outlined.SmartButton

@@ -2574,8 +2574,8 @@ internal fun ThemeModesSettings(repository: SettingsRepository, settings: LiveSe
     // The chosen trigger's explanation rides in the section's "?" with the
     // rest; the one state that needs doing something about — sun times with
     // no place to compute them for — is a banner instead.
-    val hasSunLocation = settings.watch { it.weather.latitude != null && it.weather.longitude != null }
-    val sunPlace = settings.watch { it.weather.placeName }.takeIf { it.isNotBlank() }
+    val hasSunLocation = settings.watch { it.place.latitude != null && it.place.longitude != null }
+    val sunPlace = settings.watch { it.place.placeName }.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.theme_auto_trigger_sun_place_fallback)
     val triggerNote = when (autoTrigger) {
         AutoThemeTrigger.SYSTEM -> stringResource(R.string.theme_auto_trigger_system_body)
@@ -9629,8 +9629,8 @@ internal fun KeyboardSettings.autoDarkSlotNow(): Boolean {
     val minutes = java.util.Calendar.getInstance().let {
         it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE)
     }
-    val latitude = weather.latitude
-    val longitude = weather.longitude
+    val latitude = place.latitude
+    val longitude = place.longitude
     val sun = if (autoTheme.trigger == AutoThemeTrigger.SUN && latitude != null && longitude != null) {
         com.wasimaster.wmkeyboard.core.tools.SolarCalculator.forDate(
             latitude.toDouble(), longitude.toDouble(), System.currentTimeMillis(),

@@ -1301,7 +1301,6 @@ internal object SettingsRowIcons {
         put(R.string.typing_octopus_long_press_title) { Icons.Outlined.Abc }
         put(R.string.typing_octopus_stack_title) { Icons.Outlined.Layers }
         put(R.string.typing_smart_dates_title) { Icons.Outlined.CalendarMonth }
-        put(R.string.typing_smart_weather_title) { SymbolIcons.PartlyCloudyDay }
         put(R.string.typing_smart_lookups_title) { Icons.Outlined.Search }
         put(R.string.typing_smart_intents_title) { Icons.Outlined.Translate }
         put(R.string.typing_smart_gifs_title) { SymbolIcons.GifBox }
@@ -1588,10 +1587,6 @@ internal object SettingsRowIcons {
         put(R.string.tooldetail_level_angles_title) { Icons.Outlined.Architecture }
         put(R.string.tooldetail_redo_ctrl_y_title) { Icons.AutoMirrored.Outlined.Redo }
         put(R.string.tooldetail_moon_southern_title) { Icons.Outlined.Public }
-        put(R.string.tooldetail_weather_fahrenheit_title) { Icons.Outlined.Thermostat }
-        put(R.string.tooldetail_weather_auto_fetch_title) { Icons.Outlined.CloudDownload }
-        put(R.string.tooldetail_weather_moon_title) { Icons.Outlined.DarkMode }
-        put(R.string.tooldetail_weather_refresh_title) { Icons.Outlined.Schedule }
         put(R.string.tooldetail_calendar_hijri_title) { Icons.Outlined.CalendarMonth }
         put(R.string.tooldetail_calendar_swipe_view_title) { Icons.Outlined.Swipe }
         put(R.string.tooldetail_calendar_agenda_middle_title) { Icons.Outlined.ViewWeek }
@@ -2579,7 +2574,6 @@ internal object SettingsRowIcons {
 
         // ---- Calendar ----
         put(R.string.tooldetail_calendar_save_mode_title) { Icons.Outlined.EditCalendar }
-        put(R.string.tooldetail_calendar_weather_title) { Icons.Outlined.WbSunny }
         // #1274: Invite online.
         put(R.string.invite_mobilizon_signed_in_title) { Icons.Outlined.Person }
         put(R.string.invite_mobilizon_sign_in_title) { Icons.Outlined.Key }

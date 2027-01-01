@@ -10388,7 +10388,6 @@ internal fun toolLabelRes(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.UNDO -> R.string.ime_tool_undo
     ToolbarTool.REDO -> R.string.ime_tool_redo
     ToolbarTool.MOON_PHASE -> R.string.ime_tool_moon_phase
-    ToolbarTool.WEATHER -> R.string.ime_tool_weather
     ToolbarTool.CALENDAR -> R.string.ime_tool_calendar
     ToolbarTool.INCOGNITO -> R.string.ime_tool_incognito
     ToolbarTool.SELECTION_ACTIONS -> R.string.ime_tool_selection_actions
@@ -10514,7 +10513,6 @@ private fun toolActive(tool: ToolbarTool, state: KeyboardUiState): Boolean = whe
     ToolbarTool.UNDO -> false
     ToolbarTool.REDO -> false
     ToolbarTool.MOON_PHASE -> state.panel == PanelMode.MOON_PHASE
-    ToolbarTool.WEATHER -> state.panel == PanelMode.WEATHER
     ToolbarTool.CALENDAR -> state.panel == PanelMode.CALENDAR
     ToolbarTool.INCOGNITO -> state.incognitoOn
     ToolbarTool.SELECTION_ACTIONS -> state.settings.selectionMacros.enabled
@@ -17759,15 +17757,6 @@ private fun KeyboardBody(
                 PanelMode.MOON_PHASE -> MoonPhasePanel(state)
                 PanelMode.SPEED_TEST -> SpeedTestPanel(state, onSpeedTestAction, onClose = { onPanelChange(PanelMode.SPEED_TEST) })
                 PanelMode.CUSTOM_LAYOUTS -> CustomLayoutPanel(state, onKey)
-                PanelMode.WEATHER -> WeatherPanel(
-                    state = state,
-                    onRefresh = onWeatherRefresh,
-                    // The prompt is about the weather location, so land on the
-                    // weather tool's own page rather than the settings root.
-                    onOpenSettings = { onOpenToolSettings(ToolbarTool.WEATHER) },
-                    onUseMyLocation = toolHold.location.onUseMyLocationForTools,
-                    calendar = toolHold.calendar,
-                )
                 PanelMode.LOCATION -> LocationPanel(
                     state = state,
                     callbacks = toolHold.location,

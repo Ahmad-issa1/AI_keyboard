@@ -284,7 +284,7 @@ object NetLog {
             ServiceGroup.WIKIPEDIA -> NetSource.WIKIPEDIA
             ServiceGroup.DICTIONARY -> NetSource.DICTIONARY
             ServiceGroup.VOCABULARY -> NetSource.VOCABULARY
-            ServiceGroup.WEATHER -> NetSource.WEATHER
+            ServiceGroup.WEATHER -> NetSource.OTHER
             ServiceGroup.MAPS -> NetSource.LOCATION
             ServiceGroup.CURRENCY -> NetSource.CURRENCY
             ServiceGroup.SPEED_TEST -> NetSource.SPEED_TEST

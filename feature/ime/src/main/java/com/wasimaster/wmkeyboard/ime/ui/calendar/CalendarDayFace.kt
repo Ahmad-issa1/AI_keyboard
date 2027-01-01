@@ -305,30 +305,11 @@ private fun Timeline(ui: CalendarUi, day: EventDate, timed: List<DeviceCalendarE
                         .width(LABEL_WIDTH - 4.dp),
                 )
             }
-            // The day's weather every few hours under the hour labels (#1368),
-            // empty hours included, so a free stretch can be planned by it.
-            ui.dayForecast?.takeIf { it.day == day }?.let { forecast ->
-                forecast.hours.forEach { hour ->
-                    val h = EventTimes.minuteOfDay(hour.timeMillis, zone) / 60
-                    Text(
-                        forecast.label(hour),
-                        color = labelColor,
-                        fontSize = 9.sp,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .offset(y = HOUR_HEIGHT * h + 7.dp)
-                            .width(LABEL_WIDTH - 2.dp)
-                            .clickable { act(CalendarAction.OpenDayWeather) },
-                    )
-                }
-            }
             val laneWidth = maxWidth - LABEL_WIDTH
             placed.forEach { p ->
                 val shift = settled?.takeIf { it.first == p.event.id }?.second ?: 0
                 EventBlock(
                     placed = p,
-                    weather = ui.weather[com.wasimaster.wmkeyboard.ime.calendar.weatherKey(p.event)],
-                    onWeather = { act(CalendarAction.OpenWeather(p.event)) },
                     hour24 = ui.hour24,
                     laneWidth = laneWidth,
                     hourPx = hourPx,
@@ -354,7 +335,6 @@ private fun Timeline(ui: CalendarUi, day: EventDate, timed: List<DeviceCalendarE
 private fun EventBlock(
     placed: Placed,
     /** The forecast for the event's hour and place (#1368), drawn after its title. */
-    weather: com.wasimaster.wmkeyboard.ime.calendar.EventWeatherChip?,
     onWeather: () -> Unit,
     hour24: Boolean,
     laneWidth: Dp,
@@ -452,7 +432,6 @@ private fun EventBlock(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (weather != null) EventWeatherBadge(weather, onWeather)
             if (event.recurring) {
                 Icon(
                     Icons.Outlined.EventRepeat,

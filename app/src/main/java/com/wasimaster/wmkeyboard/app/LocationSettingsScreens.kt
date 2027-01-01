@@ -61,7 +61,6 @@ import com.wasimaster.wmkeyboard.core.location.SavedPlaces
 import com.wasimaster.wmkeyboard.core.settings.SettingsDefaults
 import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
 import com.wasimaster.wmkeyboard.core.tools.GeoPlace
-import com.wasimaster.wmkeyboard.core.tools.WeatherClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.lastOrNull
@@ -408,9 +407,9 @@ private const val USE_MINE_MAX_AGE_MS = 30 * 60_000L
 private const val USE_MINE_GOOD_ENOUGH_M = 500f
 
 /**
- * A place, by search, by "Use my location", or by typed coordinates. One
- * dialog for the weather location and the Location tool's saved places, so
- * they are found the same way.
+ * A place, by "Use my location" or by typed coordinates. One dialog for the
+ * compass's place and the Location tool's saved places, so they are set the
+ * same way.
  */
 @Composable
 internal fun PlaceEditorDialog(
@@ -428,10 +427,6 @@ internal fun PlaceEditorDialog(
     var place by remember { mutableStateOf(initialName) }
     var lat by remember { mutableStateOf(initialPoint?.latitude?.toString().orEmpty()) }
     var lon by remember { mutableStateOf(initialPoint?.longitude?.toString().orEmpty()) }
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<GeoPlace>>(emptyList()) }
-    var searching by remember { mutableStateOf(false) }
-    var searchFailed by remember { mutableStateOf(false) }
     val parsedLat = lat.trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
     val parsedLon = lon.trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
     val declared = remember { LocationAccess.declared(context) }
@@ -441,24 +436,6 @@ internal fun PlaceEditorDialog(
         if (place.isBlank() && name != null) place = name
     }
 
-    fun search() {
-        if (query.isBlank() || searching) return
-        searching = true
-        searchFailed = false
-        scope.launch {
-            val found = withContext(Dispatchers.IO) {
-                runCatching { WeatherClient.geocode(query) }.getOrNull()
-            }
-            searching = false
-            if (found == null) {
-                searchFailed = true
-            } else {
-                results = found
-                searchFailed = found.isEmpty()
-            }
-        }
-    }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         // Typing moves the dialog around the keyboard, so a tap can land on
@@ -466,7 +443,6 @@ internal fun PlaceEditorDialog(
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(title) },
         text = {
-            val unknownRegion = stringResource(R.string.privacy_weather_region_unknown)
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 if (declared) {
                     OutlinedButton(
@@ -483,54 +459,6 @@ internal fun PlaceEditorDialog(
                         Text(stringResource(R.string.location_use_mine_action))
                     }
                     Spacer(Modifier.height(8.dp))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        label = { Text(stringResource(R.string.privacy_weather_search_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { search() }, enabled = query.isNotBlank() && !searching) {
-                        Text(if (searching) "…" else stringResource(CommonR.string.common_search))
-                    }
-                }
-                if (searchFailed) {
-                    Text(
-                        if (results.isEmpty() && !searching) {
-                            stringResource(R.string.privacy_weather_no_matches_error)
-                        } else {
-                            stringResource(R.string.privacy_weather_search_error)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                for (result in results) {
-                    ListItem(
-                        headlineContent = { Text(result.name) },
-                        supportingContent = {
-                            Text(
-                                stringResource(
-                                    R.string.privacy_weather_result_summary,
-                                    result.region.ifBlank { unknownRegion },
-                                    result.latitude,
-                                    result.longitude,
-                                ),
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                place = result.name
-                                lat = result.latitude.toString()
-                                lon = result.longitude.toString()
-                                results = emptyList()
-                            },
-                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

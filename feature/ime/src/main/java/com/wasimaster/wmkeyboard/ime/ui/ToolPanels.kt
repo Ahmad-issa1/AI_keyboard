@@ -143,14 +143,12 @@ import com.wasimaster.wmkeyboard.ime.AppColors
 import com.wasimaster.wmkeyboard.core.theme.DEFAULT_THEME_ID
 import com.wasimaster.wmkeyboard.core.tools.MoonPhase
 import com.wasimaster.wmkeyboard.core.tools.Qibla
-import com.wasimaster.wmkeyboard.core.tools.WeatherClient
 import com.wasimaster.wmkeyboard.common.R as CommonR
 import com.wasimaster.wmkeyboard.ime.FocusRegion
 import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.R
 import com.wasimaster.wmkeyboard.ime.SoundHapticAction
-import com.wasimaster.wmkeyboard.ime.WeatherUi
 import com.wasimaster.wmkeyboard.ime.calendar.CalendarCallbacks
 import com.wasimaster.wmkeyboard.core.layout.Key
 import com.wasimaster.wmkeyboard.core.layout.KeyAction
@@ -282,8 +280,8 @@ internal fun CompassPanel(
     // known, so the rose turns to true north and the marker lands where the
     // Kaaba is rather than up to twenty degrees off it. Cached: the panel
     // recomposes every frame while the rose turns.
-    val savedLat = state.settings.weather.latitude
-    val savedLon = state.settings.weather.longitude
+    val savedLat = state.settings.place.latitude
+    val savedLon = state.settings.place.longitude
     val declination = remember(savedLat, savedLon) {
         if (savedLat != null && savedLon != null) {
             android.hardware.GeomagneticField(savedLat, savedLon, 0f, System.currentTimeMillis()).declination
@@ -340,8 +338,8 @@ internal fun CompassPanel(
         return
     }
 
-    val latitude = state.settings.weather.latitude
-    val longitude = state.settings.weather.longitude
+    val latitude = state.settings.place.latitude
+    val longitude = state.settings.place.longitude
     val qiblaBearing = if (state.settings.sensorTools.compassQibla && latitude != null && longitude != null) {
         Qibla.bearing(latitude.toDouble(), longitude.toDouble()).toFloat()
     } else null
@@ -851,330 +849,6 @@ private fun MoonDisc(info: MoonPhase.Info, southern: Boolean, modifier: Modifier
         }
         scale(scaleX = if (mirrored) -1f else 1f, scaleY = 1f, pivot = center) {
             drawPath(path, lit)
-        }
-    }
-}
-
-// ---- weather ----
-
-/**
- * Tonight's moon on one line under the weather's numbers (#1589). It is the
- * Moon phase tool's own moon, worked out on the phone, with that tool's
- * settings for the disc's side and the Arabic names.
- */
-@Composable
-private fun WeatherMoonLine(state: KeyboardUiState, info: MoonPhase.Info) {
-    val kb = LocalKbTheme.current
-    val moon = state.settings.sensorTools
-    val name = stringResource(MoonPhase.phaseNameRes(info.phaseIndex)) +
-        if (moon.moonArabicNames) " · " + MoonPhase.arabicName(info.phaseIndex) else ""
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 2.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MoonDisc(info, moon.moonSouthern, Modifier.size(14.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            stringResource(R.string.ime_weather_moon_info, name, (info.illumination * 100).roundToInt()),
-            color = kb.toolbarIcon,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** One statistic in the weather detail grid: small icon, value, caption. */
-@Composable
-private fun WeatherStat(
-    icon: ImageVector,
-    value: String,
-    caption: String,
-    modifier: Modifier = Modifier,
-) {
-    val kb = LocalKbTheme.current
-    val shape = kb.cardShape()
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clip(shape)
-            .frostGlass(kb, shape, FrostSurface.CHIPS)
-            .background(kb.chip)
-            .chipBorder(kb, shape)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = kb.toolbarIcon)
-        Text(
-            value,
-            color = kb.chipText,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(caption, color = kb.toolbarIcon, fontSize = 9.sp, maxLines = 1)
-    }
-}
-
-/** Current conditions from the service-side fetch; °C/°F per tool setting. */
-@Composable
-internal fun WeatherPanel(
-    state: KeyboardUiState,
-    onRefresh: () -> Unit,
-    onOpenSettings: () -> Unit,
-    /** Reads the phone's position once and saves it as the weather location (#350); null hides the offer. */
-    onUseMyLocation: (() -> Unit)? = null,
-    /** The Calendar tool's: an event's hourly forecast, drawn in place of the current conditions (#1212). */
-    calendar: CalendarCallbacks = CalendarCallbacks(),
-) {
-    // Keyboard height, no more: the stat grid scrolls, and growing the
-    // window upward for it shoved the app's own content off screen.
-    val height = keyRowsHeight(state)
-    val eventForecast = calendar.forecast.collectAsState().value
-    if (eventForecast != null) {
-        EventForecastView(eventForecast, height, calendar.onAction)
-        return
-    }
-    val kb = LocalKbTheme.current
-    // One ring slot; what it does follows the state, like the button it rings.
-    PanelFocusTarget(
-        panel = PanelMode.WEATHER,
-        region = FocusRegion.ACTIONS,
-        count = if (state.weather is WeatherUi.Loading) 0 else 1,
-        columns = 1,
-    ) {
-        when (state.weather) {
-            WeatherUi.NoLocation -> onOpenSettings()
-            WeatherUi.Error, is WeatherUi.Ready -> onRefresh()
-            WeatherUi.Loading -> Unit
-        }
-    }
-    val focusedAction = state.focusedIndex(FocusRegion.ACTIONS)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height),
-    ) {
-        when (val weather = state.weather) {
-            WeatherUi.NoLocation -> Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    stringResource(R.string.ime_weather_no_location_empty),
-                    color = kb.toolbarIcon,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-                Spacer(Modifier.height(10.dp))
-                val openSettings = stringResource(R.string.ime_weather_open_settings_action)
-                ToolPanelKey(
-                    description = openSettings,
-                    label = openSettings,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .width(160.dp)
-                        .focusRing(focusedAction == 0),
-                ) { onOpenSettings() }
-                if (onUseMyLocation != null) {
-                    Spacer(Modifier.height(8.dp))
-                    val useMine = stringResource(R.string.ime_location_use_my_location_action)
-                    ToolPanelKey(
-                        description = useMine,
-                        label = useMine,
-                        modifier = Modifier
-                            .height(40.dp)
-                            .width(160.dp),
-                    ) { onUseMyLocation() }
-                }
-            }
-            WeatherUi.Loading -> PanelMessage(stringResource(R.string.ime_weather_progress))
-            WeatherUi.Error -> Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    stringResource(R.string.ime_weather_error),
-                    color = kb.toolbarIcon,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(10.dp))
-                val retry = stringResource(CommonR.string.common_retry)
-                ToolPanelKey(
-                    description = retry,
-                    label = retry,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .width(120.dp)
-                        .focusRing(focusedAction == 0),
-                ) { onRefresh() }
-            }
-            is WeatherUi.Ready -> {
-                val info = weather.info
-                val fahrenheit = state.settings.weather.fahrenheit
-                val unit = if (fahrenheit) "°F" else "°C"
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(WeatherClient.emoji(info.weatherCode, info.isDay), fontSize = 40.sp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            val conditions = stringResource(
-                                WeatherClient.describeRes(info.weatherCode),
-                            )
-                            Text(
-                                "${WeatherClient.toDisplay(info.temperatureC, fahrenheit)}$unit · " +
-                                    conditions,
-                                color = kb.modifierKeyText,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val place = state.settings.weather.placeName.ifBlank { null }
-                            val highLow = stringResource(
-                                R.string.ime_weather_high_low_info,
-                                WeatherClient.toDisplay(info.highC, fahrenheit),
-                                WeatherClient.toDisplay(info.lowC, fahrenheit),
-                            )
-                            Text(
-                                listOfNotNull(place, highLow).joinToString(" · "),
-                                color = kb.toolbarIcon,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        IconHint(
-                            stringResource(
-                                R.string.ime_weather_refresh_desc,
-                            ),
-                        ) {
-                            IconButton(
-                                onClick = onRefresh,
-                                modifier = Modifier.focusRing(focusedAction == 0, CircleShape),
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Refresh,
-                                    contentDescription = stringResource(
-                                        R.string.ime_weather_refresh_desc,
-                                    ),
-                                    tint = kb.toolbarIcon,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    // All stats visible at once in a wrapping grid — the
-                    // panel has spare height, so use it instead of making
-                    // the user scroll sideways through a strip.
-                    // The captions are read before the list is built: the
-                    // builder lambda is a plain lambda, not a composable one.
-                    val feelsLikeCaption = stringResource(R.string.ime_weather_feels_like_label)
-                    val humidityCaption = stringResource(R.string.ime_weather_humidity_label)
-                    val windCaption = stringResource(R.string.ime_weather_wind_label)
-                    val rainCaption = stringResource(R.string.ime_weather_rain_chance_label)
-                    val cloudsCaption = stringResource(R.string.ime_weather_clouds_label)
-                    val uvCaption = stringResource(R.string.ime_weather_uv_label)
-                    val sunriseCaption = stringResource(R.string.ime_weather_sunrise_label)
-                    val sunsetCaption = stringResource(R.string.ime_weather_sunset_label)
-                    val stats = buildList {
-                        add(
-                            Triple(
-                                Icons.Outlined.Thermostat,
-                                "${WeatherClient.toDisplay(info.feelsLikeC, fahrenheit)}$unit",
-                                feelsLikeCaption,
-                            )
-                        )
-                        add(
-                            Triple(
-                                Icons.Outlined.WaterDrop,
-                                "${info.humidityPercent}%",
-                                humidityCaption,
-                            )
-                        )
-                        add(
-                            Triple(
-                                Icons.Outlined.Air,
-                                // Follows the temperature unit: a panel that
-                                // said 72°F and 11 km/h was half imperial and
-                                // half metric, which is nobody's convention.
-                                WeatherClient.formatWind(
-                                    info.windKmh,
-                                    info.windDirectionDeg,
-                                    fahrenheit = fahrenheit,
-                                ),
-                                windCaption,
-                            )
-                        )
-                        if (info.precipProbabilityPercent >= 0) {
-                            add(
-                                Triple(
-                                    Icons.Outlined.Umbrella,
-                                    "${info.precipProbabilityPercent}%",
-                                    rainCaption,
-                                )
-                            )
-                        }
-                        if (info.cloudCoverPercent >= 0) {
-                            add(
-                                Triple(
-                                    Icons.Outlined.Cloud,
-                                    "${info.cloudCoverPercent}%",
-                                    cloudsCaption,
-                                )
-                            )
-                        }
-                        if (info.pressureHpa >= 0) {
-                            add(Triple(Icons.Outlined.Compress, "${info.pressureHpa.roundToInt()}", "hPa"))
-                        }
-                        if (info.uvIndexMax >= 0) {
-                            add(
-                                Triple(
-                                    Icons.Outlined.WbSunny,
-                                    "%.1f".format(info.uvIndexMax),
-                                    uvCaption,
-                                )
-                            )
-                        }
-                        if (info.sunrise.isNotEmpty()) {
-                            add(Triple(Icons.Outlined.WbTwilight, info.sunrise, sunriseCaption))
-                        }
-                        if (info.sunset.isNotEmpty()) {
-                            add(Triple(Icons.Outlined.WbTwilight, info.sunset, sunsetCaption))
-                        }
-                    }
-                    for (row in stats.chunked(3)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            for ((icon, value, caption) in row) {
-                                WeatherStat(icon, value, caption, modifier = Modifier.weight(1f))
-                            }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                    if (state.settings.weather.showMoon) {
-                        // Worked out again with each forecast, which a panel left open gets too.
-                        WeatherMoonLine(state, remember(info) { MoonPhase.at(System.currentTimeMillis()) })
-                    }
-                    // The next 24 hours and the week (#1369).
-                    WeatherOutlook(info, fahrenheit)
-                }
-            }
         }
     }
 }

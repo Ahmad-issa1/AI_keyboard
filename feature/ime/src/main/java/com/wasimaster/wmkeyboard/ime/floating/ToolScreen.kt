@@ -103,7 +103,6 @@ object ToolScreens {
         ToolbarTool.COMPASS,
         ToolbarTool.LEVEL,
         ToolbarTool.MOON_PHASE,
-        ToolbarTool.WEATHER,
         ToolbarTool.PASSWORD_GEN,
     )
 
@@ -359,13 +358,6 @@ private fun ScreenOnlyPanel(
         PanelMode.COMPASS -> CompassPanel(state, location = screen.location)
         PanelMode.LEVEL -> LevelPanel(state)
         PanelMode.MOON_PHASE -> MoonPhasePanel(state)
-        PanelMode.WEATHER -> WeatherPanel(
-            state = state,
-            onRefresh = screen.onWeatherRefresh,
-            onOpenSettings = { callbacks.box.onOpenToolSettings(ToolbarTool.WEATHER) },
-            onUseMyLocation = screen.location.onUseMyLocationForTools,
-            calendar = screen.calendar.value,
-        )
         PanelMode.PASSWORD_GEN -> Column(Modifier.fillMaxSize()) {
             val settings = state.settings.passwordGenerator
             val pin = settings.pinMode

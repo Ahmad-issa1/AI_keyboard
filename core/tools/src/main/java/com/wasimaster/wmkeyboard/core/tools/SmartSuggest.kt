@@ -109,7 +109,7 @@ object SmartSuggest {
      * [NOTE_LINE] is a line from the user's notes (#1099): the rest of the
      * line whose first words were typed, or the line after one already there.
      */
-    enum class Kind { CALC, CURRENCY, UNIT, NUMBER, DATE, WEATHER, TOOL, LOOKUP, INTENT, VOCAB, REPEAT, SEND_LINK, SEARCH, APP, COLOUR, NOTE_LINE }
+    enum class Kind { CALC, CURRENCY, UNIT, NUMBER, DATE, TOOL, LOOKUP, INTENT, VOCAB, REPEAT, SEND_LINK, SEARCH, APP, COLOUR, NOTE_LINE }
 
     /** The kinds that only claim the space their label needs. */
     val narrowKinds: Set<Kind> =
@@ -121,7 +121,7 @@ object SmartSuggest {
      * left to hand off to, says so (#176) instead of reading on while nothing
      * happens.
      */
-    enum class Family { CALC, CURRENCY, UNITS, NUMBERS, DATES, WEATHER, LOOKUPS, TRANSLATE, GIFS, REPEATS }
+    enum class Family { CALC, CURRENCY, UNITS, NUMBERS, DATES, LOOKUPS, TRANSLATE, GIFS, REPEATS }
 
     /**
      * Whether [family] still raises its chip with every tool it names switched
@@ -131,7 +131,7 @@ object SmartSuggest {
      */
     fun answersWithoutTool(family: Family): Boolean = when (family) {
         Family.CALC, Family.CURRENCY, Family.UNITS, Family.NUMBERS -> true
-        Family.DATES, Family.WEATHER, Family.LOOKUPS, Family.TRANSLATE, Family.GIFS, Family.REPEATS -> false
+        Family.DATES, Family.LOOKUPS, Family.TRANSLATE, Family.GIFS, Family.REPEATS -> false
     }
 
     /**
@@ -146,7 +146,6 @@ object SmartSuggest {
         Family.CURRENCY -> listOf(listOf(ToolbarTool.CURRENCY))
         Family.UNITS -> listOf(listOf(ToolbarTool.UNIT_CONVERT))
         Family.DATES -> listOf(listOf(ToolbarTool.CALENDAR))
-        Family.WEATHER -> listOf(listOf(ToolbarTool.WEATHER))
         Family.LOOKUPS -> listOf(listOf(ToolbarTool.DICTIONARY), listOf(ToolbarTool.WIKIPEDIA))
         Family.TRANSLATE -> listOf(listOf(ToolbarTool.TRANSLATE))
         Family.GIFS -> listOf(listOf(ToolbarTool.GIF, ToolbarTool.STICKER))
@@ -205,14 +204,11 @@ object SmartSuggest {
         /** True when what is missing is the coin table rather than the fiat one. */
         val pendingCrypto: Boolean = false,
         /**
-         * True when what the chip is missing (rates, or a forecast) is fetched
-         * only once it is tapped. The tap is the go-ahead, so the chip asks for
-         * it rather than spinning. See [Context.ratesOnTap] and
-         * [Context.weatherOnTap].
+         * True when what the chip is missing (the rates) is fetched only once
+         * it is tapped. The tap is the go-ahead, so the chip asks for it rather
+         * than spinning. See [Context.ratesOnTap].
          */
         val awaitingTap: Boolean = false,
-        /** True while a weather chip is waiting on a forecast fetch. */
-        val pendingWeather: Boolean = false,
         /** Width-tiered renderings of query → result; empty for keyword chips. */
         val tiers: List<ChipTier> = emptyList(),
         /** A date chip with more than one of the user's formats: a hold shows the next (#1089). */
@@ -274,8 +270,6 @@ object SmartSuggest {
          * [SmartHit.awaitingTap].
          */
         val ratesOnTap: Boolean = false,
-        /** The same for a weather chip missing its forecast. */
-        val weatherOnTap: Boolean = false,
         val unitLast: String = "",
         /**
          * Read a length in feet as feet and inches — "3 ft 3.37 in" rather
@@ -304,12 +298,6 @@ object SmartSuggest {
         val dateFormats: List<String> = emptyList(),
         /** Which of [dateFormats] the chip shows, counted from the first and wrapping. */
         val dateFormatStep: Int = 0,
-        val weatherChips: Boolean = true,
-        /** The last fetched conditions, or null when none are fresh. */
-        val weather: WeatherInfo? = null,
-        /** Whether a weather location is configured, so a fetch could succeed. */
-        val weatherAvailable: Boolean = false,
-        val weatherFahrenheit: Boolean = false,
         val lookupChips: Boolean = true,
         val intentChips: Boolean = true,
         val gifChips: Boolean = true,
@@ -473,7 +461,6 @@ object SmartSuggest {
         if (ctx.calcEnabled && (digit || '√' in tail || 'π' in tail)) detectCalc(tail, ctx, text)?.let { return it }
         if (ctx.numberChips) detectNumber(tail, ctx)?.let { return it }
         if (ctx.dateChips) detectDate(tail, ctx)?.let { return it }
-        if (ctx.weatherChips) detectWeather(tail, ctx)?.let { return it }
         if (ctx.lookupChips) detectLookup(tail, ctx)?.let { return it }
         if (ctx.intentChips) detectIntent(tail, ctx)?.let { return it }
         if (ctx.keywordsEnabled) detectKeyword(tail, ctx)?.let { return it }
@@ -1781,76 +1768,6 @@ object SmartSuggest {
         )
     }
 
-    // ---- weather ----
-
-    private val WEATHER_PHRASE by lazy {
-        Regex(
-            "(?:will it rain|is it (?:going to |gonna )?rain(?:ing)?|gonna rain|" +
-                "how(?:'s| is) the weather|hows the weather|what(?:'s| is) the weather(?: like)?|" +
-                "how (?:hot|cold|warm) is it(?: outside)?|" +
-                "temperature (?:outside|now|today|tomorrow)|chance of rain)" +
-                "(?:\\s(?:today|tomorrow|tonight))?\\s?\\??$",
-            RegexOption.IGNORE_CASE,
-        )
-    }
-
-    /**
-     * A question the weather tool can answer on the spot. The chip never
-     * types into the field on its own — the question was probably meant for
-     * the person on the other end — so a tap opens the tool instead, and the
-     * answer sits on the strip for the asker meanwhile.
-     */
-    private fun detectWeather(tail: String, ctx: Context): SmartHit? {
-        if (!toolOn(ToolbarTool.WEATHER, ctx)) return null
-        val match = WEATHER_PHRASE.find(tail) ?: return null
-        val query = match.value.trimEnd(' ', '?')
-        val tomorrow = match.value.lowercase(Locale.ROOT).contains("tomorrow")
-        val info = ctx.weather ?: return if (ctx.weatherAvailable) {
-            SmartHit(
-                kind = Kind.WEATHER, query = query, result = null, insert = null,
-                replaceSpan = 0, tool = ToolbarTool.WEATHER, prefill = null,
-                pending = true, pendingWeather = true, awaitingTap = ctx.weatherOnTap,
-            )
-        } else {
-            null
-        }
-
-        val unit = if (ctx.weatherFahrenheit) "°F" else "°C"
-        fun deg(celsius: Double) = "${WeatherClient.toDisplay(celsius, ctx.weatherFahrenheit)}"
-        val tiers: List<ChipTier>
-        if (tomorrow) {
-            val high = info.tomorrowHighC ?: return null
-            val low = info.tomorrowLowC ?: return null
-            val emoji = WeatherClient.emoji(info.tomorrowCode ?: info.weatherCode, isDay = true)
-            val range = "${deg(low)}–${deg(high)}$unit"
-            val rain = info.tomorrowPrecipProbabilityPercent?.takeIf { it >= 0 }
-            tiers = buildList {
-                add(ChipTier("$query?", "$emoji $range" + (rain?.let { " · ☔$it%" }.orEmpty())))
-                add(ChipTier("$query?", "$emoji $range"))
-            }
-        } else {
-            val emoji = WeatherClient.emoji(info.weatherCode, info.isDay)
-            val now = "${deg(info.temperatureC)}$unit"
-            val range = "${deg(info.lowC)}–${deg(info.highC)}$unit"
-            val rain = info.precipProbabilityPercent.takeIf { it >= 0 }
-            tiers = buildList {
-                add(ChipTier("$query?", "$emoji $now · $range" + (rain?.let { " · ☔$it%" }.orEmpty())))
-                add(ChipTier("$query?", "$emoji $now · $range"))
-                add(ChipTier("$query?", "$emoji $now"))
-            }
-        }
-        return SmartHit(
-            kind = Kind.WEATHER,
-            query = query,
-            result = tiers.first().result,
-            insert = null,
-            replaceSpan = 0,
-            tool = ToolbarTool.WEATHER,
-            prefill = null,
-            tiers = tiers,
-        )
-    }
-
     // ---- lookups ----
 
     // Each lookup pattern below is costly for its \p{L} classes (17-25 KB)
@@ -2337,7 +2254,6 @@ object SmartSuggest {
         ToolbarTool.GIF to listOf("gif", "动图", "動圖", "움짤"),
         ToolbarTool.STICKER to listOf("sticker", "贴纸", "貼紙", "貼圖", "ステッカー", "스티커"),
         ToolbarTool.EMOJI to listOf("emoji", "表情符号", "表情符號", "絵文字", "이모지"),
-        ToolbarTool.WEATHER to listOf("weather", "天气", "天氣", "天気", "날씨"),
         ToolbarTool.CLIPBOARD to listOf("clipboard", "剪贴板", "剪貼簿", "クリップボード", "클립보드"),
         ToolbarTool.SNIPPETS to listOf("snippet", "snippets", "文本片段", "文字片段", "定型文", "상용구"),
         ToolbarTool.QR_GEN to listOf("qr", "二维码", "二維碼", "QRコード", "큐알코드"),

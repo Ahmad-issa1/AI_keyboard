@@ -124,9 +124,7 @@ import com.wasimaster.wmkeyboard.ime.calendar.CalendarTextField
 import com.wasimaster.wmkeyboard.ime.calendar.CalendarUi
 import com.wasimaster.wmkeyboard.ime.calendar.CalendarUndo
 import com.wasimaster.wmkeyboard.ime.calendar.CalendarView
-import com.wasimaster.wmkeyboard.ime.calendar.EventWeatherChip
 import com.wasimaster.wmkeyboard.ime.calendar.HolidayMark
-import com.wasimaster.wmkeyboard.ime.calendar.weatherKey
 import com.wasimaster.wmkeyboard.ime.calendar.ScopePrompt
 import com.wasimaster.wmkeyboard.ime.ui.FullBleedTool
 import com.wasimaster.wmkeyboard.ime.ui.LocalKbTheme
@@ -1012,20 +1010,6 @@ private fun DayCards(ui: CalendarUi, animate: Boolean, act: (CalendarAction) -> 
             list == null && holidays.isEmpty() -> Unit
             list == null -> HolidayCard(holidays, Modifier.width(CARD_WIDTH).height(CARD_HEIGHT))
             // A free day shows its weather every few hours, to plan it by (#1368).
-            list.isEmpty() && ui.dayForecast != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (holidays.isNotEmpty()) {
-                    // The header's + still starts an event; the two need the pill's room.
-                    HolidayCard(holidays, Modifier.weight(1f).height(CARD_HEIGHT))
-                    Spacer(Modifier.width(6.dp))
-                }
-                DayForecastStrip(ui.dayForecast, ui.hour24, Modifier.weight(1f)) { act(CalendarAction.OpenDayWeather) }
-                if (holidays.isEmpty()) {
-                    Spacer(Modifier.width(6.dp))
-                    PillButton(stringResource(R.string.ime_calendar_new_event), icon = Icons.Outlined.Add, height = 28.dp) {
-                        act(CalendarAction.NewEvent())
-                    }
-                }
-            }
             list.isEmpty() -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (holidays.isEmpty()) {
                     Text(
@@ -1060,8 +1044,6 @@ private fun DayCards(ui: CalendarUi, animate: Boolean, act: (CalendarAction) -> 
                         modifier = Modifier
                             .width(CARD_WIDTH)
                             .popIn(i.coerceAtMost(MAX_STAGGER), animate, key = ui.selected),
-                        weather = ui.weather[weatherKey(event)],
-                        onWeather = { act(CalendarAction.OpenWeather(event)) },
                     ) { act(CalendarAction.OpenEvent(event)) }
                 }
             }
@@ -1081,8 +1063,6 @@ internal fun EventCard(
     animate: Boolean,
     modifier: Modifier = Modifier,
     /** The forecast for the event's hour and place (#1212); null draws none. */
-    weather: EventWeatherChip? = null,
-    onWeather: () -> Unit = {},
     onClick: () -> Unit,
 ) {
     val kb = LocalKbTheme.current
@@ -1122,7 +1102,6 @@ internal fun EventCard(
                 )
             }
             Spacer(Modifier.weight(1f))
-            if (weather != null) EventWeatherBadge(weather, onWeather)
             if (event.recurring) {
                 Icon(Icons.Outlined.EventRepeat, contentDescription = null, tint = kb.secondaryText, modifier = Modifier.size(12.dp))
             }
@@ -1152,97 +1131,6 @@ internal fun EventCard(
  * with it (#1599). There are only ever a few hours to draw.
  */
 @Composable
-internal fun DayForecastStrip(
-    forecast: com.wasimaster.wmkeyboard.ime.calendar.DayForecastUi,
-    hour24: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val kb = LocalKbTheme.current
-    val feedback = LocalKeyPressFeedback.current
-    val zone = remember { java.util.TimeZone.getDefault() }
-    val description = stringResource(R.string.ime_calendar_day_forecast_desc, com.wasimaster.wmkeyboard.ime.ui.forecastPlaceLabel(forecast.place))
-    Row(
-        modifier = modifier
-            .clip(kb.cardShape())
-            .semantics { contentDescription = description }
-            .clickable {
-                feedback()
-                onClick()
-            }
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        forecast.hours.forEach { hour ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    CalendarText.time(com.wasimaster.wmkeyboard.core.tools.calendar.EventTimes.minuteOfDay(hour.timeMillis, zone), hour24),
-                    color = kb.secondaryText,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                )
-                Text(forecast.label(hour), color = kb.suggestionText, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                if (hour.precipProbabilityPercent > 0) {
-                    Text("☔ ${hour.precipProbabilityPercent}%", color = kb.secondaryText, fontSize = 9.sp, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-/**
- * "⛅ 21°" on an event card: the forecast for the event's hour where it is
- * (#1212). A tap opens the Weather panel on that day's hours.
- */
-@Composable
-internal fun EventWeatherBadge(weather: EventWeatherChip, onClick: () -> Unit) {
-    val kb = LocalKbTheme.current
-    val feedback = LocalKeyPressFeedback.current
-    val conditions = stringResource(com.wasimaster.wmkeyboard.core.tools.WeatherClient.describeRes(weather.weatherCode))
-    val unit = if (weather.fahrenheit) "°F" else "°C"
-    val description = stringResource(
-        R.string.ime_calendar_weather_desc,
-        conditions,
-        "${weather.temperature}$unit",
-        com.wasimaster.wmkeyboard.ime.ui.forecastPlaceLabel(weather.place),
-    )
-    Row(
-        Modifier
-            .padding(end = 4.dp)
-            .clip(CircleShape)
-            .semantics(mergeDescendants = true) {
-                contentDescription = description
-                role = Role.Button
-            }
-            .clickable {
-                feedback()
-                onClick()
-            }
-            .padding(horizontal = 4.dp, vertical = 1.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(weather.emoji, fontSize = 11.sp, maxLines = 1)
-        Spacer(Modifier.width(2.dp))
-        Text(
-            "${weather.temperature}°",
-            color = kb.secondaryText,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-        )
-    }
-}
-
-/** "Partly cloudy · 30% rain · Dhaka" beside the detail sheet's weather (#1368). */
-@Composable
-private fun detailWeatherText(weather: EventWeatherChip): String = listOfNotNull(
-    stringResource(com.wasimaster.wmkeyboard.core.tools.WeatherClient.describeRes(weather.weatherCode)),
-    weather.precipProbabilityPercent.takeIf { it >= 0 }?.let { stringResource(R.string.ime_calendar_weather_rain, it) },
-    com.wasimaster.wmkeyboard.ime.ui.forecastPlaceLabel(weather.place),
-).joinToString(" · ")
-
-/** "9:00 – 10:00 AM", the start and end of a timed event on the device's clock. */
 private fun eventTimeText(event: DeviceCalendarEvent, hour24: Boolean): String {
     val zone = TimeZone.getDefault()
     val start = CalendarText.time(EventTimes.minuteOfDay(event.begin, zone), hour24)
@@ -1500,9 +1388,6 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     // The open free day's weather every few hours (#1368).
-                                    val forecast = ui.dayForecast?.takeIf { open && it.day == day }
-                                    if (forecast != null) {
-                                        DayForecastStrip(forecast, ui.hour24, Modifier.weight(1f)) { act(CalendarAction.OpenDayWeather) }
                                     } else {
                                         Text(
                                             stringResource(R.string.ime_calendar_no_events_empty),
@@ -1525,8 +1410,6 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .popIn(i.coerceAtMost(MAX_STAGGER), animate, key = day),
-                                        weather = ui.weather[weatherKey(e)],
-                                        onWeather = { act(CalendarAction.OpenWeather(e)) },
                                     ) { act(CalendarAction.OpenEvent(e)) }
                                 }
                             }
@@ -1672,21 +1555,6 @@ private fun EventSheet(event: StoredEvent, ui: CalendarUi, animate: Boolean, act
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // The weather inside the event (#1368): what its card shows, said in full.
-                val weather = ui.detailWeather
-                val source = ui.detailEvent
-                if (weather != null && source != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        EventWeatherBadge(weather) { act(CalendarAction.OpenWeather(source)) }
-                        Text(
-                            detailWeatherText(weather),
-                            color = kb.secondaryText,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
             }
             var line = 1
             ui.series?.let { s ->

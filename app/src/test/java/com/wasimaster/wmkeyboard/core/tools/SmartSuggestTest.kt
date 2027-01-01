@@ -93,16 +93,6 @@ class SmartSuggestTest {
     }
 
     @Test
-    fun aWeatherChipThatFetchesOnlyOnATapAsksForIt() {
-        val asking = hit("will it rain", ctx.copy(weatherAvailable = true, weatherOnTap = true))
-        assertEquals(true, asking?.pendingWeather)
-        assertTrue("the chip has to ask for the tap", asking!!.awaitingTap)
-        assertNull(asking.result)
-        // Fetching as you type, the same chip spins instead.
-        assertEquals(false, hit("will it rain", ctx.copy(weatherAvailable = true))?.awaitingTap)
-    }
-
-    @Test
     fun lowercaseIsoCodesThatAreAlsoEnglishWordsAreIgnored() {
         // "150 try" is a sentence far more often than Turkish lira; the
         // capitalised form still reads as the currency.
@@ -924,52 +914,6 @@ class SmartSuggestTest {
         assertEquals(SmartSuggest.Kind.CALC, hit("12/4", dateCtx)?.kind)
     }
 
-    // ---- weather ----
-
-    private fun weatherInfo(
-        tomorrowHigh: Double? = 29.5,
-    ) = WeatherInfo(
-        temperatureC = 31.4, feelsLikeC = 38.2, humidityPercent = 78,
-        windKmh = 11.5, windDirectionDeg = 135, pressureHpa = 1004.2,
-        cloudCoverPercent = 75, precipitationMm = 0.4, weatherCode = 2,
-        isDay = true, highC = 33.1, lowC = 27.0, uvIndexMax = 8.5,
-        precipProbabilityPercent = 65, sunrise = "05:16", sunset = "18:49",
-        fetchedAtMillis = 0L,
-        tomorrowHighC = tomorrowHigh, tomorrowLowC = 24.2,
-        tomorrowCode = 95, tomorrowPrecipProbabilityPercent = 80,
-    )
-
-    @Test
-    fun weatherQuestionAnswersFromTheFetchedConditions() {
-        val h = hit("will it rain", ctx.copy(weather = weatherInfo()))
-        assertEquals(SmartSuggest.Kind.WEATHER, h?.kind)
-        assertEquals("⛅ 31°C · 27–33°C · ☔65%", h?.result)
-        assertNull(h?.insert)
-        assertEquals(0, h?.replaceSpan)
-    }
-
-    @Test
-    fun weatherTomorrowUsesTheSecondForecastDay() {
-        val h = hit("will it rain tomorrow", ctx.copy(weather = weatherInfo()))
-        assertEquals("⛈️ 24–30°C · ☔80%", h?.result)
-        // Without a second day there is nothing truthful to say.
-        assertNull(hit("will it rain tomorrow", ctx.copy(weather = weatherInfo(tomorrowHigh = null))))
-    }
-
-    @Test
-    fun weatherWithoutDataPendsOnlyWhenALocationExists() {
-        val pending = hit("will it rain", ctx.copy(weatherAvailable = true))
-        assertEquals(true, pending?.pendingWeather)
-        assertNull(pending?.result)
-        assertNull(hit("will it rain", ctx.copy(weatherAvailable = false)))
-    }
-
-    @Test
-    fun fahrenheitFollowsTheSetting() {
-        val h = hit("will it rain", ctx.copy(weather = weatherInfo(), weatherFahrenheit = true))
-        assertEquals("⛅ 89°F · 81–92°F · ☔65%", h?.result)
-    }
-
     // ---- lookups ----
 
     @Test
@@ -1031,7 +975,6 @@ class SmartSuggestTest {
     fun intentAndLookupFamiliesCanBeTurnedOff() {
         assertNull(hit("how do you say", ctx.copy(intentChips = false)))
         assertNull(hit("define serendipity", ctx.copy(lookupChips = false)))
-        assertNull(hit("will it rain", ctx.copy(weatherChips = false, weather = weatherInfo())))
     }
 
     @Test
@@ -1117,7 +1060,6 @@ class SmartSuggestTest {
         SmartSuggest.Family.UNITS -> "1 ft" to ctx
         SmartSuggest.Family.NUMBERS -> "1234567" to ctx
         SmartSuggest.Family.DATES -> "free tomorrow" to dateCtx
-        SmartSuggest.Family.WEATHER -> "will it rain" to ctx.copy(weather = weatherInfo())
         SmartSuggest.Family.LOOKUPS -> "define serendipity" to ctx
         SmartSuggest.Family.TRANSLATE -> "how do you say" to ctx
         SmartSuggest.Family.GIFS -> "happy birthday" to ctx
@@ -1278,7 +1220,7 @@ class SmartSuggestVocabTest {
 
     private val ctx = SmartSuggest.Context(
         calcEnabled = false, currencyEnabled = false, unitsEnabled = false,
-        dateChips = false, weatherChips = false,
+        dateChips = false,
         enabledTools = ToolbarTool.entries,
         vocab = index,
     )

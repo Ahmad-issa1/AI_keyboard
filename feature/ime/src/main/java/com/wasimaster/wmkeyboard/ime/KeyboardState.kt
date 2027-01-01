@@ -2467,15 +2467,6 @@ sealed interface KdeAction {
     data object ScanPairCode : KdeAction
 }
 
-/** Weather panel state, owned by the service (it does the fetching). */
-sealed interface WeatherUi {
-    /** No location configured in the weather tool's settings. */
-    data object NoLocation : WeatherUi
-    data object Loading : WeatherUi
-    data object Error : WeatherUi
-    data class Ready(val info: WeatherInfo) : WeatherUi
-}
-
 /** Dictionary panel state, owned by the service (it does the fetching). */
 sealed interface DictionaryUi {
     /** Nothing looked up yet (no word at the cursor, or auto-lookup off). */
@@ -4644,7 +4635,6 @@ data class KeyboardUiState(
      * `copy(toolText = toolText.copy(clock = ...))`.
      */
     val toolText: ToolTextEntries = ToolTextEntries(),
-    val weather: WeatherUi = WeatherUi.NoLocation,
     val dictionary: DictionaryUi = DictionaryUi.Idle,
     /** Word in the dictionary panel's search field. */
     val dictionaryQuery: String = "",

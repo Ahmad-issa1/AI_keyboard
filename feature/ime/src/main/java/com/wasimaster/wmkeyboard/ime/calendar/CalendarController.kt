@@ -18,7 +18,6 @@ import com.wasimaster.wmkeyboard.core.tools.DeviceCalendarEvent
 import com.wasimaster.wmkeyboard.core.tools.DeviceCalendarInfo
 import com.wasimaster.wmkeyboard.core.tools.DeviceCalendarWrite
 import com.wasimaster.wmkeyboard.core.tools.CalendarWriteResult
-import com.wasimaster.wmkeyboard.core.tools.EventWeatherRules
 import com.wasimaster.wmkeyboard.core.tools.StoredEvent
 import com.wasimaster.wmkeyboard.core.tools.ToolHttp
 import com.wasimaster.wmkeyboard.core.tools.ToolPrefill
@@ -89,10 +88,6 @@ internal class CalendarController(
     private val endText: () -> Unit,
     /** What is in the composer's box right now; it lives in the keyboard's state. */
     private val currentText: () -> CalendarTextEntry?,
-    /** What the weather on event cards may do right now (#1212). */
-    private val weatherConfig: () -> EventWeatherConfig = { EventWeatherConfig() },
-    /** Switches the keyboard to the Weather panel, which draws [forecast]. */
-    private val openWeather: () -> Unit = {},
     /** Switches back to this panel, on the given day. */
     private val openCalendarDay: (EventDate) -> Unit = {},
     /** Writes one change to the invitation accounts (#1274): renewed Mobilizon tokens, the last service used. */
@@ -109,11 +104,7 @@ internal class CalendarController(
     private val _state = MutableStateFlow(CalendarUi(today = today()))
     val state: StateFlow<CalendarUi> = _state
 
-    /** The hourly forecast the Weather panel shows for one event; null when it shows its own. */
-    private val _forecast = MutableStateFlow<EventForecastUi?>(null)
-    val forecast: StateFlow<EventForecastUi?> = _forecast
-
-    val callbacks = CalendarCallbacks(state = state, forecast = forecast, onAction = ::dispatch)
+    val callbacks = CalendarCallbacks(state = state, onAction = ::dispatch)
 
     /** The "Invite online" card (#1274). */
     private val invites = InviteFlow(
@@ -138,9 +129,6 @@ internal class CalendarController(
         },
     )
 
-    private val weatherSource = EventWeatherSource()
-    private var weatherJob: Job? = null
-    private var forecastJob: Job? = null
 
     private var open = false
     private var monthJob: Job? = null
@@ -398,8 +386,6 @@ internal class CalendarController(
             CalendarAction.ResumeDraft -> _state.update { it.copy(view = CalendarView.COMPOSE, resumable = false) }
             CalendarAction.DiscardDraft -> _state.update { it.copy(draft = null, draftBase = null, resumable = false, series = null) }
             is CalendarAction.OpenEvent -> openEvent(action.event)
-            is CalendarAction.OpenWeather -> openForecast(action.event)
-            CalendarAction.OpenDayWeather -> openDayForecast()
             CalendarAction.OnThisDayOpen -> onThisDay.open(_state.value.selected)
             CalendarAction.OnThisDayBack -> onThisDay.close()
             is CalendarAction.OnThisDayStep -> {
@@ -411,12 +397,6 @@ internal class CalendarController(
             CalendarAction.OnThisDayAllowData -> onThisDay.allowData()
             is CalendarAction.OnThisDayInsert -> insertOnThisDay(action.event)
             is CalendarAction.OnThisDayLink -> openLink(action.url)
-            CalendarAction.ForecastRefresh -> fetchForecast(force = true)
-            CalendarAction.ForecastBack -> {
-                val day = _forecast.value?.day
-                closeForecast()
-                day?.let(openCalendarDay)
-            }
             CalendarAction.AskRead -> launch(trampoline(com.wasimaster.wmkeyboard.app.CalendarPermissionActivity::class.java))
             CalendarAction.OpenSettings -> openToolSettings()
 
@@ -583,8 +563,6 @@ internal class CalendarController(
             val events = withContext(Dispatchers.IO) { source.eventsForDay(app, day) }
             if (_state.value.selected == day) {
                 _state.update { it.copy(dayEvents = events) }
-                loadWeather(events)
-                loadDayForecast(day)
             }
         }
     }
@@ -634,175 +612,6 @@ internal class CalendarController(
         }
     }
 
-    // ---- Weather on events (#1212) ------------------------------------
-
-    /**
-     * The weather beside each of [events] that is still to come and inside
-     * the forecast. Kept forecasts are used while fresh; a stale or missing one
-     * is fetched only while the network is up and data saving is not holding
-     * it back, so the cards never reach the network on a metered connection by
-     * themselves.
-     */
-    private fun loadWeather(events: List<DeviceCalendarEvent>) {
-        weatherJob?.cancel()
-        val cfg = weatherConfig()
-        if (!cfg.enabled) {
-            if (_state.value.weather.isNotEmpty()) _state.update { it.copy(weather = emptyMap()) }
-            return
-        }
-        val now = System.currentTimeMillis()
-        val wanted = events.mapNotNull { e -> EventWeatherRules.targetMillis(e.begin, e.end, e.allDay, now)?.let { e to it } }
-        if (wanted.isEmpty()) return
-        weatherJob = scope.launch {
-            for ((event, at) in wanted) {
-                val chip = chipFor(event, at, cfg) ?: continue
-                _state.update { s ->
-                    val next = s.weather + (weatherKey(event) to chip)
-                    s.copy(weather = if (next.size > MAX_WEATHER_CHIPS) next.entries.drop(next.size - MAX_WEATHER_CHIPS).associate { it.key to it.value } else next)
-                }
-            }
-        }
-    }
-
-    private var dayForecastJob: Job? = null
-
-    /**
-     * The selected day every [DAY_FORECAST_STEP_HOURS] hours at the Weather
-     * tool's place (#1368), for the day view's rail and a free day's strip.
-     * Under the same rules as the cards: "Weather on events" on, and nothing
-     * fetched unasked on a metered network or offline.
-     */
-    private fun loadDayForecast(day: EventDate) {
-        dayForecastJob?.cancel()
-        val cfg = weatherConfig()
-        val home = cfg.home
-        val zone = TimeZone.getDefault()
-        val start = EventTimes.millis(day, 0, zone)
-        val end = EventTimes.millis(day.plusDays(1), 0, zone)
-        val now = System.currentTimeMillis()
-        if (!cfg.enabled || home == null || end <= now) {
-            if (_state.value.dayForecast != null) _state.update { it.copy(dayForecast = null) }
-            return
-        }
-        dayForecastJob = scope.launch {
-            val forecast = weatherSource.forecast(home.latitude, home.longitude, cfg.staleAfterMs, cfg.mayFetchUnasked)
-            val hours = forecast?.between(start, end).orEmpty().filter {
-                EventTimes.minuteOfDay(it.timeMillis, zone) % (DAY_FORECAST_STEP_HOURS * 60) == 0 &&
-                    it.timeMillis + HOUR_MS > now
-            }
-            _state.update { s ->
-                if (s.selected != day) s else s.copy(dayForecast = hours.takeIf { it.isNotEmpty() }?.let { DayForecastUi(day, home, it, cfg.fahrenheit) })
-            }
-        }
-    }
-
-    /** The day's forecast strip tapped (#1368): the Weather panel opens on the day's hours at the Weather tool's place. */
-    private fun openDayForecast() {
-        val shown = _state.value.dayForecast ?: return
-        val cfg = weatherConfig()
-        val zone = TimeZone.getDefault()
-        haptic()
-        forecastJob?.cancel()
-        _forecast.value = EventForecastUi(
-            title = com.wasimaster.wmkeyboard.ime.ui.calendar.CalendarText.dayMonth(shown.day),
-            place = shown.place,
-            day = shown.day,
-            dayStart = EventTimes.millis(shown.day, 0, zone),
-            dayEnd = EventTimes.millis(shown.day.plusDays(1), 0, zone),
-            focusMillis = shown.hours.firstOrNull()?.timeMillis ?: EventTimes.millis(shown.day, 12 * 60, zone),
-            fahrenheit = cfg.fahrenheit,
-            hour24 = _state.value.hour24,
-        )
-        openWeather()
-        fetchForecast(force = false)
-    }
-
-    /**
-     * Where to forecast [event]: the place its location searches to, the
-     * user's weather location when it has none (or one no search finds), and
-     * nothing when its place has not been searched yet.
-     */
-    private suspend fun placeFor(event: DeviceCalendarEvent, cfg: EventWeatherConfig): ForecastPlace? {
-        val text = event.location?.trim().orEmpty()
-        if (text.isEmpty()) return cfg.home
-        return when (val hit = weatherSource.place(text, cfg.mayFetchUnasked)) {
-            is EventWeatherSource.PlaceHit.Found -> ForecastPlace(hit.place.name, hit.place.latitude, hit.place.longitude, fromEvent = true)
-            EventWeatherSource.PlaceHit.NotFound -> cfg.home
-            EventWeatherSource.PlaceHit.Unknown -> null
-        }
-    }
-
-    private suspend fun chipFor(event: DeviceCalendarEvent, at: Long, cfg: EventWeatherConfig): EventWeatherChip? {
-        val place = placeFor(event, cfg) ?: return null
-        val forecast = weatherSource.forecast(place.latitude, place.longitude, cfg.staleAfterMs, cfg.mayFetchUnasked) ?: return null
-        val hour = forecast.hourAt(at) ?: return null
-        return EventWeatherChip(
-            weatherCode = hour.weatherCode,
-            isDay = hour.isDay,
-            temperatureC = hour.temperatureC,
-            precipProbabilityPercent = hour.precipProbabilityPercent,
-            place = place,
-            focusMillis = at,
-            fahrenheit = cfg.fahrenheit,
-        )
-    }
-
-    /** The weather on [event]'s card was tapped: the Weather panel opens on that day, at that hour. */
-    private fun openForecast(event: DeviceCalendarEvent) {
-        val chip = _state.value.weather[weatherKey(event)] ?: return
-        val cfg = weatherConfig()
-        val zone = TimeZone.getDefault()
-        val at = chip.focusMillis
-        val day = EventDate.of(at, zone)
-        haptic()
-        forecastJob?.cancel()
-        _forecast.value = EventForecastUi(
-            title = event.title,
-            place = chip.place,
-            day = day,
-            dayStart = EventTimes.millis(day, 0, zone),
-            dayEnd = EventTimes.millis(day.plusDays(1), 0, zone),
-            focusMillis = at,
-            fahrenheit = cfg.fahrenheit,
-            hour24 = _state.value.hour24,
-        )
-        openWeather()
-        fetchForecast(force = false)
-    }
-
-    /**
-     * The forecast for the open hourly view. The user asked for it, so data
-     * saving does not hold it back (the Weather panel's own fetch does not
-     * wait on it either); only being offline does.
-     */
-    private fun fetchForecast(force: Boolean) {
-        val shown = _forecast.value ?: return
-        val cfg = weatherConfig()
-        forecastJob?.cancel()
-        _forecast.update { it?.copy(loading = true, failed = false) }
-        forecastJob = scope.launch {
-            val got = weatherSource.forecast(
-                shown.place.latitude,
-                shown.place.longitude,
-                staleAfterMs = if (force) 0L else cfg.staleAfterMs,
-                mayFetch = cfg.online,
-            )
-            _forecast.update { cur ->
-                if (cur == null || cur.place != shown.place || cur.focusMillis != shown.focusMillis) {
-                    cur
-                } else {
-                    cur.copy(forecast = got ?: cur.forecast, loading = false, failed = got == null)
-                }
-            }
-        }
-    }
-
-    /** The Weather panel goes back to its own place: opened from the toolbar, or left by its back arrow. */
-    fun closeForecast() {
-        forecastJob?.cancel()
-        _forecast.value = null
-    }
-
     private fun loadCalendars() {
         scope.launch {
             val source = backend
@@ -825,19 +634,8 @@ internal class CalendarController(
                 readOnly(event)
             }
             val series = if (inPlace) withContext(Dispatchers.IO) { DeviceCalendarWrite.series(app, stored) } else null
-            val kept = _state.value.weather[weatherKey(event)]
             _state.update {
-                it.copy(view = CalendarView.DETAIL, detail = stored, series = series, undo = null, detailWeather = kept, detailEvent = event)
-            }
-            // The event's own weather inside it (#1368): the card's when it had
-            // one, else looked up now, under the cards' rules.
-            if (kept != null) return@launch
-            val cfg = weatherConfig()
-            if (!cfg.enabled) return@launch
-            val at = EventWeatherRules.targetMillis(event.begin, event.end, event.allDay, System.currentTimeMillis()) ?: return@launch
-            val chip = chipFor(event, at, cfg) ?: return@launch
-            _state.update { s ->
-                if (s.detailEvent != event) s else s.copy(detailWeather = chip, weather = s.weather + (weatherKey(event) to chip))
+                it.copy(view = CalendarView.DETAIL, detail = stored, series = series, undo = null)
             }
         }
     }
@@ -1281,10 +1079,8 @@ internal class CalendarController(
         private const val HOUR_MS = 3_600_000L
         private const val CONFLICT_DEBOUNCE_MS = 250L
         private const val GUEST_DEBOUNCE_MS = 150L
-        private const val MAX_WEATHER_CHIPS = 200
 
         /** The day forecast's step (#1368): every three hours, midnight to nine at night. */
-        private const val DAY_FORECAST_STEP_HOURS = 3
 
         fun today(): EventDate = EventDate.of(System.currentTimeMillis(), TimeZone.getDefault())
 
@@ -1300,7 +1096,5 @@ internal class CalendarController(
 /** What the Calendar panel hands back; one bundle, see `ToolHoldCallbacks.calendar`. */
 data class CalendarCallbacks(
     val state: StateFlow<CalendarUi> = MutableStateFlow(CalendarUi(today = CalendarController.today())),
-    /** The hourly forecast for one event, which the Weather panel draws in place of its own (#1212). */
-    val forecast: StateFlow<EventForecastUi?> = MutableStateFlow(null),
     val onAction: (CalendarAction) -> Unit = {},
 )

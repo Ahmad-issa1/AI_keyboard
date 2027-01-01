@@ -274,7 +274,6 @@ internal fun panelForTool(tool: ToolbarTool): PanelMode? = when (tool) {
     ToolbarTool.COMPASS -> PanelMode.COMPASS
     ToolbarTool.LEVEL -> PanelMode.LEVEL
     ToolbarTool.MOON_PHASE -> PanelMode.MOON_PHASE
-    ToolbarTool.WEATHER -> PanelMode.WEATHER
     ToolbarTool.CALENDAR -> PanelMode.CALENDAR
     ToolbarTool.THEMES -> PanelMode.THEMES
     ToolbarTool.SOUND_HAPTICS -> PanelMode.SOUND_HAPTICS

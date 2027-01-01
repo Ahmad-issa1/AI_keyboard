@@ -122,7 +122,6 @@ data class LocationCallbacks(
     val onInsert: () -> Unit = {},
     val onSave: () -> Unit = {},
     val onOpenMaps: (GeoPoint, String?) -> Unit = { _, _ -> },
-    val onUseForWeather: (GeoPoint, String?) -> Unit = { _, _ -> },
     val onPlace: (Long) -> Unit = {},
     val onPlaceMore: (Long) -> Unit = {},
     val onPlaceDelete: (Long) -> Unit = {},

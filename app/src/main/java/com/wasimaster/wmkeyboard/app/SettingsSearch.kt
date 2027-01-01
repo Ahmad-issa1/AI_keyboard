@@ -672,7 +672,6 @@ private fun SearchStrings.typingChipsRows(): List<SettingsSearchEntry> {
         row(R.string.typing_smart_tool_keywords_title, R.string.typing_smart_tool_keywords_subtitle),
         row(R.string.typing_smart_dates_title, R.string.typing_smart_dates_subtitle),
         row(R.string.typing_smart_date_formats_title),
-        row(R.string.typing_smart_weather_title, R.string.typing_smart_weather_subtitle),
         row(R.string.typing_smart_lookups_title, R.string.typing_smart_lookups_subtitle),
         row(R.string.typing_smart_intents_title, R.string.typing_smart_intents_subtitle),
         row(R.string.typing_smart_gifs_title, R.string.typing_smart_gifs_subtitle),
@@ -1928,9 +1927,6 @@ private fun SearchStrings.toolPageRowsA(): List<SettingsSearchEntry> = listOfNot
     toolEntry(ToolbarTool.REDO, R.string.tooldetail_redo_ctrl_y_title, R.string.tooldetail_redo_ctrl_y_subtitle),
     toolEntry(ToolbarTool.MOON_PHASE, R.string.tooldetail_moon_southern_title, R.string.tooldetail_moon_southern_subtitle),
     toolEntry(ToolbarTool.MOON_PHASE, R.string.tooldetail_moon_arabic_title, R.string.tooldetail_moon_arabic_subtitle),
-    toolEntry(ToolbarTool.WEATHER, R.string.tooldetail_weather_fahrenheit_title, R.string.tooldetail_weather_fahrenheit_subtitle),
-    toolEntry(ToolbarTool.WEATHER, R.string.tooldetail_weather_auto_fetch_title, R.string.tooldetail_weather_auto_fetch_subtitle),
-    toolEntry(ToolbarTool.WEATHER, R.string.tooldetail_weather_moon_title, R.string.tooldetail_weather_moon_subtitle),
     // The Clock tool.
     toolEntry(ToolbarTool.CLOCK, R.string.clock_open_title, R.string.clock_open_subtitle),
     toolEntry(ToolbarTool.CLOCK, R.string.clock_hour_format_title),
@@ -2012,7 +2008,6 @@ private fun SearchStrings.toolPageRowsA(): List<SettingsSearchEntry> = listOfNot
     toolEntry(ToolbarTool.CALENDAR, R.string.tooldetail_calendar_default_calendar_title, R.string.tooldetail_calendar_default_calendar_subtitle),
     toolEntry(ToolbarTool.CALENDAR, R.string.tooldetail_calendar_default_length_title, R.string.tooldetail_calendar_default_length_subtitle),
     toolEntry(ToolbarTool.CALENDAR, R.string.tooldetail_calendar_default_reminder_title, R.string.tooldetail_calendar_default_reminder_subtitle),
-    toolEntry(ToolbarTool.CALENDAR, R.string.tooldetail_calendar_weather_title, R.string.tooldetail_calendar_weather_subtitle),
     // #1274: Invite online.
     toolEntry(ToolbarTool.CALENDAR, R.string.invite_mobilizon_url_title, R.string.invite_info),
     toolEntry(ToolbarTool.CALENDAR, R.string.invite_pretix_url_title, R.string.invite_info),
@@ -4076,12 +4071,11 @@ internal val OfflineHiddenRoutes: Set<String> = setOf(
  * screens: every row here is drawn behind [OfflineBuild.isThisBuild] too.
  */
 internal val OfflineHiddenRows: Set<Int> = setOf(
-    R.string.typing_smart_weather_title,
     R.string.tooldetail_currency_auto_fetch_title, R.string.tooldetail_currency_refresh_title,
     R.string.tooldetail_crypto_refresh_title,
     R.string.tooldetail_wiki_source_title, R.string.tooldetail_wiki_language_label,
     R.string.clipboard_link_previews_title, R.string.location_tiles_label,
-    R.string.tooldetail_calendar_weather_title, R.string.invite_mobilizon_url_title, R.string.invite_pretix_url_title,
+    R.string.invite_mobilizon_url_title, R.string.invite_pretix_url_title,
     R.string.tooldetail_calendar_otd_title, R.string.tooldetail_calendar_otd_language_title,
     R.string.tooldetail_camera_search_engine_title,
     R.string.lookup_settings_forvo_title, R.string.lookup_settings_recordings_title,

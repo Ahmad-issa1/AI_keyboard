@@ -145,8 +145,6 @@ internal class LocationController(
     private val haptic: () -> Unit,
     private val panelOpen: () -> Boolean,
     private val openToolSettings: () -> Unit,
-    /** The weather location changed under the weather panel; refetch if it is open. */
-    private val onWeatherLocationChanged: (latitude: Float, longitude: Float) -> Unit,
     /** Opens the camera tool's panel. */
     private val openCamera: () -> Unit,
     /** Opens the compass tool's panel. */
@@ -182,7 +180,6 @@ internal class LocationController(
         onInsert = ::insertCurrent,
         onSave = ::savePlace,
         onOpenMaps = ::openInMaps,
-        onUseForWeather = ::useForWeather,
         onPlace = ::insertPlace,
         onPlaceMore = ::togglePlace,
         onPlaceDelete = ::deletePlace,
@@ -649,15 +646,6 @@ internal class LocationController(
         runCatching { context.startActivity(LocationAccess.servicesSettingsIntent()) }
     }
 
-    /**
-     * Makes [point] the place the weather tool forecasts for and the compass
-     * points qibla from. Named after its city when the address lookup is on.
-     */
-    private fun useForWeather(point: GeoPoint, name: String?) {
-        haptic()
-        scope.launch { saveForTools(point, name) }
-    }
-
     private suspend fun saveForTools(point: GeoPoint, name: String?) {
         val label = name?.ifBlank { null } ?: if (locationSettings.lookupAddress) {
             val city = LocationPrecision.CITY
@@ -669,14 +657,13 @@ internal class LocationController(
         }
         val latitude = point.latitude.toFloat()
         val longitude = point.longitude.toFloat()
-        repository.setWeatherLocation(latitude, longitude, label.orEmpty())
+        repository.setPlaceLocation(latitude, longitude, label.orEmpty())
         toast(R.string.ime_location_weather_saved_toast)
-        onWeatherLocationChanged(latitude, longitude)
     }
 
     /**
-     * "Use my location" on the weather and compass panels: one reading, as
-     * coarse as a forecast needs, stored as the weather location.
+     * "Use my location" on the compass panel: one reading, as coarse as a
+     * compass needs, stored as the place the compass points from.
      */
     fun useForTools() {
         haptic()
