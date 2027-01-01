@@ -6000,8 +6000,6 @@ private fun RowScope.StripAnswerChips(
             onAccept = {
                 when {
                     vocabTapSwaps -> onSmartAccept()
-                    // Rates it may fetch only on a tap: this is that tap.
-                    shownSmart.awaitingTap -> onSmartAccept()
                     translatesInPlace -> onSmartAccept()
                     keywordChip || shownSmart.insert == null -> open()
                     else -> onSmartAccept()

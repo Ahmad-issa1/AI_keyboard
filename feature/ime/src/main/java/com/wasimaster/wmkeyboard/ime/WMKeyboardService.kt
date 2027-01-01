@@ -2,7 +2,6 @@ package com.wasimaster.wmkeyboard.ime
 
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.core.tools.AppNames as ChipAppNames
-import com.wasimaster.wmkeyboard.core.tools.NoRateProviderException
 import com.wasimaster.wmkeyboard.core.providers.ProviderTool
 import com.wasimaster.wmkeyboard.core.providers.ProviderTypes
 import com.wasimaster.wmkeyboard.core.settings.providerMode
@@ -31286,7 +31285,6 @@ open class WMKeyboardService : InputMethodService() {
             onToolTap(ToolbarTool.SEND_FILES)
             return
         }
-        if (hit.awaitingTap) return
         if (hit.kind == SmartSuggest.Kind.APP) {
             openAppFromChip(hit)
             return

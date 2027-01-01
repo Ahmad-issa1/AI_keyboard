@@ -62,24 +62,6 @@ class PluginRepliesTest {
     }
 
     @Test
-    fun `fiat rates are turned into units per US dollar`() {
-        val rates = PluginReplies.fiatRates(json("""{"base": "EUR", "rates": {"USD": 2.0, "GBP": 1.0}}""")) ?: error("no rates")
-        assertEquals("USD", rates.base)
-        assertEquals(0.5, rates.rates.getValue("GBP"), 1e-9)
-        assertEquals(0.5, rates.rates.getValue("EUR"), 1e-9)
-        assertEquals(1.0, rates.rates.getValue("USD"), 1e-9)
-        // Against another base with no dollar in it, there is no way to the dollar.
-        assertNull(PluginReplies.fiatRates(json("""{"base": "EUR", "rates": {"GBP": 0.8}}""")))
-    }
-
-    @Test
-    fun `coin prices become coins per dollar, only for the codes asked`() {
-        val rates = PluginReplies.cryptoRates(json("""{"BTC": 50000, "DOGE": 0.1}"""), setOf("BTC"))
-        assertEquals(setOf("BTC"), rates.keys)
-        assertEquals(1.0 / 50000, rates.getValue("BTC"), 1e-12)
-    }
-
-    @Test
     fun `media items need a url, and carry the row in their id`() {
         val items = PluginReplies.media(json("""[{"url": "https://g.example/a.gif", "width": 200, "height": 100}, {"title": "x"}]"""), "plugin:p/gif/gif")
         assertEquals(1, items.size)
