@@ -1,0 +1,55 @@
+name: wmkb-apply13
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-apply13.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WMKB_ENABLE_PLAY_STORE: "false"
+      WMKB_ENABLE_GMS: "false"
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the fix
+        run: |
+          set -e
+          echo 'H4sIAAAAAAAAA+2XXW/iOBSGe51fYc0ViBCSQpKh0mgnC6mGWQoVH1OtVqPIJAbSJnFkG2i1mv8+diCQAl26EuyH5Ocm4By/PrbfEycpZP5cC8Lp9Opi6BzbNMXVsE29eBWYul2/Msy6Ydp1o6HzduPashtXQL9cSjsWlEECwBWFSTDBz2/Gnbr/P0XsPKhWZyEDsOZjgmoUMRYmM1qjxK/FMExqj3Ap7sW1FaRhDClDpLaKn9DLBEMS7PVqQwaHcInIcNOiPTEwuZi0EiYBegb+tGFNmqamwcnHiWVdA0PXrUZDqVarF5yXUqlULjm3z59BtW6bqqGDirhagLdMFwn4bSOyDcbJHeL6KOghtsLkqVS+OQgCfyog5wdAEUXFFkE6xwz/Cv2nGcGLJCiEq0o1/01jSFhrHqYUfALhFJQCqq0QZHNERKtGGU7pTuSBZ1PmA1WLA+00NB+nL6VNfy44hTyv8i56m+gb/QuRqlI5muPuj7qeUVkBP5SzGz9f5gFKMQ0ZJi/nc/5R7Y31jUbDDJoNTWvqZnBto/Nb//jo5/P+cX1hfqNh6zq3fWX9oyn870eQUnDYp5SScAkZAksYAR8nDD2zG9Ba/ygXrV4M/NL5Ouh4TvvreDjy2s7vQ2HqhN0TNOXllPiI8jIqfZiHjyT0YPDIjwsvgC/0Q/m4Xsvpur22M/Da7q0z7o68vIHrRjiZ7Qv7MEJJAIkXoClcRMzLG949QHs8cEadfu944gf6wYJAFuKE61eO6T+4zuiLO/C6zkiUY4ThgeamWr0IspMqWV5/rXI6l/uu03JFJTMSHi5hLpRG0EfvXraBe9fptd3BO5eNoFiU2+ltGTrfXO+u334736025c97L8bB6aSHD5171/vWcR+46gTjCMHkbdlVmCJvGaIV182qyLasZlZFtmVfq0b9PGUkYGGExiTiWaV/dPutzIjeqNN1vfGg+x38cgM2C0i1CPuZ8bRNH3WnxKe/NkA+tjjjCILBvdjSUnoDCpNVt5KHR1wZfNo5Keuc3ynt2gXcuiFbBChLvGD57+peHC/ZI4H93n5gZr4ejF8HZsZ9vQxZoLYNL8jwIlBeWSBfhdZmZ0d84//mYmzzK2rs1uTVXsKI9RORf+4kJ2K3BMdiOFpKVTANCWX8PiMLVFaVf/vVVXIGYkQpnKGLjnHi+4+/rlj733913Zbff/8Et+Ez4Kfn+vkF8ley7LHD38f5nLO7Af86AeK4IuLhEMnSl0gkEolEIpFIJBKJRCKRSCQSieQ/zU8FnYMjACgAAA==' | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          git apply -p1 --whitespace=nowarn /tmp/p/patch.diff
+          git config user.name "wmkb-apply"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "$(cat /tmp/p/message)" || echo "nothing to commit"
+          git push
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check
+        run: |
+          set +e
+          ./gradlew :app:assembleIntlDebug --stacktrace > /tmp/c.log 2>&1
+          C=$?
+          ./gradlew :core:tools:testDebugUnitTest --continue > /tmp/t.log 2>&1
+          T=$?
+          FAILS=$(grep -c " FAILED$" /tmp/t.log)
+          mkdir -p apply
+          {
+            echo "app_assemble_exit=$C"
+            echo "tests_exit=$T"
+            echo "failed_test_lines=$FAILS"
+            echo "--- compile e lines"
+            grep -E "^e: " /tmp/c.log | head -25
+            echo "--- end"
+          } > apply/check13.txt
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/check13.txt
+          git commit -m "Weather stage check 13" || true
+          git push
