@@ -178,7 +178,6 @@ import com.wasimaster.wmkeyboard.core.tools.SolarCalculator
 import com.wasimaster.wmkeyboard.core.tools.LiveTypingSpeed
 import com.wasimaster.wmkeyboard.core.tools.TypingStatsMath
 import com.wasimaster.wmkeyboard.ime.ui.LiveWpmReadout
-import com.wasimaster.wmkeyboard.core.tools.ContactPhones
 import com.wasimaster.wmkeyboard.core.emoji.EmojiDefaultFace
 import com.wasimaster.wmkeyboard.core.emoji.AnimatedEmoji
 import com.wasimaster.wmkeyboard.core.emoji.EmojiCatalog
@@ -3403,9 +3402,6 @@ open class WMKeyboardService : InputMethodService() {
 
     /** Contact email addresses for completion, when the setting + permission allow. */
     private var contactEmails: ContactEmails = ContactEmails.EMPTY
-
-    /** Contact names and phone numbers for the call/message chip (#656). */
-    private var contactPhones: ContactPhones = ContactPhones.EMPTY
 
     /** Installed-app label words for suggestions, when the setting allows. */
     private var appNames: AppNames = AppNames.EMPTY
@@ -7052,7 +7048,6 @@ open class WMKeyboardService : InputMethodService() {
     private var emojiUsageVersion = -1
     private var contactsEnabled: Boolean? = null
     private var contactEmailsEnabled: Boolean? = null
-    private var contactPhonesEnabled: Boolean? = null
     private var appNamesEnabled: Boolean? = null
     private var linkPreviewsEnabled: Boolean? = null
     private var pinnedLastEnabled: Boolean? = null
@@ -7209,10 +7204,6 @@ open class WMKeyboardService : InputMethodService() {
                 contactEmails = ContactEmails.EMPTY
                 suggestionEngine?.contactEmails = ContactEmails.EMPTY
             }
-        }
-        if (settings.smartChips.contacts != contactPhonesEnabled) {
-            contactPhonesEnabled = settings.smartChips.contacts
-            if (settings.smartChips.contacts) loadContactPhones() else contactPhones = ContactPhones.EMPTY
         }
         if (settings.suggestionSources.appNames != appNamesEnabled) {
             appNamesEnabled = settings.suggestionSources.appNames
@@ -10850,9 +10841,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         if (_uiState.value.settings.suggestionSources.contactEmails && contactEmails.isEmpty) {
             loadContactEmails()
-        }
-        if (_uiState.value.settings.smartChips.contacts && contactPhones.isEmpty) {
-            loadContactPhones()
         }
         // A dictionary downloaded (or deleted) in Settings goes live here, on
         // the next field focus — token-guarded, so this is a cheap no-op when
@@ -29717,67 +29705,6 @@ open class WMKeyboardService : InputMethodService() {
     }
 
     /**
-     * Reads contact names and phone numbers into [contactPhones] for the
-     * call/message chip (memory only, never persisted). No-op without the
-     * permission; the settings app requests it, and [onStartInputView] retries
-     * once it has been granted.
-     */
-    private fun loadContactPhones() {
-        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        serviceScope.launch {
-            val loaded = withContext(Dispatchers.IO) {
-                runCatching {
-                    val entries = ArrayList<ContactPhones.Entry>()
-                    contentResolver.query(
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        arrayOf(
-                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
-                            ContactsContract.CommonDataKinds.Phone.NUMBER,
-                            ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
-                        ),
-                        null,
-                        null,
-                        null,
-                    )?.use { cursor ->
-                        val idColumn = cursor.getColumnIndexOrThrow(
-                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID
-                        )
-                        val nameColumn = cursor.getColumnIndexOrThrow(
-                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY
-                        )
-                        val numberColumn = cursor.getColumnIndexOrThrow(
-                            ContactsContract.CommonDataKinds.Phone.NUMBER
-                        )
-                        val primaryColumn = cursor.getColumnIndexOrThrow(
-                            ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY
-                        )
-                        while (cursor.moveToNext()) {
-                            val name = cursor.getString(nameColumn) ?: continue
-                            val number = cursor.getString(numberColumn) ?: continue
-                            entries.add(
-                                ContactPhones.Entry(
-                                    name = name,
-                                    number = number,
-                                    primary = cursor.getInt(primaryColumn) != 0,
-                                    contactId = cursor.getLong(idColumn),
-                                ),
-                            )
-                        }
-                    }
-                    ContactPhones.from(entries)
-                }.getOrDefault(ContactPhones.EMPTY)
-            }
-            // The switch may have gone off while the query ran.
-            contactPhones = if (_uiState.value.settings.smartChips.contacts) loaded else ContactPhones.EMPTY
-        }
-    }
-
-    /**
      * Reads contact email addresses into [contactEmails] (memory only, never
      * persisted). No-op without the permission — the settings app requests it,
      * and [onStartInputView] retries once it has been granted.
@@ -30831,9 +30758,9 @@ open class WMKeyboardService : InputMethodService() {
     private val intentChipsRetired = mutableSetOf<ToolbarTool>()
 
     /**
-     * Contacts whose chip this field has already offered and moved past, by
-     * display name. The same rule as [intentChipsRetired]: a name typed in a
-     * chat is usually meant for the chat, so the offer to call comes once.
+     * Names whose chip this field has already offered and moved past. The
+     * same rule as [intentChipsRetired]: a name typed in a chat is usually
+     * meant for the chat, so the offer to open the app comes once.
      */
     private val contactChipsRetired = mutableSetOf<String>()
 
@@ -30861,7 +30788,7 @@ open class WMKeyboardService : InputMethodService() {
             }
             return
         }
-        if (prev.kind == SmartSuggest.Kind.CONTACT || prev.kind == SmartSuggest.Kind.APP) {
+        if (prev.kind == SmartSuggest.Kind.APP) {
             if (next == null || next.kind != prev.kind || next.query != prev.query) {
                 contactChipsRetired += prev.query
             }
@@ -30996,8 +30923,8 @@ open class WMKeyboardService : InputMethodService() {
             ) {
                 hit = null
             }
-            // A name, a contact's or an app's (#656), is offered once a field.
-            if (hit != null && (hit.kind == SmartSuggest.Kind.CONTACT || hit.kind == SmartSuggest.Kind.APP) &&
+            // An app's name (#656) is offered once a field.
+            if (hit != null && hit.kind == SmartSuggest.Kind.APP &&
                 hit.query in contactChipsRetired
             ) {
                 hit = null
@@ -31434,7 +31361,6 @@ open class WMKeyboardService : InputMethodService() {
                 state.settings.layoutBehavior.numeralSystemFor(state.language.id),
                 state.language,
             ),
-            contacts = contactPhones.takeIf { state.settings.smartChips.contacts && !it.isEmpty },
             apps = if (state.settings.smartChips.apps) appNamesForChips() else null,
             searchTriggers = state.settings.smartChips.let { if (it.searchTriggers) it.searchTriggerList else emptyList() },
             pluginKeywords = if (state.settings.smartChips.searchTriggers) pluginKeywordChips() else emptyMap(),
@@ -31549,10 +31475,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         if (hit.awaitingTap) {
             fetchForChip(hit)
-            return
-        }
-        if (hit.kind == SmartSuggest.Kind.CONTACT) {
-            startContactAction(hit, message = false)
             return
         }
         if (hit.kind == SmartSuggest.Kind.APP) {
@@ -31694,10 +31616,6 @@ open class WMKeyboardService : InputMethodService() {
         // A keypad sum goes to the Calculator whole: the hit's span is the
         // number in the field, and its prefill the sum the keyboard was holding.
         keypadSum = null
-        if (hit.kind == SmartSuggest.Kind.CONTACT) {
-            startContactAction(hit, message = true)
-            return
-        }
         if (hit.kind == SmartSuggest.Kind.APP) {
             openAppFromChip(hit)
             return
@@ -31782,52 +31700,6 @@ open class WMKeyboardService : InputMethodService() {
         contactChipsRetired += hit.query
         _uiState.update { it.copy(smart = null) }
         onLauncherAppTap(LauncherApp(packageName = app.packageName, label = hit.query, activityName = app.activityName))
-    }
-
-    /**
-     * A contact chip was tapped (#656): the dialer with the number filled in,
-     * or the messaging app addressed to it. The dialer, never a call placed
-     * from here: the keyboard holds no call permission, and a call is the one
-     * thing a stray tap must not start. The typed name stays where it is.
-     */
-    private fun startContactAction(hit: SmartSuggest.SmartHit, message: Boolean) {
-        val contact = hit.prefill as? com.wasimaster.wmkeyboard.core.tools.ToolPrefill.Contact ?: return
-        vibrate()
-        contactChipsRetired += hit.query
-        _uiState.update { it.copy(smart = null) }
-        val intent = if (message) {
-            contactMessageIntent(contact.number, _uiState.value.settings.smartChips.contactMessageApp)
-        } else {
-            Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", contact.number, null))
-        }
-        startMacroActivity(intent)
-    }
-
-    /**
-     * The message button's intent for [number] (#1218). A chat app is opened
-     * on the number through its own link, and falls back to the SMS app when
-     * it is not installed. Ask puts every installed one in Android's chooser.
-     */
-    private fun contactMessageIntent(number: String, app: com.wasimaster.wmkeyboard.core.settings.ContactMessageApp): Intent {
-        val sms = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
-        // The chat links want the dial code, which a contact saved the
-        // national way (`01712 345678`) does not carry: the numbering plans
-        // of the phone's country supply it.
-        val digits = com.wasimaster.wmkeyboard.core.phone.PhoneNumbers.e164(number)?.drop(1) ?: number.filter { it.isDigit() }
-        val chats = listOf(
-            com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.WHATSAPP to
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")).setPackage("com.whatsapp"),
-            com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.TELEGRAM to
-                Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?phone=$digits")).setPackage("org.telegram.messenger"),
-            com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.SIGNAL to
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://signal.me/#p/+$digits")).setPackage("org.thoughtcrime.securesms"),
-        ).filter { (_, intent) -> intent.resolveActivity(packageManager) != null }
-        return when (app) {
-            com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.SMS -> sms
-            com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.ASK ->
-                Intent.createChooser(sms, null).putExtra(Intent.EXTRA_INITIAL_INTENTS, chats.map { it.second }.toTypedArray())
-            else -> chats.firstOrNull { it.first == app }?.second ?: sms
-        }
     }
 
     /** A panel has loaded its prefill; drop it so reopening starts clean. */

@@ -69,12 +69,6 @@ sealed interface ToolPrefill {
     data class SendLink(val url: String) : ToolPrefill
 
     /**
-     * The person a contact chip offers to call or text. Not a panel's input:
-     * the service reads it to start the dialer or the messaging app.
-     */
-    data class Contact(val name: String, val number: String) : ToolPrefill
-
-    /**
      * "@weather dhaka": the plugin whose manifest claimed the keyword opens,
      * and hears [query] through its `@plugin.keyword` callback. [name] is the
      * plugin's, for the chip's face.
@@ -108,19 +102,18 @@ object SmartSuggest {
      * [UNIT], [NUMBER], [DATE] and [WEATHER] are answers and take the whole
      * strip; [TOOL] (a typed keyword), [LOOKUP] (a term to look up) and
      * [INTENT] (text that sounds like a job a tool does) stay narrow beside
-     * the word candidates. [CONTACT] (a saved contact's name) is narrow too,
-     * with a call face and a message button, and so is [REPEAT] (the same
-     * text typed several times over), which opens the Text repeat tool.
+     * the word candidates. So is [REPEAT] (the same text typed several times
+     * over), which opens the Text repeat tool.
      * [COLOUR] is an answer too: a colour code written in another format by
      * WM Chroma, which the keyboard asks once the code is recognised here.
      * [NOTE_LINE] is a line from the user's notes (#1099): the rest of the
      * line whose first words were typed, or the line after one already there.
      */
-    enum class Kind { CALC, CURRENCY, UNIT, NUMBER, DATE, WEATHER, TOOL, LOOKUP, INTENT, VOCAB, CONTACT, REPEAT, SEND_LINK, SEARCH, APP, COLOUR, NOTE_LINE }
+    enum class Kind { CALC, CURRENCY, UNIT, NUMBER, DATE, WEATHER, TOOL, LOOKUP, INTENT, VOCAB, REPEAT, SEND_LINK, SEARCH, APP, COLOUR, NOTE_LINE }
 
     /** The kinds that only claim the space their label needs. */
     val narrowKinds: Set<Kind> =
-        setOf(Kind.TOOL, Kind.LOOKUP, Kind.INTENT, Kind.VOCAB, Kind.CONTACT, Kind.REPEAT, Kind.SEND_LINK, Kind.SEARCH, Kind.APP)
+        setOf(Kind.TOOL, Kind.LOOKUP, Kind.INTENT, Kind.VOCAB, Kind.REPEAT, Kind.SEND_LINK, Kind.SEARCH, Kind.APP)
 
     /**
      * A switch under Smart chips, as far as the tools behind it go. The
@@ -351,14 +344,8 @@ object SmartSuggest {
          * glyphs for 0..9 in order, as the numeral systems store them.
          */
         val numberDigits: String? = null,
-        // ---- contacts ----
-        /**
-         * Names and numbers from the address book, for the call/message chip
-         * (#656). Null while the switch is off or nothing is loaded.
-         */
         /** Offer to receive a Send share link typed or pasted into the field (#729). */
         val sendLinkChips: Boolean = false,
-        val contacts: ContactPhones? = null,
         /** The installed apps by name, for the chip that opens one (#656); null while that is off. */
         val apps: AppNames? = null,
         // ---- repeated text ----
@@ -496,9 +483,6 @@ object SmartSuggest {
         if (ctx.repeatChips) detectRepeat(tail, ctx, truncated)?.let { return it }
         // A name only says who: anything above that recognised what is wanted
         // has more to offer.
-        ctx.contacts?.let { contacts ->
-            detectContact(tail, contacts, truncated)?.let { return it }
-        }
         ctx.apps?.let { apps ->
             detectApp(tail, apps, truncated)?.let { return it }
         }
@@ -561,19 +545,6 @@ object SmartSuggest {
     private fun detectSearch(text: String, ctx: Context): SmartHit? {
         val found = SearchTriggers.match(text, ctx.searchTriggers) ?: return null
         val target = found.trigger.target
-        if (target == SearchTarget.CONTACTS) {
-            val contact = ctx.contacts?.startingWith(found.query) ?: return null
-            return SmartHit(
-                kind = Kind.CONTACT,
-                query = contact.name,
-                // Shown the way the phone writes numbers; the prefill keeps the contact's own spelling.
-                result = com.wasimaster.wmkeyboard.core.phone.PhoneNumbers.format(contact.number) ?: contact.number,
-                insert = null,
-                replaceSpan = 0,
-                tool = ToolbarTool.SELECTION_ACTIONS,
-                prefill = ToolPrefill.Contact(contact.name, contact.number),
-            )
-        }
         val tool = target.tool?.takeIf { toolOn(it, ctx) } ?: return null
         val prefill = when (target) {
             SearchTarget.GIF, SearchTarget.STICKER -> ToolPrefill.Gif(found.query)
@@ -2242,49 +2213,6 @@ object SmartSuggest {
             """((?:[\p{L}\p{M}][\p{L}\p{M}'’-]*[ ]+){0,${VocabIndex.MAX_TRIGGER_WORDS - 1}}""" +
                 """[\p{L}\p{M}][\p{L}\p{M}'’-]*[\p{L}\p{M}])([\s\p{Punct}]{0,2})$""",
         )
-    }
-
-    /** A word a name can be made of: letters, with the marks names carry. */
-    private val NAME_WORD by lazy { Regex("""[\p{L}\p{M}][\p{L}\p{M}'’.\-]*""") }
-
-    /**
-     * A saved contact's name just typed: the chip offers to call them, and its
-     * button to text them (#656). The longest run of trailing words that names
-     * somebody wins, so "Jane Doe" is not read as a first name alone. One
-     * trailing space is allowed, since a finished name is usually followed by
-     * one; the next letter typed moves the chip on.
-     *
-     * The text is never touched: the name may well be meant for the message.
-     */
-    private fun detectContact(tail: String, contacts: ContactPhones, truncated: Boolean): SmartHit? {
-        val body = if (tail.endsWith(' ')) tail.dropLast(1) else tail
-        if (body.isEmpty() || body.last().isWhitespace()) return null
-        val tokens = body.split(' ', '\t', '\n')
-        val words = ArrayList<String>()
-        for (index in tokens.indices.reversed()) {
-            val token = tokens[index]
-            // The first token of a cut-off lookbehind may be half a word.
-            if (truncated && index == 0) break
-            if (!NAME_WORD.matches(token)) break
-            words.add(0, token)
-            if (words.size == ContactPhones.MAX_WORDS) break
-        }
-        for (n in words.size downTo 1) {
-            val contact = contacts.match(words.takeLast(n).joinToString(" ")) ?: continue
-            return SmartHit(
-                kind = Kind.CONTACT,
-                query = contact.name,
-                // Shown the way the phone writes numbers; the prefill keeps the contact's own spelling.
-                result = com.wasimaster.wmkeyboard.core.phone.PhoneNumbers.format(contact.number) ?: contact.number,
-                insert = null,
-                replaceSpan = 0,
-                // No tool of its own; the selection macros are the other place
-                // the keyboard calls or texts a number.
-                tool = ToolbarTool.SELECTION_ACTIONS,
-                prefill = ToolPrefill.Contact(contact.name, contact.number),
-            )
-        }
-        return null
     }
 
     /**
