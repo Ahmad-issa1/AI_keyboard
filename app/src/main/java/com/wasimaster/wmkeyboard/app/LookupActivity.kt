@@ -86,7 +86,6 @@ import com.wasimaster.wmkeyboard.core.tools.DictEntry
 import com.wasimaster.wmkeyboard.core.tools.DictionarySource
 import com.wasimaster.wmkeyboard.core.tools.anki.AnkiDroid
 import com.wasimaster.wmkeyboard.core.tools.lookup.LookupScanner
-import com.wasimaster.wmkeyboard.core.tools.yomichan.PitchNotation
 import com.wasimaster.wmkeyboard.core.vocab.VocabAutofill
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
 import com.wasimaster.wmkeyboard.core.vocab.VocabPackFile
@@ -517,15 +516,6 @@ private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSetting
                 }
             }
         }
-        val pitchAndFrequency = entry.pitch.map { PitchNotation.format(entry.reading.ifEmpty { entry.word }, it) } +
-            listOfNotNull(entry.frequency.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.lookup_frequency, it) })
-        if (pitchAndFrequency.isNotEmpty()) {
-            Text(
-                pitchAndFrequency.joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         for (meaning in entry.meanings) {
             if (meaning.partOfSpeech.isNotEmpty()) {
                 Text(
@@ -695,7 +685,7 @@ private fun ankiNote(context: Context, request: LookupRequest, scan: LookupScann
     return AnkiDroid.Note(
         word = entry.word,
         reading = entry.reading,
-        pitch = entry.pitch.joinToString(" ") { PitchNotation.format(entry.reading.ifEmpty { entry.word }, it) },
+        pitch = "",
         meaning = meaning,
         sentence = TextUtils.htmlEncode(sentence),
         source = entry.origin.ifEmpty { context.getString(found.source.labelRes) },

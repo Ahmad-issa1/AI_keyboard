@@ -51,7 +51,6 @@ import com.wasimaster.wmkeyboard.core.tools.DictionarySource
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationPlayer
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationSource
 import com.wasimaster.wmkeyboard.core.tools.pronounce.Recording
-import com.wasimaster.wmkeyboard.core.tools.yomichan.PitchNotation
 import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
 import com.wasimaster.wmkeyboard.ime.DictionaryUi
@@ -340,8 +339,6 @@ private fun DictionaryEntries(
                             ) { onAddToVocab(entry.word) }
                         }
                     }
-                    // Pitch accent and frequency, from an imported dictionary (#765).
-                    DictionaryPitchLine(entry)
                     // Who else says it (#1146): one chip per recorded voice, the
                     // one the speaker plays lit. Shown once the speaker found any.
                     voices[entryIndex]?.takeIf { it.isNotEmpty() }?.let { found ->
@@ -521,27 +518,6 @@ private fun DictionaryTranslations(
             }
         }
     }
-}
-
-/**
- * The pitch accent and frequency an imported dictionary gives (#765), on one
- * quiet line under the headword: たべꜜる [2] · Frequency 1234. Nothing for
- * an entry with neither.
- */
-@Composable
-private fun DictionaryPitchLine(entry: DictEntry) {
-    val reading = entry.reading.ifEmpty { entry.word }
-    val parts = entry.pitch.map { PitchNotation.format(reading, it) } +
-        listOfNotNull(entry.frequency.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.ime_dict_frequency, it) })
-    if (parts.isEmpty()) return
-    Text(
-        parts.joinToString(" · "),
-        color = LocalKbTheme.current.toolbarIcon,
-        fontSize = 12.sp,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(top = 2.dp),
-    )
 }
 
 /** Label plus a scrolling row of tappable related words (tap = look up). */

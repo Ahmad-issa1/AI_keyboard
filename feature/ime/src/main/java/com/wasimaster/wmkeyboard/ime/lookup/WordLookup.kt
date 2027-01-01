@@ -72,7 +72,7 @@ object WordLookup {
      * headwords.
      */
     fun asksWiktionaryForTranslations(answered: DictionarySource, codes: List<String>, settings: KeyboardSettings): Boolean {
-        if (codes.isEmpty() || answered == DictionarySource.WIKTIONARY || answered == DictionarySource.IMPORTED) return false
+        if (codes.isEmpty() || answered == DictionarySource.WIKTIONARY) return false
         return sources(settings).any { it.source == DictionarySource.WIKTIONARY }
     }
 
