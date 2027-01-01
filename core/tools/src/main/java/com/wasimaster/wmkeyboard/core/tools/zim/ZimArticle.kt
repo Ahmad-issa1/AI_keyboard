@@ -5,9 +5,8 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * A ZIM file's article as the Wikipedia tool shows one: plain text, the
- * headings as `== Heading ==` and the formulas as `\(TeX\)`, both the way
- * Wikipedia's own plain text comes ([com.wasimaster.wmkeyboard.core.tools.WikipediaClient.foldMath]).
+ * A ZIM file's article as the Wikipedia tool shows one: plain text and the
+ * headings as `== Heading ==`, the way Wikipedia's own plain text comes.
  */
 class ZimArticle(
     val title: String,
