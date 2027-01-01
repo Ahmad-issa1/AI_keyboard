@@ -1096,9 +1096,7 @@ class SmartSuggestTest {
     fun repeatsLoseToKeywordsAndWinOverNames() {
         // "wiki wiki wiki" is still a keyword being typed.
         assertEquals(SmartSuggest.Kind.TOOL, hit("wiki wiki wiki")?.kind)
-        val book = ContactPhones.from(listOf(ContactPhones.Entry("Mom", "01711-000000", contactId = 1)))
-        assertEquals(SmartSuggest.Kind.REPEAT, hit("Mom Mom Mom", ctx.copy(contacts = book))?.kind)
-        assertEquals(SmartSuggest.Kind.CONTACT, hit("Mom", ctx.copy(contacts = book))?.kind)
+        assertEquals(SmartSuggest.Kind.REPEAT, hit("Mom Mom Mom")?.kind)
     }
 
     @Test

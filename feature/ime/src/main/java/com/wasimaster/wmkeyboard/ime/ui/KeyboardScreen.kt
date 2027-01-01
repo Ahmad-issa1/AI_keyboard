@@ -5963,12 +5963,9 @@ private fun RowScope.StripAnswerChips(
         // Opening runs in two halves: the service clears the trigger
         // text and stages the prefill, then the tool is tapped the
         // ordinary way so panel routing stays in one place.
-        val contactChip = shownSmart.kind == SmartSuggest.Kind.CONTACT
         val open = {
             onSmartOpen()
-            // A contact chip's button texts the contact; the
-            // service does that alone, with no panel to open.
-            if (!contactChip) onToolTap(shownSmart.tool)
+            onToolTap(shownSmart.tool)
         }
         // A vocabulary nudge has two doors: the card and the swap. The
         // setting says which one the tap is; the hold is the other.
@@ -5983,10 +5980,10 @@ private fun RowScope.StripAnswerChips(
         SmartSuggestionChip(
             hit = shownSmart,
             reduceMotion = state.settings.reduceMotion,
-            icon = if (contactChip) Icons.Outlined.Call else toolIcon(shownSmart.tool),
+            icon = toolIcon(shownSmart.tool),
             // An answer chip still shows with its tool switched off,
             // and onToolTap would drop the gear's press without a word.
-            canOpen = contactChip || shownSmart.tool in state.settings.enabledTools &&
+            canOpen = shownSmart.tool in state.settings.enabledTools &&
                 isSupportedTool(shownSmart.tool) && isUsableTool(shownSmart.tool, state.settings),
             // The tool it opens grows out of the chip.
             modifier = Modifier.panelOrigin().then(
@@ -6004,8 +6001,6 @@ private fun RowScope.StripAnswerChips(
             // opens its tool instead: the whole face is one door.
             onAccept = {
                 when {
-                    // The face calls; the service starts the dialer.
-                    contactChip -> onSmartAccept()
                     vocabTapSwaps -> onSmartAccept()
                     // Rates it may fetch only on a tap: this is that tap.
                     shownSmart.awaitingTap -> onSmartAccept()

@@ -2127,7 +2127,6 @@ internal fun TypingSmartChipsSettings(
     val numbersOn = settings.watch { it.smartChips.numbers }
     val coloursOn = settings.watch { it.smartChips.colours }
     val repeatsOn = settings.watch { it.smartChips.repeats }
-    val contactsOn = settings.watch { it.smartChips.contacts }
     val noteLinesOn = settings.watch { it.smartChips.noteLines }
     // The keyboard gates on the usable set, so the banners ask the same one.
     val usable = settings.watch { usableTools(it) }
@@ -2289,50 +2288,6 @@ internal fun TypingSmartChipsSettings(
                     },
                     info = stringResource(R.string.typing_smart_number_grouping_info),
                 ) { scope.launch { repository.setSmartChipNumberGrouping(it) } }
-            }
-            // #656: a contact's name typed → call or text them. Reads the
-            // address book, so it asks through the same disclosure as the
-            // other contact switches before Android's own prompt.
-            item(level = SettingLevel.STANDARD) {
-                val permissionContext = LocalContext.current
-                val contactsPermission =
-                    rememberDisclosedPermissionRequest(PermissionDisclosures.CONTACT_PHONES) {
-                        scope.launch { repository.setSmartChipContacts(true) }
-                    }
-                ToggleSetting(
-                    R.string.typing_smart_contacts_title,
-                    stringResource(R.string.typing_smart_contacts_subtitle),
-                    settings.watch { it.smartChips.contacts },
-                    info = stringResource(R.string.typing_smart_contacts_info),
-                    default = SettingsDefaults.smartChips.contacts,
-                ) { enabled ->
-                    when {
-                        !enabled -> scope.launch { repository.setSmartChipContacts(false) }
-                        permissionContext.checkSelfPermission(Manifest.permission.READ_CONTACTS) ==
-                            PackageManager.PERMISSION_GRANTED ->
-                            scope.launch { repository.setSmartChipContacts(true) }
-                        else -> contactsPermission()
-                    }
-                }
-            }
-            item(visible = contactsOn, level = SettingLevel.STANDARD) {
-                ChoiceSetting(
-                    title = R.string.typing_smart_contact_message_title,
-                    subtitle = stringResource(R.string.typing_smart_contact_message_subtitle),
-                    options = listOf(
-                        com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.SMS to
-                            stringResource(R.string.typing_smart_contact_message_sms),
-                        com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.WHATSAPP to "WhatsApp",
-                        com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.TELEGRAM to "Telegram",
-                        com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.SIGNAL to "Signal",
-                        com.wasimaster.wmkeyboard.core.settings.ContactMessageApp.ASK to
-                            stringResource(R.string.typing_smart_contact_message_ask),
-                    ),
-                    selected = settings.watch { it.smartChips.contactMessageApp },
-                    onChange = { scope.launch { repository.setSmartChipContactMessageApp(it) } },
-                    default = SettingsDefaults.smartChips.contactMessageApp,
-                    info = stringResource(R.string.typing_smart_contact_message_info),
-                )
             }
             // #656: an installed app's name typed → open it.
             item(level = SettingLevel.STANDARD) {

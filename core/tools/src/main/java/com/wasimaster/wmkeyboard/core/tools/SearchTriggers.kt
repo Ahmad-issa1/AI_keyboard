@@ -14,8 +14,6 @@ enum class SearchTarget(val id: String, val tool: ToolbarTool?) {
     /** Translate, which translates the words as it opens (#1242). */
     TRANSLATE("translate", ToolbarTool.TRANSLATE),
 
-    /** A saved contact whose name starts with the words, to call or text. */
-    CONTACTS("contacts", null),
     ;
 
     companion object {
@@ -46,7 +44,6 @@ object SearchTriggers {
         SearchTrigger("@define", SearchTarget.DICTIONARY),
         SearchTrigger("@web", SearchTarget.WEB),
         SearchTrigger("@translate", SearchTarget.TRANSLATE),
-        SearchTrigger("@contact", SearchTarget.CONTACTS),
     )
 
     /** The longest a prefix can be. */

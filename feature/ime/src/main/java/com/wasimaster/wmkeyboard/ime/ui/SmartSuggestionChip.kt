@@ -102,8 +102,6 @@ internal fun SmartSuggestionChip(
     val tint = kb.accent
     val fill = tint.copy(alpha = if (kb.dark) 0.20f else 0.11f)
     val keyword = hit.kind in SmartSuggest.narrowKinds
-    // Narrow, but with a second door: the face calls, the button texts (#656).
-    val contact = hit.kind == SmartSuggest.Kind.CONTACT
     // Narrow, with a count that ticks up as the same text is typed again.
     val repeat = hit.kind == SmartSuggest.Kind.REPEAT
 
@@ -175,14 +173,12 @@ internal fun SmartSuggestionChip(
                         modifier = Modifier.widthIn(max = 220.dp),
                     )
                     if (repeat) RepeatCountPill(hit.result.orEmpty(), tint, reduceMotion)
-                    if (!contact) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = tint.copy(alpha = 0.7f),
-                            modifier = Modifier.size(m.close),
-                        )
-                    }
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = tint.copy(alpha = 0.7f),
+                        modifier = Modifier.size(m.close),
+                    )
                 } else if (hit.result == null) {
                     // Rates or a forecast still missing. The chip is already up so
                     // the strip does not jump when the answer lands. It spins while
@@ -292,7 +288,7 @@ internal fun SmartSuggestionChip(
                     )
                 }
             }
-            if ((!keyword || contact) && canOpen) {
+            if (!keyword && canOpen) {
                 Box(
                     modifier = Modifier
                         .width(1.dp)
@@ -311,12 +307,8 @@ internal fun SmartSuggestionChip(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        if (contact) Icons.Outlined.Sms else Icons.Outlined.Tune,
-                        contentDescription = if (contact) {
-                            stringResource(R.string.ime_smart_contact_message, hit.query)
-                        } else {
-                            stringResource(R.string.ime_smart_open_tool, toolLabel(hit.tool))
-                        },
+                        Icons.Outlined.Tune,
+                        contentDescription = stringResource(R.string.ime_smart_open_tool, toolLabel(hit.tool)),
                         tint = tint.copy(alpha = 0.85f),
                         modifier = Modifier.size(m.close + 2.dp),
                     )
@@ -419,8 +411,6 @@ private fun narrowChipLabel(hit: SmartSuggest.SmartHit): String = when (hit.kind
         },
         toolLabel(hit.tool),
     )
-    // The face is the call: the phone icon beside the name says so.
-    SmartSuggest.Kind.CONTACT -> hit.query
     // "Open WhatsApp" (#656).
     SmartSuggest.Kind.APP -> stringResource(R.string.ime_smart_open_app, hit.query)
     // "Repeat “no”", with the count in its own pill after it.
