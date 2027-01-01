@@ -1,0 +1,60 @@
+name: wmkb-apply16
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-apply16.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WMKB_ENABLE_PLAY_STORE: "false"
+      WMKB_ENABLE_GMS: "false"
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the fix
+        run: |
+          set +e
+          echo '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' | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          git apply -p1 --3way --whitespace=nowarn /tmp/p/patch.diff > /tmp/apply.log 2>&1
+          A=$?
+          echo "apply_exit=$A" >> /tmp/apply.log
+          cat /tmp/apply.log
+          git config user.name "wmkb-apply"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "$(cat /tmp/p/message)" || echo "nothing to commit"
+          git push
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check
+        run: |
+          set +e
+          ./gradlew :app:assembleIntlDebug --stacktrace > /tmp/c.log 2>&1
+          C=$?
+          ./gradlew :core:tools:testDebugUnitTest --continue > /tmp/t.log 2>&1
+          T=$?
+          FAILS=$(grep -c " FAILED$" /tmp/t.log)
+          mkdir -p apply
+          {
+            echo "app_assemble_exit=$C"
+            echo "tests_exit=$T"
+            echo "failed_test_lines=$FAILS"
+            echo "--- apply log"
+            cat /tmp/apply.log
+            echo "--- compile e lines"
+            grep -E "^e: " /tmp/c.log | head -25
+            echo "--- end"
+          } > apply/check16.txt
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/check16.txt
+          git commit -m "Weather stage check 16" || true
+          git push
