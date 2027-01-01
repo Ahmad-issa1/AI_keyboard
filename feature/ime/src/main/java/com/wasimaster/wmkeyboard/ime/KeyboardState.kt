@@ -65,7 +65,6 @@ import com.wasimaster.wmkeyboard.core.tools.ToolPrefill
 import com.wasimaster.wmkeyboard.core.tools.TypedWord
 import com.wasimaster.wmkeyboard.core.tools.TypingResult
 import com.wasimaster.wmkeyboard.core.tools.TypingTestMode
-import com.wasimaster.wmkeyboard.core.tools.WeatherInfo
 import com.wasimaster.wmkeyboard.core.tools.WpmSample
 import java.io.File
 

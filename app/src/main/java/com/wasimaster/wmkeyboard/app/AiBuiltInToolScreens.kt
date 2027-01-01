@@ -56,10 +56,6 @@ internal val builtInToolText: Map<String, BuiltInToolText> = mapOf(
         R.string.toolai_ai_builtin_image_search_title,
         R.string.toolai_ai_builtin_image_search_subtitle,
     ),
-    AiTools.WEATHER to BuiltInToolText(
-        R.string.toolai_ai_builtin_weather_title,
-        R.string.toolai_ai_builtin_weather_subtitle,
-    ),
     AiTools.WIKIPEDIA to BuiltInToolText(
         R.string.toolai_ai_builtin_wikipedia_title,
         R.string.toolai_ai_builtin_wikipedia_subtitle,
