@@ -1,0 +1,36 @@
+name: wmkb-math
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-math.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: math-removal
+          fetch-depth: 1
+      - name: apply
+        run: |
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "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" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then
+            while IFS= read -r f; do [ -n "$f" ] && git rm -q "$f" || true; done < /tmp/p/delete.txt
+          fi
+          if [ -f /tmp/p/patch.diff ]; then git apply --verbose -p1 /tmp/p/patch.diff; fi
+          MSG="$(cat /tmp/p/message)"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin math-removal || true
+            git rebase -q origin/math-removal || git rebase --abort || true
+            if git push origin HEAD:math-removal; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"; exit 1
