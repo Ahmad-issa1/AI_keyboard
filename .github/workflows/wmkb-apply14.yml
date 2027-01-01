@@ -1,0 +1,55 @@
+name: wmkb-apply14
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-apply14.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WMKB_ENABLE_PLAY_STORE: "false"
+      WMKB_ENABLE_GMS: "false"
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the fix
+        run: |
+          set -e
+          echo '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' | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          git apply -p1 --whitespace=nowarn /tmp/p/patch.diff
+          git config user.name "wmkb-apply"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "$(cat /tmp/p/message)" || echo "nothing to commit"
+          git push
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check
+        run: |
+          set +e
+          ./gradlew :app:assembleIntlDebug --stacktrace > /tmp/c.log 2>&1
+          C=$?
+          ./gradlew :core:tools:testDebugUnitTest --continue > /tmp/t.log 2>&1
+          T=$?
+          FAILS=$(grep -c " FAILED$" /tmp/t.log)
+          mkdir -p apply
+          {
+            echo "app_assemble_exit=$C"
+            echo "tests_exit=$T"
+            echo "failed_test_lines=$FAILS"
+            echo "--- compile e lines"
+            grep -E "^e: " /tmp/c.log | head -25
+            echo "--- end"
+          } > apply/check14.txt
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/check14.txt
+          git commit -m "Weather stage check 13" || true
+          git push
