@@ -846,9 +846,6 @@ object OfflineImport {
 
     private fun failure(name: String, error: Throwable): Outcome = when (error) {
         is NoSpaceException -> Outcome(name, false, R.string.offline_import_no_space)
-        is YomichanImport.NoSpaceException -> Outcome(name, false, R.string.offline_import_no_space)
-        is YomichanImport.NotADictionaryException -> Outcome(name, false, R.string.offline_import_mismatch)
-        is OfflineDictionaries.NotAPackException -> Outcome(name, false, R.string.offline_import_mismatch)
         else -> Outcome(name, false, R.string.offline_import_failed)
     }
 

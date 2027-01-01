@@ -189,10 +189,9 @@ private fun kindSummary(row: ResolvedProvider, type: ProviderType, settings: Key
         ProviderTypes.MOONSHINE.id, ProviderTypes.SHERPA.id, ProviderTypes.OMNILINGUAL.id, ProviderTypes.QWEN3.id,
         ProviderTypes.VOSK.id,
         ProviderTypes.NLLB.id,
-        ProviderTypes.ON_DEVICE_AI.id, ProviderTypes.OFFLINE_WIKTIONARY.id, ProviderTypes.OFFLINE_WORDNET.id,
-        ProviderTypes.OFFLINE_BENGALI.id, ProviderTypes.OFFLINE_LANGUAGES.id,
+        ProviderTypes.ON_DEVICE_AI.id,
         ProviderTypes.ML_KIT.id, ProviderTypes.BERGAMOT.id, ProviderTypes.OFFLINE_GIFS.id,
-        ProviderTypes.IMPORTED_DICTIONARIES.id, ProviderTypes.VOCAB_PACKS.id,
+        ProviderTypes.VOCAB_PACKS.id,
         -> facts?.let(::factsSummary)
         // DeepL's one use besides translating, said where it is turned on.
         ProviderTypes.DEEPL.id -> ProviderSummary(

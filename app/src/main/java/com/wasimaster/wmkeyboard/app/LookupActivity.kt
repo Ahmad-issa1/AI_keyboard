@@ -220,11 +220,7 @@ private fun LookupScreen(request: LookupRequest, settings: LiveSettings, onClose
             val word = found.span.of(text)
             state = CardState.Loading(word)
             val current = settings.value
-            val outcome = if (found.entries.isNotEmpty()) {
-                WordLookup.found(found.entries, DictionarySource.IMPORTED, current)
-            } else {
-                WordLookup.lookUp(word, current, context.filesDir, unlocked = isUnlocked(context))
-            }
+            val outcome = WordLookup.lookUp(word, current, context.filesDir, unlocked = isUnlocked(context))
             state = CardState.Done(word, outcome)
             if (outcome is WordLookup.Outcome.Found && outcome.translationsPending) {
                 val translations = WordLookup.translationsFor(outcome.entries.first(), current)

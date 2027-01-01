@@ -531,33 +531,6 @@ object ProviderTypes {
         startsOff = true,
     )
 
-    /** The offline dictionaries (#665): the ids are their `DictionarySource` ids. */
-    val OFFLINE_WIKTIONARY = ProviderType(
-        "offline_wiktionary", setOf(ProviderTool.DICTIONARY),
-        R.string.core_tools_dictionary_source_offline_wiktionary, R.string.core_tools_dictionary_source_offline_wiktionary_desc,
-        onDevice = true, freeSoftware = true,
-    )
-    val OFFLINE_WORDNET = ProviderType(
-        "offline_wordnet", setOf(ProviderTool.DICTIONARY),
-        R.string.core_tools_dictionary_source_offline_wordnet, R.string.core_tools_dictionary_source_offline_wordnet_desc,
-        onDevice = true, freeSoftware = true,
-    )
-    val OFFLINE_BENGALI = ProviderType(
-        "offline_bn_wiktionary", setOf(ProviderTool.DICTIONARY),
-        R.string.core_tools_dictionary_source_offline_bengali, R.string.core_tools_dictionary_source_offline_bengali_desc,
-        onDevice = true, freeSoftware = true,
-    )
-    val OFFLINE_LANGUAGES = ProviderType(
-        "offline_languages", setOf(ProviderTool.DICTIONARY),
-        R.string.core_tools_dictionary_source_offline_languages, R.string.core_tools_dictionary_source_offline_languages_desc,
-        onDevice = true, freeSoftware = true,
-    )
-    /** The Yomichan / Yomitan dictionaries the user imported (#765); the id is its `DictionarySource` id. */
-    val IMPORTED_DICTIONARIES = ProviderType(
-        "imported_dictionaries", setOf(ProviderTool.DICTIONARY),
-        R.string.core_tools_dictionary_source_imported, R.string.core_tools_dictionary_source_imported_desc,
-        onDevice = true,
-    )
     val DATAMUSE = ProviderType(
         "datamuse", setOf(ProviderTool.SYNONYMS),
         R.string.core_tools_synonym_source_datamuse, R.string.core_tools_synonym_source_datamuse_desc,
@@ -1104,8 +1077,7 @@ object ProviderTypes {
     val all: List<ProviderType> = listOf(
         KLIPY, GIPHY, COMMONS, GIFCITIES, OFFLINE_GIFS, STICKER_PACKS,
         ML_KIT, BERGAMOT, NLLB, TRANSLATE_SERVER, DEEPL, LIBRETRANSLATE, MOZHI, SIMPLYTRANSLATE, LINGVA, TRANSLITE, GOOGLE_TRANSLATE, WM_TRANSLATE,
-        VOCAB_PACKS, WIKTIONARY, WIKTIONARY_REST, DICTIONARY_API, OFFLINE_WIKTIONARY, OFFLINE_WORDNET, OFFLINE_BENGALI, OFFLINE_LANGUAGES,
-        IMPORTED_DICTIONARIES, URBAN_DICTIONARY,
+        VOCAB_PACKS, WIKTIONARY, WIKTIONARY_REST, DICTIONARY_API, URBAN_DICTIONARY,
         DATAMUSE, SIMILAR_WORDS,
         SEARXNG, TAVILY, BRAVE, MWMBL, WIBY, MARGINALIA, WIKIPEDIA_SEARCH, METASEARCH, BROWSER,
         UNSPLASH, PEXELS,
