@@ -118,7 +118,6 @@ fun toolAccentColor(tool: ToolbarTool): Color = when (tool) {
     ToolbarTool.COMPASS -> Color(0xFFEF5350)
     ToolbarTool.LEVEL -> Color(0xFF26C6DA)
     ToolbarTool.CALENDAR -> Color(0xFFE57373)
-    ToolbarTool.WEATHER -> Color(0xFFFFA726)
     // A map pin's red, a shade off the compass's so the two read apart.
     ToolbarTool.LOCATION -> Color(0xFFE53935)
     // An evening indigo: a clock face at night, and apart from the calendar's red.

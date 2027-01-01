@@ -49,19 +49,8 @@ data class CalendarUi(
     val hour24: Boolean = false,
     /** A draft left when the panel closed, which the month view offers to pick up again. */
     val resumable: Boolean = false,
-    /**
-     * The weather beside each event card, by [weatherKey] (#1212). Kept as
-     * days change, so the agenda's opened days keep theirs; empty while
-     * "Weather on events" is off.
-     */
-    val weather: Map<String, EventWeatherChip> = emptyMap(),
     /** The open event on its way to Mobilizon or Pretix (#1274); set while [view] is INVITE. */
     val invite: InviteUi? = null,
-    /** The selected day's weather every few hours at the Weather tool's place (#1368); null while off or out of range. */
-    val dayForecast: DayForecastUi? = null,
-    /** The weather for the event the detail sheet shows (#1368), and the occurrence it was opened from. */
-    val detailWeather: EventWeatherChip? = null,
-    val detailEvent: DeviceCalendarEvent? = null,
     /** The picked country's holidays (#1589), every day of every year known; empty while off. */
     val holidays: Map<EventDate, List<HolidayMark>> = emptyMap(),
     /** The events of the past on a day (#1589); set while [view] is ON_THIS_DAY. */
@@ -74,9 +63,6 @@ data class CalendarUi(
 
 /** A holiday as the panel draws it: [name] in the phone's language where it is the country's own. */
 data class HolidayMark(val name: String, val public: Boolean, val mayShift: Boolean)
-
-/** One occurrence of an event: the id repeats across a series, the start does not. */
-fun weatherKey(event: DeviceCalendarEvent): String = "${event.id}:${event.begin}"
 
 enum class CalendarView { MONTH, DETAIL, COMPOSE, INVITE, ON_THIS_DAY }
 
@@ -133,12 +119,6 @@ sealed interface CalendarAction {
     data object DiscardDraft : CalendarAction
     data class OpenEvent(val event: DeviceCalendarEvent) : CalendarAction
 
-    /** The weather on an event's card: the Weather panel opens on that hour (#1212). */
-    data class OpenWeather(val event: DeviceCalendarEvent) : CalendarAction
-
-    /** The day's forecast strip (#1368): the Weather panel opens on the selected day's hours. */
-    data object OpenDayWeather : CalendarAction
-
     // On this day (#1589)
     data object OnThisDayOpen : CalendarAction
     data object OnThisDayBack : CalendarAction
@@ -157,8 +137,6 @@ sealed interface CalendarAction {
     data class OnThisDayLink(val url: String) : CalendarAction
 
     // The Weather panel's hourly view for an event
-    data object ForecastRefresh : CalendarAction
-    data object ForecastBack : CalendarAction
     data object AskRead : CalendarAction
     data object OpenSettings : CalendarAction
 

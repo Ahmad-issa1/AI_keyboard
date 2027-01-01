@@ -17,7 +17,7 @@ data class SolarTimes(val sunriseMinutes: Int, val sunsetMinutes: Int)
  * Sunrise and sunset from a latitude, a longitude and a date — the NOAA
  * approximation, which is accurate to about a minute anywhere people live.
  *
- * Local rather than fetched. The weather tool already knows how to ask a server
+ * Local rather than fetched, so it works offline.
  * for these, but the keyboard needs an answer *while it is drawing itself*, on
  * whatever network the phone has at that moment, for a theme that must not
  * flicker — so this trades a minute of precision for an answer that is always

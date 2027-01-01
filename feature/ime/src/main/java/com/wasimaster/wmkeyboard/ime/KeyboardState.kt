@@ -65,7 +65,6 @@ import com.wasimaster.wmkeyboard.core.tools.ToolPrefill
 import com.wasimaster.wmkeyboard.core.tools.TypedWord
 import com.wasimaster.wmkeyboard.core.tools.TypingResult
 import com.wasimaster.wmkeyboard.core.tools.TypingTestMode
-import com.wasimaster.wmkeyboard.core.tools.WeatherInfo
 import com.wasimaster.wmkeyboard.core.tools.WpmSample
 import java.io.File
 
@@ -809,7 +808,7 @@ data class RecentBarWord(val start: Int, val word: String, val offers: List<Stri
 
 enum class PanelMode {
     NONE, EMOJI, CLIPBOARD, SNIPPETS, TOOLBOX, TEXT_EDIT, TRACKPAD,
-    COMPASS, LEVEL, MOON_PHASE, WEATHER, CALENDAR,
+    COMPASS, LEVEL, MOON_PHASE, CALENDAR,
     THEMES, SOUND_HAPTICS, NUMPAD, HANDWRITING, CAMERA, DICTIONARY, VOCABULARY,
     TRANSLATE, GIF, STICKER, WEB_SEARCH, IMAGE_SEARCH,
     OCR, QR_SCAN, VOICE, GRAMMAR,
@@ -1167,7 +1166,6 @@ fun panelFocusRegions(panel: PanelMode): List<FocusRegion> = when (panel) {
     // arrows keep moving the caret until the ring is asked for.
     PanelMode.GRAMMAR -> listOf(FocusRegion.CHIPS, FocusRegion.RESULTS)
     // One button, which one depends on the state: refresh, retry, or settings.
-    PanelMode.WEATHER -> listOf(FocusRegion.ACTIONS)
     // Month navigation, then the day grid (seven columns wide).
     PanelMode.CALENDAR -> listOf(FocusRegion.ACTIONS, FocusRegion.RESULTS)
     // The two master switches, then the style chips. Sliders stay touch-only:
@@ -2465,15 +2463,6 @@ sealed interface KdeAction {
 
     /** Open the QR scanner for a computer's pairing code (not on F-Droid). */
     data object ScanPairCode : KdeAction
-}
-
-/** Weather panel state, owned by the service (it does the fetching). */
-sealed interface WeatherUi {
-    /** No location configured in the weather tool's settings. */
-    data object NoLocation : WeatherUi
-    data object Loading : WeatherUi
-    data object Error : WeatherUi
-    data class Ready(val info: WeatherInfo) : WeatherUi
 }
 
 /** Dictionary panel state, owned by the service (it does the fetching). */
@@ -4644,7 +4633,6 @@ data class KeyboardUiState(
      * `copy(toolText = toolText.copy(clock = ...))`.
      */
     val toolText: ToolTextEntries = ToolTextEntries(),
-    val weather: WeatherUi = WeatherUi.NoLocation,
     val dictionary: DictionaryUi = DictionaryUi.Idle,
     /** Word in the dictionary panel's search field. */
     val dictionaryQuery: String = "",

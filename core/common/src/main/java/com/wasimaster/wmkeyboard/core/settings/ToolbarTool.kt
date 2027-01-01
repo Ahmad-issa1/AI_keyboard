@@ -40,7 +40,7 @@ enum class ToolbarTool {
     // while the finger stays down (issue #39).
     TRACKPAD,
     ONE_HANDED, SPLIT, FLOATING, SETTINGS,
-    FLASHLIGHT, COMPASS, LEVEL, UNDO, REDO, MOON_PHASE, WEATHER, CALENDAR,
+    FLASHLIGHT, COMPASS, LEVEL, UNDO, REDO, MOON_PHASE, CALENDAR,
     INCOGNITO, THEMES, AUTOCORRECT, SOUND_HAPTICS, NUMPAD, HANDWRITING, CAMERA,
     DICTIONARY,
     // Word cards, nudges and flashcards from downloadable vocabulary packs.
@@ -384,7 +384,7 @@ fun toolOpensScreen(tool: ToolbarTool): Boolean = when (tool) {
  * and the currency converter takes rates copied in a browser (#1590).
  */
 val NetworkOnlyTools: Set<ToolbarTool> = setOf(
-    ToolbarTool.WEATHER, ToolbarTool.WEB_SEARCH, ToolbarTool.IMAGE_SEARCH,
+    ToolbarTool.WEB_SEARCH, ToolbarTool.IMAGE_SEARCH,
     ToolbarTool.HOME_ASSISTANT, ToolbarTool.KDE_CONNECT, ToolbarTool.SEND_FILES,
     ToolbarTool.SPEED_TEST,
 )
@@ -401,7 +401,6 @@ val RemovedCustomTools: Set<ToolbarTool> = setOf(
     ToolbarTool.STICKER,
     ToolbarTool.VOICE,
     ToolbarTool.CAMERA,
-    ToolbarTool.WEATHER,
     ToolbarTool.CALENDAR,
 )
 
@@ -494,7 +493,7 @@ val PowerTools: Set<ToolbarTool> = RecommendedTools + setOf(
     ToolbarTool.MODES,
     ToolbarTool.NUMPAD,
     ToolbarTool.SYMBOLS, ToolbarTool.CALCULATOR, ToolbarTool.UNIT_CONVERT, ToolbarTool.CURRENCY,
-    ToolbarTool.PASSWORD_GEN, ToolbarTool.TEXT_REPEAT, ToolbarTool.CALENDAR, ToolbarTool.CLOCK, ToolbarTool.WEATHER,
+    ToolbarTool.PASSWORD_GEN, ToolbarTool.TEXT_REPEAT, ToolbarTool.CALENDAR, ToolbarTool.CLOCK,
     ToolbarTool.LOCATION,
     ToolbarTool.MEDIA_CONTROL, ToolbarTool.KDE_CONNECT, ToolbarTool.HOME_ASSISTANT, ToolbarTool.SEND_FILES,
     ToolbarTool.APP_LAUNCHER, ToolbarTool.HIDE_KEYBOARD,

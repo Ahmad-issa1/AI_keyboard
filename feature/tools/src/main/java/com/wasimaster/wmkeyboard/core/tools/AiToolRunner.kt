@@ -468,7 +468,6 @@ class AiToolRunner(
     private fun runBuiltIn(call: AiToolCall): AiToolResult = when (call.name) {
         AiTools.WM_DOCS -> wmDocs(call)
         AiTools.IMAGE_SEARCH -> imageSearch(call)
-        AiTools.WEATHER -> weather(call)
         AiTools.WIKIPEDIA -> wikipedia(call)
         AiTools.DEFINE_WORD -> defineWord(call)
         AiTools.TRANSLATE -> translate(call)
@@ -595,37 +594,6 @@ class AiToolRunner(
             call = call,
             content = formatImages(images, context.getString(R.string.ftools_ai_tool_no_results)),
             sources = images.map { AiToolSource(it.title.trim(), it.contextUrl.ifBlank { it.imageUrl }) },
-        )
-    }
-
-    /**
-     * The weather tool's forecast for a named place, or for the place saved in
-     * the weather tool when the model names none.
-     */
-    private fun weather(call: AiToolCall): AiToolResult {
-        val asked = call.argument("place")
-        val (place, latitude, longitude) = if (asked != null) {
-            val found = WeatherClient.geocode(asked).firstOrNull() ?: return notFound(call, asked)
-            Triple(listOf(found.name, found.region).filter { it.isNotBlank() }.joinToString(", "), found.latitude, found.longitude)
-        } else {
-            val saved = settings.weather
-            val lat = saved.latitude
-            val lon = saved.longitude
-            if (lat == null || lon == null) {
-                return refused(
-                    call,
-                    context.getString(R.string.ftools_ai_tool_weather_no_place),
-                    context.getString(R.string.ftools_ai_tool_reason_no_place),
-                )
-            }
-            Triple(saved.placeName, lat, lon)
-        }
-        val info = WeatherClient.fetch(latitude, longitude)
-        return AiToolResult(
-            call = call,
-            content = formatWeather(place, info, settings.weather.fahrenheit) { code ->
-                context.getString(WeatherClient.describeRes(code))
-            },
         )
     }
 
@@ -1472,41 +1440,6 @@ class AiToolRunner(
                     append(index + 1).append(". ").append(image.title.trim().ifEmpty { "Image" }).append('\n')
                     append("Image: ").append(image.imageUrl)
                     if (image.contextUrl.isNotBlank()) append("\nPage: ").append(image.contextUrl)
-                }
-            }
-        }
-
-        /**
-         * A forecast as a few labelled lines, in the unit the user reads the
-         * weather tool in. [describe] turns a WMO code into words.
-         */
-        internal fun formatWeather(
-            place: String,
-            info: WeatherInfo,
-            fahrenheit: Boolean,
-            describe: (Int) -> String,
-        ): String {
-            val unit = if (fahrenheit) "°F" else "°C"
-            fun temp(celsius: Double) = "${WeatherClient.toDisplay(celsius, fahrenheit)}$unit"
-            return buildString {
-                if (place.isNotBlank()) append("Place: ").append(place).append('\n')
-                append("Now: ").append(temp(info.temperatureC))
-                append(", feels like ").append(temp(info.feelsLikeC))
-                append(", ").append(describe(info.weatherCode))
-                append(", humidity ").append(info.humidityPercent).append('%')
-                append(", wind ").append(WeatherClient.formatWind(info.windKmh, info.windDirectionDeg, fahrenheit))
-                append(", precipitation ").append(CalcEngine.format(info.precipitationMm, 1)).append(" mm\n")
-                append("Today: high ").append(temp(info.highC)).append(", low ").append(temp(info.lowC))
-                append(", chance of rain ").append(info.precipProbabilityPercent).append('%')
-                append(", UV index ").append(CalcEngine.format(info.uvIndexMax, 1))
-                append(", sunrise ").append(info.sunrise.substringAfter('T'))
-                append(", sunset ").append(info.sunset.substringAfter('T'))
-                val high = info.tomorrowHighC
-                val low = info.tomorrowLowC
-                if (high != null && low != null) {
-                    append("\nTomorrow: high ").append(temp(high)).append(", low ").append(temp(low))
-                    info.tomorrowCode?.let { append(", ").append(describe(it)) }
-                    info.tomorrowPrecipProbabilityPercent?.let { append(", chance of rain ").append(it).append('%') }
                 }
             }
         }

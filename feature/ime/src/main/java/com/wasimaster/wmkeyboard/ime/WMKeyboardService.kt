@@ -789,8 +789,6 @@ import com.wasimaster.wmkeyboard.core.tools.typingConfigKey
 import com.wasimaster.wmkeyboard.core.tools.typingConfigLabel
 import com.wasimaster.wmkeyboard.core.tools.WikipediaClient
 import com.wasimaster.wmkeyboard.core.tools.CalendarSystems
-import com.wasimaster.wmkeyboard.core.tools.WeatherClient
-import com.wasimaster.wmkeyboard.core.tools.WeatherInfo
 import com.wasimaster.wmkeyboard.core.tools.WebResult
 import com.wasimaster.wmkeyboard.core.tools.WebSearchPage
 import com.wasimaster.wmkeyboard.core.mlkit.MlKitInit
@@ -7638,7 +7636,6 @@ open class WMKeyboardService : InputMethodService() {
                 onToolboxHintDismiss = {
                     serviceScope.launch { settingsRepository.setToolboxHintDismissed(true) }
                 },
-                onWeatherRefresh = { refreshWeather(force = true) },
                 onCameraSend = ::onCameraSend,
                 onCameraPermissionRequest = ::onCameraPermissionRequest,
                 onScannedInsert = ::onScannedTextInsert,
@@ -9464,7 +9461,6 @@ open class WMKeyboardService : InputMethodService() {
             // which brings the keyboard up, rather than summoning it now.
             PanelMode.DICTIONARY -> if (windowOnScreen) openDictionary()
             // The tools that open on the app's tool screen and never in the box.
-            PanelMode.WEATHER -> refreshWeather()
             else -> Unit
         }
         // A tap on the box's text box (a note, a task) gives it the keys; with
@@ -9497,7 +9493,6 @@ open class WMKeyboardService : InputMethodService() {
     private val screenToolCallbacks by lazy {
         com.wasimaster.wmkeyboard.ime.floating.ScreenToolCallbacks(
             location = locationTool.callbacks,
-            onWeatherRefresh = { refreshWeather(force = true) },
             calendar = lazy { calendarTool.callbacks },
             onPwSetting = ::onPwSetting,
         )
@@ -30933,12 +30928,10 @@ open class WMKeyboardService : InputMethodService() {
             if (hit?.kind != SmartSuggest.Kind.DATE && hit?.kind != SmartSuggest.Kind.COLOUR) dateFormatStep = 0
             if (hit != _uiState.value.smart) _uiState.update { it.copy(smart = hit) }
             // Recognised but missing data: fetch it, and the completion
-            // redraws the chip. With weather.autoFetch or rateSources.autoFetch
-            // off, the chip waits for a tap instead. A weather hit is pending
-            // too, so it must never fall through to the rates branch.
+            // redraws the chip. With rateSources.autoFetch off, the chip waits
+            // for a tap instead.
             val chipSettings = _uiState.value.settings
             when {
-                hit?.pendingWeather == true -> if (chipSettings.weather.autoFetch) refreshWeather()
                 hit?.pending == true -> if (chipSettings.rateSources.autoFetch) {
                     refreshCurrencyRates(wantCrypto = hit.pendingCrypto)
                 }
@@ -31304,7 +31297,6 @@ open class WMKeyboardService : InputMethodService() {
             // Fetching left to the tap: a chip missing its rates asks for one,
             // unless the fetch a tap started is still running.
             ratesOnTap = !state.settings.rateSources.autoFetch && currencyJob?.isActive != true,
-            weatherOnTap = !state.settings.weather.autoFetch && weatherJob?.isActive != true,
             // Sums with units, once Numbat's library is on the phone; a state
             // read only, so building the context never loads the library.
             numbat = when {
@@ -31326,15 +31318,6 @@ open class WMKeyboardService : InputMethodService() {
             dateLanguages = dateLanguages(state),
             dateFormats = state.settings.smartChips.dateFormats,
             dateFormatStep = dateFormatStep,
-            weatherChips = state.settings.smartChips.weather,
-            weather = freshWeather(state),
-            // A failed fetch must not leave the chip spinning forever, so a
-            // weather error counts as "not available" until something else
-            // refreshes it.
-            weatherAvailable = state.settings.weather.latitude != null &&
-                state.settings.weather.longitude != null &&
-                state.weather !is WeatherUi.Error,
-            weatherFahrenheit = state.settings.weather.fahrenheit,
             lookupChips = state.settings.smartChips.lookups,
             intentChips = state.settings.smartChips.intents,
             haReady = state.settings.let { it.homeAssistant.enabled && it.homeAssistant.smartChip && it.homeAssistant.assistEnabled && it.assistHome() != null },
@@ -31425,27 +31408,16 @@ open class WMKeyboardService : InputMethodService() {
         )
     }
 
-    /** The fetched conditions, only while still within the cache window. */
-    private fun freshWeather(state: KeyboardUiState): WeatherInfo? =
-        (state.weather as? WeatherUi.Ready)?.info?.takeIf {
-            System.currentTimeMillis() - it.fetchedAtMillis < weatherCacheMs()
-        }
-
     /**
-     * A chip that was waiting for the go-ahead to fetch what it is missing: the
-     * forecast for a weather chip, the rates for a currency chip. The spinner
-     * goes up only once a fetch is really running: data saving can refuse a
-     * rates fetch, and a chip spinning with nothing in flight never stops.
+     * A chip that was waiting for the go-ahead to fetch the rates it is
+     * missing. The spinner goes up only once a fetch is really running: data
+     * saving can refuse a rates fetch, and a chip spinning with nothing in
+     * flight never stops.
      */
     private fun fetchForChip(hit: SmartSuggest.SmartHit) {
         vibrate()
-        val job = if (hit.pendingWeather) {
-            refreshWeather()
-            weatherJob
-        } else {
-            refreshCurrencyRates(wantCrypto = hit.pendingCrypto)
-            currencyJob
-        }
+        refreshCurrencyRates(wantCrypto = hit.pendingCrypto)
+        val job = currencyJob
         if (job?.isActive != true) return
         _uiState.update { if (it.smart == hit) it.copy(smart = hit.copy(awaitingTap = false)) else it }
     }
@@ -31455,8 +31427,8 @@ open class WMKeyboardService : InputMethodService() {
      * whatever the trigger occupied, so "150usd" is replaced outright while
      * a trailing "=" keeps what was typed and appends the result.
      *
-     * A weather or currency chip that is waiting for a tap before it fetches
-     * (see [SmartSuggest.SmartHit.awaitingTap]) fetches instead.
+     * A currency chip that is waiting for a tap before it fetches (see
+     * [SmartSuggest.SmartHit.awaitingTap]) fetches instead.
      */
     fun onSmartSuggestionTapped() {
         val hit = _uiState.value.smart ?: return
@@ -39898,7 +39870,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.UNDO -> onUndoRedo(false)
             ToolbarTool.REDO -> onUndoRedo(true)
             ToolbarTool.MOON_PHASE -> onPanelChange(PanelMode.MOON_PHASE)
-            ToolbarTool.WEATHER -> onPanelChange(PanelMode.WEATHER)
             ToolbarTool.CALENDAR -> onPanelChange(PanelMode.CALENDAR)
             ToolbarTool.INCOGNITO -> onIncognitoToggle()
             ToolbarTool.POWER_SAVING -> onPowerSavingToggle()
@@ -40348,14 +40319,6 @@ open class WMKeyboardService : InputMethodService() {
         mediaLiveSearchJob?.cancel()
         mediaCategoryJob?.cancel()
         when (_uiState.value.panel) {
-            // Opened from the weather on a calendar event, it shows that
-            // event's hours (#1212); opened any other way, its own place.
-            PanelMode.WEATHER -> if (eventForecastOpening) {
-                eventForecastOpening = false
-            } else {
-                if (calendarToolDelegate.isInitialized()) calendarTool.closeForecast()
-                refreshWeather()
-            }
             PanelMode.LOCATION -> locationTool.onPanelOpen()
             PanelMode.CLOCK -> clockTool.onPanelOpen()
             PanelMode.TODO -> todoTool.onPanelOpen()
@@ -41596,7 +41559,7 @@ open class WMKeyboardService : InputMethodService() {
         onHandwritingStroke(stroke, canvasSize)
     }
 
-    // ---- tools: flashlight, undo/redo, weather ----
+    // ---- tools: flashlight, undo/redo ----
 
     /** Camera with a flash unit, or null when the device has none. */
     private var torchCameraId: String? = null
@@ -42254,41 +42217,6 @@ open class WMKeyboardService : InputMethodService() {
             is SoundHapticAction.SoundPackChange -> playKeySound(
                 style = KeySoundStyle.PACK, id = action.id, force = true,
             )
-        }
-    }
-
-    private var weatherJob: Job? = null
-
-    /**
-     * Fetches current conditions when the weather panel opens; cached for
-     * 15 minutes unless [force]d from the refresh button.
-     */
-    private fun refreshWeather(force: Boolean = false) {
-        val settings = _uiState.value.settings
-        val latitude = settings.weather.latitude
-        val longitude = settings.weather.longitude
-        if (latitude == null || longitude == null) {
-            _uiState.update { it.copy(weather = WeatherUi.NoLocation) }
-            return
-        }
-        val cached = (_uiState.value.weather as? WeatherUi.Ready)?.info
-        if (!force && cached != null &&
-            System.currentTimeMillis() - cached.fetchedAtMillis < weatherCacheMs()
-        ) {
-            return
-        }
-        weatherJob?.cancel()
-        _uiState.update { it.copy(weather = WeatherUi.Loading) }
-        weatherJob = serviceScope.launch {
-            val info = withContext(Dispatchers.IO) {
-                runCatching { WeatherClient.fetch(latitude, longitude) }.getOrNull()
-            }
-            _uiState.update {
-                it.copy(weather = if (info != null) WeatherUi.Ready(info) else WeatherUi.Error)
-            }
-            // A weather chip may be sitting on the strip waiting for exactly
-            // this — redraw it with the numbers (or drop it on an error).
-            if (_uiState.value.smart?.pendingWeather == true) refreshSmartSuggestion()
         }
     }
 
@@ -44811,10 +44739,6 @@ open class WMKeyboardService : InputMethodService() {
      * mode decide, and "carry this on" then reads what is *before* the cursor,
      * because the words after it are not part of what came before.
      */
-    /** How long a weather reading counts as fresh, from the user's setting. */
-    private fun weatherCacheMs(): Long =
-        _uiState.value.settings.toolLimits.weatherRefreshMinutes * 60_000L
-
     /** What an action runs on, and whether that was the selection rather than the field. */
     private class AiInput(val text: String, val fromSelection: Boolean)
 
@@ -52225,13 +52149,6 @@ open class WMKeyboardService : InputMethodService() {
             },
             endText = { _uiState.update { it.copy(toolText = it.toolText.copy(calendar = null)) } },
             currentText = { _uiState.value.calendarText },
-            weatherConfig = ::eventWeatherConfig,
-            openWeather = {
-                if (_uiState.value.panel != PanelMode.WEATHER) {
-                    eventForecastOpening = true
-                    onPanelChange(PanelMode.WEATHER)
-                }
-            },
             openCalendarDay = { day ->
                 _uiState.update { it.copy(toolPrefill = ToolPrefill.Calendar(day.year, day.month, day.day)) }
                 onPanelChange(PanelMode.CALENDAR)
@@ -52254,34 +52171,6 @@ open class WMKeyboardService : InputMethodService() {
         )
     }
     private val calendarTool by calendarToolDelegate
-
-    /** The Weather panel is opening on a calendar event's hours, not its own place (#1212). */
-    private var eventForecastOpening = false
-
-    /**
-     * What the weather on calendar events may do now (#1212). Off with the
-     * Weather tool (or its extension) off too: a tap on it opens that tool.
-     * The cards fetch by themselves only while online and outside data saving.
-     */
-    private fun eventWeatherConfig(): com.wasimaster.wmkeyboard.ime.calendar.EventWeatherConfig {
-        val settings = _uiState.value.settings
-        val latitude = settings.weather.latitude
-        val longitude = settings.weather.longitude
-        return com.wasimaster.wmkeyboard.ime.calendar.EventWeatherConfig(
-            enabled = settings.calendarTool.weatherOnEvents &&
-                ToolbarTool.WEATHER in settings.enabledTools &&
-                settings.extensionOn(Extension.WEATHER_AND_LOCATION),
-            home = if (latitude != null && longitude != null) {
-                com.wasimaster.wmkeyboard.ime.calendar.ForecastPlace(settings.weather.placeName, latitude, longitude)
-            } else {
-                null
-            },
-            fahrenheit = settings.weather.fahrenheit,
-            staleAfterMs = weatherCacheMs(),
-            online = networkWatcher.state.value.online,
-            dataSaving = dataSaverStatus.active,
-        )
-    }
 
     // ---- kaomoji tab ----
 
@@ -53076,7 +52965,6 @@ open class WMKeyboardService : InputMethodService() {
             haptic = { vibrate() },
             panelOpen = { _uiState.value.panel == PanelMode.LOCATION },
             openToolSettings = { openToolSettings(ToolbarTool.LOCATION) },
-            onWeatherLocationChanged = ::onWeatherLocationSaved,
             openCamera = { onPanelChange(PanelMode.CAMERA) },
             openCompass = { if (_uiState.value.panel != PanelMode.COMPASS) onPanelChange(PanelMode.COMPASS) },
             foundTexts = ::locationFoundTexts,
@@ -53103,21 +52991,6 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    /**
-     * The weather location was just written from a reading. The settings flow
-     * brings it to [_uiState] a moment later; an open weather panel refetches
-     * once it has, rather than with the old place.
-     */
-    private fun onWeatherLocationSaved(latitude: Float, longitude: Float) {
-        // Open in the keyboard, or on the app's tool screen.
-        if (_uiState.value.panel != PanelMode.WEATHER && _uiState.value.appletPanel != PanelMode.WEATHER) return
-        serviceScope.launch {
-            withTimeoutOrNull(2_000) {
-                _uiState.first { it.settings.weather.latitude == latitude && it.settings.weather.longitude == longitude }
-            }
-            refreshWeather(force = true)
-        }
-    }
 
     // ---- Notes tool (#560) ----
 
@@ -65160,8 +65033,8 @@ open class WMKeyboardService : InputMethodService() {
             Configuration.UI_MODE_NIGHT_YES
         val auto = settings.autoTheme
         val sun = if (auto.enabled && auto.trigger == AutoThemeTrigger.SUN) {
-            val latitude = settings.weather.latitude
-            val longitude = settings.weather.longitude
+            val latitude = settings.place.latitude
+            val longitude = settings.place.longitude
             if (latitude == null || longitude == null) {
                 null
             } else {
@@ -66037,9 +65910,6 @@ open class WMKeyboardService : InputMethodService() {
 
         /** Ink language subtags whose glyphs take many strokes; see [handwritingRecognitionDelayMs]. */
         private val MULTI_STROKE_HW_LANGUAGES = setOf("bn", "ja", "zh", "ko")
-        /** Only the shipped default now; the live value is a setting. */
-        @Suppress("unused")
-        private const val WEATHER_CACHE_MS = 15L * 60 * 1000
 
         /**
          * Floor between AI partial renders. Both backends emit far faster than

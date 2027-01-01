@@ -92,7 +92,6 @@ internal val ToolGrants: Map<ToolbarTool, List<ToolGrant>> = mapOf(
     ToolbarTool.DOC_SCAN to listOf(ToolGrant.CAMERA),
     ToolbarTool.OCR to listOf(ToolGrant.CAMERA),
     ToolbarTool.LOCATION to listOf(ToolGrant.LOCATION),
-    ToolbarTool.WEATHER to listOf(ToolGrant.LOCATION),
     ToolbarTool.COMPASS to listOf(ToolGrant.LOCATION),
     ToolbarTool.CALENDAR to listOf(ToolGrant.CALENDAR, ToolGrant.CALENDAR_WRITE, ToolGrant.CONTACTS),
     ToolbarTool.GALLERY to listOf(ToolGrant.PHOTOS),

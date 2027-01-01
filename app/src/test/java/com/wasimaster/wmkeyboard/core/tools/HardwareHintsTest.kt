@@ -106,12 +106,12 @@ class HardwareHintsTest {
     @Test
     fun `tools with no letter are given one from the second tier`() {
         // Neither of these is in DefaultToolLetters.
-        val unlettered = listOf(ToolbarTool.WEATHER, ToolbarTool.COMPASS)
+        val unlettered = listOf(ToolbarTool.MOON_PHASE, ToolbarTool.COMPASS)
         val plan = buildHintPlan(toolboxTools = unlettered, toolLetters = DefaultToolLetters)
         assertEquals(HintModifiers.Words.shift + ExtendedHintKeys[0], plan.label(HintSurface.TOOLBOX, 0))
         assertEquals(HintModifiers.Words.shift + ExtendedHintKeys[1], plan.label(HintSurface.TOOLBOX, 1))
         assertEquals(
-            HintAction.OpenTool(ToolbarTool.WEATHER),
+            HintAction.OpenTool(ToolbarTool.MOON_PHASE),
             plan.action(ExtendedHintKeys[0], shift = true),
         )
     }
@@ -119,7 +119,7 @@ class HardwareHintsTest {
     @Test
     fun `an open toolbox owns the second tier so the rows do not move`() {
         val plan = buildHintPlan(
-            toolboxTools = listOf(ToolbarTool.WEATHER),
+            toolboxTools = listOf(ToolbarTool.MOON_PHASE),
             toolLetters = DefaultToolLetters,
             symbolCells = 8,
             emojiCells = 8,
@@ -242,7 +242,7 @@ class HardwareHintsTest {
     fun `nothing is promised to two different buttons`() {
         val plan = buildHintPlan(
             toolbarTools = toolbar,
-            toolboxTools = listOf(ToolbarTool.WEATHER, ToolbarTool.COMPASS, ToolbarTool.LEVEL),
+            toolboxTools = listOf(ToolbarTool.MOON_PHASE, ToolbarTool.COMPASS, ToolbarTool.LEVEL),
             toolLetters = DefaultToolLetters,
             suggestions = 3,
             digitChord = true,
@@ -257,7 +257,7 @@ class HardwareHintsTest {
     @Test
     fun `shift is a tier of its own, never an alias of the bare key`() {
         val plan = buildHintPlan(
-            toolboxTools = listOf(ToolbarTool.WEATHER),
+            toolboxTools = listOf(ToolbarTool.MOON_PHASE),
             toolLetters = DefaultToolLetters,
         )
         val key = ExtendedHintKeys[0]

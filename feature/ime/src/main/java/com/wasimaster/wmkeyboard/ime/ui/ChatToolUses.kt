@@ -602,11 +602,6 @@ private val builtInLabels: Map<String, ToolLabels> = mapOf(
         R.string.ime_ai_tool_image_search_running,
         R.string.ime_ai_tool_image_search_done,
     ),
-    AiTools.WEATHER to ToolLabels(
-        R.string.ime_ai_tool_name_weather,
-        R.string.ime_ai_tool_weather_running,
-        R.string.ime_ai_tool_weather_done,
-    ),
     AiTools.WM_DOCS to ToolLabels(
         R.string.ime_ai_tool_name_wm_docs,
         R.string.ime_ai_tool_wm_docs_running,

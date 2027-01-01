@@ -92,7 +92,7 @@ object PermissionDisclosures {
     )
 
     /**
-     * The Location tool (#350), and "Use my location" for the weather and
+     * The Location tool (#350), and "Use my location" for the compass and
      * compass tools. Precise is the one asked for, with approximate alongside
      * so Android 12 draws its choice between the two; a user who picks
      * approximate still gets a working tool.

@@ -1277,12 +1277,10 @@ internal fun ToolDetailSettings(
                     ) { scope.launch { repository.setCompassShowQibla(it) } }
                 }
             }
-            if (settings.watch { it.sensorTools.compassQibla && it.weather.latitude == null }) {
-                StateBanner(
-                    stringResource(R.string.tooldetail_compass_no_location_error),
-                    action = stringResource(toolTitle(ToolbarTool.WEATHER)),
-                    tone = BannerTone.WARNING,
-                ) { onNavigate(toolRoute(ToolbarTool.WEATHER)) }
+            // The compass points qibla from the saved place, so with none set
+            // the editor sits here rather than behind a jump to another tool.
+            if (settings.watch { it.sensorTools.compassQibla && it.place.latitude == null }) {
+                PlaceLocationSetting(repository, settings)
             }
         }
         ToolbarTool.LEVEL -> SettingsGroup(stringResource(R.string.tooldetail_options_group), level = SettingLevel.ADVANCED) {
@@ -1329,61 +1327,6 @@ internal fun ToolDetailSettings(
                     default = SettingsDefaults.sensorTools.moonArabicNames,
                     info = stringResource(R.string.tooldetail_moon_arabic_info),
                 ) { scope.launch { repository.setMoonArabicNames(it) } }
-            }
-        }
-        ToolbarTool.WEATHER -> {
-            SettingsGroup(
-                stringResource(R.string.tooldetail_options_group),
-                info = stringResource(R.string.tooldetail_weather_info),
-            ) {
-                item { WeatherLocationSetting(repository, settings) }
-                item {
-                    ToggleSetting(
-                        R.string.tooldetail_weather_fahrenheit_title,
-                        stringResource(R.string.tooldetail_weather_fahrenheit_subtitle),
-                        settings.watch { it.weather.fahrenheit },
-                        default = SettingsDefaults.weather.fahrenheit,
-                        info = stringResource(R.string.tooldetail_weather_fahrenheit_info),
-                    ) { scope.launch { repository.setWeatherFahrenheit(it) } }
-                }
-                item(level = SettingLevel.STANDARD) {
-                    ToggleSetting(
-                        R.string.tooldetail_weather_auto_fetch_title,
-                        stringResource(R.string.tooldetail_weather_auto_fetch_subtitle),
-                        settings.watch { it.weather.autoFetch },
-                        info = stringResource(R.string.tooldetail_weather_auto_fetch_info),
-                        default = SettingsDefaults.weather.autoFetch,
-                    ) { scope.launch { repository.setWeatherAutoFetch(it) } }
-                }
-                item(level = SettingLevel.STANDARD) {
-                    ToggleSetting(
-                        R.string.tooldetail_weather_moon_title,
-                        stringResource(R.string.tooldetail_weather_moon_subtitle),
-                        settings.watch { it.weather.showMoon },
-                        info = stringResource(R.string.tooldetail_weather_moon_info),
-                        default = SettingsDefaults.weather.showMoon,
-                    ) { scope.launch { repository.setWeatherShowMoon(it) } }
-                }
-                item(level = SettingLevel.ADVANCED) {
-                    val weatherMinutesFormat = stringResource(R.string.values_minutes)
-                    SliderSetting(
-                        R.string.tooldetail_weather_refresh_title,
-                        subtitle = stringResource(R.string.tooldetail_weather_refresh_subtitle),
-                        value = settings.watch { it.toolLimits.weatherRefreshMinutes }.toFloat(),
-                        range = 1f..180f,
-                        display = { weatherMinutesFormat.format(it.roundToInt()) },
-                        info = stringResource(R.string.tooldetail_weather_refresh_info),
-                        default = SettingsDefaults.toolLimits.weatherRefreshMinutes.toFloat(),
-                    ) { picked ->
-                        scope.launch { repository.setWeatherRefreshMinutes(picked.roundToInt()) }
-                    }
-                }
-                serverItems(
-                    repository,
-                    settings,
-                    endpoints = listOf(ServiceEndpoint.OPEN_METEO, ServiceEndpoint.OPEN_METEO_GEOCODING),
-                    level = SettingLevel.ADVANCED,
-                )
             }
         }
         ToolbarTool.CALENDAR -> {
@@ -1456,18 +1399,6 @@ internal fun ToolDetailSettings(
             CalendarOnThisDayGroup(repository, settings)
             CalendarNewEventRows(repository, settings)
             WmCalendarLinkGroup()
-            // The forecast is fetched, so the offline build leaves the group out.
-            if (!OfflineBuild.isThisBuild) SettingsGroup(stringResource(R.string.tooldetail_calendar_weather_group), level = SettingLevel.STANDARD) {
-                item {
-                    ToggleSetting(
-                        R.string.tooldetail_calendar_weather_title,
-                        stringResource(R.string.tooldetail_calendar_weather_subtitle),
-                        settings.watch { it.calendarTool.weatherOnEvents },
-                        info = stringResource(R.string.tooldetail_calendar_weather_info),
-                        default = SettingsDefaults.calendarTool.weatherOnEvents,
-                    ) { scope.launch { repository.setCalendarWeatherOnEvents(it) } }
-                }
-            }
             InviteSettingsGroup(repository, settings)
         }
         ToolbarTool.CAMERA -> {
@@ -5778,17 +5709,18 @@ private fun OcrPackManager(settings: LiveSettings) {
     if (blocked) MeteredBlockedDialog(onDismiss = { blocked = false })
 }
 /**
- * Weather location: place label plus coordinates, edited in a dialog. Shared
+ * The place the compass points from: label plus coordinates, edited in a
+ * dialog. Shared
  * with the onboarding tool-setup page, which asks the same question.
  */
 @Composable
-internal fun WeatherLocationSetting(repository: SettingsRepository, settings: LiveSettings) {
+internal fun PlaceLocationSetting(repository: SettingsRepository, settings: LiveSettings) {
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
     val unnamedPlace = stringResource(R.string.privacy_weather_place_unnamed)
-    val savedLatitude = settings.watch { it.weather.latitude }
-    val savedLongitude = settings.watch { it.weather.longitude }
-    val savedPlace = settings.watch { it.weather.placeName }
+    val savedLatitude = settings.watch { it.place.latitude }
+    val savedLongitude = settings.watch { it.place.longitude }
+    val savedPlace = settings.watch { it.place.placeName }
     val summary = if (savedLatitude != null && savedLongitude != null) {
         stringResource(
             R.string.privacy_weather_location_summary,
@@ -5816,13 +5748,13 @@ internal fun WeatherLocationSetting(repository: SettingsRepository, settings: Li
         lookupNames = lookupNames,
         onSave = { name, point ->
             scope.launch {
-                repository.setWeatherLocation(point.latitude.toFloat(), point.longitude.toFloat(), name)
+                repository.setPlaceLocation(point.latitude.toFloat(), point.longitude.toFloat(), name)
             }
             editing = false
         },
         onClear = if (savedLatitude != null) {
             {
-                scope.launch { repository.setWeatherLocation(null, null, "") }
+                scope.launch { repository.setPlaceLocation(null, null, "") }
                 editing = false
             }
         } else {

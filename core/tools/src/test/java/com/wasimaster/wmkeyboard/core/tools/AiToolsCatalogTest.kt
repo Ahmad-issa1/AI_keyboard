@@ -32,12 +32,6 @@ class AiToolsCatalogTest {
     }
 
     @Test
-    fun `an optional argument stays out of required`() {
-        val weather = AiTools.builtIn(AiTools.WEATHER)!!
-        assertTrue(weather.spec.parameters["required"]!!.jsonArray.isEmpty())
-    }
-
-    @Test
     fun `information tools start on run, and a user's choice wins`() {
         val calculator = AiTools.builtIn(AiTools.CALCULATE)!!
         assertEquals(McpToolPolicy.ALLOW, AiTools.policyOf(calculator, emptyMap()))
@@ -62,7 +56,7 @@ class AiToolsCatalogTest {
 
     @Test
     fun `policies survive a round trip, and junk reads as nothing set`() {
-        val policies = mapOf(AiTools.WEATHER to McpToolPolicy.ASK, AiTools.CALCULATE to McpToolPolicy.OFF)
+        val policies = mapOf(AiTools.WEB_FETCH to McpToolPolicy.ASK, AiTools.CALCULATE to McpToolPolicy.OFF)
         assertEquals(policies, McpServerCodec.decodePolicies(McpServerCodec.encodePolicies(policies)))
         assertEquals(emptyMap<String, McpToolPolicy>(), McpServerCodec.decodePolicies("not json"))
     }

@@ -65,7 +65,6 @@ import com.wasimaster.wmkeyboard.ime.ui.SelectionOverlay
 import com.wasimaster.wmkeyboard.ime.ui.SelectionOverlayState
 import com.wasimaster.wmkeyboard.ime.ui.SelectionTools
 import com.wasimaster.wmkeyboard.ime.ui.ToolPanelChip
-import com.wasimaster.wmkeyboard.ime.ui.WeatherPanel
 import com.wasimaster.wmkeyboard.ime.ui.kit.LocalPanelHeaderMemory
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderMemory
 import com.wasimaster.wmkeyboard.ime.ui.selectionDismissObserver
@@ -103,7 +102,6 @@ object ToolScreens {
         ToolbarTool.COMPASS,
         ToolbarTool.LEVEL,
         ToolbarTool.MOON_PHASE,
-        ToolbarTool.WEATHER,
         ToolbarTool.PASSWORD_GEN,
     )
 
@@ -185,7 +183,6 @@ class ToolScreenSession internal constructor(val tool: ToolbarTool) {
 @Immutable
 internal class ScreenToolCallbacks(
     val location: LocationCallbacks,
-    val onWeatherRefresh: () -> Unit,
     val calendar: Lazy<CalendarCallbacks>,
     val onPwSetting: (PwSettingAction) -> Unit,
 )
@@ -359,13 +356,6 @@ private fun ScreenOnlyPanel(
         PanelMode.COMPASS -> CompassPanel(state, location = screen.location)
         PanelMode.LEVEL -> LevelPanel(state)
         PanelMode.MOON_PHASE -> MoonPhasePanel(state)
-        PanelMode.WEATHER -> WeatherPanel(
-            state = state,
-            onRefresh = screen.onWeatherRefresh,
-            onOpenSettings = { callbacks.box.onOpenToolSettings(ToolbarTool.WEATHER) },
-            onUseMyLocation = screen.location.onUseMyLocationForTools,
-            calendar = screen.calendar.value,
-        )
         PanelMode.PASSWORD_GEN -> Column(Modifier.fillMaxSize()) {
             val settings = state.settings.passwordGenerator
             val pin = settings.pinMode

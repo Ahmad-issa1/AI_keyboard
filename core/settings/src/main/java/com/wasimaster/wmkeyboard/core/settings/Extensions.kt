@@ -128,9 +128,9 @@ enum class Extension(
         routes = setOf("launchercombos", "launcherappicons"),
     ),
 
-    /** The weather and the location panels. */
+    /** The location panel, and the compass's place beside it. */
     WEATHER_AND_LOCATION(
-        tools = setOf(ToolbarTool.WEATHER, ToolbarTool.LOCATION),
+        tools = setOf(ToolbarTool.LOCATION),
     ),
 
     /** The flashlight, the compass, the bubble level and the moon phase. */

@@ -322,7 +322,6 @@ object AiTools {
     const val WEB_FETCH = "web_fetch"
     const val WM_DOCS = "search_wm_docs"
     const val IMAGE_SEARCH = "image_search"
-    const val WEATHER = "weather"
     const val WIKIPEDIA = "wikipedia"
     const val DEFINE_WORD = "define_word"
     const val TRANSLATE = "translate"
@@ -467,11 +466,6 @@ object AiTools {
             IMAGE_SEARCH,
             "Search the web for images. Returns each image's address and the page it is on.",
             param("query", "What to search for."),
-        ),
-        info(
-            WEATHER,
-            "Current weather, and today's and tomorrow's forecast, for a place.",
-            param("place", "A city or place name. Leave it out for the user's own place.", required = false),
         ),
         info(
             WIKIPEDIA,
@@ -696,7 +690,6 @@ object AiTools {
     fun targetOf(call: AiToolCall): String = when (call.name) {
         WEB_SEARCH, IMAGE_SEARCH, WIKIPEDIA, WM_DOCS -> call.argument("query")
         WEB_FETCH -> call.argument("url")
-        WEATHER -> call.argument("place")
         DEFINE_WORD -> call.argument("word")
         TRANSLATE -> call.argument("to")
         CONVERT_CURRENCY -> conversion(call, "amount")

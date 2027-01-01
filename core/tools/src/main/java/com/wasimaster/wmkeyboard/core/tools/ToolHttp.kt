@@ -50,7 +50,7 @@ class HttpResponse(val body: String, val headers: Map<String, String>)
 
 /**
  * Tiny blocking HTTP helper shared by the network tool clients (translate,
- * KLIPY/GIPHY, Google search). Same HttpURLConnection approach as [WeatherClient];
+ * KLIPY/GIPHY, Google search). The same HttpURLConnection approach the tools use;
  * always call on an IO dispatcher. On an HTTP error it tries to surface the
  * API's own error message (Google APIs return `{"error": {"message": …}}`)
  * so the panels can show something actionable instead of a bare failure.

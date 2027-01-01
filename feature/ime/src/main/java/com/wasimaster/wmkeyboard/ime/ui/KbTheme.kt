@@ -1812,8 +1812,8 @@ internal fun rememberAutoThemeDarkSlot(settings: KeyboardSettings, systemDark: B
         }
     }
     val sun = if (auto.trigger == AutoThemeTrigger.SUN) {
-        val latitude = settings.weather.latitude
-        val longitude = settings.weather.longitude
+        val latitude = settings.place.latitude
+        val longitude = settings.place.longitude
         // Recomputed when the day rolls over, which minutesOfDay wrapping to a
         // small number is the visible sign of.
         remember(latitude, longitude, minutesOfDay / 60) {

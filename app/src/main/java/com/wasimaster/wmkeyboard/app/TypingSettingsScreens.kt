@@ -2120,7 +2120,6 @@ internal fun TypingSmartChipsSettings(
     val currencyOn = settings.watch { it.smartCurrency }
     val unitsOn = settings.watch { it.smartUnits }
     val datesOn = settings.watch { it.smartChips.dates }
-    val weatherOn = settings.watch { it.smartChips.weather }
     val lookupsOn = settings.watch { it.smartChips.lookups }
     val intentsOn = settings.watch { it.smartChips.intents }
     val gifsOn = settings.watch { it.smartChips.gifs }
@@ -2199,16 +2198,6 @@ internal fun TypingSmartChipsSettings(
                 ) { repository.setSmartChipDateFormats(it) }
             }
             chipToolsOffItem(SmartSuggest.Family.DATES, datesOn, usable, repository)
-            item(visible = !OfflineBuild.isThisBuild, level = SettingLevel.STANDARD, waitsOnSetting = false) {
-                ToggleSetting(
-                    R.string.typing_smart_weather_title,
-                    stringResource(R.string.typing_smart_weather_subtitle),
-                    weatherOn,
-                    default = SettingsDefaults.smartChips.weather,
-                    info = stringResource(R.string.typing_smart_weather_info),
-                ) { scope.launch { repository.setSmartChipWeather(it) } }
-            }
-            chipToolsOffItem(SmartSuggest.Family.WEATHER, weatherOn, usable, repository)
             item(level = SettingLevel.STANDARD) {
                 ToggleSetting(
                     R.string.typing_smart_lookups_title,

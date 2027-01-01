@@ -147,7 +147,6 @@ internal fun toolTitle(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.UNDO -> ImeR.string.ime_tool_undo
     ToolbarTool.REDO -> ImeR.string.ime_tool_redo
     ToolbarTool.MOON_PHASE -> R.string.fonts_tool_moon_phase_title
-    ToolbarTool.WEATHER -> ImeR.string.ime_tool_weather
     ToolbarTool.LOCATION -> ImeR.string.ime_tool_location
     ToolbarTool.CLOCK -> ImeR.string.ime_tool_clock
     ToolbarTool.HOME_ASSISTANT -> ImeR.string.ime_tool_home_assistant
@@ -262,7 +261,6 @@ internal fun toolDescription(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.UNDO -> R.string.fonts_tool_undo_desc
     ToolbarTool.REDO -> R.string.fonts_tool_redo_desc
     ToolbarTool.MOON_PHASE -> R.string.fonts_tool_moon_phase_desc
-    ToolbarTool.WEATHER -> R.string.fonts_tool_weather_desc
     ToolbarTool.LOCATION -> R.string.fonts_tool_location_desc
     ToolbarTool.CLOCK -> R.string.fonts_tool_clock_desc
     ToolbarTool.HOME_ASSISTANT -> R.string.fonts_tool_home_assistant_desc
@@ -942,7 +940,7 @@ private fun buildToolGroups(splitPanels: Boolean): List<Pair<Int, List<ToolbarTo
     add(
         R.string.tools_group_utilities_title to listOf(
             ToolbarTool.FLASHLIGHT, ToolbarTool.SCREENSHOT, ToolbarTool.COMPASS, ToolbarTool.LEVEL,
-            ToolbarTool.CALENDAR, ToolbarTool.CLOCK, ToolbarTool.TIMESTAMP, ToolbarTool.WEATHER, ToolbarTool.LOCATION, ToolbarTool.HOME_ASSISTANT,
+            ToolbarTool.CALENDAR, ToolbarTool.CLOCK, ToolbarTool.TIMESTAMP, ToolbarTool.LOCATION, ToolbarTool.HOME_ASSISTANT,
             ToolbarTool.MOON_PHASE, ToolbarTool.PLUGINS,
             ToolbarTool.SYSTEM_BACK, ToolbarTool.SYSTEM_HOME, ToolbarTool.SYSTEM_RECENTS,
         ),
