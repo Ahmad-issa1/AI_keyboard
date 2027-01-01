@@ -1,10 +1,6 @@
 name: wmkb-apptests
 on:
   workflow_dispatch:
-  push:
-    branches: [converter-removal]
-    paths-ignore:
-      - 'apply/**'
 permissions:
   contents: write
 jobs:
