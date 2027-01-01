@@ -1,0 +1,30 @@
+app_assemble_exit=1
+tests_exit=1
+failed_test_lines=168
+--- compile e lines
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:607:44 Operator call 'component1()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter K)'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:607:44 Operator call 'component2()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter K)'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:607:44 Operator call 'component3()' is ambiguous for destructuring of type 'uninferred ??? (Unknown type for type parameter K)'. Applicable candidates:
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:608:25 Unresolved reference 'WeatherClient'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:13 Cannot infer type for type parameter 'B'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:13 Cannot infer type for type parameter 'C'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:20 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:33 Unresolved reference 'name'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:45 Unresolved reference 'region'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:53 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:60 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:80 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:106 Unresolved reference 'latitude'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:609:122 Unresolved reference 'longitude'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:611:34 Unresolved reference 'weather' on receiver of type 'KeyboardSettings'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:621:13 Cannot infer type for type parameter 'A'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:623:20 Unresolved reference 'WeatherClient'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:626:59 Unresolved reference 'weather' on receiver of type 'KeyboardSettings'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:627:35 Unresolved reference 'WeatherClient'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:1485:19 Unresolved reference 'WeatherInfo'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:1490:44 Unresolved reference 'WeatherClient'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:1493:50 Unresolved reference 'temperatureC'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:1494:58 Unresolved reference 'feelsLikeC'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:1495:51 Unresolved reference 'weatherCode'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/AiToolRunner.kt:1496:51 Unresolved reference 'humidityPercent'.
+--- end
