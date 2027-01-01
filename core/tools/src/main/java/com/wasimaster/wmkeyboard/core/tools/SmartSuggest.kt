@@ -301,6 +301,8 @@ object SmartSuggest {
          * null while the switch is off. Reads up to [NoteLines.LOOKBEHIND] of the text.
          */
         val noteLines: NoteLines? = null,
+    )
+
     /** Characters of context the scanners look back over. */
     const val LOOKBEHIND = 48
 
