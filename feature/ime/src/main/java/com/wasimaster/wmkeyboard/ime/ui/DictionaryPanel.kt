@@ -59,7 +59,6 @@ import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.R
 import com.wasimaster.wmkeyboard.ime.aichat.AskAiContext
-import com.wasimaster.wmkeyboard.ime.lookup.SearchCompletions
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelField
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelFieldButton
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelMetrics
@@ -137,30 +136,8 @@ internal fun DictionaryPanel(
         // the header; the body would only flash clipped content, so skip it.
         if (state.dictionarySearchActive && state.dictionaryQuery.isBlank()) return@Box
         Column(Modifier.fillMaxSize()) {
-            // What the typing could be heading for (#1085), idioms included.
-            if (state.dictionarySearchActive) DictionaryCompletions(onLookup)
             Box(Modifier.weight(1f).fillMaxWidth()) { DictionaryBody(state, onLookup, onInsert, onAddToVocab) }
         }
-    }
-}
-
-/**
- * The offline dictionaries' headwords that start with what is typed (#1085),
- * a row of chips over the live result; a tap looks one up. Nothing without
- * an offline dictionary on the phone.
- */
-@Composable
-private fun DictionaryCompletions(onLookup: (String) -> Unit) {
-    val words by SearchCompletions.dictionary.collectAsState()
-    if (words.isEmpty()) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = PanelMetrics.RowGap),
-        horizontalArrangement = Arrangement.spacedBy(PanelMetrics.ChipGap),
-    ) {
-        for (word in words) DictionaryChip(label = word, filled = false) { onLookup(word) }
     }
 }
 

@@ -3,9 +3,6 @@ package com.wasimaster.wmkeyboard.core.tools
 import com.wasimaster.wmkeyboard.core.providers.PluginProviders
 import androidx.annotation.StringRes
 import com.wasimaster.wmkeyboard.core.netlog.NetSource
-import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaries
-import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaryCatalog
-import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries
 import com.wasimaster.wmkeyboard.core.vocab.KaikkiClient
 import com.wasimaster.wmkeyboard.core.vocab.VocabAccent
 import com.wasimaster.wmkeyboard.core.vocab.VocabIndex
@@ -29,8 +26,6 @@ import kotlinx.coroutines.withContext
 enum class DictionarySource(
     val id: String,
     val online: Boolean,
-    /** The [OfflineDictionaryCatalog] pack this source reads, for one that is an offline dictionary. */
-    val packId: String? = null,
     /** Listed but off until the user turns it on, on a new install and after an update alike. */
     val startsOff: Boolean = false,
 ) {
@@ -45,33 +40,6 @@ enum class DictionarySource(
 
     /** The free dictionary API (dictionaryapi.dev). Last by default: it is often down. */
     DICTIONARY_API("dictionary_api", online = true),
-
-    /**
-     * Wiktionary's common words as a download (#665): what the no-internet
-     * build and a phone with no signal define ordinary words with. After the
-     * online sources by default, so it answers when they cannot; an update
-     * adds it there too ([DictionarySources.decode]).
-     */
-    OFFLINE_WIKTIONARY("offline_wiktionary", online = false, packId = OfflineDictionaryCatalog.WIKTIONARY.id),
-
-    /** Open English WordNet as a download: every single word, plainer definitions than Wiktionary's. */
-    OFFLINE_WORDNET("offline_wordnet", online = false, packId = OfflineDictionaryCatalog.OEWN.id),
-
-    /** Bengali words in English, as a download; only a Bengali word finds anything in it. */
-    OFFLINE_BENGALI("offline_bn_wiktionary", online = false, packId = OfflineDictionaryCatalog.BENGALI_WIKTIONARY.id),
-
-    /**
-     * Words of other languages in English, one download per language (#1085):
-     * asks whichever of [OfflineDictionaryCatalog.LANGUAGES] are on the device.
-     */
-    OFFLINE_LANGUAGES("offline_languages", online = false),
-
-    /**
-     * The Yomichan / Yomitan dictionaries the user imported (#765): any
-     * language pair, with readings and pitch accent. Asks every one that is
-     * on, in the order its own settings list keeps ([YomichanDictionaries]).
-     */
-    IMPORTED("imported_dictionaries", online = false),
 
     /** Slang, written by anyone: many definitions are crude, so nobody gets it without asking. */
     URBAN_DICTIONARY("urban_dictionary", online = true, startsOff = true),
@@ -92,11 +60,6 @@ enum class DictionarySource(
             WIKTIONARY -> R.string.core_tools_dictionary_source_wiktionary
             WIKTIONARY_REST -> R.string.core_tools_dictionary_source_wiktionary_rest
             DICTIONARY_API -> R.string.core_tools_dictionary_source_dictionary_api
-            OFFLINE_WIKTIONARY -> R.string.core_tools_dictionary_source_offline_wiktionary
-            OFFLINE_WORDNET -> R.string.core_tools_dictionary_source_offline_wordnet
-            OFFLINE_BENGALI -> R.string.core_tools_dictionary_source_offline_bengali
-            OFFLINE_LANGUAGES -> R.string.core_tools_dictionary_source_offline_languages
-            IMPORTED -> R.string.core_tools_dictionary_source_imported
             URBAN_DICTIONARY -> R.string.core_tools_dictionary_source_urban_dictionary
             PLUGIN -> R.string.core_tools_provider_plugin
         }
@@ -109,11 +72,6 @@ enum class DictionarySource(
             WIKTIONARY -> R.string.core_tools_dictionary_source_wiktionary_desc
             WIKTIONARY_REST -> R.string.core_tools_dictionary_source_wiktionary_rest_desc
             DICTIONARY_API -> R.string.core_tools_dictionary_source_dictionary_api_desc
-            OFFLINE_WIKTIONARY -> R.string.core_tools_dictionary_source_offline_wiktionary_desc
-            OFFLINE_WORDNET -> R.string.core_tools_dictionary_source_offline_wordnet_desc
-            OFFLINE_BENGALI -> R.string.core_tools_dictionary_source_offline_bengali_desc
-            OFFLINE_LANGUAGES -> R.string.core_tools_dictionary_source_offline_languages_desc
-            IMPORTED -> R.string.core_tools_dictionary_source_imported_desc
             URBAN_DICTIONARY -> R.string.core_tools_dictionary_source_urban_dictionary_desc
             PLUGIN -> R.string.core_tools_provider_plugin_desc
         }
@@ -237,7 +195,7 @@ object DictionaryLookup {
             answered = true
             if (source.online) onlineAnswered = true
             if (entries.isNotEmpty()) {
-                return Result.Found(entries + otherLanguages(trimmed, source, entries, sources, fetch), source)
+                return Result.Found(entries, source)
             }
         }
         return when {
@@ -251,33 +209,6 @@ object DictionaryLookup {
     private fun pluginEntries(row: DictionaryRow, word: String): List<DictEntry> =
         PluginReplies.dictionary(PluginProviders.call(row.key, PluginReplies.wordRequest(word)), word)
             .map { if (it.origin.isEmpty()) it.copy(origin = row.name) else it }
-
-    /**
-     * The same spelling in the other languages' packs on the device (#1085),
-     * after an answer from [answered]: "motte" is an English word and a German
-     * one, "Gift" a present in English and poison in German. Only when the
-     * language packs are one of [sources] the user left on and did not answer
-     * already, and only entries whose language is not one [found] has.
-     * Nothing when they cannot be read.
-     */
-    private suspend fun otherLanguages(
-        word: String,
-        answered: DictionarySource,
-        found: List<DictEntry>,
-        sources: List<DictionarySource>,
-        fetch: Fetch,
-    ): List<DictEntry> {
-        if (answered == DictionarySource.OFFLINE_LANGUAGES || DictionarySource.OFFLINE_LANGUAGES !in sources) return emptyList()
-        val extra = try {
-            withContext(Dispatchers.IO) { fetch.entries(DictionarySource.OFFLINE_LANGUAGES, word) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            return emptyList()
-        }
-        val have = found.map { it.language.ifEmpty { "en" } }.toSet()
-        return extra.filter { it.language.isNotEmpty() && it.language !in have }
-    }
 
     /**
      * The real sources. [index] is the vocabulary packs' index, or null when
@@ -298,10 +229,6 @@ object DictionaryLookup {
             } catch (_: DictionaryClient.NotFoundException) {
                 emptyList()
             }
-            DictionarySource.OFFLINE_WIKTIONARY, DictionarySource.OFFLINE_WORDNET, DictionarySource.OFFLINE_BENGALI ->
-                OfflineDictionaries.lookup(source.packId!!, word)
-            DictionarySource.OFFLINE_LANGUAGES -> OfflineDictionaries.lookupLanguages(word)
-            DictionarySource.IMPORTED -> YomichanDictionaries.lookup(word)
             DictionarySource.URBAN_DICTIONARY -> UrbanDictionaryClient.lookup(word)
             // Asked by resolveRows itself, which knows which plugin.
             DictionarySource.PLUGIN -> emptyList()

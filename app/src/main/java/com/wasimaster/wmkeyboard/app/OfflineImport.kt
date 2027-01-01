@@ -49,12 +49,8 @@ import com.wasimaster.wmkeyboard.core.tools.TranslateClient
 import com.wasimaster.wmkeyboard.core.translate.BergamotCatalog
 import com.wasimaster.wmkeyboard.core.translate.BergamotTranslator
 import com.wasimaster.wmkeyboard.core.translate.OfflineTranslation
-import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaries
-import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaryDownloads
 import com.wasimaster.wmkeyboard.core.tools.offlinegif.OfflineGifPacks
 import com.wasimaster.wmkeyboard.core.tools.stardict.StarDictArchive
-import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries
-import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanImport
 import com.wasimaster.wmkeyboard.core.transliteration.KhiproSpecs
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitDownloads
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitLatinDownloads
@@ -168,7 +164,6 @@ object OfflineImport {
                 KhiproGlideDownloads.byPublishedName(leaf) != null ||
                 KhiproSpecs.isSetFile(leaf) ||
                 PhoneticIndexDownloads.languageOfPublishedName(leaf) != null -> Kind.LANGUAGE_FILES
-            OfflineDictionaries.recognises(leaf) -> Kind.DICTIONARY
             LatinImeLibrary.supported && LatinImePins.isLibraryName(leaf) -> Kind.GESTURE_LIBRARY
             isNativeLibrary(leaf) || isLibraryArchive(leaf) -> Kind.NATIVE_LIBRARY
             LanguagePackDownloads.isPackName(leaf) -> Kind.APP_LANGUAGE
@@ -221,8 +216,6 @@ object OfflineImport {
     /** [recognises], saying what the file is; every file only it tells is a model. */
     fun kindOf(context: Context, name: String, size: Long): Kind? {
         kindOf(name)?.let { return it }
-        // A StarDict book, the shape they are mostly shipped in.
-        if (StarDictArchive.isTarName(name)) return Kind.DICTIONARY
         val leaf = name.substringAfterLast('/').substringAfterLast('\\')
         val extension = leaf.substringAfterLast('.', "").lowercase()
         val model = leaf == CutoutModel.FILE_NAME ||
@@ -250,7 +243,6 @@ object OfflineImport {
     fun kindOfArchive(entryNames: List<String>): Kind? {
         val leaves = entryNames.map { it.substringAfterLast('/') }
         if (OfflineGifPacks.MANIFEST_NAME in leaves && OfflineGifPacks.DATABASE_NAME in leaves) return Kind.GIF_PACK
-        if (YomichanDictionaries.looksLikeDictionary(entryNames) || StarDictArchive.holdsBook(entryNames)) return Kind.DICTIONARY
         if (leaves.any { it.endsWith(RIME_SCHEMA_SUFFIX) }) return Kind.RIME_SCHEMAS
         // A zip of nothing but GIFs, the user's own: clearly no other kind.
         // WebP pictures are left to the sticker importers, unless the GIF
@@ -308,13 +300,6 @@ object OfflineImport {
                     staged.delete()
                     return@forEachIndexed
                 }
-                // A StarDict book in a tar. Installed from here, like the zips
-                // below that are the thing itself.
-                if (StarDictArchive.isTarName(name)) {
-                    outcomes += installStarDict(context, name, staged, onFile)
-                    staged.delete()
-                    return@forEachIndexed
-                }
                 // A handwriting pack is a zip ML Kit unpacks itself, and a
                 // published RIME pack is checked against its pin whole, so
                 // both are installed as files rather than opened here. So is
@@ -342,24 +327,13 @@ object OfflineImport {
                     staged.delete()
                     return@forEachIndexed
                 }
-                val isYomichan = !isGifPack &&
-                    runCatching { ZipFile(staged).use { YomichanDictionaries.isDictionary(it) } }.getOrDefault(false)
-                val isStarDict = !isGifPack && !isYomichan && runCatching {
-                    ZipFile(staged).use { zip -> StarDictArchive.holdsBook(zip.entries().asSequence().map { it.name }.toList()) }
-                }.getOrDefault(false)
-                val isRimeSchemas = !isGifPack && !isYomichan && !isStarDict && runCatching {
+                val isRimeSchemas = !isGifPack && runCatching {
                     ZipFile(staged).use { zip -> zip.entries().asSequence().any { it.name.endsWith(RIME_SCHEMA_SUFFIX) } }
                 }.getOrDefault(false)
                 if (isGifPack) {
                     outcomes += installGifPack(context, name, staged)
                 } else if (isRimeSchemas) {
                     outcomes += installRimeSchemas(context, name, staged)
-                    staged.delete()
-                } else if (isYomichan) {
-                    outcomes += installYomichan(context, name, staged, onFile)
-                    staged.delete()
-                } else if (isStarDict) {
-                    outcomes += installStarDict(context, name, staged, onFile)
                     staged.delete()
                 } else {
                     // A vendor's .aar inside the zip goes the way a picked one
@@ -668,13 +642,6 @@ object OfflineImport {
                 Outcome(name, true, R.string.offline_import_phonetic_index_done, listOf(languageName(langId)))
             }
         }
-        if (OfflineDictionaries.recognises(name)) {
-            return attempt(name) {
-                val installed = OfflineDictionaries.install(filesDir, file)
-                OfflineDictionaryDownloads.refresh(filesDir)
-                Outcome(name, true, R.string.offline_import_dictionary_done, listOf(installed.pack.name))
-            }
-        }
         if (name == CutoutModel.FILE_NAME) {
             return attempt(name) {
                 if (CutoutModel.install(filesDir, file)) {
@@ -804,38 +771,6 @@ object OfflineImport {
                 is InkPackImports.Result.Failed -> Outcome(result.fileName, false, R.string.offline_import_failed)
             }
         }
-    }
-
-    /**
-     * A Yomichan / Yomitan dictionary (#765): a zip that is itself the thing
-     * installed, as a GIF pack is. Large ones take minutes, so the progress
-     * line carries a percentage.
-     */
-    private fun installYomichan(context: Context, name: String, zip: File, onFile: (String) -> Unit): Outcome = attempt(name) {
-        var shown = -1
-        val info = YomichanDictionaries.import(context.filesDir, zip) { done, total ->
-            val percent = if (total > 0) (done * 100 / total).toInt() else 0
-            if (percent != shown) {
-                shown = percent
-                onFile("$name · $percent%")
-            }
-        }
-        Outcome(name, true, R.string.offline_import_yomichan_done, listOf(info.title, count(info.terms)))
-    }
-
-    /** A StarDict book: into the same list as a Yomichan dictionary, one line per book the archive held. */
-    private fun installStarDict(context: Context, name: String, archive: File, onFile: (String) -> Unit): List<Outcome> {
-        var shown = -1
-        val infos = runCatching {
-            YomichanDictionaries.importStarDict(context.filesDir, archive) { done, total ->
-                val percent = if (total > 0) (done * 100 / total).toInt().coerceAtMost(100) else 0
-                if (percent != shown) {
-                    shown = percent
-                    onFile("$name · $percent%")
-                }
-            }
-        }.getOrElse { return listOf(failure(name, it)) }
-        return infos.map { Outcome(name, true, R.string.offline_import_yomichan_done, listOf(it.title, count(it.terms))) }
     }
 
     /** The pinned libraries an `.aar` holds, one line each. */

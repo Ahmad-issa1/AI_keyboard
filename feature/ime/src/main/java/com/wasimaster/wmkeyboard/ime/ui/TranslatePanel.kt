@@ -101,7 +101,6 @@ import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.ProviderPicks
 import com.wasimaster.wmkeyboard.ime.R
 import com.wasimaster.wmkeyboard.ime.TranslateUi
-import com.wasimaster.wmkeyboard.ime.lookup.SearchCompletions
 import com.wasimaster.wmkeyboard.core.ui.DisabledReason
 import com.wasimaster.wmkeyboard.core.icons.symbols.automirrored.outlined.OpenInNew
 import com.wasimaster.wmkeyboard.core.icons.symbols.outlined.BookmarkAdd
@@ -745,7 +744,6 @@ private fun TranslateResult(
             TranslateDownloadOffer(translate = translate, modifier = Modifier.fillMaxSize(), animate = animate)
         } else {
             Column(Modifier.fillMaxSize()) {
-                if (suggestions && state.mediaSearchActive) TranslateSuggestions(callbacks.onSuggestion)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val speakable = translate.translated.isNotEmpty() && translate.error == null
                     TranslateText(
@@ -820,22 +818,6 @@ private fun WmTranslateButtons(state: KeyboardUiState, modifier: Modifier) {
                     .padding(5.dp),
             )
         }
-    }
-}
-
-/** The suggestions over the result while the box is typed into (#1085); nothing when there are none. */
-@Composable
-private fun TranslateSuggestions(onPick: (String) -> Unit) {
-    val phrases by SearchCompletions.translate.collectAsState()
-    if (phrases.isEmpty()) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(top = 2.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(PanelMetrics.ChipGap),
-    ) {
-        PanelTabs { for (phrase in phrases) ToolPanelChip(phrase) { onPick(phrase) } }
     }
 }
 

@@ -87,7 +87,6 @@ import com.wasimaster.wmkeyboard.core.tools.DictionarySource
 import com.wasimaster.wmkeyboard.core.tools.anki.AnkiDroid
 import com.wasimaster.wmkeyboard.core.tools.lookup.LookupScanner
 import com.wasimaster.wmkeyboard.core.tools.yomichan.PitchNotation
-import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries
 import com.wasimaster.wmkeyboard.core.vocab.VocabAutofill
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
 import com.wasimaster.wmkeyboard.core.vocab.VocabPackFile
@@ -212,7 +211,6 @@ private fun LookupScreen(request: LookupRequest, settings: LiveSettings, onClose
         job?.cancel()
         job = scope.launch {
             val found = withContext(Dispatchers.IO) {
-                YomichanDictionaries.attach(context.filesDir)
                 LookupScanner.scan(text, offset)
             }
             scan = found
@@ -708,12 +706,7 @@ private fun ankiNote(context: Context, request: LookupRequest, scan: LookupScann
 private fun addToMyWords(context: Context, word: String, found: WordLookup.Outcome.Found) {
     val lemma = VocabPackFile.normalizeLemma(found.entries.first().word.ifEmpty { word }) ?: return
     val record = VocabAutofill.fromDictionary(found.entries, lemma) ?: return
-    val origin = found.entries.first().origin
-    val language = if (origin.isEmpty()) {
-        "en"
-    } else {
-        YomichanDictionaries.installed().firstOrNull { it.info.title == origin }?.info?.sourceLanguage?.ifEmpty { null } ?: "en"
-    }
+    val language = "en"
     val name = context.getString(ToolsR.string.core_tools_vocab_my_words)
     val added = VocabPacks.addToMyWords(context.filesDir, language, record, name, 0, "")
     Toast.makeText(context, if (added) R.string.lookup_my_words_added else R.string.lookup_my_words_already, Toast.LENGTH_SHORT).show()

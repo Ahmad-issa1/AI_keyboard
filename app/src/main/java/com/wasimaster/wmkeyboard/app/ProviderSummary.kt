@@ -26,10 +26,7 @@ import com.wasimaster.wmkeyboard.core.providers.ProviderTypes
 import com.wasimaster.wmkeyboard.core.settings.KeyboardSettings
 import com.wasimaster.wmkeyboard.core.settings.ResolvedProvider
 import com.wasimaster.wmkeyboard.core.settings.deeplLive
-import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaryCatalog
-import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaryDownloads
 import com.wasimaster.wmkeyboard.core.tools.offlinegif.OfflineGifPacks
-import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries
 import com.wasimaster.wmkeyboard.core.translate.BergamotTranslator
 import com.wasimaster.wmkeyboard.core.translate.NllbTranslator
 import com.wasimaster.wmkeyboard.core.translate.OfflineModelState
@@ -332,15 +329,6 @@ internal fun localLlmFacts(modelId: String, states: Map<String, LocalLlmDownload
     return ProviderFacts.Model(chosen.displayName, chosen.sizeBytes, stateOf(chosen.id))
 }
 
-/** An offline dictionary: one file, downloaded or not. */
-internal fun offlineDictionaryFacts(status: OfflineDictionaryDownloads.Status?): ProviderFacts = when (status) {
-    is OfflineDictionaryDownloads.Status.Downloaded -> ProviderFacts.Model(null, status.sizeBytes, ModelState.Ready)
-    is OfflineDictionaryDownloads.Status.Downloading ->
-        ProviderFacts.Model(null, 0, ModelState.Downloading(percentOf(status.bytes, status.totalBytes)))
-    OfflineDictionaryDownloads.Status.Queued -> ProviderFacts.Model(null, 0, ModelState.Downloading(null))
-    else -> ProviderFacts.Model(null, 0, ModelState.Missing)
-}
-
 /**
  * How many languages an on-device translator has on the phone. English is
  * every engine's pivot and is always there, so it is not counted; a
@@ -400,22 +388,6 @@ internal fun rememberProviderFacts(kinds: Set<String>, settings: LiveSettings): 
             else -> ProviderFacts.Model(null, 0, ModelState.Missing)
         }
     }
-    val dictionaries = listOf(
-        ProviderTypes.OFFLINE_WIKTIONARY.id to OfflineDictionaryCatalog.WIKTIONARY,
-        ProviderTypes.OFFLINE_WORDNET.id to OfflineDictionaryCatalog.OEWN,
-        ProviderTypes.OFFLINE_BENGALI.id to OfflineDictionaryCatalog.BENGALI_WIKTIONARY,
-    ).filter { it.first in kinds }
-    if (dictionaries.isNotEmpty()) {
-        val states by OfflineDictionaryDownloads.states.collectAsState()
-        LaunchedEffect(Unit) { withContext(Dispatchers.IO) { OfflineDictionaryDownloads.refresh(filesDir) } }
-        for ((kind, pack) in dictionaries) facts[kind] = offlineDictionaryFacts(states[pack.id])
-    }
-    if (ProviderTypes.OFFLINE_LANGUAGES.id in kinds) {
-        val states by OfflineDictionaryDownloads.states.collectAsState()
-        LaunchedEffect(Unit) { withContext(Dispatchers.IO) { OfflineDictionaryDownloads.refresh(filesDir) } }
-        val installed = OfflineDictionaryCatalog.LANGUAGES.count { states[it.id] is OfflineDictionaryDownloads.Status.Downloaded }
-        facts[ProviderTypes.OFFLINE_LANGUAGES.id] = ProviderFacts.Installed(installed, InstalledUnit.DICTIONARIES)
-    }
     // The rest are counts of files, read off the main thread.
     if (ProviderTypes.OFFLINE_GIFS.id in kinds) {
         val packs by produceState<Int?>(null) {
@@ -425,16 +397,6 @@ internal fun rememberProviderFacts(kinds: Set<String>, settings: LiveSettings): 
             }
         }
         packs?.let { facts[ProviderTypes.OFFLINE_GIFS.id] = ProviderFacts.Installed(it, InstalledUnit.PACKS) }
-    }
-    if (ProviderTypes.IMPORTED_DICTIONARIES.id in kinds) {
-        val version by YomichanDictionaries.changes.collectAsState()
-        val installed by produceState<Int?>(null, version) {
-            value = withContext(Dispatchers.IO) {
-                YomichanDictionaries.attach(filesDir)
-                YomichanDictionaries.installed().size
-            }
-        }
-        installed?.let { facts[ProviderTypes.IMPORTED_DICTIONARIES.id] = ProviderFacts.Installed(it, InstalledUnit.DICTIONARIES) }
     }
     if (ProviderTypes.VOCAB_PACKS.id in kinds) {
         // The packs fetched from the catalog; a pack of the user's own words is not one of them.

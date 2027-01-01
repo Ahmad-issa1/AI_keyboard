@@ -1,7 +1,6 @@
 package com.wasimaster.wmkeyboard.core.tools.lookup
 
 import com.wasimaster.wmkeyboard.core.tools.DictEntry
-import com.wasimaster.wmkeyboard.core.tools.yomichan.YomichanDictionaries
 import java.text.BreakIterator
 
 /**
@@ -37,9 +36,6 @@ object LookupScanner {
     fun scan(text: String, offset: Int): Scan? {
         if (text.isEmpty()) return null
         val at = nearestLetter(text, offset.coerceIn(0, text.length - 1)) ?: return null
-        if (isSpaceless(text[at])) {
-            YomichanDictionaries.longestMatch(text, at)?.let { return Scan(Span(it.start, it.end), it.entries) }
-        }
         return wordAt(text, at)?.let { Scan(it) }
     }
 

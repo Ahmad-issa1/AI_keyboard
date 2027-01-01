@@ -39,7 +39,6 @@ import com.wasimaster.wmkeyboard.core.settings.ProviderEdits
 import com.wasimaster.wmkeyboard.core.settings.ResolvedProvider
 import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
 import com.wasimaster.wmkeyboard.core.settings.ToolbarTool
-import com.wasimaster.wmkeyboard.core.tools.offlinedict.OfflineDictionaryCatalog
 import com.wasimaster.wmkeyboard.core.settings.providerChain
 import com.wasimaster.wmkeyboard.core.settings.resolveProviders
 import com.wasimaster.wmkeyboard.core.ui.toolAccentColor
@@ -360,15 +359,6 @@ internal fun ProviderOwnSettings(
                 )
             }
         }
-        ProviderTypes.OFFLINE_WIKTIONARY.id -> OfflineDictionariesGroup(settings, listOf(OfflineDictionaryCatalog.WIKTIONARY))
-        ProviderTypes.OFFLINE_WORDNET.id -> OfflineDictionariesGroup(settings, listOf(OfflineDictionaryCatalog.OEWN))
-        ProviderTypes.OFFLINE_BENGALI.id ->
-            OfflineDictionariesGroup(settings, listOf(OfflineDictionaryCatalog.BENGALI_WIKTIONARY))
-        ProviderTypes.OFFLINE_LANGUAGES.id -> {
-            OfflineDictionariesGroup(settings, OfflineDictionaryCatalog.LANGUAGES)
-            DictCcGroup()
-        }
-        ProviderTypes.IMPORTED_DICTIONARIES.id -> ImportedDictionariesGroup()
         // ---- The speed test: a LibreSpeed row picks its server from the public list.
         ProviderTypes.LIBRESPEED.id -> LibreSpeedServerSettings(repository, settings, row)
         // ---- AI: the model on the phone, and the headers a service is sent with (#648).
