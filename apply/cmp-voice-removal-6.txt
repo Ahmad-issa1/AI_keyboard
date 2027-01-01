@@ -1,10 +1,8 @@
-module app on voice-removal: 320 failing
+module app on voice-removal: 318 failing
 com.wasimaster.wmkeyboard.app.AddonDeepLinkTest > a signal pack link opens that pack's preview
 com.wasimaster.wmkeyboard.app.BarRowListTest > a reorder of the filtered list keeps the hidden row where it was
 com.wasimaster.wmkeyboard.app.BarRowListTest > sticker row is listed only while stickers are offered as you type
 com.wasimaster.wmkeyboard.app.BarRowListTest > tools row is listed only when the tools have a row of their own
-com.wasimaster.wmkeyboard.app.FeatureLibraryListTest > Play modules follow the same phone checks and have no files or sizes
-com.wasimaster.wmkeyboard.app.FeatureLibraryListTest > a GPU is offered its own builds and not the other GPU's
 com.wasimaster.wmkeyboard.app.FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone
 com.wasimaster.wmkeyboard.app.SettingsSearchIndexTest > every string the index names is drawn by a settings screen
 com.wasimaster.wmkeyboard.app.SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries
@@ -323,8 +321,6 @@ AddonDeepLinkTest > a signal pack link opens that pack's preview FAILED
 BarRowListTest > sticker row is listed only while stickers are offered as you type FAILED
 BarRowListTest > tools row is listed only when the tools have a row of their own FAILED
 BarRowListTest > a reorder of the filtered list keeps the hidden row where it was FAILED
-FeatureLibraryListTest > a GPU is offered its own builds and not the other GPU's FAILED
-FeatureLibraryListTest > Play modules follow the same phone checks and have no files or sizes FAILED
 FileImportSniffTest > a WhatsApp pack is told by its two text files, never by pictures alone FAILED
 SettingsSearchIndexTest > every string the index names is drawn by a settings screen FAILED
 SettingsSearchKeywordsTest > every keyword belongs to a row the index actually carries FAILED
@@ -399,3 +395,5 @@ NoteStudyCardsTest > a deck is the user's own English list, named after the note
 DateTimesIcuTest > a German note's deadline, with its time FAILED
 DateTimesIcuTest > a selection in the locale's language or the text's script FAILED
 DateTimesIcuTest > a Bengali note's next-day word, on an English phone FAILED
+DateTimesTest > phrases DateSuggest knows are whole selections too FAILED
+DateTimesTest > a date with a time is an hour-long event FAILED

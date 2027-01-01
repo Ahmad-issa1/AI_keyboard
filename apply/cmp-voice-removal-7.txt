@@ -78,4 +78,4 @@ MediaTabsTest > the mixes tab joins the switch once a source is on FAILED
 MediaTabsTest > the emoji key opens emoji until the last used panel is asked for FAILED
 MediaTabsTest > the shipped emoji panel puts the switch where the setting says FAILED
 > Task :feature:ime:testDebugUnitTest FAILED
-BUILD FAILED in 17m 21s
+BUILD FAILED in 13m 25s

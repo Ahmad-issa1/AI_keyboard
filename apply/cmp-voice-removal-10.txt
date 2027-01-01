@@ -112,4 +112,4 @@ DynStickerCoreTest > fillingForLottieFitsAndCasesTheText FAILED
 DynStickerCoreTest > conceptMisspellingsFoldIntoOne FAILED
 DynStickerCoreTest > propsReadTheMessyKeysTemplatesShip FAILED
 > Task :core:content:testDebugUnitTest FAILED
-BUILD FAILED in 4m 56s
+BUILD FAILED in 3m 59s
