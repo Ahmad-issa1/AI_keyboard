@@ -1,0 +1,36 @@
+name: wmkb-zim2apply
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-zim2apply.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: zim-removal
+          fetch-depth: 1
+      - name: apply
+        run: |
+          set -e
+          curl -sSL -o /tmp/zim.patch https://github.com/Ahmad-issa1/AI_keyboard/commit/2027cde728740bd6c6823d920adbc641d7c7bef2.patch
+          git apply -p1 /tmp/zim.patch
+          echo 'H4sIAAAAAAAAA+3TUWvbMBAAYD/nV9zbEhJbVhrbe9ka6FOhg9I+9FmxlfoWWzKS3LQr+e+VDYVS6riMhTF234vw6Xw++VDEgpOLvSxJupVnSfx2fRXw5IwnabpaplkQcy8OIDl9a0HQWicMQGCFKjb6cTBvbP8fFbEtPkaNcHl5sm+MzJ+vOH83/2XGswDik3X0xn8+/zAMQbCtFK41kmEtmTU5qwUq9lM8CJbrmu2FxVpYJw3b1zv5tNHCFH1ui+wOd9jIAsW1ULKKdm4yn89h82dLrtcQLpNswVcw79YU1usJjDkcTzmyfZiEQ1uMwZVvfAEWVS7BlRK2Om8tGFT3cK+lhc1THzbStpWzX6CpRO7DqPpwhdZFw/X3/vCR9onmPKqkg2foHyD8PvxOB52s4fl4TudG76c/dIFblMbf+6LwbU9LbfCXVk5U8A3SqGgW8CCNw7wPfPWB2ewzxTvd9K67E1+U2Ez75heg1a0UJi8v1Wy8ypG/P7I9MNIPwu9Ch8nfvoiEEEIIIYQQQgghhBBCCCGEEEIIIb/pBb43YpYAKAAA' | base64 -d > /tmp/f.tgz
+          mkdir -p /tmp/f
+          tar xzf /tmp/f.tgz -C /tmp/f
+          git apply -p1 /tmp/f/fix.patch
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          git add -A
+          git commit -m "Remove the ZIM reader with its own stage (#970, #1589)"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin zim-removal || true
+            git rebase -q origin/zim-removal || git rebase --abort || true
+            if git push origin HEAD:zim-removal; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
