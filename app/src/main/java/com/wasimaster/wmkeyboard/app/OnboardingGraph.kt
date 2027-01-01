@@ -26,7 +26,7 @@ internal enum class OnboardingPage {
 
 /** Tools with a first-run choice worth asking about on the setup page. */
 internal val ToolSetupTools = setOf(
-    ToolbarTool.CALENDAR, ToolbarTool.WEATHER, ToolbarTool.COMPASS,
+    ToolbarTool.CALENDAR, ToolbarTool.COMPASS,
 )
 
 /**

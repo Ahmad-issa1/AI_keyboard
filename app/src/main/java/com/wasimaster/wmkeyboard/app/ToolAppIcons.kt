@@ -18,7 +18,6 @@ internal val ToolAppIcons: Map<ToolbarTool, Int> = mapOf(
     ToolbarTool.COMPASS to R.mipmap.ic_tool_app_compass,
     ToolbarTool.LEVEL to R.mipmap.ic_tool_app_level,
     ToolbarTool.MOON_PHASE to R.mipmap.ic_tool_app_moon_phase,
-    ToolbarTool.WEATHER to R.mipmap.ic_tool_app_weather,
     ToolbarTool.CALENDAR to R.mipmap.ic_tool_app_calendar,
     ToolbarTool.THEMES to R.mipmap.ic_tool_app_themes,
     ToolbarTool.SOUND_HAPTICS to R.mipmap.ic_tool_app_sound_haptics,
