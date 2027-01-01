@@ -1,0 +1,46 @@
+name: wmkb-check9
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-check9.yml
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WMKB_ENABLE_PLAY_STORE: "false"
+      WMKB_ENABLE_GMS: "false"
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check
+        run: |
+          set +e
+          ./gradlew :app:compileIntlDebug --stacktrace > /tmp/compile.log 2>&1
+          C=$?
+          ./gradlew :core:tools:testDebugUnitTest -Pwmkb.skipBenchmarks=true --stacktrace > /tmp/tests.log 2>&1
+          T=$?
+          mkdir -p apply
+          {
+            echo "app_compile_exit=$C"
+            echo "tests_exit=$T"
+            echo "--- compile errors"
+            grep -E "^e: |error:" /tmp/compile.log | head -30
+            echo "--- test failures"
+            grep -E "tests completed|FAILED" /tmp/tests.log | head -40
+            echo "--- task line"
+            grep -E "^> Task :core:tools:test" /tmp/tests.log | head -5
+            echo "--- end"
+          } > apply/weathercheck.txt
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/weathercheck.txt
+          git commit -m "Weather stage check" || true
+          git push
