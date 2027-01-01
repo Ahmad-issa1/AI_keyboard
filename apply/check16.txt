@@ -1,0 +1,38 @@
+app_assemble_exit=1
+tests_exit=1
+failed_test_lines=158
+--- apply log
+error: repository lacks the necessary blob to perform 3-way merge.
+Falling back to direct application...
+error: patch failed: feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/KeyboardState.kt:65
+error: feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/KeyboardState.kt: patch does not apply
+Applied patch to 'feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/floating/ToolScreen.kt' cleanly.
+Applied patch to 'feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KbTheme.kt' cleanly.
+Applied patch to 'feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt' cleanly.
+Applied patch to 'feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/SmartSuggestionChip.kt' cleanly.
+Applied patch to 'feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarDayFace.kt' cleanly.
+Applied patch to 'feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt' cleanly.
+apply_exit=1
+--- compile e lines
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:9494:48 No value passed for parameter 'onWeatherRefresh'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/floating/ToolScreen.kt:68:41 Unresolved reference 'WeatherPanel'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KbTheme.kt:1815:33 Unresolved reference 'weather' on receiver of type 'KeyboardSettings'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KbTheme.kt:1816:34 Unresolved reference 'weather' on receiver of type 'KeyboardSettings'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KbTheme.kt:1824:30 Unresolved reference 'toDouble' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KbTheme.kt:1825:31 Unresolved reference 'toDouble' on receiver of type 'Any'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:17680:9 'when' expression must be exhaustive. Add the 'WEATHER' branch or an 'else' branch.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/SmartSuggestionChip.kt:198:67 Unresolved reference 'WEATHER'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarDayFace.kt:311:17 No value passed for parameter 'onWeather'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1391:39 'else' entry must be the last one in a 'when' expression.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1391:43 Syntax error: Expecting '->'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1399:37 'if' must have both main and 'else' branches when used as an expression.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1399:37 Condition type mismatch: inferred type is 'Unit' but 'Boolean' was expected.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1403:38 Syntax error: Expecting '->'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1405:33 Syntax error: Expecting an element.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1405:38 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1405:65 An explicit type is required on a value parameter.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1405:68 An explicit type is required on a value parameter.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1406:37 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1412:46 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/calendar/CalendarPanel.kt:1423:1 Syntax error: Expecting a top level declaration.
+--- end
