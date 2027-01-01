@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.core.tools
 
 import android.content.Context
-import com.wasimaster.wmkeyboard.core.settings.fiatRateProviders
-import com.wasimaster.wmkeyboard.core.settings.cryptoRateProviders
 import com.wasimaster.wmkeyboard.core.providers.ProviderTool
 import com.wasimaster.wmkeyboard.core.settings.resolveProviders
 import com.wasimaster.wmkeyboard.core.settings.dictionaryRow

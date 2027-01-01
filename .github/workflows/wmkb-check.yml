@@ -39,7 +39,7 @@ jobs:
             echo '--- compile errors ---'
             grep -E '^e: |FAILED|error:' /tmp/compile.log | head -200
             echo '--- test failures ---'
-            grep -E 'FAILED|tests completed' /tmp/test.log | head -120
+            grep -E '^e: |FAILED|tests completed|error:' /tmp/test.log | head -160
             echo '--- junit ---'
             python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET

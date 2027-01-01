@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.ime
 
 import androidx.annotation.StringRes
-import com.wasimaster.wmkeyboard.core.settings.fiatRateProviders
-import com.wasimaster.wmkeyboard.core.settings.cryptoRateProviders
 import com.wasimaster.wmkeyboard.core.tools.AppNames as ChipAppNames
 import com.wasimaster.wmkeyboard.core.tools.NoRateProviderException
 import com.wasimaster.wmkeyboard.core.providers.ProviderTool
