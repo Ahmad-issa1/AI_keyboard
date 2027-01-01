@@ -1,0 +1,33 @@
+name: wmkb-dictfix
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-dictfix.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dict-removal
+          fetch-depth: 1
+      - name: apply
+        run: |
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIAJZaN2sC/+1X3W7bNhTOtZ7iTLuROpfKX9vNQ7AFSwYEdZrADhYMSVAwEhVzoUiVpOJobS66271CgT3GsNu9Su/2FDukZTluki3A2m7A9CGIJerwOz/8DkWxjFtS1ksfEsuIx+vr/hfx7u+jtbWV2XUz/mR1/fESLC99BFTGUo0ul/6f4EWptAVTmyDXqoBUCcFSy5U00DzLWE4rYTOe2mAIG3B0EuAQaFZGZQ9UD2TchyGhZclkFrVjcRAcDtA8zBm1lWYJL1hidJoUlMvkB3pBk1QVyYQaXlBjmU4mxTmrTxXVmbcVSp1XZXKodDbwl+TchsHW/j/hrHiyxX16VNf7VDLhSQebjhQzuDeZs51GtYl0F9zWnihwVTkc9CCEBjyHKFUZM4Sb7aK0dRTDq1dApZkwzTLY2IB5RCNV6ZSRw52nBzt7zzaH3/+t6c7u/t7wYHsrxvXAikjIqTDsWIa9YBbBewrlhod4mu3WPmbbSAXrReb1IvN6kVRpRqxSwpBaFTwdU0n2uU3Hz5SlzqULGUIkbTnhFiQJ+FlA05RJi7FnkGv2omIyrXvgJUxlo1xMKWvzgejTJ48fxeRY3sZ7TRSOfsAli5Bf1/HNuMIwefAggAdwMGZQ3hnNXXGc8QtmmmiwVST+Mcf2ouLMgkDPUMmMabBIP2Y0m2AD9OHt61/evv7tjzdv3v70MxytnsDvv8K3ra+V1bV1AljLMZdnkCvtGDEAnwNMuB2DZPgfFwWfJMHX3ygMzdBTwYJS8wtqGeSVvLsOff9o25cEXnptXVCBkqCZ87gx9USae8JzLzB42Yy7HOCqnVZSbU07ydeQFLRE8wVNEEykoDZqWHvAbQxX8FkrbcGN3cvR/FklxDRQ0i4AsfSc7eRIiq84btBqJvqrr4jAWr8EYzXyDpnxYo+GZDpAcKt47pbs+TVted9xMGskn8K8kWbd4Z8fsEsbtUFOLX9QXB6okeePQrd6YTzvUdx2lcaCDFRKxdNTVFbBSFppjTn5tjmleidVcj4jV9KO+I8MJ62sElPOnxT00q2bq+/qfFRdMJ0LNcFRF95ec0u2heCl4ebafJXxnDMXzm5zSUqauRWIrCodLcnKJvg4uAoCbIlpj/gmGWy+/w3Bc4btluA15Iw3ZTZvgnvr6T5avSm2Dym46bvuDrm1kns34wUns7acYVGErRhvcPy1MGcwthZOa7u4U2hOxVShti7VmabluCanKqtHBRXi5tyZuBfn+tFR6q+VHFU6pyn7jqKBtIsc8ypczaXWqmIhs3c0sJDbcQjHYfweNNG7/fU6C+A4PA570/dj6bvo2gEqcgKKA/QJzTkJuIRhH9DyqDxpD1HNCaqxKynXxhmiFeGWFSaK+z4A1+QKp7hTF66mcsFvhJXNH34exj6baFo9xzRz5+n6870HOQwuRyVtpBYUl8InuLv0FxYD3xZoF+7ujEa4Eug27bmjoI7UUf+L5ZM4/tIdJgm75DZambMZ7wQNBa7yND3/bBZ8OAlvy2CiMd3IxEHjNueXoM7RVOC0Yew2GtncYW3cfc4FM1j7pQ73QcGMoWfs3/z+W165dt18/60tr3Xffx8DWxrf6LY9yPrjpzvGuiGBL+32CPvw2hFWsxw/GGTKTNdmHTp06NChQ4cOHTp06NChQ4cOHTp06NChw38QfwKsPmkOACgAAA==" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          python3 /tmp/p/edit.py || exit 1
+          MSG="$(cat /tmp/p/message)"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin dict-removal || true
+            git rebase -q origin/dict-removal || git rebase --abort || true
+            if git push origin HEAD:dict-removal; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"; exit 1
