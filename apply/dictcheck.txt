@@ -1,7 +1,28 @@
 core:tools gradle exit 1
 app compile exit 1
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/lookup/WordLookup.kt:75:104 Unresolved reference 'IMPORTED'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:54:45 Unresolved reference 'yomichan'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:534:29 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:534:35 Unresolved reference 'PitchNotation'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/LookupActivity.kt:224:66 Unresolved reference 'IMPORTED'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:849:12 Unresolved reference 'YomichanImport'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:850:12 Unresolved reference 'YomichanImport'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/app/src/main/java/com/wasimaster/wmkeyboard/app/OfflineImport.kt:851:12 Unresolved reference 'OfflineDictionaries'.
+--- test log errors:
+> Task :core:tools:compileDebugUnitTestKotlin FAILED
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:20:53 Unresolved reference 'IMPORTED'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:22:53 Unresolved reference 'OFFLINE_WORDNET'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:24:53 Unresolved reference 'OFFLINE_WIKTIONARY'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:25:53 Unresolved reference 'OFFLINE_BENGALI'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:26:53 Unresolved reference 'OFFLINE_LANGUAGES'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:41:57 Unresolved reference 'OFFLINE_WIKTIONARY'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:42:57 Unresolved reference 'OFFLINE_WORDNET'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:43:57 Unresolved reference 'OFFLINE_BENGALI'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:44:57 Unresolved reference 'OFFLINE_LANGUAGES'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:45:57 Unresolved reference 'IMPORTED'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:58:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:59:34 Unresolved reference 'OFFLINE_WIKTIONARY'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:59:71 Unresolved reference 'OFFLINE_WORDNET'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:60:34 Unresolved reference 'OFFLINE_BENGALI'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:60:68 Unresolved reference 'OFFLINE_LANGUAGES'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:60:104 Unresolved reference 'IMPORTED'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:72:61 Unresolved reference 'packId' on receiver of type 'DictionarySource'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:74:74 Unresolved reference 'offlinedict'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/tools/src/test/java/com/wasimaster/wmkeyboard/core/tools/DictionarySourcesTest.kt:74:123 Unresolved reference 'packId' on receiver of type 'DictionarySource'.
 core:tools tests run: 0, failing: 0
