@@ -1,0 +1,42 @@
+app_assemble_exit=1
+tests_exit=1
+failed_test_lines=158
+--- compile e lines
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/DataSaverSettings.kt:379:29 No parameter with name 'weather' found.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:15920:21 Unresolved reference 'readPlace'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19571:23 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19571:30 Unresolved reference 'WEATHER_LAT'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19572:23 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19572:30 Unresolved reference 'WEATHER_LON'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19573:30 Unresolved reference 'WEATHER_PLACE'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19575:23 Unresolved reference 'WEATHER_LAT'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19576:23 Unresolved reference 'WEATHER_LON'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/core/settings/src/main/java/com/wasimaster/wmkeyboard/core/settings/SettingsRepository.kt:19577:23 Unresolved reference 'WEATHER_PLACE'.
+--- compile tail
+> Task :core:settings:compileDebugKotlin FAILED
+* What went wrong:
+--- test classes failed
+> Task :core:tools:testDebugUnitTest FAILED
+AnkiDroidTest
+ClockLogicTest
+DatePhrasesTest
+DateSuggestTest
+EventWritesTest
+FlashcardImportTest
+HolidaysTest
+LocalDayParseTest
+OfflineGifPacksTest
+OnThisDayTest
+OnlineSourcesTest
+RRuleTest
+RatesImportTest
+VocabAutofillTest
+VocabCardFieldsTest
+VocabIndexTest
+VocabLanguagesTest
+VocabPackFileTest
+VocabPacksTest
+VocabProgressTest
+VocabSchedulerTest
+WmCalendarWireTest
+--- end
