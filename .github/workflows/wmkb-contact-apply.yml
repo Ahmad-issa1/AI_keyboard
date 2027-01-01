@@ -1,0 +1,42 @@
+name: wmkb-contact-apply
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-contact-apply.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: contact-chip
+          fetch-depth: 1
+      - name: apply
+        run: |
+          set -e
+          cat > /tmp/p.b64 <<'B64'
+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
+B64
+          base64 -d /tmp/p.b64 > /tmp/p.tgz
+          mkdir -p /tmp/p
+          tar xzf /tmp/p.tgz -C /tmp/p
+          xargs -r git rm -q --ignore-unmatch < /tmp/p/delete.txt
+          python3 /tmp/p/edit.py .
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          git add -A
+          git commit -m "Remove the contact chip with the smart chip stage (#656)"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin contact-chip || true
+            git rebase -q origin/contact-chip || git rebase --abort || true
+            if git push origin HEAD:contact-chip; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
