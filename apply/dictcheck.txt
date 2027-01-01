@@ -1,0 +1,7 @@
+core:tools gradle exit 1
+app compile exit 1
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/lookup/WordLookup.kt:75:104 Unresolved reference 'IMPORTED'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:54:45 Unresolved reference 'yomichan'.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:534:29 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/DictionaryPanel.kt:534:35 Unresolved reference 'PitchNotation'.
+core:tools tests run: 0, failing: 0
