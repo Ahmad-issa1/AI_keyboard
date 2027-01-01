@@ -1,0 +1,45 @@
+app_compile_exit=1
+tests_exit=1
+--- compile errors
+--- test failures
+ClockLogicTest > jerusalemFollowsThePhonesRegion FAILED
+ClockLogicTest > dayShiftAndDelta FAILED
+ClockLogicTest > stopwatchAndCountdownReadouts FAILED
+ClockLogicTest > workdaysSkipWeekends FAILED
+ClockLogicTest > isoWeekNumbers FAILED
+ClockLogicTest > epochDaysRoundTrip FAILED
+ClockLogicTest > citiesWithoutAZoneOfTheirOwnAreFoundByName FAILED
+ClockLogicTest > distanceBetweenDates FAILED
+ClockLogicTest > zoneSearchMatchesWordStartsAndAccents FAILED
+ClockLogicTest > offsetParsing FAILED
+ClockLogicTest > isoCarriesTheOffset FAILED
+LocalDayParseTest > yearFirstAndMonthFirst FAILED
+LocalDayParseTest > dayFirstByDefault FAILED
+LocalDayParseTest > twoDigitYearsAndNonDates FAILED
+DatePhrasesTest > findAll reads a whole note, today included FAILED
+DatePhrasesTest > Hindi, where कल points both ways FAILED
+DatePhrasesTest > the chip speaks the phrase's language FAILED
+DatePhrasesTest > Spanish, and its morning FAILED
+DatePhrasesTest > Russian counts in every plural form FAILED
+DatePhrasesTest > English hand rules stay first, and ICU adds counts FAILED
+DatePhrasesTest > Bengali from ICU and the hand entries it lacks FAILED
+DatePhrasesTest > German relative days, weekdays, counts and dates FAILED
+DatePhrasesTest > Bengali is read on an English keyboard by its script FAILED
+DatePhrasesTest > matching ignores case and accents FAILED
+DatePhrasesTest > Japanese runs on without spaces, and next Friday is next week's FAILED
+DatePhrasesTest > Arabic, marks and digits of either kind FAILED
+DatePhrasesTest > French FAILED
+DateSuggestTest > the 31st skips months that lack one FAILED
+DateSuggestTest > todays own weekday means next week FAILED
+DateSuggestTest > day after tomorrow wins over its tail FAILED
+DateSuggestTest > next friday keeps the phrase and resolves forward FAILED
+DateSuggestTest > tomorrow resolves to the next day FAILED
+DateSuggestTest > next week and next month move by their unit FAILED
+DateSuggestTest > month day already past rolls to next year FAILED
+DateSuggestTest > bengali weekday and relative words resolve FAILED
+DateSuggestTest > the ordinal picks this month while it is still ahead FAILED
+DateSuggestTest > bare weekday is the soonest future one FAILED
+DateSuggestTest > month day still ahead stays this year FAILED
+DateSuggestTest > next month clamps the day where the month is shorter FAILED
+DateSuggestTest > day-first and ordinal month forms parse FAILED
+--- end
