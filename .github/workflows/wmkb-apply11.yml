@@ -1,0 +1,55 @@
+name: wmkb-apply11
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-apply11.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WMKB_ENABLE_PLAY_STORE: "false"
+      WMKB_ENABLE_GMS: "false"
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the fix
+        run: |
+          set -e
+          echo 'H4sIAAAAAAAAA+2U227TQBCGc+2nGOWmByc+tW6gCBFQBZegwgtMvBN7yXo38m7itk/PrkPUUgG9oAUVzXez0sz6n4N3Zo2uahIhl8vRk5F5ZmUZznxWZnfPQF5mxSgvT/JyVhTlyWyU5cUsy0aQPV1Kt2ysww5gZFGLhbn65b2H/M+U8OdhOq2lA0wr01HqjFE2tV2Vtih1+hW3wdGmPVrZonXUpX27ouuFwU7c/eQDmU8KK0pWDhaPpxVp6mEpFUFrBEGeZWenp5HUgq7g+wtKksXpi+Xy5TKaTqeQCtqmeqNUFMfxo2Yyn8M0m2QQ55O8gPk8itdYrbAm8FLJrVRyK5UEqWSQiuIoTo+P4aMmqMlURkhdQyPdOSCsQwxwDcHGUgcValjLajWBXroGpLNgeg1OtgQ3xgv0Denh+k7Jf6KxJX9LUwLHaRQLdAiVQmthX8JhFINni2q4fA6fXedTmOzMIbVLqqXREPt6Ntp117A0HQhpsV3IeoPOOydASZ3A+KLBFcKF3Eo7WN+hrhUKss14l8A+VDdo3gsWHMrruY3webxXBt1dj9H1T1whwy++5KFXBxbcDUgBh+O3VmI65DM+mvyuM68Ge286JXxrTLU6CGYlfT8tYVc1oImE9e3+sYTQ9tD1fRFv4DWEB+bzOor+9QT/Gb4z1j/gJ43xwP73A312f/+fFAXv/7/BJVnnN9QwGPs9Ae56vbMMQ7KfDeukUmE92Wf+5hmGYRiGYRiGYRiGYRiGYRiGYRiGYRjmf+MbOQqGLQAoAAA=' | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          git apply -p1 --whitespace=nowarn /tmp/p/patch.diff
+          git config user.name "wmkb-apply"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "$(cat /tmp/p/message)" || echo "nothing to commit"
+          git push
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check
+        run: |
+          set +e
+          ./gradlew :app:compileIntlDebug --stacktrace > /tmp/compile.log 2>&1
+          C=$?
+          ./gradlew :core:tools:testDebugUnitTest -Pwmkb.skipBenchmarks=true --stacktrace > /tmp/tests.log 2>&1
+          T=$?
+          mkdir -p apply
+          {
+            echo "app_compile_exit=$C"
+            echo "tests_exit=$T"
+            echo "--- compile errors"
+            grep -E "^e: " /tmp/compile.log | head -30
+            echo "--- test failures"
+            grep -E "tests completed|FAILED" /tmp/tests.log | head -40
+            echo "--- end"
+          } > apply/weathercheck11.txt
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/weathercheck11.txt
+          git commit -m "Weather stage check" || true
+          git push
