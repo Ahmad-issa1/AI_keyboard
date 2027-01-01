@@ -452,10 +452,7 @@ private fun WikiArticle(
             Spacer(Modifier.width(8.dp))
             AskAiChip(askLabel) { AskAiContext.wikipedia(wiki.summary, wiki.fullText) }
             CopyTextChip {
-                // Formulas written out in Unicode: a text field cannot typeset TeX (#937).
-                val text = WikipediaClient.plainMath(
-                    (wiki.fullText?.takeIf { it.isNotBlank() } ?: wiki.summary.extract).trim(),
-                )
+                val text = (wiki.fullText?.takeIf { it.isNotBlank() } ?: wiki.summary.extract).trim()
                 if (wiki.summary.url.isBlank()) text else text + "\n\n" + wiki.summary.url
             }
             // The article in an offline reader such as Kiwix or Aard 2 (#970).
@@ -582,23 +579,6 @@ private fun WikiArticle(
                     val paragraphs = wiki.fullText.split("\n\n").filter { it.isNotBlank() }
                     items(paragraphs.size) { index ->
                         val paragraph = paragraphs[index]
-                        // A paragraph with a formula in it is typeset, the
-                        // way a chat answer's maths is (#937); what it
-                        // inserts has the formula written out in Unicode.
-                        if (WikipediaClient.hasMath(paragraph)) {
-                            ChatMarkdown(
-                                paragraph,
-                                ChatMarkdownColors(text = kb.modifierKeyText, dim = kb.secondaryText, codeBackground = kb.chip),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                fontSize = 13.sp,
-                                onBlockTap = { onInsert(WikipediaClient.plainMath(paragraph)) },
-                                selectable = true,
-                                ask = ask,
-                            )
-                            return@items
-                        }
                         SelectableText(
                             paragraph,
                             color = if (paragraph.startsWith("==")) kb.accent else kb.modifierKeyText,
