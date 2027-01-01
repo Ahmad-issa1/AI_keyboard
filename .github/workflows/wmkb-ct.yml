@@ -1,0 +1,67 @@
+name: wmkb-ct
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-ct.yml'
+permissions:
+  contents: write
+env:
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+jobs:
+  ct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: core-tools-unblock
+          fetch-depth: 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: test
+        run: |
+          set +e
+          ./gradlew :core:tools:testDebugUnitTest --continue --console=plain > /tmp/t.log 2>&1
+          echo "gradle exit $?" > /tmp/out.txt
+          cat > /tmp/x.py <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          rows = set()
+          total = 0
+          for p in glob.glob("core/tools/build/test-results/**/*.xml", recursive=True):
+              try:
+                  r = ET.parse(p).getroot()
+              except Exception:
+                  continue
+              for tc in r.iter("testcase"):
+                  total += 1
+                  if tc.find("failure") is not None or tc.find("error") is not None:
+                      rows.add(tc.get("classname").split(".")[-1] + " > " + tc.get("name"))
+          print("tests run: " + str(total) + ", failing: " + str(len(rows)))
+          for r in sorted(rows):
+              print(r)
+          PY
+          python3 /tmp/x.py >> /tmp/out.txt
+          grep -E "^e: " /tmp/t.log | head -30 >> /tmp/out.txt
+          head -2 /tmp/out.txt
+      - name: publish
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          git clone --depth 1 --branch core-tools-unblock "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" out
+          cd out
+          mkdir -p apply
+          cp /tmp/out.txt apply/ct.txt
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          git add apply/ct.txt
+          git commit -m "ci: core tools test result" || true
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin core-tools-unblock || true
+            git rebase -q origin/core-tools-unblock || git rebase --abort || true
+            if git push origin HEAD:core-tools-unblock; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"
