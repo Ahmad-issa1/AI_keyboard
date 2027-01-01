@@ -1,0 +1,33 @@
+name: wmkb-fixmath
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-fixmath.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: math-removal
+          fetch-depth: 1
+      - name: apply
+        run: |
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIADxON2sC/+2WUW/bNhDH/exPcdMeJgGa5CRes6UIuiXFgGBwUSAZMqDtAyOdYk4UKZCUFS/Id99RkhPXre0O29oB4+/Flnj35+mOPBJzbpN6Ofo3mRDPptPul9j8nR5ODlf/h/fHh9PDEUxGn4HGWKZpytH/E17VSlswSzPOsQCk5RDWzM5jqBnXJjoZA2HgFFSNchhCmamcy9vToLHFt98HUaKR5WHU2RZKgxJ5DBJb4LLX6WUckqRMkqlG2pDMoscBXtDYV6dw8GTrqDUny2B2cXkZuKDc/DIGjbV2/m9Ojifvoui5+4IE7yj6gydJ081FpoJlGK6C6sfXPidog499U6u5xdBE47FZZKQUFMhsozHlFaZGZ2nFuEx/ZwuWZqpKW2Z4xYxFnbZVicsbxXTe2V7PfhkeL1EveIZJaYNxl2pSjuFNGMAGaQo/K101ghlgGsEuazRoXT7tHKFohKD3lmcCQUmxhPDrH46Oo+St3FTCO6tZZin+a17ymmZl54KjpF0vKP4ZZSAclBJBVYzitzKI3ytBsF1z3dM5Ru8oXTWTKP5OwhqePgb72ok9JazTppSN4f2knat6eUVxnc95DfcfpmE9oa6wFiWopkvor5JT6fEEGFhSgIKjyCFjUir7mPgr/G17jhdM9K67kvyhmyNsySFx9XTRv0gsK/GigHugtszNK2XPBJNlGMEDvDiBztg0VcX0MhmqECVW8yp0ddsUj4ZS/qVMrX3MPxecWxqxq1kQwBaoQj/R/tbsVrN6Tmp2ThUp+qK5OnGqllkVJHb7YLxDq2VLcs/mzAKTpkX9jYGK6mCcSF/J59C6YW536XBpUFsDc1o43dYbAvr4Ikq2SlF7CzcXB2l2S+Pxq6MI7rcqdMWjgGdMl7lqZbjTsuudK914r+m68LkSSptwWATlTVJRZ6RdoamNuYUQQ86rfsRgpmROBe/fuxScsay81dTf894ko3UW7Q9gNQc5zYa/e30cScGFmLG7a55TJqNP86lZ7np9uEDXv5hrVtMk/5QwCyXtJf8DyePgKDH1fg8lz4TKyitWk889PV50Kyrc3inWl8PD/gkMCswsuxEuKKsb3O/CTOmatyl3m+7OpkZq7vJHOiQrs9XwYUxbno5Yt/3pbBhOc9fKMQdVBtF45PmCVGgMu8Uvef+fTL473rz/Hx088/f/z8FLreruXKOLkX26vXRHJd2B6JppaKuuTky/WT0ej8fj8Xg8Ho/H4/F4PB6Px+PxeP7r/Al5PHL1ACgAAA==" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          python3 /tmp/p/edit.py || exit 1
+          MSG="$(cat /tmp/p/message)"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin math-removal || true
+            git rebase -q origin/math-removal || git rebase --abort || true
+            if git push origin HEAD:math-removal; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"; exit 1
