@@ -1,0 +1,33 @@
+name: wmkb-zimfix
+on:
+  push:
+    paths:
+      - '.github/workflows/wmkb-zimfix.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: zim-removal
+          fetch-depth: 1
+      - name: apply
+        run: |
+          git config user.name wmkb-apply
+          git config user.email wmkb-apply@users.noreply.github.com
+          echo "H4sIAMtoN2sC/+2VS2/bMAyAc/av4HyZDaR20gZdkSHbYbsUWIEgOfRQ9KDadKLFtgRJbpoW/e+jlPSxYt2GAesGlN8hVkiKL8kmltJletP7mwyIw9EoPImnz/3B8OBuvZO/2x8NejDovQCddcJQyN7rRDZaGQd2Y6PKqAYKVddYOKlaCztdiZXoalfKwkUzmMDZeUQiMKgT3QfVh7ZP27rWTYbpGGaZ0BrbMnmiTNPodEq74wqF6wzmssHcmiJvhGzzr+JS5IVq8rWwshHWocnXzQo3F0qYMth2Mj+VK6mxlGIqWqyzlYsjn8XptA9xHMMz5Dl8IY99sLItENwSoVJFZ8HIdgELhRYuNkFs0FKh9i3oWhQklm0Q19K6LHrO/ZqSyhTZmY9ZjQ5uIPyBvQ/PbvFIhw3c/NTEM1Pr5ESVspJoMi3KknJOlsrIa9U6UVNDD7OSOn2JxskiCI5IkKa/4dvjWzr11X5aSp2EzOnY2jkKUyyP2/SXTm6jP9PeRnRk/tzSSFO3Jo+vWeI7nkaVMvBwifxpzMZAxmf6/P6S7ZTpvbUW0oSTI8PMN9km6ThkYSmIol3+YmJbKN/KSdy5au8oTjODoky25XpPj4IGj+P7QhbKkSObhVudqIcOySro3kygGH9XtqaL5pL45Hg+p4operwWraNlQUvaQiv67fs3yiTqbHw0OE/T9/6dzPBKumT4EMOG0GTojywUv9Xd1RWv4x8VtzbUicRSq7epXMsGKnkFakXmNW2dUQN7zOujQWvFAv/l/PfKp/P/YDji+f8SfDZKb4ccjUj6AlVoMExJtZuIjbrEEmyYB9u5yB8KhmEYhmEYhmEYhmEYhmEYhmEYhmGY/5Bvd8ko8AAoAAA=" | base64 -d > /tmp/p.tar.gz
+          mkdir -p /tmp/p && tar xzf /tmp/p.tar.gz -C /tmp/p
+          python3 /tmp/p/edit.py || exit 1
+          MSG="$(cat /tmp/p/message)"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "$MSG"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin zim-removal || true
+            git rebase -q origin/zim-removal || git rebase --abort || true
+            if git push origin HEAD:zim-removal; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "push failed"; exit 1
