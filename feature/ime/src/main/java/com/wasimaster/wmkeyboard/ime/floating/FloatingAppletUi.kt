@@ -99,7 +99,6 @@ import com.wasimaster.wmkeyboard.ime.ui.calendar.CalendarPanel
 import com.wasimaster.wmkeyboard.core.settings.boxBare
 import com.wasimaster.wmkeyboard.core.settings.boxFrameless
 import com.wasimaster.wmkeyboard.ime.ui.searchAttribution
-import com.wasimaster.wmkeyboard.core.settings.WikiPlace
 import com.wasimaster.wmkeyboard.ime.WikiTarget
 import com.wasimaster.wmkeyboard.core.settings.ToolbarTool
 import com.wasimaster.wmkeyboard.core.tools.ImageResult
@@ -181,7 +180,6 @@ internal class AppletToolCallbacks(
     val onImageResult: (ImageResult) -> Unit,
     val onOpenToolSettings: (ToolbarTool) -> Unit,
     val onWikiOpen: (WikiTarget) -> Unit,
-    val onWikiSearchIn: (WikiPlace) -> Unit,
     val onWikiBack: () -> Unit,
     val onWikiLoadLinks: () -> Unit,
     val onWikiLoadFull: () -> Unit,
@@ -664,7 +662,6 @@ internal fun AppletPanel(panel: PanelMode, state: KeyboardUiState, callbacks: Ap
                 onQueryTap = if (own) callbacks.onQueryTap else ({}),
                 onRetry = callbacks.box.onMediaRetry,
                 onOpen = callbacks.box.onWikiOpen,
-                onSearchIn = callbacks.box.onWikiSearchIn,
                 onBack = callbacks.box.onWikiBack,
                 onLoadLinks = callbacks.box.onWikiLoadLinks,
                 onLoadFull = callbacks.box.onWikiLoadFull,

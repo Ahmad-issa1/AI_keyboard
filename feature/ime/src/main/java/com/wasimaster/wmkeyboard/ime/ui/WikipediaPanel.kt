@@ -51,9 +51,7 @@ import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.R
 import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
-import com.wasimaster.wmkeyboard.core.settings.WikiPlace
 import com.wasimaster.wmkeyboard.core.tools.WikipediaClient
-import com.wasimaster.wmkeyboard.core.tools.zim.ZimLibrary
 import com.wasimaster.wmkeyboard.ime.WikiTarget
 import com.wasimaster.wmkeyboard.ime.WikiUi
 import com.wasimaster.wmkeyboard.ime.aichat.AskAiContext
@@ -78,7 +76,6 @@ internal fun WikipediaPanelHost(
     onClose: () -> Unit,
     onQueryTap: () -> Unit,
     onRetry: () -> Unit,
-    onSearchIn: (WikiPlace) -> Unit,
     onOpen: (WikiTarget) -> Unit,
     onBack: () -> Unit,
     onLoadLinks: () -> Unit,
@@ -111,7 +108,6 @@ internal fun WikipediaPanelHost(
             expanded = expanded,
             onExpand = { expanded = !expanded },
             onRetry = onRetry,
-            onSearchIn = onSearchIn,
             onOpen = onOpen,
             onBack = onBack,
             onLoadLinks = onLoadLinks,
@@ -132,7 +128,6 @@ internal fun WikipediaBoxPanel(
     state: KeyboardUiState,
     onQueryTap: () -> Unit,
     onRetry: () -> Unit,
-    onSearchIn: (WikiPlace) -> Unit,
     onOpen: (WikiTarget) -> Unit,
     onBack: () -> Unit,
     onLoadLinks: () -> Unit,
@@ -154,8 +149,7 @@ internal fun WikipediaBoxPanel(
                 expanded = false,
                 onExpand = null,
                 onRetry = onRetry,
-                onSearchIn = onSearchIn,
-                onOpen = onOpen,
+                    onOpen = onOpen,
                 onBack = onBack,
                 onLoadLinks = onLoadLinks,
                 onLoadFull = onLoadFull,
@@ -178,7 +172,6 @@ private fun WikipediaPanel(
     /** Grows or shrinks it; null where there is no growing (the floating box, #1265). */
     onExpand: (() -> Unit)?,
     onRetry: () -> Unit,
-    onSearchIn: (WikiPlace) -> Unit,
     onOpen: (WikiTarget) -> Unit,
     onBack: () -> Unit,
     onLoadLinks: () -> Unit,
@@ -208,23 +201,14 @@ private fun WikipediaPanel(
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ToolPanelChip(stringResource(CommonR.string.common_retry)) { onRetry() }
-                    wiki.other?.let { WikiPlaceChip(it, onSearchIn) }
                 }
             }
             is WikiUi.SearchResults -> {
                 if (wiki.results.isEmpty()) {
-                    // An offline Wikipedia such as Kiwix may have it (#970).
                     WikiMessage(
-                        stringResource(
-                            if (wiki.place == WikiPlace.FILES) {
-                                R.string.ime_wiki_no_results_files_empty
-                            } else {
-                                R.string.ime_wiki_no_results_empty
-                            },
-                            wiki.query,
-                        ),
+                        stringResource(R.string.ime_wiki_no_results_empty, wiki.query),
                         lookupWord = wiki.query,
-                    ) { wiki.other?.let { WikiPlaceChip(it, onSearchIn) } }
+                    )
                 } else {
                     // Published from inside this branch, so the panel-local tab
                     // state never has to be hoisted to say what is on screen.
@@ -270,14 +254,6 @@ private fun WikipediaPanel(
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                }
-                            }
-                        }
-                        // Last, since the focus ring goes by the results' places in the list.
-                        wiki.other?.let { other ->
-                            item {
-                                Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
-                                    WikiPlaceChip(other, onSearchIn)
                                 }
                             }
                         }
@@ -331,27 +307,14 @@ private fun WikiArticle(
     // link when links are inserted as markdown, else with the bare address.
     val quoteMarkdown = stringResource(R.string.ime_wiki_quote_markdown)
     val quotePlain = stringResource(R.string.ime_wiki_quote_plain)
-    // An article of an offline file names its file, and has an address only
-    // when the file gives one (#1589).
-    val quoteSaved = stringResource(
-        when {
-            wiki.summary.url.isBlank() -> R.string.ime_wiki_quote_saved
-            markdownLinks -> R.string.ime_wiki_quote_saved_markdown
-            else -> R.string.ime_wiki_quote_saved_plain
-        },
-    )
-    val quote = remember(wiki.summary, wiki.source, markdownLinks, quoteMarkdown, quotePlain, quoteSaved) {
+    val quote = remember(wiki.summary, markdownLinks, quoteMarkdown, quotePlain) {
         { passage: String ->
-            if (wiki.source != null) {
-                String.format(quoteSaved, passage.trim(), wiki.summary.title, wiki.source, wiki.summary.url)
-            } else {
-                String.format(
-                    if (markdownLinks) quoteMarkdown else quotePlain,
-                    passage.trim(),
-                    wiki.summary.title,
-                    wiki.summary.url,
-                )
-            }
+            String.format(
+                if (markdownLinks) quoteMarkdown else quotePlain,
+                passage.trim(),
+                wiki.summary.title,
+                wiki.summary.url,
+            )
         }
     }
     val context = LocalContext.current
@@ -600,31 +563,8 @@ private fun WikiArticle(
 
 /** What the panel says before a search: where one will look (#1589). */
 @Composable
-private fun wikiIdleText(state: KeyboardUiState): String {
-    val context = LocalContext.current
-    val changes by ZimLibrary.changes.collectAsState()
-    val hasFiles = remember(changes) { ZimLibrary.hasEnabled(context) }
-    val search = state.settings.webSearch
-    return when {
-        search.wikiSource.places(hasFiles, OfflineBuild.isThisBuild).first() == WikiPlace.ONLINE ->
-            stringResource(R.string.ime_wiki_idle_info, search.wikiLanguage)
-        hasFiles -> stringResource(R.string.ime_wiki_idle_files_info)
-        else -> stringResource(R.string.ime_wiki_idle_no_files_info)
-    }
-}
-
-/** Runs the search again in [place]. */
-@Composable
-private fun WikiPlaceChip(place: WikiPlace, onSearchIn: (WikiPlace) -> Unit) {
-    ToolPanelChip(
-        stringResource(
-            when (place) {
-                WikiPlace.ONLINE -> R.string.ime_wiki_search_online_action
-                WikiPlace.FILES -> R.string.ime_wiki_search_files_action
-            },
-        ),
-    ) { onSearchIn(place) }
-}
+private fun wikiIdleText(state: KeyboardUiState): String =
+    stringResource(R.string.ime_wiki_idle_info, state.settings.webSearch.wikiLanguage)
 
 @Composable
 private fun WikiMessage(text: String, lookupWord: String? = null, action: @Composable () -> Unit = {}) {
