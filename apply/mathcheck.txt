@@ -1,9 +1,5 @@
 core:tools gradle exit 1
-app compile exit 1
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/WMKeyboardService.kt:42536:43 Unresolved reference 'plainMath'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/WikipediaPanel.kt:456:44 Unresolved reference 'plainMath'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/WikipediaPanel.kt:588:45 Unresolved reference 'hasMath'.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/WikipediaPanel.kt:596:73 Unresolved reference 'plainMath'.
+app compile exit 0
 core:tools tests run: 897, failing: 226
 ClockLogicTest > citiesWithoutAZoneOfTheirOwnAreFoundByName
 ClockLogicTest > dayShiftAndDelta
