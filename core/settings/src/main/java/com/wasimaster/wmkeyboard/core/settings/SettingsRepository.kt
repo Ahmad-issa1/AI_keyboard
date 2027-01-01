@@ -14700,6 +14700,9 @@ class SettingsRepository(private val context: Context) {
         private val HIJRI_ADJUST_DAYS = intPreferencesKey("hijri_adjust_days")
         private val CALENDAR_DEFAULT_CALENDAR = longPreferencesKey("calendar_default_calendar")
         private val CALENDAR_DEFAULT_DURATION = intPreferencesKey("calendar_default_duration")
+        private val WEATHER_LAT = floatPreferencesKey("weather_lat")
+        private val WEATHER_LON = floatPreferencesKey("weather_lon")
+        private val WEATHER_PLACE = stringPreferencesKey("weather_place")
         private val CALENDAR_DEFAULT_REMINDER = intPreferencesKey("calendar_default_reminder")
         private val CALENDAR_SAVE_MODE = stringPreferencesKey("calendar_save_mode")
         private val CALENDAR_SWIPE_VIEW = booleanPreferencesKey("calendar_swipe_view")
@@ -17667,6 +17670,13 @@ class SettingsRepository(private val context: Context) {
             template = p[LOCATION_TEMPLATE] ?: defaults.location.template,
             places = p[LOCATION_PLACES]?.let(SavedPlaces::decode) ?: defaults.location.places,
             tileUrl = p[LOCATION_TILE_URL] ?: defaults.location.tileUrl,
+        )
+
+    private fun readPlace(p: Preferences, defaults: KeyboardSettings) =
+        PlaceSettings(
+            latitude = p[WEATHER_LAT],
+            longitude = p[WEATHER_LON],
+            placeName = p[WEATHER_PLACE] ?: defaults.place.placeName,
         )
 
     private fun readCalendarTool(p: Preferences, defaults: KeyboardSettings) =

@@ -375,10 +375,6 @@ fun KeyboardSettings.onMeteredNetwork(): KeyboardSettings {
         } else {
             photoBackground
         },
-        smartChips = if (ds.weatherChip.stopsBackgroundWork) {
-            smartChips.copy(weather = false)
-        } else {
-            smartChips
-        },
+        smartChips = smartChips,
     )
 }
