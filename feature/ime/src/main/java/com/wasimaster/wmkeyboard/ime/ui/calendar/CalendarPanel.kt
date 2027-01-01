@@ -1387,15 +1387,12 @@ private fun AgendaFace(state: KeyboardUiState, ui: CalendarUi, animate: Boolean,
                                         .padding(vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    // The open free day's weather every few hours (#1368).
-                                    } else {
-                                        Text(
-                                            stringResource(R.string.ime_calendar_no_events_empty),
-                                            color = kb.secondaryText,
-                                            fontSize = 12.sp,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
+                                    Text(
+                                        stringResource(R.string.ime_calendar_no_events_empty),
+                                        color = kb.secondaryText,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                     if (open) {
                                         PillButton(stringResource(R.string.ime_calendar_new_event), icon = Icons.Outlined.Add, height = 28.dp) {
                                             act(CalendarAction.NewEvent(day))

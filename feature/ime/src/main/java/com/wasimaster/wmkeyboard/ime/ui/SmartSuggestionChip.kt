@@ -195,11 +195,7 @@ internal fun SmartSuggestionChip(
                     if (hit.awaitingTap) {
                         Text(
                             text = stringResource(
-                                if (hit.kind == SmartSuggest.Kind.WEATHER) {
-                                    R.string.ime_smart_weather_tap
-                                } else {
-                                    R.string.ime_smart_rates_tap
-                                },
+                                R.string.ime_smart_rates_tap,
                             ),
                             color = tint,
                             fontSize = sized(13f),

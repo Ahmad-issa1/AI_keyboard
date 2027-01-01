@@ -65,7 +65,6 @@ import com.wasimaster.wmkeyboard.ime.ui.SelectionOverlay
 import com.wasimaster.wmkeyboard.ime.ui.SelectionOverlayState
 import com.wasimaster.wmkeyboard.ime.ui.SelectionTools
 import com.wasimaster.wmkeyboard.ime.ui.ToolPanelChip
-import com.wasimaster.wmkeyboard.ime.ui.WeatherPanel
 import com.wasimaster.wmkeyboard.ime.ui.kit.LocalPanelHeaderMemory
 import com.wasimaster.wmkeyboard.ime.ui.kit.PanelHeaderMemory
 import com.wasimaster.wmkeyboard.ime.ui.selectionDismissObserver
@@ -184,7 +183,6 @@ class ToolScreenSession internal constructor(val tool: ToolbarTool) {
 @Immutable
 internal class ScreenToolCallbacks(
     val location: LocationCallbacks,
-    val onWeatherRefresh: () -> Unit,
     val calendar: Lazy<CalendarCallbacks>,
     val onPwSetting: (PwSettingAction) -> Unit,
 )

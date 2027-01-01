@@ -334,8 +334,6 @@ private fun Timeline(ui: CalendarUi, day: EventDate, timed: List<DeviceCalendarE
 @Composable
 private fun EventBlock(
     placed: Placed,
-    /** The forecast for the event's hour and place (#1368), drawn after its title. */
-    onWeather: () -> Unit,
     hour24: Boolean,
     laneWidth: Dp,
     hourPx: Float,

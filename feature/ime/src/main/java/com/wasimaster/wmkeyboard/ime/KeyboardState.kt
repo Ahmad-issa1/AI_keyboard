@@ -808,7 +808,7 @@ data class RecentBarWord(val start: Int, val word: String, val offers: List<Stri
 
 enum class PanelMode {
     NONE, EMOJI, CLIPBOARD, SNIPPETS, TOOLBOX, TEXT_EDIT, TRACKPAD,
-    COMPASS, LEVEL, MOON_PHASE, WEATHER, CALENDAR,
+    COMPASS, LEVEL, MOON_PHASE, CALENDAR,
     THEMES, SOUND_HAPTICS, NUMPAD, HANDWRITING, CAMERA, DICTIONARY, VOCABULARY,
     TRANSLATE, GIF, STICKER, WEB_SEARCH, IMAGE_SEARCH,
     OCR, QR_SCAN, VOICE, GRAMMAR,
@@ -1166,7 +1166,6 @@ fun panelFocusRegions(panel: PanelMode): List<FocusRegion> = when (panel) {
     // arrows keep moving the caret until the ring is asked for.
     PanelMode.GRAMMAR -> listOf(FocusRegion.CHIPS, FocusRegion.RESULTS)
     // One button, which one depends on the state: refresh, retry, or settings.
-    PanelMode.WEATHER -> listOf(FocusRegion.ACTIONS)
     // Month navigation, then the day grid (seven columns wide).
     PanelMode.CALENDAR -> listOf(FocusRegion.ACTIONS, FocusRegion.RESULTS)
     // The two master switches, then the style chips. Sliders stay touch-only:
