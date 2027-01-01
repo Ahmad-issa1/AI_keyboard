@@ -74,7 +74,6 @@
     <string name="search_kw_appearance_toolbar_hardware_only">bluetooth physical external</string>
     <string name="search_kw_backup_auto_enabled">cloud sync scheduled</string>
     <string name="search_kw_fonts_tool_app_launcher">drawer quick launch icons</string>
-    <string name="search_kw_fonts_tool_currency">forex dollar euro taka money</string>
     <string name="search_kw_fonts_tool_floating">undocked movable draggable mini</string>
     <string name="search_kw_fonts_tool_grammar">grammarly languagetool</string>
     <string name="search_kw_fonts_tool_level">spirit horizontal tilt</string>
@@ -84,7 +83,6 @@
     <string name="search_kw_fonts_tool_split">thumbs ergonomic tablet</string>
     <string name="search_kw_fonts_tool_symbols">unicode character map dingbats</string>
     <string name="search_kw_fonts_tool_typing_test">wpm per minute monkeytype</string>
-    <string name="search_kw_fonts_tool_unit_convert">metric imperial miles pounds inches</string>
     <string name="search_kw_fonts_tool_web_search">google bing duckduckgo</string>
     <string name="search_kw_home_addons">store marketplace repository downloads</string>
     <string name="search_kw_home_datasaver">bandwidth cellular roaming metered</string>
@@ -232,13 +230,10 @@
     <string name="search_kw_statistics">heatmap keystrokes streak counter</string>
     <string name="search_kw_theme_auto">automatic schedule sunset system</string>
     <string name="search_kw_theme_shuffle_interval">shuffle rotate cycle</string>
-    <string name="search_kw_tooldetail_crypto_enable">bitcoin crypto ethereum</string>
     <string name="search_kw_tooldetail_calendar_otd">history historical events today wikipedia anniversary past</string>
     <string name="search_kw_tooldetail_calendar_holidays">festival national bank holiday religious eid christmas diwali easter</string>
     <string name="search_kw_tooldetail_wiki_source">kiwix zim encyclopedia fallback</string>
     <string name="search_kw_tooldetail_wiki_files">kiwix wikipedia encyclopedia wiktionary import download</string>
-    <string name="search_kw_tooldetail_rates_paste">offline currency exchange import clipboard manual</string>
-    <string name="search_kw_tooldetail_currency_auto_fetch">offline automatic download exchange</string>
     <string name="search_kw_tooldetail_weather_moon">lunar full new crescent night sky</string>
     <string name="search_kw_tooldetail_weather_auto_fetch">offline automatic download</string>
     <string name="search_kw_tooldetail_camera_search_button">reverse image lens visual identify plant insect tineye yandex bing</string>
@@ -283,7 +278,6 @@
     <string name="search_kw_typing_flick_reach">boundary long short corner unexpected keyboard</string>
     <string name="search_kw_typing_flick_onto_letter">glide typing overshoot two neighbour corner</string>
     <string name="search_kw_typing_possessive_swipe">possessive apostrophe contraction gesture flick comma full stop dont ill were youve</string>
-    <string name="search_kw_typing_smart_currency">exchange rate forex dollar euro</string>
     <string name="search_kw_layout_extend_edge_keys">hitbox hit box touch area target gap margin</string>
     <string name="search_kw_typing_smart_hit_detection">hit detection hitbox proximity targeting</string>
     <string name="search_kw_typing_smart_contacts">phone dial sms message</string>
@@ -295,7 +289,6 @@
     <string name="search_kw_typing_smart_replies">canned responses</string>
     <string name="search_kw_typing_typed_numbers">phone recent history</string>
     <string name="search_kw_typing_number_prediction">digits hints swype predict</string>
-    <string name="search_kw_typing_smart_units">metric imperial celsius fahrenheit inches</string>
     <string name="search_kw_typing_space_swipe_down_hide">dismiss minimise collapse</string>
     <string name="search_kw_typing_suggestions">candidates wordbar</string>
     <string name="search_kw_typing_swipe_start_distance">accidental unwanted stray</string>
