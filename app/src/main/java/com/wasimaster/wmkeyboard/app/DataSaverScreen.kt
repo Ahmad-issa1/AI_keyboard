@@ -124,15 +124,6 @@ internal fun DataSaverSettingsScreen(
             }
             item {
                 policyRow(
-                    R.string.datasaver_rates_title,
-                    R.string.datasaver_rates_subtitle,
-                    settings.watch { it.dataSaver.currencyRates },
-                    SettingsDefaults.dataSaver.currencyRates,
-                    background = true,
-                ) { scope.launch { repository.setDataSaverCurrencyRates(it) } }
-            }
-            item {
-                policyRow(
                     R.string.datasaver_addons_title,
                     R.string.datasaver_addons_subtitle,
                     settings.watch { it.dataSaver.addonRefresh },

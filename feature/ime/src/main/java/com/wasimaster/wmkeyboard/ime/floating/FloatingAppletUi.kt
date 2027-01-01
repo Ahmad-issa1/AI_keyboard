@@ -72,14 +72,12 @@ import com.wasimaster.wmkeyboard.ime.todo.TodoCallbacks
 import com.wasimaster.wmkeyboard.ime.ui.CalculatorBox
 import com.wasimaster.wmkeyboard.ime.ui.CaptureCaretHandle
 import com.wasimaster.wmkeyboard.ime.ui.ConverterCallbacks
-import com.wasimaster.wmkeyboard.ime.ui.CurrencyPanel
 import com.wasimaster.wmkeyboard.ime.ui.KeyboardThemeProvider
 import com.wasimaster.wmkeyboard.ime.ui.LocalCaptureCaret
 import com.wasimaster.wmkeyboard.ime.ui.NotesCallbacks
 import com.wasimaster.wmkeyboard.ime.ui.NotesPanelHost
 import com.wasimaster.wmkeyboard.ime.ui.TranslateCallbacks
 import com.wasimaster.wmkeyboard.ime.ui.TranslateTool
-import com.wasimaster.wmkeyboard.ime.ui.UnitConverterPanel
 import com.wasimaster.wmkeyboard.ime.ui.clock.ClockPanel
 import com.wasimaster.wmkeyboard.ime.ui.todo.TodoPanel
 import com.wasimaster.wmkeyboard.ime.SearchTab
@@ -589,13 +587,6 @@ private fun AppletTab(
 internal fun AppletPanel(panel: PanelMode, state: KeyboardUiState, callbacks: AppletCallbacks, onClose: () -> Unit) {
     when (panel) {
         PanelMode.CALCULATOR -> CalculatorBox(state, callbacks.onInsert, callbacks.converter)
-        PanelMode.UNIT_CONVERT -> UnitConverterPanel(state, callbacks.onInsert, callbacks.converter, callbacks.onPrefillConsumed)
-        PanelMode.CURRENCY -> CurrencyPanel(
-            state = state,
-            callbacks = callbacks.converter,
-            onInsert = callbacks.onInsert,
-            onPrefillConsumed = callbacks.onPrefillConsumed,
-        )
         PanelMode.CLOCK -> ClockPanel(state = state, callbacks = callbacks.clock, onClose = onClose)
         PanelMode.TODO -> TodoPanel(state = state, callbacks = callbacks.todo, onClose = onClose)
         PanelMode.NOTES -> NotesPanelHost(

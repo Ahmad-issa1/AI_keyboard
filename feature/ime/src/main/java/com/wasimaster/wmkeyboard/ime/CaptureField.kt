@@ -393,7 +393,6 @@ enum class CaptureTarget(
 
     /** The line being typed on the calculator's equation page (#1574), or the name one is saved under. */
     CALC_SHEET(takesWords = false),
-    CONVERTER(takesWords = false),
     WORD_SPELL(takesWords = true),
     EMOJI_SEARCH(takesWords = true),
     MEDIA_SEARCH(takesWords = true),

@@ -415,26 +415,6 @@ private val bundledAttributions: List<Attribution> = buildList {
             ),
         )
     }
-    // Sums with units in the calculator: the `numbat` gate, packaged,
-    // pinned for download or a Play split in every build. See native/numbat-jni.
-    add(
-        Attribution(
-            "Numbat",
-            R.string.about_bundled_numbat_used,
-            "Copyright David Peter and Numbat contributors",
-            "MIT OR Apache-2.0", "apache-2.0.txt",
-            "https://github.com/sharkdp/numbat",
-        ),
-    )
-    add(
-        Attribution(
-            "Rust crates used by Numbat",
-            R.string.about_bundled_rust_crates_used,
-            "Copyright the respective crate authors",
-            "MIT / Apache-2.0 / others", "numbat-third-party.txt",
-            "https://crates.io",
-        ),
-    )
     // GGUF models for on-device AI, in every build that has the On-device
     // provider: packaged, pinned for download, or a Play split. See
     // native/llamacpp-jni.
@@ -1346,21 +1326,6 @@ private val serviceAttributions: List<Attribution> = listOf(
         "Open-Meteo", R.string.about_service_weather_used, "",
         "CC BY 4.0", null,
         "https://open-meteo.com/en/license",
-    ),
-    Attribution(
-        "Frankfurter & ExchangeRate-API", R.string.about_service_currency_used, "",
-        "Provider terms", null,
-        "https://www.frankfurter.app/",
-    ),
-    Attribution(
-        "AllRatesToday", R.string.about_service_currency_used, "",
-        "Provider terms", null,
-        "https://allratestoday.com/terms/#attribution",
-    ),
-    Attribution(
-        "Coinbase, currency-api & CoinGecko", R.string.about_service_crypto_used, "",
-        "Provider terms", null,
-        "https://docs.cdp.coinbase.com/",
     ),
     Attribution(
         "Free Dictionary API", R.string.about_service_dictionary_used, "",

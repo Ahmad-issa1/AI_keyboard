@@ -133,7 +133,6 @@ private fun texts(source: NetSource): Pair<Int, Int> = when (source) {
     NetSource.SYNONYMS -> R.string.netlog_source_synonyms to R.string.netlog_sent_synonyms
     NetSource.SEND -> R.string.netlog_source_send to R.string.netlog_sent_send
     NetSource.LOCATION -> R.string.netlog_source_location to R.string.netlog_sent_location
-    NetSource.CURRENCY -> R.string.netlog_source_currency to R.string.netlog_sent_currency
     NetSource.PHOTOS -> R.string.netlog_source_photos to R.string.netlog_sent_photos
     NetSource.LINK_PREVIEW -> R.string.netlog_source_link_preview to R.string.netlog_sent_link_preview
     NetSource.MEDIA_IMAGES -> R.string.netlog_source_media_images to R.string.netlog_sent_media_images

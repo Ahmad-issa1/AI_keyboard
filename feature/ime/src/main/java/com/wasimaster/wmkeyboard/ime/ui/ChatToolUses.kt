@@ -622,16 +622,6 @@ private val builtInLabels: Map<String, ToolLabels> = mapOf(
         R.string.ime_ai_tool_translate_running,
         R.string.ime_ai_tool_translate_done,
     ),
-    AiTools.CONVERT_CURRENCY to ToolLabels(
-        R.string.ime_ai_tool_name_convert_currency,
-        R.string.ime_ai_tool_convert_running,
-        R.string.ime_ai_tool_convert_done,
-    ),
-    AiTools.CONVERT_UNITS to ToolLabels(
-        R.string.ime_ai_tool_name_convert_units,
-        R.string.ime_ai_tool_convert_running,
-        R.string.ime_ai_tool_convert_done,
-    ),
     AiTools.CALCULATE to ToolLabels(
         R.string.ime_ai_tool_name_calculate,
         R.string.ime_ai_tool_calculate_running,

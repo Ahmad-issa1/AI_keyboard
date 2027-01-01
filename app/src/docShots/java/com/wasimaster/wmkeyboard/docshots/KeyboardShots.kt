@@ -691,7 +691,6 @@ val KB_SHOTS: List<KbShot> = listOf(
     ),
     KbShot("tools/numpad-panel", steps = { panel(PanelMode.NUMPAD) }),
     KbShot("tools/calculator-panel", steps = { panel(PanelMode.CALCULATOR) }),
-    KbShot("tools/unit-converter-panel", steps = { panel(PanelMode.UNIT_CONVERT) }),
     KbShot("tools/symbols-panel", steps = { panel(PanelMode.SYMBOLS) }),
     KbShot("tools/qr-generator-panel", text = "https://wmkeyboard.app", steps = { panel(PanelMode.QR_GEN) }),
     KbShot("tools/password-generator-panel", steps = { panel(PanelMode.PASSWORD_GEN) }),

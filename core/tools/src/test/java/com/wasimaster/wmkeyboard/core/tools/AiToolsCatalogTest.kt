@@ -42,12 +42,6 @@ class AiToolsCatalogTest {
     }
 
     @Test
-    fun `a conversion reads as one short line`() {
-        val call = AiToolCall("", AiTools.CONVERT_CURRENCY, """{"amount":12,"from":"USD","to":"EUR"}""")
-        assertEquals("12 USD → EUR", AiTools.targetOf(call))
-    }
-
-    @Test
     fun `numbers are read whether or not the model quoted them`() {
         assertEquals(2450.0, AiToolCall("", "x", """{"n":"2,450"}""").number("n"))
         assertEquals(12.5, AiToolCall("", "x", """{"n":12.5}""").number("n"))

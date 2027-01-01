@@ -12,7 +12,6 @@ import com.wasimaster.wmkeyboard.core.settings.OcrEngine
 import com.wasimaster.wmkeyboard.core.settings.ProviderEdits
 import com.wasimaster.wmkeyboard.core.settings.ProviderProblem
 import com.wasimaster.wmkeyboard.core.settings.ProviderSettings
-import com.wasimaster.wmkeyboard.core.settings.RateSourceSettings
 import com.wasimaster.wmkeyboard.core.settings.ScannerSettings
 import com.wasimaster.wmkeyboard.core.settings.SelfHostedSettings
 import com.wasimaster.wmkeyboard.core.settings.TranslateEngine
@@ -336,16 +335,6 @@ class ProviderFrameworkTest {
     }
 
     @Test
-    fun `currency reads the stored names, and an empty list falls back to the defaults`() {
-        val s = KeyboardSettings(rateSources = RateSourceSettings(fiatProviders = listOf("FRANKFURTER", "COINGECKO")))
-        // CoinGecko serves no fiat, so it never was in the fiat chain.
-        assertEquals(listOf("frankfurter"), ids(s.providerChain(ProviderTool.CURRENCY_FIAT, play)))
-        val empty = KeyboardSettings(rateSources = RateSourceSettings(fiatProviders = emptyList()))
-        assertEquals(listOf("currency_api", "frankfurter"), ids(empty.providerChain(ProviderTool.CURRENCY_FIAT, fdroid)))
-        assertEquals(listOf("er_api", "frankfurter"), ids(empty.providerChain(ProviderTool.CURRENCY_FIAT, play)))
-    }
-
-    @Test
     fun `extra survives the codec, and a credential without it reads as empty`() {
         val home = ProviderCredential(
             "home_assistant:01", "home_assistant", name = "Flat", url = "ha.local",
@@ -502,9 +491,9 @@ class ProviderFrameworkTest {
     @Test
     fun `a pick mode a tool does not offer reads as its default`() {
         val chains = ProviderCodec.decodeChains(
-            ProviderCodec.encodeChains(mapOf(ProviderTool.CURRENCY_FIAT to ProviderChain(mode = ChainMode.PICK))),
+            ProviderCodec.encodeChains(mapOf(ProviderTool.SYNONYMS to ProviderChain(mode = ChainMode.PICK))),
         )
-        assertEquals(ChainMode.FALLBACK, chains.getValue(ProviderTool.CURRENCY_FIAT).mode)
+        assertEquals(ChainMode.FALLBACK, chains.getValue(ProviderTool.SYNONYMS).mode)
     }
 
     @Test

@@ -2117,8 +2117,6 @@ internal fun TypingSmartChipsSettings(
     // under it when its tools are off; each row reads its own value.
     val smartOn = settings.watch { it.smartSuggestions }
     val calcOn = settings.watch { it.smartCalc }
-    val currencyOn = settings.watch { it.smartCurrency }
-    val unitsOn = settings.watch { it.smartUnits }
     val datesOn = settings.watch { it.smartChips.dates }
     val lookupsOn = settings.watch { it.smartChips.lookups }
     val intentsOn = settings.watch { it.smartChips.intents }
@@ -2150,26 +2148,6 @@ internal fun TypingSmartChipsSettings(
                 ) { scope.launch { repository.setSmartCalc(it) } }
             }
             chipToolsOffItem(SmartSuggest.Family.CALC, calcOn, usable, repository)
-            item(level = SettingLevel.STANDARD) {
-                ToggleSetting(
-                    R.string.typing_smart_currency_title,
-                    stringResource(R.string.typing_smart_currency_subtitle, settings.watch { it.currencyTo }),
-                    currencyOn,
-                    default = SettingsDefaults.smartCurrency,
-                    info = stringResource(R.string.typing_smart_currency_info),
-                ) { scope.launch { repository.setSmartCurrency(it) } }
-            }
-            chipToolsOffItem(SmartSuggest.Family.CURRENCY, currencyOn, usable, repository)
-            item(level = SettingLevel.STANDARD) {
-                ToggleSetting(
-                    R.string.typing_smart_units_title,
-                    stringResource(R.string.typing_smart_units_subtitle),
-                    unitsOn,
-                    default = SettingsDefaults.smartUnits,
-                    info = stringResource(R.string.typing_smart_units_info),
-                ) { scope.launch { repository.setSmartUnits(it) } }
-            }
-            chipToolsOffItem(SmartSuggest.Family.UNITS, unitsOn, usable, repository)
             item(level = SettingLevel.ADVANCED) {
                 ToggleSetting(
                     R.string.typing_smart_tool_keywords_title,

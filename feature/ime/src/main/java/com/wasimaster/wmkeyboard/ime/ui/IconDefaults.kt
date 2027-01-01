@@ -208,8 +208,6 @@ object IconDefaults {
         ToolbarTool.WIKIPEDIA -> Icons.Outlined.Public
         ToolbarTool.SYMBOLS -> Icons.Outlined.Functions
         ToolbarTool.CALCULATOR -> Icons.Outlined.Calculate
-        ToolbarTool.UNIT_CONVERT -> Icons.Outlined.SwapHoriz
-        ToolbarTool.CURRENCY -> Icons.Outlined.CurrencyExchange
         ToolbarTool.QR_GEN -> Icons.Outlined.QrCode2
         ToolbarTool.PASSWORD_GEN -> Icons.Outlined.Password
         ToolbarTool.TEXT_REPEAT -> Icons.Outlined.Repeat

@@ -812,7 +812,7 @@ enum class PanelMode {
     THEMES, SOUND_HAPTICS, NUMPAD, HANDWRITING, CAMERA, DICTIONARY, VOCABULARY,
     TRANSLATE, GIF, STICKER, WEB_SEARCH, IMAGE_SEARCH,
     OCR, QR_SCAN, VOICE, GRAMMAR,
-    WIKIPEDIA, SYMBOLS, CALCULATOR, UNIT_CONVERT, CURRENCY, QR_GEN, PASSWORD_GEN, AI,
+    WIKIPEDIA, SYMBOLS, CALCULATOR, QR_GEN, PASSWORD_GEN, AI,
     MODES, TYPING_TEST, MEDIA_CONTROL, PLUGINS, APP_LAUNCHER,
 
     /** A paired computer over KDE Connect (issue #285). See [KdeUi]. */
@@ -1114,9 +1114,6 @@ fun panelFocusRegions(panel: PanelMode): List<FocusRegion> = when (panel) {
     // the expression or amount, which beats arrow-driving a 5×4 grid. The
     // ring covers only what typing cannot reach.
     PanelMode.CALCULATOR -> listOf(FocusRegion.CHIPS, FocusRegion.ACTIONS)
-    PanelMode.UNIT_CONVERT ->
-        listOf(FocusRegion.CATEGORIES, FocusRegion.CHIPS, FocusRegion.ACTIONS)
-    PanelMode.CURRENCY -> listOf(FocusRegion.CHIPS, FocusRegion.ACTIONS)
     // The transport (or the grant button); typing already reaches QR's buffer,
     // so its ring only needs Send. The typing test's ACTIONS is the results
     // screen's Restart — during a run the keys are the test.
@@ -1968,22 +1965,6 @@ sealed interface WikiUi {
         val loadingExtra: Boolean = false,
         val canGoBack: Boolean = false,
     ) : WikiUi
-}
-
-/** Currency converter state; rates are cross-computed from one USD table. */
-sealed interface CurrencyUi {
-    data object Loading : CurrencyUi
-    data class Error(val message: String) : CurrencyUi
-    data class Ready(
-        val rates: com.wasimaster.wmkeyboard.core.tools.CurrencyClient.Rates,
-        val fetchedAtMs: Long,
-        /** Coins run on their own, much shorter clock than the fiat table. */
-        val cryptoFetchedAtMs: Long = 0L,
-        /** The last coin fetch failed, so coin chips give up rather than spin. */
-        val cryptoFailed: Boolean = false,
-        /** The table the rates are from when it is one the user pasted (#1590), else null. */
-        val pasted: com.wasimaster.wmkeyboard.core.tools.PastedRates? = null,
-    ) : CurrencyUi
 }
 
 /** AI tool state, owned by the service (it makes the provider request). */
@@ -4379,11 +4360,6 @@ data class KeyboardUiState(
      * keyboard-owned buffer uses. Cleared when the panel closes.
      */
     val calcExpression: String = "",
-    /**
-     * The unit/currency converters' typed amount — one buffer, since the two
-     * panels never show together. Digits and one dot only; reset on close.
-     */
-    val converterValue: String = "1",
     val clipboardItems: List<ClipItem> = emptyList(),
     /** Whether the Retype button (#1189) has a word to take; it is drawn greyed while not. */
     val retypeReady: Boolean = true,
@@ -4751,7 +4727,6 @@ data class KeyboardUiState(
     val translate: TranslateUi = TranslateUi(),
     val grammar: GrammarUi = GrammarUi(),
     val wiki: WikiUi = WikiUi.Idle,
-    val currency: CurrencyUi = CurrencyUi.Loading,
     val ai: AiUi = AiUi.Idle,
     /**
      * The focused field holds something an AI action could run on (a selection,
@@ -5122,10 +5097,6 @@ data class KeyboardUiState(
     val calcTypingActive: Boolean
         get() = panel == PanelMode.CALCULATOR && unicodeQuery == null
 
-    /** Keystrokes belong to the converters' amount while either panel is up. */
-    val converterTypingActive: Boolean
-        get() = panel == PanelMode.UNIT_CONVERT || panel == PanelMode.CURRENCY
-
     /**
      * Whether keystrokes belong to the AI Custom-action instruction rather
      * than to the text field — true while its input box is up, so the key
@@ -5437,7 +5408,6 @@ data class KeyboardUiState(
         sendTypingActive -> (sendText?.field ?: com.wasimaster.wmkeyboard.ime.send.SendTextField.LINK).captureTarget
         wmPassTypingActive -> (wmPassText?.field ?: com.wasimaster.wmkeyboard.ime.wmpass.WmPassTextField.SEARCH).captureTarget
         calcTypingActive -> if (toolText.calcSheet != null) CaptureTarget.CALC_SHEET else CaptureTarget.CALC
-        converterTypingActive -> CaptureTarget.CONVERTER
         wordSpellActive -> CaptureTarget.WORD_SPELL
         clipEditActive -> CaptureTarget.CLIP_EDIT
         clipCombineActive -> when (clipCombine?.focused) {
@@ -5520,7 +5490,6 @@ data class KeyboardUiState(
         CaptureTarget.LEARN_EDIT -> learnFromText?.editText.orEmpty()
         CaptureTarget.CALC -> calcExpression
         CaptureTarget.CALC_SHEET -> toolText.calcSheet?.text.orEmpty()
-        CaptureTarget.CONVERTER -> converterValue
         CaptureTarget.WORD_SPELL -> wordSpell?.draft.orEmpty()
         CaptureTarget.EMOJI_SEARCH -> emojiQuery
         CaptureTarget.MEDIA_SEARCH -> mediaQuery

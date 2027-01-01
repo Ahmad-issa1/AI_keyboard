@@ -88,7 +88,6 @@ internal fun providerHostTool(tool: ProviderTool): ToolbarTool? = when (tool) {
     ProviderTool.DICTIONARY -> ToolbarTool.DICTIONARY
     ProviderTool.VOCAB_AUTOFILL -> ToolbarTool.VOCABULARY
     ProviderTool.SEARCH -> ToolbarTool.WEB_SEARCH
-    ProviderTool.CURRENCY_FIAT, ProviderTool.CURRENCY_CRYPTO -> ToolbarTool.CURRENCY
     ProviderTool.SMART_HOME -> ToolbarTool.HOME_ASSISTANT
     ProviderTool.OCR -> ToolbarTool.OCR
     ProviderTool.PHOTO_TRANSLATE -> ToolbarTool.CAMERA
@@ -140,12 +139,6 @@ internal val ProviderEndpoints: Map<String, List<ServiceEndpoint>> = mapOf(
     ProviderTypes.DICTIONARY_API.id to listOf(ServiceEndpoint.DICTIONARY_API),
     ProviderTypes.URBAN_DICTIONARY.id to listOf(ServiceEndpoint.URBAN_DICTIONARY),
     ProviderTypes.DATAMUSE.id to listOf(ServiceEndpoint.DATAMUSE),
-    ProviderTypes.CURRENCY_API.id to listOf(ServiceEndpoint.CURRENCY_API, ServiceEndpoint.CURRENCY_API_MIRROR),
-    ProviderTypes.FRANKFURTER.id to listOf(ServiceEndpoint.FRANKFURTER),
-    ProviderTypes.ALLRATESTODAY.id to listOf(ServiceEndpoint.ALLRATESTODAY),
-    ProviderTypes.ER_API.id to listOf(ServiceEndpoint.ER_API),
-    ProviderTypes.COINBASE.id to listOf(ServiceEndpoint.COINBASE),
-    ProviderTypes.COINGECKO.id to listOf(ServiceEndpoint.COINGECKO),
     ProviderTypes.CLOUDFLARE_SPEED.id to listOf(ServiceEndpoint.CLOUDFLARE_SPEED),
     ProviderTypes.LIBRESPEED.id to listOf(ServiceEndpoint.LIBRESPEED_LIST),
     ProviderTypes.ANTHROPIC.id to listOf(ServiceEndpoint.ANTHROPIC),

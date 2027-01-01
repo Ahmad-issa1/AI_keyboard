@@ -48,7 +48,7 @@ class PluginKeyOwnershipTest {
     private val ownerFlags = listOf(
         "typingTestActive", "aiCustomInputActive", "pluginTypingActive",
         "findReplaceTypingActive", "learnEditActive", "calcTypingActive",
-        "converterTypingActive", "wordSpellActive", "emojiSearchActive",
+        "wordSpellActive", "emojiSearchActive",
         "mediaSearchActive", "dictionarySearchActive", "clipboardSearchActive",
         "clipEditActive",
     )

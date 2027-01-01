@@ -286,7 +286,7 @@ object NetLog {
             ServiceGroup.VOCABULARY -> NetSource.VOCABULARY
             ServiceGroup.WEATHER -> NetSource.OTHER
             ServiceGroup.MAPS -> NetSource.LOCATION
-            ServiceGroup.CURRENCY -> NetSource.CURRENCY
+            ServiceGroup.CURRENCY -> NetSource.OTHER
             ServiceGroup.SPEED_TEST -> NetSource.SPEED_TEST
             ServiceGroup.AI -> NetSource.AI
             ServiceGroup.MUSIC -> NetSource.MUSIC_METADATA

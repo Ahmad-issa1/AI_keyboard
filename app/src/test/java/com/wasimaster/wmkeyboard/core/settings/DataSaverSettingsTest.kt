@@ -79,7 +79,6 @@ class DataSaverSettingsTest {
                 dictionaryLookup = MeteredPolicy.ALLOW,
                 photoBackgrounds = MeteredPolicy.ALLOW,
                 weatherChip = MeteredPolicy.ALLOW,
-                currencyRates = MeteredPolicy.ALLOW,
                 addonRefresh = MeteredPolicy.ALLOW,
                 mediaSearch = MeteredPolicy.ALLOW,
                 webSearch = MeteredPolicy.ALLOW,

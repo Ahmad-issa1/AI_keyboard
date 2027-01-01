@@ -420,7 +420,6 @@ internal object SettingsDigest {
             // layout or visit to a tool made every picture a miss.
             recentLayoutIds = emptyList(),
             statsVersion = 0,
-            unitConvertLast = "",
             appUi = AppUiSettings(),
             onboarding = OnboardingSettings(),
             floatingKeyboard = false,

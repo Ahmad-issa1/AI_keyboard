@@ -16,7 +16,6 @@ import com.wasimaster.wmkeyboard.core.providers.ProviderTypes
 import com.wasimaster.wmkeyboard.core.providers.SameKind
 import com.wasimaster.wmkeyboard.core.homeassistant.backend.HomeAccount
 import com.wasimaster.wmkeyboard.core.homeassistant.backend.HomeKind
-import com.wasimaster.wmkeyboard.core.tools.CurrencyClient
 
 /**
  * The provider lists the user has edited, and the credentials they set up.
@@ -199,22 +198,6 @@ val KeyboardSettings.deeplLive: DeepLSettings
         val credential = providerCredential(ProviderTypes.DEEPL.id)
         return translate.deepl.copy(apiKey = credential?.apiKey.orEmpty(), endpoint = credential?.url.orEmpty())
     }
-
-/**
- * The currency lists as `CurrencyClient.Provider` names, best first, the rows
- * that are off left out. Empty when the user switched every one off, which
- * the callers take as "fetch nothing" rather than the client's defaults.
- */
-fun KeyboardSettings.fiatRateProviders(): List<String> =
-    resolveProviders(ProviderTool.CURRENCY_FIAT).map(::rateProviderName)
-
-/** The same for coin prices. */
-fun KeyboardSettings.cryptoRateProviders(): List<String> =
-    resolveProviders(ProviderTool.CURRENCY_CRYPTO).map(::rateProviderName)
-
-/** A built-in source by its `CurrencyClient.Provider` name; a plugin's row by its `plugin:` key, which the client asks through the plugin. */
-private fun rateProviderName(row: ResolvedProvider): String =
-    if (row.type === ProviderTypes.PLUGIN) row.key else row.typeId.uppercase(java.util.Locale.ROOT)
 
 /** How [tool] uses its list. */
 fun KeyboardSettings.providerMode(tool: ProviderTool, env: ProviderEnv = ProviderEnvironment.current()): ChainMode =
@@ -475,10 +458,6 @@ object LegacyProviders {
                 },
                 ChainMode.MIX,
             )
-            ProviderTool.CURRENCY_FIAT ->
-                currencyChain(s.rateSources.fiatProviders, tool, CurrencyClient.Provider.fiatDefaults(fdroid))
-            ProviderTool.CURRENCY_CRYPTO ->
-                currencyChain(s.rateSources.cryptoProviders, tool, CurrencyClient.Provider.cryptoDefaults(fdroid))
             // Nothing came before the list: a home is only ever added by the user.
             ProviderTool.SMART_HOME -> ProviderChain(emptyList(), ChainMode.MIX)
             // Only the reader the user set up: nothing reads a photo online
@@ -605,17 +584,6 @@ object LegacyProviders {
         return ProviderChain(device + online)
     }
 
-    /**
-     * The old lists stored `CurrencyClient.Provider` names; a type id is the
-     * same name in lower case. A list with nothing usable in it fell back to
-     * the defaults, and still does.
-     */
-    private fun currencyChain(names: List<String>, tool: ProviderTool, defaults: List<String>): ProviderChain {
-        fun ids(from: List<String>) = from.map { it.lowercase() }
-            .distinct()
-            .filter { id -> ProviderTypes.of(id)?.serves?.contains(tool) == true }
-        return ProviderChain(ids(names).ifEmpty { ids(defaults) }.map { ProviderEntry(it) })
-    }
 }
 
 /**

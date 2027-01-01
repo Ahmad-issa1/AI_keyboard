@@ -167,43 +167,6 @@ object PluginReplies {
         return com.wasimaster.wmkeyboard.core.vocab.VocabAutofill.fromDictionary(dictionary(reply, lemma), lemma)
     }
 
-    // ---- currency ----
-
-    fun fiatRequest(): JsonObject = buildJsonObject { put("base", "USD") }
-
-    fun cryptoRequest(codes: Set<String>): JsonObject = buildJsonObject {
-        put("base", "USD")
-        putJsonArray("codes") { codes.sorted().forEach { add(JsonPrimitive(it)) } }
-    }
-
-    /**
-     * `{"base": "EUR", "rates": {"USD": 1.08, ...}}` or a bare `{"USD": 1.08}`
-     * against USD: units of each currency for one of the base. Turned into
-     * units per US dollar, which is what every rate source gives.
-     */
-    fun fiatRates(reply: JsonElement): CurrencyClient.Rates? {
-        val o = reply.obj() ?: return null
-        val table = o["rates"].obj() ?: o
-        val base = o.text("base").uppercase().ifEmpty { "USD" }
-        val raw = table.keys.mapNotNull { code -> table.number(code)?.takeIf { it > 0 }?.let { code.uppercase() to it } }.toMap()
-        val perUsd = if (base == "USD") raw else raw["USD"]?.let { usd -> raw.mapValues { it.value / usd } + (base to 1.0 / usd) } ?: return null
-        if (perUsd.isEmpty()) return null
-        return CurrencyClient.Rates("USD", perUsd + ("USD" to 1.0))
-    }
-
-    /**
-     * `{"BTC": 65000.0, ...}`, or `{"prices": {...}}`: each coin's price in US
-     * dollars, turned into coins per dollar as the coin sources give it.
-     */
-    fun cryptoRates(reply: JsonElement, codes: Set<String>): Map<String, Double> {
-        val o = reply.obj() ?: return emptyMap()
-        val table = o["prices"].obj() ?: o
-        return table.keys.mapNotNull { code ->
-            val upper = code.uppercase()
-            table.number(code)?.takeIf { it > 0 && upper in codes }?.let { upper to 1.0 / it }
-        }.toMap()
-    }
-
     // ---- GIFs and stickers ----
 
     fun mediaRequest(query: String, sticker: Boolean, limit: Int, safe: Boolean): JsonObject = buildJsonObject {

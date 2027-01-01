@@ -127,10 +127,8 @@ import com.wasimaster.wmkeyboard.core.tools.AltCalendar
 import com.wasimaster.wmkeyboard.core.tools.ReplyEmoji
 import com.wasimaster.wmkeyboard.core.tools.ReplyImageMode
 import com.wasimaster.wmkeyboard.core.tools.ReplyLength
-import com.wasimaster.wmkeyboard.core.tools.CurrencyClient
 import com.wasimaster.wmkeyboard.core.tools.DictionarySourceChoice
 import com.wasimaster.wmkeyboard.core.tools.DictionarySources
-import com.wasimaster.wmkeyboard.core.tools.CurrencyLabel
 import com.wasimaster.wmkeyboard.core.tools.SolarTimes
 import com.wasimaster.wmkeyboard.core.tools.Weekend
 import com.wasimaster.wmkeyboard.core.tools.defaultAltCalendars
@@ -2968,13 +2966,6 @@ data class ToolboxSettings(
      */
     val customButtons: List<CustomButton> = emptyList(),
     /**
-     * The unit converter and the currency converter drawn as two tabs of one
-     * panel (#1268), the way the GIF and sticker panels switch between each
-     * other. Off by default: they stay two tools with a panel each. Either
-     * tool still opens its own tab; the tabs switch between them.
-     */
-    val converterTabs: Boolean = false,
-    /**
      * The calculator's Scientific and Equations pages draw expressions and
      * answers the way they are written on paper (#1574): fractions stacked,
      * powers raised, roots under a bar. Off by default: one line of text, as
@@ -4239,10 +4230,6 @@ data class HandwritingBehaviorSettings(
 data class SmartAnswerSettings(
     /** Offer the result when an arithmetic expression is typed. */
     val smartCalc: Boolean = true,
-    /** Offer the converted amount when "150 usd" style text is typed. */
-    val smartCurrency: Boolean = true,
-    /** Offer the converted value when "1 ft" style text is typed. */
-    val smartUnits: Boolean = true,
     /** Offer to open a tool when one of its keywords is typed. */
     val smartToolKeywords: Boolean = true,
     /**
@@ -4915,31 +4902,8 @@ data class KeyboardSettings(
      * than by the manifest; see [CloudBackup].
      */
     val cloudBackup: Boolean = false,
-    /** Decimal places on currency conversion results. */
-    val currencyDecimals: Int = 2,
-    /**
-     * How a currency chip names the currency it converted into: "96.04
-     * Rupee", "₹96.04" or "96.04 INR". Coins keep their ticker either way.
-     */
-    val currencyLabel: CurrencyLabel = CurrencyLabel.NAME,
-    /** Hours exchange rates stay fresh before the panel refetches on open. */
-    val currencyCacheHours: Int = 6,
-    /** Where rates come from, and how cryptocurrency is handled. */
-    val rateSources: RateSourceSettings = RateSourceSettings(),
     /** Pause after typing stops before the grammar tool re-lints the field. */
     val grammarDebounceMs: Int = 350,
-    /**
-     * Unit converter memory: each category's last from/to pair, last-used
-     * category first ("Length|m|ft;Mass|kg|lb"). Restored on open.
-     */
-    val unitConvertLast: String = "",
-    /**
-     * Read a length in feet as feet and inches — "3 ft 3.37 in" rather than
-     * "3.2808399 ft" — in the converter and on the smart chip. Off gives the
-     * plain decimal back. See
-     * [com.wasimaster.wmkeyboard.core.tools.CompoundUnits].
-     */
-    val compoundUnits: Boolean = true,
     /** Tools per row in the toolbox grid. */
     val toolboxColumns: Int = 4,
     /** ISO 639-1 code the translate tool translates into (source is auto-detected). */
@@ -5040,9 +5004,6 @@ data class KeyboardSettings(
     val selectionMacros: SelectionMacroSettings = SelectionMacroSettings(),
     /** The calculator tool. See [CalculatorSettings]; read through the getters below. */
     val calculator: CalculatorSettings = CalculatorSettings(),
-    /** Currency codes the converter starts on. */
-    val currencyFrom: String = "USD",
-    val currencyTo: String = "BDT",
     /** Password/passphrase generator defaults (the panel tweaks these live). */
     val passwordGenerator: PasswordGeneratorSettings = PasswordGeneratorSettings(),
     /** The Text repeat tool's options; the panel edits them live, like the generator's. */
@@ -5086,8 +5047,6 @@ data class KeyboardSettings(
     val handwritingInk: HandwritingInkSettings get() = handwritingBehavior.handwritingInk
     val handwritingZinnia: Boolean get() = handwritingBehavior.handwritingZinnia
     val smartCalc: Boolean get() = smartAnswers.smartCalc
-    val smartCurrency: Boolean get() = smartAnswers.smartCurrency
-    val smartUnits: Boolean get() = smartAnswers.smartUnits
     val smartToolKeywords: Boolean get() = smartAnswers.smartToolKeywords
     val toolKeywords: String get() = smartAnswers.toolKeywords
     val toolKeywordCase: String get() = smartAnswers.toolKeywordCase
@@ -6870,16 +6829,6 @@ data class SpeedTestSettings(
 )
 
 /**
- * Where the currency tool gets its numbers. Grouped for the same reason as
- * [PasswordGeneratorSettings]: [KeyboardSettings] is close to the argument
- * ceiling, and these six belong to one feature.
- *
- * Both provider lists are ordered chains — the first entry is the source
- * that is tried, the rest are fallbacks — so "also use the others" is a
- * one-or-many list rather than a second setting. Ids are
- * `CurrencyClient.Provider` names.
- */
-/**
  * The contextual chip families — text that is not a sum or a keyword but
  * still sounds like a job a tool does. All under the same master switch as
  * the other smart chips ([KeyboardSettings.smartSuggestions]).
@@ -7095,31 +7044,6 @@ object SelectionMenuItem {
 /** The zones the ladder shows: the picked ones, or UTC and the device's own. */
 fun SelectionMacroSettings.effectiveTimeZones(deviceZoneId: String): List<String> =
     timeZones.ifEmpty { listOf("UTC", deviceZoneId).distinct() }
-
-data class RateSourceSettings(
-    /** Best first. The default depends on the channel; see [CurrencyClient.Provider.fiatDefaults]. */
-    val fiatProviders: List<String> = CurrencyClient.Provider.fiatDefaults(),
-    /** Read coin amounts ("1 btc") and show coins in the converter. */
-    val cryptoEnabled: Boolean = true,
-    val cryptoProviders: List<String> = CurrencyClient.Provider.cryptoDefaults(),
-    /** Coin prices move by the minute, unlike the daily fiat table. */
-    val cryptoCacheMinutes: Int = 5,
-    /** The coins that are on; empty means the catalogue's own default set. */
-    val cryptoTickers: Set<String> = emptySet(),
-    /** Decimal places on coin amounts, or 0 to keep significant digits instead. */
-    val cryptoDecimals: Int = 0,
-    /**
-     * Fetch rates the moment a currency chip needs them. Off, the chip waits
-     * for a tap first, so typing an amount never reaches the network by
-     * itself. The panel fetches on open either way, and cached rates convert
-     * with no fetch at all.
-     *
-     * Off on F-Droid, for the same reason as
-     * [KeyboardSettings.autoDownloadLanguageData]: users of that build expect
-     * nothing to go online until they ask.
-     */
-    val autoFetch: Boolean = !BuildConfig.ENABLE_FDROID,
-)
 
 /**
  * What a switch to another language does with a Chinese or Cantonese reading
@@ -14127,7 +14051,6 @@ class SettingsRepository(private val context: Context) {
         private val DS_PHOTO_BACKGROUNDS = stringPreferencesKey("data_saver_photo_backgrounds")
         private val DS_WEATHER_CHIP = stringPreferencesKey("data_saver_weather_chip")
         private val DS_VOCAB_AUDIO = stringPreferencesKey("data_saver_vocab_audio")
-        private val DS_CURRENCY_RATES = stringPreferencesKey("data_saver_currency_rates")
         private val DS_ADDON_REFRESH = stringPreferencesKey("data_saver_addon_refresh")
         private val DS_MEDIA_SEARCH = stringPreferencesKey("data_saver_media_search")
         private val DS_WEB_SEARCH = stringPreferencesKey("data_saver_web_search")
@@ -14961,15 +14884,6 @@ class SettingsRepository(private val context: Context) {
         private val QR_SCAN_AUTO_INSERT = booleanPreferencesKey("qr_scan_auto_insert")
         private val QR_SCAN_ZXING = booleanPreferencesKey("qr_scan_zxing")
         private val QR_SCAN_LINK_PREVIEWS = booleanPreferencesKey("qr_scan_link_previews")
-        private val CURRENCY_DECIMALS = intPreferencesKey("currency_decimals")
-        private val CURRENCY_LABEL = stringPreferencesKey("currency_label")
-        private val CURRENCY_CACHE_HOURS = intPreferencesKey("currency_cache_hours")
-        private val FIAT_PROVIDERS = stringPreferencesKey("fiat_rate_providers")
-        private val CRYPTO_ENABLED = booleanPreferencesKey("crypto_enabled")
-        private val CRYPTO_PROVIDERS = stringPreferencesKey("crypto_rate_providers")
-        private val CRYPTO_CACHE_MINUTES = intPreferencesKey("crypto_cache_minutes")
-        private val CRYPTO_TICKERS = stringSetPreferencesKey("crypto_tickers")
-        private val CURRENCY_AUTO_FETCH = booleanPreferencesKey("currency_auto_fetch")
 
         // The settings app's fingerprint lock; see [AppLockSettings]. Flat
         // keys like everything else here, even though the in-memory shape is
@@ -14989,10 +14903,7 @@ class SettingsRepository(private val context: Context) {
             booleanPreferencesKey("automation_allow_${permission.key}")
         private val AUTOMATION_EXPORT_FOLDER = stringPreferencesKey(SettingsBackup.AUTOMATION_EXPORT_FOLDER)
         private val AUTOMATION_EXPORT_LOG = stringPreferencesKey(SettingsBackup.AUTOMATION_EXPORT_LOG)
-        private val CRYPTO_DECIMALS = intPreferencesKey("crypto_decimals")
         private val GRAMMAR_DEBOUNCE_MS = intPreferencesKey("grammar_debounce_ms")
-        private val UNIT_CONVERT_LAST = stringPreferencesKey("unit_convert_last")
-        private val COMPOUND_UNITS = booleanPreferencesKey("compound_units")
         private val TOOLBOX_COLUMNS = intPreferencesKey("toolbox_columns")
         private val TOOLBOX_LAYOUT = stringPreferencesKey("toolbox_layout")
         private val TOOLBOX_PILL_COLUMNS = intPreferencesKey("toolbox_pill_columns")
@@ -15005,7 +14916,6 @@ class SettingsRepository(private val context: Context) {
         private val TOOLBOX_FOLDERS = stringPreferencesKey("toolbox_folders")
         private val TOOLBOX_SEARCH_BUTTON = booleanPreferencesKey("toolbox_search_button")
         private val TOOLBOX_SEARCH_AT_END = booleanPreferencesKey("toolbox_search_at_end")
-        private val TOOLBOX_CONVERTER_TABS = booleanPreferencesKey("toolbox_converter_tabs")
         private val CALC_PAPER = booleanPreferencesKey("calc_paper")
         private val CALC_SHEET = stringPreferencesKey("calc_sheet")
         private val TOOLBOX_SORT = stringPreferencesKey("toolbox_sort")
@@ -15219,8 +15129,6 @@ class SettingsRepository(private val context: Context) {
         private val KDE_HOSTS = stringSetPreferencesKey("kde_hosts")
         private val SMART_SUGGESTIONS = booleanPreferencesKey("smart_suggestions")
         private val SMART_CALC = booleanPreferencesKey("smart_calc")
-        private val SMART_CURRENCY = booleanPreferencesKey("smart_currency")
-        private val SMART_UNITS = booleanPreferencesKey("smart_units")
         private val SMART_TOOL_KEYWORDS = booleanPreferencesKey("smart_tool_keywords")
         private val SMART_CHIP_DATES = booleanPreferencesKey("smart_chip_dates")
         private val SMART_CHIP_DATE_FORMATS = stringPreferencesKey("smart_chip_date_formats")
@@ -15289,8 +15197,6 @@ class SettingsRepository(private val context: Context) {
         private val CALC_DEGREES = booleanPreferencesKey("calc_degrees")
         private val CALC_PHONE_LAYOUT = booleanPreferencesKey("calc_phone_layout")
         private val CALC_PRECISION = intPreferencesKey("calc_precision")
-        private val CURRENCY_FROM = stringPreferencesKey("currency_from")
-        private val CURRENCY_TO = stringPreferencesKey("currency_to")
         private val PW_LENGTH = intPreferencesKey("pw_length")
         private val PW_UPPERCASE = booleanPreferencesKey("pw_uppercase")
         private val PW_DIGITS = booleanPreferencesKey("pw_digits")
@@ -15987,15 +15893,7 @@ class SettingsRepository(private val context: Context) {
                 if (pkg.isEmpty()) null else pkg to entry.startsWith("1:")
             }?.toMap() ?: defaults.incognitoApps,
             cloudBackup = p[CloudBackup.KEY] ?: defaults.cloudBackup,
-            currencyDecimals = p[CURRENCY_DECIMALS] ?: defaults.currencyDecimals,
-            currencyLabel = p[CURRENCY_LABEL]
-                ?.let { runCatching { CurrencyLabel.valueOf(it) }.getOrNull() }
-                ?: defaults.currencyLabel,
-            currencyCacheHours = p[CURRENCY_CACHE_HOURS] ?: defaults.currencyCacheHours,
-            rateSources = readRateSources(p, defaults),
             grammarDebounceMs = p[GRAMMAR_DEBOUNCE_MS] ?: defaults.grammarDebounceMs,
-            unitConvertLast = p[UNIT_CONVERT_LAST] ?: defaults.unitConvertLast,
-            compoundUnits = p[COMPOUND_UNITS] ?: defaults.compoundUnits,
             toolboxColumns = p[TOOLBOX_COLUMNS] ?: defaults.toolboxColumns,
             translateTargetLang = p[TRANSLATE_TARGET_LANG] ?: defaults.translateTargetLang,
             translateRecentLangs = p[TRANSLATE_RECENT_LANGS]?.split(',')?.filter { it.isNotBlank() }
@@ -16036,8 +15934,6 @@ class SettingsRepository(private val context: Context) {
             smartSuggestions = p[SMART_SUGGESTIONS] ?: defaults.smartSuggestions,
             smartAnswers = SmartAnswerSettings(
                 smartCalc = p[SMART_CALC] ?: defaults.smartCalc,
-                smartCurrency = p[SMART_CURRENCY] ?: defaults.smartCurrency,
-                smartUnits = p[SMART_UNITS] ?: defaults.smartUnits,
                 smartToolKeywords = p[SMART_TOOL_KEYWORDS] ?: defaults.smartToolKeywords,
                 toolKeywords = p[TOOL_KEYWORDS] ?: defaults.toolKeywords,
                 toolKeywordCase = p[TOOL_KEYWORD_CASE] ?: defaults.toolKeywordCase,
@@ -16049,8 +15945,6 @@ class SettingsRepository(private val context: Context) {
                 calcPhoneLayout = p[CALC_PHONE_LAYOUT] ?: defaults.calcPhoneLayout,
                 calcPrecision = p[CALC_PRECISION] ?: defaults.calcPrecision,
             ),
-            currencyFrom = p[CURRENCY_FROM] ?: defaults.currencyFrom,
-            currencyTo = p[CURRENCY_TO] ?: defaults.currencyTo,
             // The keys stay flat across the grouping, so a user's stored
             // generator settings survive the refactor untouched.
             passwordGenerator = readPasswordGenerator(p, defaults),
@@ -17639,7 +17533,6 @@ class SettingsRepository(private val context: Context) {
             backLowersKeys = p[TOOLBOX_BACK_LOWERS_KEYS] ?: defaults.toolbox.backLowersKeys,
             buttonHold = p[TOOLBOX_BUTTON_HOLD]?.let(ToolHoldActions::decodeAction),
             customButtons = decodeCustomButtons(p[CUSTOM_BUTTONS]),
-            converterTabs = p[TOOLBOX_CONVERTER_TABS] ?: defaults.toolbox.converterTabs,
             calcPaper = p[CALC_PAPER] ?: defaults.toolbox.calcPaper,
         )
 
@@ -18124,20 +18017,6 @@ class SettingsRepository(private val context: Context) {
                 p[PS_DROP_SUGGESTIONS] ?: defaults.powerSaving.dropSuggestions,
             adaptToLoad =
                 p[PS_ADAPT_TO_LOAD] ?: defaults.powerSaving.adaptToLoad,
-        )
-
-    private fun readRateSources(p: Preferences, defaults: KeyboardSettings) =
-        RateSourceSettings(
-            fiatProviders = p[FIAT_PROVIDERS]?.split('\n')?.filter { it.isNotEmpty() }
-                ?: defaults.rateSources.fiatProviders,
-            cryptoEnabled = p[CRYPTO_ENABLED] ?: defaults.rateSources.cryptoEnabled,
-            cryptoProviders = p[CRYPTO_PROVIDERS]?.split('\n')?.filter { it.isNotEmpty() }
-                ?: defaults.rateSources.cryptoProviders,
-            cryptoCacheMinutes = p[CRYPTO_CACHE_MINUTES]
-                ?: defaults.rateSources.cryptoCacheMinutes,
-            cryptoTickers = p[CRYPTO_TICKERS] ?: defaults.rateSources.cryptoTickers,
-            cryptoDecimals = p[CRYPTO_DECIMALS] ?: defaults.rateSources.cryptoDecimals,
-            autoFetch = p[CURRENCY_AUTO_FETCH] ?: defaults.rateSources.autoFetch,
         )
 
     private fun readTranslate(p: Preferences, defaults: KeyboardSettings) =
@@ -20459,71 +20338,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setQrScanLinkPreviews(value: Boolean) =
         editPrefs { it[QR_SCAN_LINK_PREVIEWS] = value }
 
-    suspend fun setCurrencyDecimals(value: Int) =
-        editPrefs { it[CURRENCY_DECIMALS] = value.coerceIn(0, 6) }
-
-    suspend fun setCurrencyLabel(value: CurrencyLabel) =
-        editPrefs { it[CURRENCY_LABEL] = value.name }
-
-    suspend fun setCurrencyCacheHours(value: Int) =
-        editPrefs { it[CURRENCY_CACHE_HOURS] = value.coerceIn(1, 48) }
-
-    suspend fun setCurrencyAutoFetch(value: Boolean) =
-        editPrefs { it[CURRENCY_AUTO_FETCH] = value }
-
-    suspend fun setCryptoEnabled(value: Boolean) =
-        editPrefs { it[CRYPTO_ENABLED] = value }
-
-    suspend fun setCryptoCacheMinutes(value: Int) =
-        editPrefs { it[CRYPTO_CACHE_MINUTES] = value.coerceIn(1, 60) }
-
-    /** 0 keeps significant digits instead of a fixed count. */
-    suspend fun setCryptoDecimals(value: Int) =
-        editPrefs { it[CRYPTO_DECIMALS] = value.coerceIn(0, 12) }
-
-    /**
-     * The rate sources to try, best first. An empty list would leave the
-     * tool with nowhere to fetch from, so it clears the setting and lets the
-     * defaults stand instead.
-     */
-    suspend fun setFiatProviders(value: List<String>) =
-        editPrefs { prefs -> writeProviders(prefs, FIAT_PROVIDERS, value) }
-
-    suspend fun setCryptoProviders(value: List<String>) =
-        editPrefs { prefs -> writeProviders(prefs, CRYPTO_PROVIDERS, value) }
-
-    private fun writeProviders(
-        prefs: MutablePreferences,
-        key: Preferences.Key<String>,
-        value: List<String>,
-    ) {
-        val cleaned = value.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (cleaned.isEmpty()) prefs.remove(key) else prefs[key] = cleaned.joinToString("\n")
-    }
-
-    /**
-     * Turn one coin on or off. An empty set means "the catalogue defaults",
-     * so switching the last coin off would silently turn them all back on —
-     * the caller has to keep at least one, and the panel's chip grid does.
-     */
-    suspend fun setCryptoTickers(value: Set<String>) =
-        editPrefs { prefs ->
-            val cleaned = value.mapNotNull(::normalizeTicker).toSet()
-            if (cleaned.isEmpty()) prefs.remove(CRYPTO_TICKERS) else prefs[CRYPTO_TICKERS] = cleaned
-        }
-
-    /** Tickers are letters and digits in capitals: "btc " becomes "BTC". */
-    private fun normalizeTicker(raw: String): String? =
-        raw.trim().uppercase().filter { it.isLetterOrDigit() }.take(12).ifEmpty { null }
-
     suspend fun setGrammarDebounceMs(value: Int) =
         editPrefs { it[GRAMMAR_DEBOUNCE_MS] = value.coerceIn(100, 1500) }
-
-    suspend fun setUnitConvertLast(value: String) =
-        editPrefs { it[UNIT_CONVERT_LAST] = value }
-
-    suspend fun setCompoundUnits(value: Boolean) =
-        editPrefs { it[COMPOUND_UNITS] = value }
 
     suspend fun setDictionaryAutoLookup(value: Boolean) =
         editPrefs { it[DICTIONARY_AUTO_LOOKUP] = value }
@@ -20559,9 +20375,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setToolboxSearchAtEnd(value: Boolean) =
         editPrefs { it[TOOLBOX_SEARCH_AT_END] = value }
-
-    suspend fun setToolboxConverterTabs(value: Boolean) =
-        editPrefs { it[TOOLBOX_CONVERTER_TABS] = value }
 
     suspend fun setToolboxBackLowersKeys(value: Boolean) =
         editPrefs { it[TOOLBOX_BACK_LOWERS_KEYS] = value }
@@ -22744,7 +22557,6 @@ class SettingsRepository(private val context: Context) {
             photoBackgrounds = p.policy(DS_PHOTO_BACKGROUNDS, d.photoBackgrounds),
             weatherChip = p.policy(DS_WEATHER_CHIP, d.weatherChip),
             vocabAudio = p.policy(DS_VOCAB_AUDIO, d.vocabAudio),
-            currencyRates = p.policy(DS_CURRENCY_RATES, d.currencyRates),
             addonRefresh = p.policy(DS_ADDON_REFRESH, d.addonRefresh),
             mediaSearch = p.policy(DS_MEDIA_SEARCH, d.mediaSearch),
             webSearch = p.policy(DS_WEB_SEARCH, d.webSearch),
@@ -26967,9 +26779,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDataSaverVocabAudio(value: MeteredPolicy) =
         editPrefs { it[DS_VOCAB_AUDIO] = value.name }
 
-    suspend fun setDataSaverCurrencyRates(value: MeteredPolicy) =
-        editPrefs { it[DS_CURRENCY_RATES] = value.name }
-
     suspend fun setDataSaverAddonRefresh(value: MeteredPolicy) =
         editPrefs { it[DS_ADDON_REFRESH] = value.name }
 
@@ -29365,12 +29174,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSmartCalc(value: Boolean) =
         editPrefs { it[SMART_CALC] = value }
 
-    suspend fun setSmartCurrency(value: Boolean) =
-        editPrefs { it[SMART_CURRENCY] = value }
-
-    suspend fun setSmartUnits(value: Boolean) =
-        editPrefs { it[SMART_UNITS] = value }
-
     suspend fun setSmartToolKeywords(value: Boolean) =
         editPrefs { it[SMART_TOOL_KEYWORDS] = value }
 
@@ -29588,12 +29391,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setCalcPrecision(value: Int) =
         editPrefs { it[CALC_PRECISION] = value.coerceIn(0, 12) }
-
-    suspend fun setCurrencyPair(from: String, to: String) =
-        editPrefs {
-            it[CURRENCY_FROM] = from.trim().uppercase()
-            it[CURRENCY_TO] = to.trim().uppercase()
-        }
 
     suspend fun setPwLength(value: Int) =
         editPrefs { it[PW_LENGTH] = value.coerceIn(4, 64) }

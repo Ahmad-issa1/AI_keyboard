@@ -19,7 +19,6 @@ class AiToolLenientCallTest {
         AiTools.webSearch,
         AiTools.webFetch,
         spec(AiTools.SET_ALARM),
-        spec(AiTools.CONVERT_UNITS),
         spec(AiTools.TRANSLATE),
         spec(AiTools.OPEN_APP),
     )

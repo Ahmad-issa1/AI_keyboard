@@ -24,7 +24,7 @@ class NetLogViewTest {
             hours = mapOf(9 to mapOf(NetSource.GIF.id to t(4, 100)), 14 to mapOf(NetSource.AI.id to t(1, 400))),
         ),
         NetDay(epochDay = today - 3, total = t(2, 50), sources = mapOf(NetSource.WEATHER.id to t(2, 50))),
-        NetDay(epochDay = today - 20, total = t(7, 70), sources = mapOf(NetSource.CURRENCY.id to t(7, 70))),
+        NetDay(epochDay = today - 20, total = t(7, 70), sources = mapOf(NetSource.DICTIONARY.id to t(7, 70))),
     )
 
     @Test
