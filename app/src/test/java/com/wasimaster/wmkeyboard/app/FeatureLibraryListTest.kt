@@ -41,8 +41,10 @@ class FeatureLibraryListTest {
     @Test
     fun `a GPU is offered its own builds and not the other GPU's`() {
         assertEquals(listOf("onnx", "translate", "llamagpu"), ids(gpu = setOf("llamagpu")))
+        // whispervulkan is still a pin some build can carry, but the engine it
+        // served is gone, so it has no row to land in.
         assertEquals(
-            listOf("onnx", "translate", "llamavulkan", "whispervulkan"),
+            listOf("onnx", "translate", "llamavulkan"),
             ids(gpu = setOf("llamavulkan", "whispervulkan")),
         )
     }
@@ -63,8 +65,8 @@ class FeatureLibraryListTest {
 
     @Test
     fun `Play modules follow the same phone checks and have no files or sizes`() {
-        val rows = FeatureLibraryList.fromModules(listOf("speech", "npu", "llamagpu", "llamavulkan", "googlehome"), hasNpu = false, gpuGates = emptySet())
-        assertEquals(listOf("speech"), rows.map { it.id })
+        val rows = FeatureLibraryList.fromModules(listOf("translate", "npu", "llamagpu", "llamavulkan", "googlehome"), hasNpu = false, gpuGates = emptySet())
+        assertEquals(listOf("translate"), rows.map { it.id })
         assertEquals(emptyList<String>(), rows.single().files)
         assertEquals(0L, rows.single().bytes)
     }

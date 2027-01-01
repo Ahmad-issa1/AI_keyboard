@@ -1517,7 +1517,6 @@ dependencies {
     implementation(project(":core:kdeconnect"))
     implementation(project(":core:content"))
     implementation(project(":core:addons"))
-    implementation(project(":core:voice"))
     implementation(project(":core:settings"))
     implementation(project(":core:feedback"))
     implementation(project(":core:plugins"))

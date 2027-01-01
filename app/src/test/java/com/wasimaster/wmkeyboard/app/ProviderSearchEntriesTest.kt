@@ -132,20 +132,18 @@ class ProviderSearchEntriesTest {
 
     @Test
     fun `a kind the phone cannot run leaves the results unless a list has it`() {
-        val whisper = providerRoute(ProviderTool.VOICE, ProviderTypes.WHISPER)
-        val noWhisper = { _: ProviderTool, type: ProviderType -> type !== ProviderTypes.WHISPER }
-        val dropped = searchableProviderEntries(index, emptyList(), noWhisper, listed = { _, _ -> false })
-        assertTrue(dropped.none { it.route == whisper })
-        // Rows on its screen go with it.
-        assertTrue(index.count { it.route == whisper } > 1)
+        val deepl = providerRoute(ProviderTool.TRANSLATE, ProviderTypes.DEEPL)
+        val noDeepL = { _: ProviderTool, type: ProviderType -> type !== ProviderTypes.DEEPL }
+        val dropped = searchableProviderEntries(index, emptyList(), noDeepL, listed = { _, _ -> false })
+        assertTrue(dropped.none { it.route == deepl })
         assertTrue(dropped.size < index.size)
         val kept = searchableProviderEntries(
             index,
             emptyList(),
-            noWhisper,
-            listed = { tool, id -> tool == ProviderTool.VOICE && id == ProviderTypes.WHISPER.id },
+            noDeepL,
+            listed = { tool, id -> tool == ProviderTool.TRANSLATE && id == ProviderTypes.DEEPL.id },
         )
-        assertEquals(index.count { it.route == whisper }, kept.count { it.route == whisper })
+        assertEquals(index.count { it.route == deepl }, kept.count { it.route == deepl })
     }
 
     @Test

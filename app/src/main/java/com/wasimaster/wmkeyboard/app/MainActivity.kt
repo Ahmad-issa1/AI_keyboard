@@ -2182,11 +2182,6 @@ private fun SettingsNavGraph(
                 com.wasimaster.wmkeyboard.app.homeassistant.HaEntitiesScreen(repository, settings)
             }
         }
-        composable(MUSIC_HISTORY_ROUTE) {
-            SettingsScreen(stringResource(R.string.music_history_title), { navController.popBackStack() }, route = MUSIC_HISTORY_ROUTE) {
-                MusicHistoryScreen(settings)
-            }
-        }
         composable("clock") {
             // A timer's or the stopwatch's notification opens its own section.
             val tab = (LocalContext.current as? android.app.Activity)?.intent
@@ -2759,15 +2754,6 @@ private fun SettingsNavGraph(
                 subtitleMaxLines = 2,
             ) {
                 KaomojiTagsScreen(repository)
-            }
-        }
-        composable("voice") {
-            SettingsScreen(
-                stringResource(R.string.home_voice_title),
-                { navController.popBackStack() },
-                route = "voice",
-            ) {
-                VoiceSettings(repository, settings)
             }
         }
         composable("clipboard") {

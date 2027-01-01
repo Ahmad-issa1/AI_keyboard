@@ -66,7 +66,6 @@ internal enum class ToolGrant(
     val disclosure: PermissionDisclosure? = null,
     val check: ((Context) -> Boolean)? = null,
 ) {
-    MICROPHONE(R.string.privacy_permissions_mic_title, PermissionDisclosures.MICROPHONE),
     CAMERA(R.string.privacy_permissions_camera_title, PermissionDisclosures.CAMERA),
     LOCATION(R.string.privacy_permissions_location_title, PermissionDisclosures.LOCATION),
     CALENDAR(R.string.privacy_permissions_calendar_title, PermissionDisclosures.CALENDAR),
@@ -88,8 +87,6 @@ internal enum class ToolGrant(
  * permission requests, read off their trampolines and settings rows.
  */
 internal val ToolGrants: Map<ToolbarTool, List<ToolGrant>> = mapOf(
-    ToolbarTool.VOICE to listOf(ToolGrant.MICROPHONE),
-    ToolbarTool.MUSIC_ID to listOf(ToolGrant.MICROPHONE),
     ToolbarTool.CAMERA to listOf(ToolGrant.CAMERA),
     ToolbarTool.QR_SCAN to listOf(ToolGrant.CAMERA),
     ToolbarTool.DOC_SCAN to listOf(ToolGrant.CAMERA),

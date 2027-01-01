@@ -944,7 +944,6 @@ enum class PanelMode {
      * The Music ID tool: listens, names the song, types it or sends it as a
      * picture. Its state is the controller's, see `ime.music.MusicUi`.
      */
-    MUSIC_ID,
 
     /**
      * The keyboard's own share sheet (#970): every share the keyboard makes
@@ -1188,7 +1187,6 @@ fun panelFocusRegions(panel: PanelMode): List<FocusRegion> = when (panel) {
     // from end to end, with no [PanelFocusTarget] to ring.
     PanelMode.DOC_SCAN -> emptyList()
     // The tab chips, then the result card's insert chips.
-    PanelMode.MUSIC_ID -> listOf(FocusRegion.CHIPS, FocusRegion.ACTIONS)
     // The face's buttons (the dial, Cancel, Send to Again), then the ticket's chips.
     PanelMode.SPEED_TEST -> listOf(FocusRegion.ACTIONS, FocusRegion.CHIPS)
     // The search, Copy/Open/More, the pinned and recent row, then every app.
@@ -1413,11 +1411,6 @@ data class VoiceUi(
     val engine: String = "",
     /** The language id [engineChoices] are for. */
     val engineLanguage: String = "",
-    /**
-     * What the panel's engine chip offers for [engineLanguage], when that
-     * chip is switched on: engines and downloaded models that serve it.
-     */
-    val engineChoices: List<com.wasimaster.wmkeyboard.core.voice.VoiceChoice> = emptyList(),
     /**
      * The name the user gave the transcription server [engineLanguage] goes
      * to, shown in place of "Server" on the chip and pills (#1477); empty

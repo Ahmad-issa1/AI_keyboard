@@ -75,10 +75,6 @@ import com.wasimaster.wmkeyboard.core.prediction.PhoneticCandidateList
 import com.wasimaster.wmkeyboard.core.prediction.SuggestionEngine
 import com.wasimaster.wmkeyboard.core.prediction.SlipFixes
 import com.wasimaster.wmkeyboard.core.prediction.UndoMemory
-import com.wasimaster.wmkeyboard.core.voice.VoiceDenoise
-import com.wasimaster.wmkeyboard.core.voice.punctuation.PunctuationChoice
-import com.wasimaster.wmkeyboard.core.voice.vad.VoiceVad
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCompute
 import com.wasimaster.wmkeyboard.prediction.R as PredictionR
 import com.wasimaster.wmkeyboard.core.snippets.MultiExpandMode
 import com.wasimaster.wmkeyboard.core.snippets.SnippetStore
@@ -246,10 +242,6 @@ import com.wasimaster.wmkeyboard.core.location.LocationPrecision
 import com.wasimaster.wmkeyboard.core.location.MapLink
 import com.wasimaster.wmkeyboard.core.location.SavedPlace
 import com.wasimaster.wmkeyboard.core.location.SavedPlaces
-import com.wasimaster.wmkeyboard.core.music.MusicCardStyle
-import com.wasimaster.wmkeyboard.core.music.MusicClip
-import com.wasimaster.wmkeyboard.core.music.MusicLink
-import com.wasimaster.wmkeyboard.core.music.MusicTextFormat
 import com.wasimaster.wmkeyboard.core.notes.NoteStore
 import com.wasimaster.wmkeyboard.core.todo.TodoStore
 import com.wasimaster.wmkeyboard.core.aimemory.AiMemoryStore
@@ -832,9 +824,7 @@ enum class KeyboardAlignment { LEFT, CENTER, RIGHT }
  * strips the prebuilt libraries — settings hide the engine option and the IME
  * never routes dictation through it.
  */
-fun isWhisperEnabled(): Boolean =
-    (BuildConfig.ENABLE_WHISPER && com.wasimaster.wmkeyboard.core.voice.whisper.WhisperEngine.AVAILABLE) ||
-        com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog.cppAvailable
+fun isWhisperEnabled(): Boolean = false
 
 /**
  * Backend for the AI tool — cloud APIs (bring your own key), a self-hosted
@@ -2032,7 +2022,6 @@ enum class GlidePauseLetters(@StringRes val labelRes: Int) {
  */
 enum class GlideEngine(@StringRes val labelRes: Int) {
     BUILT_IN(R.string.core_settings_glide_engine_built_in_label),
-    FUTO_SWIPE(R.string.core_settings_glide_engine_futo_label),
     GOOGLE_LIBRARY(R.string.core_settings_glide_engine_google_label),
 }
 
@@ -4860,8 +4849,6 @@ data class KeyboardSettings(
     val weather: WeatherSettings = WeatherSettings(),
     /** The Location tool (#350): format, map, precision, saved places (see [LocationSettings]). */
     val location: LocationSettings = LocationSettings(),
-    /** The Music ID tool: what it types, the picture it makes, how long it listens (see [MusicSettings]). */
-    val music: MusicSettings = MusicSettings(),
     /** The network activity log's two switches (see [NetworkLogSettings]). */
     val networkLog: NetworkLogSettings = NetworkLogSettings(),
     /** The cover over the app above the keyboard (#1242; see [PrivacyShadeSettings]). */
@@ -7883,7 +7870,7 @@ data class WhisperSettings(
      * [WhisperCompute.CPU] or [WhisperCompute.GPU]. A GPU that fails hands
      * the clip to the CPU. LiteRT graphs always run on the CPU.
      */
-    val compute: String = WhisperCompute.AUTO,
+    val compute: String = "auto",
     /**
      * Noise reduction in front of the on-device engines (Whisper, Whistle,
      * the ExecuTorch engines, Sherpa): [VoiceDenoise.OFF], [VoiceDenoise.LIGHT]
@@ -7891,7 +7878,7 @@ data class WhisperSettings(
      * back to Light without its model or runtime). The system recognizer and
      * the transcription server get the audio as it is.
      */
-    val denoise: String = VoiceDenoise.OFF,
+    val denoise: String = "off",
     /**
      * Phrase end detector (#976): how the engines that decode while the user
      * speaks (Asr4All, Sherpa, Omnilingual) hear the pause in "Stop after a
@@ -7901,14 +7888,14 @@ data class WhisperSettings(
      * imported. The engines that record a whole clip keep the recorder's own
      * loudness stop.
      */
-    val vad: String = VoiceVad.AUTO,
+    val vad: String = "auto",
     /**
      * The detector's speech threshold, [VoiceVad.THRESHOLD_RANGE]: the
      * probability a model must give a frame for it to count as speech, and
      * for loudness, how loud (0.5 is the recorder's own level). Lower hears
      * softer speech and keeps going through noise; higher stops sooner.
      */
-    val vadThreshold: Float = VoiceVad.DEFAULT_THRESHOLD,
+    val vadThreshold: Float = 0.5f,
     /**
      * Smart Turn: at each pause, ask a model whether the speaker sounds
      * finished, and end the phrase then if so; otherwise the whole pause is
@@ -7944,7 +7931,7 @@ data class WhisperSettings(
      */
     val punctuate: Boolean = true,
     /** Which listed model [punctuate] may use, [PunctuationChoice.CHOICES]; #1005. */
-    val punctuationModel: String = PunctuationChoice.AUTO,
+    val punctuationModel: String = "auto",
     /**
      * The transcription server's API root for the "server" engine, e.g.
      * `http://192.168.1.10:8000/v1`. Any server that speaks OpenAI's
@@ -14776,12 +14763,6 @@ class SettingsRepository(private val context: Context) {
         private val LOCATION_TEMPLATE = stringPreferencesKey("location_template")
         private val LOCATION_PLACES = stringPreferencesKey("location_places")
         private val LOCATION_TILE_URL = stringPreferencesKey("location_tile_url")
-        private val MUSIC_TEXT_FORMAT = stringPreferencesKey("music_text_format")
-        private val MUSIC_CARD_STYLE = stringPreferencesKey("music_card_style")
-        private val MUSIC_NOW_PLAYING_FIRST = booleanPreferencesKey("music_now_playing_first")
-        private val MUSIC_CLIP_SECONDS = intPreferencesKey("music_clip_seconds")
-        private val MUSIC_KEEP_HISTORY = booleanPreferencesKey("music_keep_history")
-        private val MUSIC_OPEN_LINK = stringPreferencesKey("music_open_link")
         // Superseded by CALENDAR_ALT_ONE/TWO, still read once to carry the old
         // Bengali/Hijri switches over to the new pair of picks.
         private val CALENDAR_SHOW_BENGALI = booleanPreferencesKey("calendar_show_bengali")
@@ -16016,7 +15997,6 @@ class SettingsRepository(private val context: Context) {
             settingsHistory = p[SETTINGS_HISTORY] ?: defaults.settingsHistory,
             weather = readWeather(p, defaults),
             location = readLocation(p, defaults),
-            music = readMusic(p, defaults),
             calendarTool = readCalendarTool(p, defaults),
             handwritingBehavior = HandwritingBehaviorSettings(
                 handwritingStylusOnly = p[HANDWRITING_STYLUS_ONLY] ?: defaults.handwritingStylusOnly,
@@ -17769,16 +17749,6 @@ class SettingsRepository(private val context: Context) {
             tileUrl = p[LOCATION_TILE_URL] ?: defaults.location.tileUrl,
         )
 
-    private fun readMusic(p: Preferences, defaults: KeyboardSettings) =
-        MusicSettings(
-            textFormat = MusicTextFormat.of(p[MUSIC_TEXT_FORMAT]) ?: defaults.music.textFormat,
-            cardStyle = MusicCardStyle.of(p[MUSIC_CARD_STYLE]) ?: defaults.music.cardStyle,
-            nowPlayingFirst = p[MUSIC_NOW_PLAYING_FIRST] ?: defaults.music.nowPlayingFirst,
-            clipSeconds = (p[MUSIC_CLIP_SECONDS] ?: defaults.music.clipSeconds).coerceIn(MusicClip.MIN_SECONDS, MusicClip.MAX_SECONDS),
-            keepHistory = p[MUSIC_KEEP_HISTORY] ?: defaults.music.keepHistory,
-            openLink = MusicLink.of(p[MUSIC_OPEN_LINK]) ?: defaults.music.openLink,
-        )
-
     private fun readWeather(p: Preferences, defaults: KeyboardSettings) =
         WeatherSettings(
             fahrenheit = p[WEATHER_FAHRENHEIT] ?: defaults.weather.fahrenheit,
@@ -17861,19 +17831,16 @@ class SettingsRepository(private val context: Context) {
             modelByLang = p[WHISPER_MODEL_BY_LANG]?.let { decodeWhisperModelByLang(it) }
                 ?: defaults.whisper.modelByLang,
             translate = p[WHISPER_TRANSLATE] ?: defaults.whisper.translate,
-            compute = p[WHISPER_COMPUTE]?.takeIf { it in WhisperCompute.CHOICES } ?: defaults.whisper.compute,
-            denoise = p[VOICE_DENOISE_LEVEL]?.takeIf { it in VoiceDenoise.LEVELS }
-                ?: p[VOICE_DENOISE]?.let { if (it) VoiceDenoise.LIGHT else VoiceDenoise.OFF }
-                ?: defaults.whisper.denoise,
-            vad = p[VOICE_VAD]?.takeIf { it in VoiceVad.CHOICES } ?: defaults.whisper.vad,
-            vadThreshold = p[VOICE_VAD_THRESHOLD]?.coerceIn(VoiceVad.THRESHOLD_RANGE) ?: defaults.whisper.vadThreshold,
+            compute = p[WHISPER_COMPUTE] ?: defaults.whisper.compute,
+            denoise = p[VOICE_DENOISE_LEVEL] ?: defaults.whisper.denoise,
+            vad = p[VOICE_VAD] ?: defaults.whisper.vad,
+            vadThreshold = p[VOICE_VAD_THRESHOLD] ?: defaults.whisper.vadThreshold,
             smartTurn = p[VOICE_SMART_TURN] ?: defaults.whisper.smartTurn,
             smartTurnConservative = p[VOICE_SMART_TURN_CONSERVATIVE] ?: defaults.whisper.smartTurnConservative,
-            vadGraceMs = p[VOICE_VAD_GRACE_MS]?.coerceIn(VoiceVad.GRACE_RANGE_MS) ?: defaults.whisper.vadGraceMs,
+            vadGraceMs = p[VOICE_VAD_GRACE_MS] ?: defaults.whisper.vadGraceMs,
             asr4allTier = p[VOICE_ASR4ALL_TIER] ?: defaults.whisper.asr4allTier,
             punctuate = p[VOICE_PUNCTUATE] ?: defaults.whisper.punctuate,
-            punctuationModel = p[VOICE_PUNCTUATION_MODEL]?.takeIf { it in PunctuationChoice.CHOICES }
-                ?: defaults.whisper.punctuationModel,
+            punctuationModel = p[VOICE_PUNCTUATION_MODEL] ?: defaults.whisper.punctuationModel,
             serverUrl = p[VOICE_SERVER_URL] ?: defaults.whisper.serverUrl,
             serverKey = p[VOICE_SERVER_KEY] ?: defaults.whisper.serverKey,
             serverModel = p[VOICE_SERVER_MODEL] ?: defaults.whisper.serverModel,
@@ -19680,22 +19647,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setLocationTileUrl(value: String) = editPrefs { it[LOCATION_TILE_URL] = value.trim() }
 
-    // ---- The Music ID tool (see [MusicSettings]) ----
-
-    suspend fun setMusicTextFormat(value: MusicTextFormat) = editPrefs { it[MUSIC_TEXT_FORMAT] = value.id }
-
-    suspend fun setMusicCardStyle(value: MusicCardStyle) = editPrefs { it[MUSIC_CARD_STYLE] = value.id }
-
-    suspend fun setMusicNowPlayingFirst(value: Boolean) = editPrefs { it[MUSIC_NOW_PLAYING_FIRST] = value }
-
-    suspend fun setMusicClipSeconds(value: Int) =
-        editPrefs { it[MUSIC_CLIP_SECONDS] = value.coerceIn(MusicClip.MIN_SECONDS, MusicClip.MAX_SECONDS) }
-
-    suspend fun setMusicKeepHistory(value: Boolean) = editPrefs { it[MUSIC_KEEP_HISTORY] = value }
-
-    suspend fun setMusicOpenLink(value: MusicLink?) =
-        editPrefs { if (value == null) it.remove(MUSIC_OPEN_LINK) else it[MUSIC_OPEN_LINK] = value.id }
-
     /**
      * Rewrites the saved places through [change], read and written in one
      * edit so the keyboard and the settings app cannot drop each other's
@@ -20027,7 +19978,7 @@ class SettingsRepository(private val context: Context) {
         editPrefs { it[VOICE_VAD] = value }
 
     suspend fun setVoiceVadThreshold(value: Float) =
-        editPrefs { it[VOICE_VAD_THRESHOLD] = value.coerceIn(VoiceVad.THRESHOLD_RANGE) }
+        editPrefs { it[VOICE_VAD_THRESHOLD] = value }
 
     suspend fun setVoiceSmartTurn(value: Boolean) =
         editPrefs { it[VOICE_SMART_TURN] = value }
@@ -20036,7 +19987,7 @@ class SettingsRepository(private val context: Context) {
         editPrefs { it[VOICE_SMART_TURN_CONSERVATIVE] = value }
 
     suspend fun setVoiceVadGraceMs(value: Int) =
-        editPrefs { it[VOICE_VAD_GRACE_MS] = value.coerceIn(VoiceVad.GRACE_RANGE_MS) }
+        editPrefs { it[VOICE_VAD_GRACE_MS] = value }
 
     suspend fun setVoiceAsr4AllTier(value: String) =
         editPrefs { it[VOICE_ASR4ALL_TIER] = value }

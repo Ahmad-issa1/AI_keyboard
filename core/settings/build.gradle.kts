@@ -55,7 +55,6 @@ dependencies {
     api(project(":core:tools"))
     api(project(":core:homeassistant"))
     api(project(":core:addons"))
-    api(project(":core:voice"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

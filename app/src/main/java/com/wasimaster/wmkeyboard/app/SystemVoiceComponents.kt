@@ -18,10 +18,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * The components that put WM Keyboard on Android's lists of voice input apps
- * (#1142) and of assistant apps (#1143): the recognition service, the
- * `RECOGNIZE_SPEECH` window and the voice interaction service with its
- * session service. All are off in the manifest and switched here from the
+ * The components that put WM Keyboard on Android's list of assistant apps
+ * (#1143): the voice interaction service and its session service. All are off in the manifest and switched here from the
  * settings, so the phone only offers WM Keyboard once the user asked for it,
  * and stops when they turn it off, from whatever screen, backup or sync that
  * happens.
@@ -30,13 +28,11 @@ import kotlinx.coroutines.launch
  */
 internal object SystemVoiceComponents {
 
-    private const val RECOGNIZER = "com.wasimaster.wmkeyboard.ime.sysvoice.WmRecognitionService"
-    private const val VOICE_INPUT = "com.wasimaster.wmkeyboard.app.VoiceInputActivity"
     private const val ASSIST = "com.wasimaster.wmkeyboard.app.AssistService"
     private const val ASSIST_SESSION = "com.wasimaster.wmkeyboard.app.AssistSessionService"
 
     /** Which of the components are on. */
-    internal data class Wanted(val recognizer: Boolean, val voiceInput: Boolean, val assistant: Boolean)
+    internal data class Wanted(val assistant: Boolean)
 
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default +
@@ -58,26 +54,16 @@ internal object SystemVoiceComponents {
                 .map(::wanted)
                 .distinctUntilChanged()
                 .collect { on ->
-                    apply(app, RECOGNIZER, on.recognizer)
-                    apply(app, VOICE_INPUT, on.voiceInput)
                     apply(app, ASSIST_SESSION, on.assistant)
                     apply(app, ASSIST, on.assistant)
                 }
         }
     }
 
-    /**
-     * What [settings] ask for. The assistant needs the AI tool, whose chat is
-     * what it opens. It also needs the recognition service: Android makes an
-     * assistant's recognizer the phone's speech recognizer, so with the
-     * assistant on the service stays on even with **Voice input for other
-     * apps** off. The voice input window does not come with it, since that
-     * would put WM Keyboard in front of every app's microphone button.
-     */
+    /** Whether [settings] ask for the assistant, which needs the AI tool. */
     internal fun wanted(settings: KeyboardSettings): Wanted {
         val assistant = settings.ai.assistant && ToolbarTool.AI in settings.enabledTools
-        val voiceInput = settings.voiceBar.systemInput
-        return Wanted(recognizer = voiceInput || assistant, voiceInput = voiceInput, assistant = assistant)
+        return Wanted(assistant = assistant)
     }
 
     /** Writes only when the state is wrong, so a process start pays one read each. */

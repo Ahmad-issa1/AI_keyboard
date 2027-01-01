@@ -90,7 +90,6 @@ import com.wasimaster.wmkeyboard.app.CameraPermissionActivity
 import com.wasimaster.wmkeyboard.app.DocScanActivity
 import com.wasimaster.wmkeyboard.app.MainActivityContract
 import com.wasimaster.wmkeyboard.app.ThemePreviewCache
-import com.wasimaster.wmkeyboard.app.MicPermissionActivity
 import com.wasimaster.wmkeyboard.app.SpecialAccess
 import com.wasimaster.wmkeyboard.app.SpecialAccessActivity
 import com.wasimaster.wmkeyboard.app.StoragePermissionActivity
@@ -755,15 +754,12 @@ import com.wasimaster.wmkeyboard.core.vocab.VocabPacks
 import com.wasimaster.wmkeyboard.core.vocab.VocabPrefs
 import com.wasimaster.wmkeyboard.core.vocab.VocabProgress
 import com.wasimaster.wmkeyboard.core.vocab.VocabRelatedTap
-import com.wasimaster.wmkeyboard.core.vocab.VocabSpeaker
 import com.wasimaster.wmkeyboard.core.vocab.VocabWord
 import com.wasimaster.wmkeyboard.core.vocab.WordOfDay
 import com.wasimaster.wmkeyboard.tools.R as ToolsR
 import java.util.Locale
 import java.util.TimeZone
 import com.wasimaster.wmkeyboard.core.tools.ToolHttp
-import com.wasimaster.wmkeyboard.core.tools.GeminiTranscribe
-import com.wasimaster.wmkeyboard.core.tools.TranscriptionClient
 import com.wasimaster.wmkeyboard.core.tools.ToolHttpException
 import com.wasimaster.wmkeyboard.core.tools.CharState
 import com.wasimaster.wmkeyboard.core.tools.TranslateClient
@@ -811,55 +807,6 @@ import com.wasimaster.wmkeyboard.core.notify.DownloadNotifications
 import com.wasimaster.wmkeyboard.core.otp.NotificationOtp
 import com.wasimaster.wmkeyboard.core.otp.NotificationOtpBus
 import com.wasimaster.wmkeyboard.core.otp.NotificationOtpCapture
-import com.wasimaster.wmkeyboard.core.voice.MicBlockWatcher
-import com.wasimaster.wmkeyboard.core.voice.VoiceBias
-import com.wasimaster.wmkeyboard.core.voice.VoiceBiasRequest
-import com.wasimaster.wmkeyboard.core.voice.VoiceInputEngine
-import com.wasimaster.wmkeyboard.core.voice.VoiceMics
-import com.wasimaster.wmkeyboard.core.voice.VoiceChoices
-import com.wasimaster.wmkeyboard.core.voice.VoiceClipGate
-import com.wasimaster.wmkeyboard.core.voice.StrongDenoise
-import com.wasimaster.wmkeyboard.core.voice.VoiceDenoise
-import com.wasimaster.wmkeyboard.core.voice.VoiceStream
-import com.wasimaster.wmkeyboard.core.voice.VoicePunctuation
-import com.wasimaster.wmkeyboard.core.voice.VoiceSymbols
-import com.wasimaster.wmkeyboard.core.voice.VoiceCasing
-import com.wasimaster.wmkeyboard.core.voice.VoiceSpacing
-import com.wasimaster.wmkeyboard.core.voice.VoiceTidy
-import com.wasimaster.wmkeyboard.core.voice.WhisperRecorder
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipeModel
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperLanguages
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCpp
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCppPlan
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperEngine
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperMel
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperException
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperModel
-import com.wasimaster.wmkeyboard.core.voice.asr4all.Asr4AllEngine
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtCatalog
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtEngine
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtModel
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtNative
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtStore
-import com.wasimaster.wmkeyboard.core.voice.moonshine.MoonshineEngine
-import com.wasimaster.wmkeyboard.core.voice.parakeet.ParakeetEngine
-import com.wasimaster.wmkeyboard.core.voice.punctuation.DictationPunctuation
-import com.wasimaster.wmkeyboard.core.voice.VoiceSwearing
-import com.wasimaster.wmkeyboard.core.voice.sherpa.OmnilingualEngine
-import com.wasimaster.wmkeyboard.core.voice.sherpa.Qwen3AsrEngine
-import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaEngine
-import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative
-import com.wasimaster.wmkeyboard.core.voice.vad.SmartTurn
-import com.wasimaster.wmkeyboard.core.voice.vad.VoiceVad
-import com.wasimaster.wmkeyboard.core.voice.vosk.VoskEngine
-import com.wasimaster.wmkeyboard.core.voice.vosk.VoskNative
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleEngine
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleLanguages
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleModelStore
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperScript
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperStore
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
 import com.wasimaster.wmkeyboard.core.settings.isWhisperEnabled
 import com.wasimaster.wmkeyboard.core.transliteration.BijoyAnsi
 import com.wasimaster.wmkeyboard.core.transliteration.BengaliGraphemes
@@ -1039,7 +986,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import com.wasimaster.wmkeyboard.common.R as CommonR
-import com.wasimaster.wmkeyboard.voice.R as VoiceR
 
 /**
  * The WM Keyboard input method service.
@@ -1672,8 +1618,6 @@ open class WMKeyboardService : InputMethodService() {
             while (deviceLoad.level == LoadLevel.HEAVY && SystemClock.uptimeMillis() < heavyDeadline) {
                 delay(WARM_UP_LOAD_POLL_MS)
             }
-            // Ready before the first press of the mic, not after it (#305).
-            refreshVoiceBias()
         }
     }
 
@@ -4460,176 +4404,6 @@ open class WMKeyboardService : InputMethodService() {
     /** Between onStartInput and onFinishInput: a field has the keys, shown or not. */
     private var kdeInputOpen = false
 
-    // ---- voice input state ----
-    private val voiceEngine = VoiceInputEngine(this)
-    /** Bumped when a session ends/aborts so late recognizer callbacks drop. */
-    private var voiceGeneration = 0
-    /** Leading space needed when dictation begins mid-word/text. */
-    private var voiceNeedsLeadingSpace = false
-    /** Trailing space needed when dictation begins before a word. */
-    private var voiceNeedsTrailingSpace = false
-    /**
-     * Whether the caret sits where a sentence begins, by the same rule the keys
-     * shift for one. The recognizer capitalizes every utterance as if it did;
-     * this says whether to let that stand (issue #182).
-     */
-    private var voiceSentenceStart = false
-    /** User tapped stop: the pending final must not chain another utterance. */
-    private var voiceStopRequested = false
-    /**
-     * The voice tool was pressed over a running dictation (#283): the phrase is
-     * being finished, and the strip or panel it ran on goes once the words have
-     * landed. See [endVoiceFromTool].
-     */
-    private var voiceToolEnding = false
-    /** Consecutive empty utterances in continuous mode; give up after a few. */
-    private var voiceSilentRetries = 0
-    /** Last dictated commit, so the undo chip can take it back whole. */
-    private var lastVoiceCommit: String? = null
-    /** Active offline-Whisper capture, when the Whisper engine is in use. */
-    private var whisperRecorder: WhisperRecorder? = null
-    /** How [whisperRecorder] was set up, for [carriedMic]. */
-    private var captureSetup: CaptureSetup? = null
-    /**
-     * The microphone of a clip that ended by itself while dictation goes on
-     * (#957). It stays open while that clip is transcribed, recording the
-     * start of the next one, and [startWhisperCapture] takes it over instead
-     * of opening another; before, whatever was said while a phrase was being
-     * transcribed was never heard. Anything that ends the session instead
-     * shuts it ([dropCarriedMic]). Main thread.
-     */
-    private var carriedMic: CarriedMic? = null
-    /** [startVoice] is running, and its [cancelVoice] leaves [carriedMic] for the capture it starts. */
-    private var adoptingMic = false
-
-    /** What a capture was opened with: a carried one only goes to a clip that wants the same. */
-    private data class CaptureSetup(
-        val mic: String,
-        val maxSeconds: Int,
-        val silenceStopMs: Int,
-        val pauseCutSeconds: Int,
-        val denoise: String,
-    )
-
-    private class CarriedMic(val recorder: WhisperRecorder, val setup: CaptureSetup?)
-    /**
-     * A clip is off the microphone and being transcribed (or its words
-     * tidied), from [finishWhisper] until they have landed. Rail keys pressed
-     * meanwhile wait in [voiceKeysAfterClip] (#921). Main thread.
-     */
-    private var clipInFlight = false
-    /** Rail keys that go in after the words of the clip in flight, in order. */
-    private val voiceKeysAfterClip = ArrayDeque<Key>()
-    /**
-     * The clip in flight was ended by a rail key (#921), so listening starts
-     * again once its words and the key are in, whatever Keep listening says,
-     * as it does when a streamed phrase is split.
-     */
-    private var voiceResumeAfterClip = false
-
-    /**
-     * The streaming utterance decoding alongside [whisperRecorder], asr4all's
-     * (#289) or Sherpa's: the job that feeds it as the microphone delivers,
-     * and what it has been fed. Both belong to the engine's own thread
-     * ([liveDispatcher]).
-     */
-    private var asr4allJob: Job? = null
-    @Volatile private var asr4allCapture: Asr4AllCapture? = null
-
-    /** One streaming utterance, the engine it runs on, and how many of the clip's samples it has had. */
-    private class Asr4AllCapture(val stream: VoiceStream, val engine: EtEngine, var fed: Int = 0)
-
-    /**
-     * What asr4all has heard so far sits in the app's field as composing text,
-     * the way the system recognizer's partials do. It stays there while the
-     * clip's last moment decodes (TRANSCRIBING), until the finished phrase
-     * replaces it. Main thread.
-     */
-    private var asr4allComposed = false
-
-    /**
-     * The user's own words for the system recognizer to lean towards (#305),
-     * gathered off the main thread by [refreshVoiceBias]. Read when a phrase
-     * starts, which has to hand the recognizer its list at once.
-     */
-    @Volatile private var voiceBiasPersonal: List<String> = emptyList()
-    private var voiceBiasStamp = 0L
-    private var voiceBiasJob: Job? = null
-    /** Ends a session Android is feeding silence (Quick Settings mic tile, #193). */
-    private val micBlockWatcher = MicBlockWatcher(this)
-
-    /** The Bluetooth voice link a dictation through a headset holds (#581). */
-    private val voiceMicRoute by lazy { VoiceMics.Route(this) }
-
-    /** The microphone last announced on the voice surfaces, as "kind|name"; null shows the next one. */
-    private var lastMicNotice: String? = null
-
-    /** The chip was pressed: the next session says its microphone even if it is the same one. */
-    private var forceMicNotice = false
-
-    /** Keeps [VoiceUi.mics] in step with what is plugged in, for the panel's microphone chip. */
-    private val voiceMicWatcher by lazy {
-        VoiceMics.Watcher(this) { kinds ->
-            _uiState.update { if (it.voice.mics == kinds) it else it.copy(voice = it.voice.copy(mics = kinds)) }
-        }
-    }
-    /**
-     * The model and language [whisperRecorder] was started against. Recording
-     * can run for up to 30 seconds, during which the user can switch the
-     * keyboard's language or pick a different Whisper model in Settings;
-     * transcription must use what the clip was actually captured for, not
-     * whatever [onDeviceVoice] resolves to when the clip finishes.
-     */
-    private var whisperCapture: Pair<OnDeviceVoice, String>? = null
-
-    /** What a clip is transcribed with on the device: a Whisper graph, or Whistle (#548). */
-    private sealed interface OnDeviceVoice {
-        data class Whisper(val model: WhisperModel) : OnDeviceVoice
-        data object Whistle : OnDeviceVoice
-
-        /**
-         * A model on the ExecuTorch runtime: Asr4All (#289), decoded while it
-         * is said, or Parakeet or Moonshine, transcribed when the clip ends.
-         */
-        data class Et(val model: EtModel) : OnDeviceVoice
-    }
-    /**
-     * The language id [whisperRecorder] was started against when the clip is
-     * for the transcription server (#286) rather than a local model. Null for
-     * any other capture. Pinned for the same reason as [whisperCapture].
-     */
-    private var serverCapture: String? = null
-    /**
-     * The Gemini side of the clip in [whisperRecorder], when it is for Gemini
-     * (a [serverCapture] too): the row asked, the dictated text it may edit,
-     * and the live stream when the row's model is a live one.
-     */
-    private var geminiClip: GeminiClip? = null
-    /**
-     * What Gemini's phrases put into the field since the dictation in it
-     * began, exactly as it sits in front of the caret: the text the next
-     * phrase is sent as its source, so "make that more formal" or "delete
-     * the last sentence" can act on it ([landGeminiResult]).
-     */
-    private var geminiDraft: GeminiDraft? = null
-    /**
-     * Every language the clip in [whisperRecorder] was started to listen for
-     * (#416), the first being the one in [whisperCapture] or [serverCapture].
-     * More than one means the model or the server is left to tell them apart.
-     */
-    private var captureLanguages: List<String> = emptyList()
-    /**
-     * Data saving held the last server clip back with an ASK: the next mic tap
-     * is the user's "go ahead", and grants [MeteredFeature.CLOUD_VOICE].
-     */
-    private var voiceMeteredAsked = false
-    /**
-     * True while a key from the voice panel's own action rail is being
-     * dispatched, so it does not end the dictation session the way typing on the
-     * keyboard does. See [onVoiceRailKey].
-     */
-    private var voiceRailKeyInFlight = false
-
     // ---- handwriting recognition state ----
     private val hwRecognizer = HandwritingRecognizerCache().apply {
         // PaddleOCR's reader (the languages ML Kit has no model for) weighs
@@ -5696,51 +5470,6 @@ open class WMKeyboardService : InputMethodService() {
         // What was sent is the receiving app's after a day: the copies made
         // for it go then, whichever panel sent them.
         serviceScope.launch(Dispatchers.IO) { MediaPrep.sweepSent(applicationContext) }
-        // Dictation holds the audio focus while it listens, which is what
-        // pauses a player (#485). Given back a moment after the microphone
-        // closes rather than at once: a continuous session reopens it between
-        // utterances, and the music must not start and stop in every gap.
-        serviceScope.launch {
-            _uiState.map { it.settings.voiceBar.pauseMedia && voiceActive() }
-                .distinctUntilChanged()
-                .collectLatest { listening ->
-                    if (!listening) delay(VOICE_MEDIA_RESUME_MS)
-                    holdMediaFocus(listening)
-                }
-        }
-        // The user's own sound when the microphone opens (#1260). Once a
-        // session: a continuous one reopens the microphone between phrases,
-        // and a gap shorter than the one the audio focus waits out is the
-        // same session going on, not a new one.
-        serviceScope.launch {
-            var closedAt = 0L
-            _uiState.map { it.voice.status == VoiceStatus.LISTENING }
-                .distinctUntilChanged()
-                .collect { listening ->
-                    val now = SystemClock.uptimeMillis()
-                    if (!listening) {
-                        closedAt = now
-                    } else if (closedAt == 0L || now - closedAt > VOICE_MEDIA_RESUME_MS) {
-                        playVoiceStartSound(_uiState.value.settings.voiceBar.startSound)
-                    }
-                }
-        }
-        // A headset's voice link is what a call uses, and music on the headset
-        // drops to call quality while it is up (#581). [startVoice] takes it;
-        // it goes back once the microphone has been shut for the same moment
-        // the audio focus waits, so a continuous session keeps it between
-        // phrases instead of reconnecting the headset for each one.
-        serviceScope.launch {
-            _uiState.map { voiceActive() }
-                .distinctUntilChanged()
-                .collectLatest { active ->
-                    if (!active) {
-                        delay(VOICE_MEDIA_RESUME_MS)
-                        voiceMicRoute.release()
-                    }
-                }
-        }
-        voiceMicWatcher.start()
         // Marks the network activity log's rows made while incognito is on,
         // whether the switch or the field turned it on.
         serviceScope.launch {
@@ -5812,7 +5541,6 @@ open class WMKeyboardService : InputMethodService() {
         startGesturePreviewConsumer()
         startGlideReadinessWatcher()
         startCaptureSuggestionWatcher()
-        startFieldVoiceWatcher()
         // A process that started on the lock screen never ran ML Kit's init
         // provider, and every ML Kit tool in it — handwriting, OCR, QR, doc
         // scan — stays broken until it is initialized by hand.
@@ -6347,7 +6075,6 @@ open class WMKeyboardService : InputMethodService() {
                         ),
                     )
                 }
-                if (!modeSettings.voiceBar.enabled) putVoiceAway()
                 // The stored settings are in the state from here on; the
                 // dictionary load may now read them (#91).
                 storedSettingsApplied.complete(Unit)
@@ -7930,14 +7657,6 @@ open class WMKeyboardService : InputMethodService() {
                 onScannedInsert = ::onScannedTextInsert,
                 onScannedShare = ::onScannedTextShare,
                 onScannedUrlOpen = ::onScannedUrlOpen,
-                onVoiceToggle = ::onVoiceToggle,
-                onVoicePermissionRequest = ::onVoicePermissionRequest,
-                onVoiceUndo = ::onVoiceUndo,
-                onVoiceModelDownload = ::onVoiceModelDownload,
-                onWhisperTranslateToggle = ::onWhisperTranslateToggle,
-                onOpenVoiceSettings = ::onOpenVoiceSettings,
-                onVoiceUseSystemEngine = ::onVoiceUseSystemEngine,
-                onVoiceRailKey = ::onVoiceRailKey,
                 onMediaPlayPause = ::onMediaPlayPause,
                 onMediaNext = ::onMediaNext,
                 onMediaPrevious = ::onMediaPrevious,
@@ -8358,29 +8077,6 @@ open class WMKeyboardService : InputMethodService() {
         super.onComputeInsets(outInsets)
         // The collapsed voice bar wins over floating mode because it is what
         // the screen actually shows — KeyboardScreen branches to it first.
-        if (voiceBarShowing()) {
-            val decorHeight = window?.window?.decorView?.height ?: return
-            val bounds = voiceBarBounds
-            // A horizontal bar resting at the bottom lets the app resize to
-            // just above it, keeping the text field in view while dictating.
-            // A bar dragged anywhere else floats over a full-sized app.
-            // Judged from the published rectangle, not the stored bias — the
-            // rectangle is always current, the bias is a DataStore round
-            // trip behind a drag.
-            val docked = bounds != null && !_uiState.value.settings.voiceBar.vertical &&
-                bounds.bottom >= decorHeight - voiceBarDockSlopPx()
-            val topInset = if (docked && bounds != null) bounds.top else decorHeight
-            outInsets.contentTopInsets = topInset
-            outInsets.visibleTopInsets = topInset
-            // Until the bar has published a rectangle the whole window stays
-            // touchable — an empty region would make the bar itself untappable.
-            if (bounds != null) {
-                outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
-                outInsets.touchableRegion.setEmpty()
-                outInsets.touchableRegion.set(bounds)
-            }
-            return
-        }
         if (handwritingFullScreen(_uiState.value)) {
             // Full-screen handwriting: the app keeps its whole height under
             // the see-through canvas. The window takes every touch while the
@@ -8526,7 +8222,7 @@ open class WMKeyboardService : InputMethodService() {
      */
     override fun onEvaluateFullscreenMode(): Boolean {
         val behavior = _uiState.value.settings.layoutBehavior
-        if (floatingNow() || voiceBarShowing() ||
+        if (floatingNow() ||
             handwritingFullScreen(_uiState.value) ||
             (pinnedNow() && isNullField()) ||
             DeviceForm.of(resources.configuration.smallestScreenWidthDp).isTablet
@@ -10372,7 +10068,7 @@ open class WMKeyboardService : InputMethodService() {
                     if (!showing) screenTranslationApp = null
                 }
 
-                override fun stoodIn(byDevice: Boolean) = noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, byDevice)
+                override fun stoodIn(byDevice: Boolean) = Unit
 
                 override fun copy(text: String) {
                     KeyboardClipboard.copy(this@WMKeyboardService, text)
@@ -11550,7 +11246,6 @@ open class WMKeyboardService : InputMethodService() {
         // as it was, never in a password or incognito field or over the lock screen.
         if (!restarting) restoreParkedTool(info, blocked = secret || fieldIncognito || deviceLocked)
         // Left with voice typing on screen: it opens again here, listening (#699).
-        resumeVoiceSurface()
         // Chord and morse state belongs to the field it was typed over.
         resetChordInputs()
         refreshKarContext()
@@ -11622,8 +11317,6 @@ open class WMKeyboardService : InputMethodService() {
         if (filesToolDelegate.isInitialized()) filesTool.onKeyboardShown()
         // The shared board: a change made offline goes out, and a board not read for a while is read (#1201).
         if (_uiState.value.settings.clipboard.boardLocation.isNotEmpty()) clipBoardTool.onKeyboardShown()
-        // And the microphone or music grant the Music ID panel asked for.
-        if (musicToolDelegate.isInitialized()) musicTool.onKeyboardShown()
         // And WM Pass, back from its fingerprint prompt, or a fill on its way to the password box.
         if (wmPassToolDelegate.isInitialized()) wmPassTool.onKeyboardShown()
         // And a colour picked from the screen in WM Chroma, waiting to be typed.
@@ -11654,11 +11347,6 @@ open class WMKeyboardService : InputMethodService() {
         // ran while the keyboard was down, so they can only insert now,
         // as the target field regains the input connection.
         commitScanPages(DocScanActivity.consumePendingPages())
-        // Words from the phone's voice window, a dictation last resort: the
-        // window ran while the keyboard was down, so they land now.
-        com.wasimaster.wmkeyboard.app.VoiceWindowActivity.consumePending()?.let { heard ->
-            commitVoiceUtterance(heard, _uiState.value.voice.languageTag)
-        }
         // Fresh field: re-arm the on-keyboard writing hint and check the model
         // up front so the first swipe writes rather than nagging.
         hwModelHintShown = false
@@ -12200,16 +11888,6 @@ open class WMKeyboardService : InputMethodService() {
         // can't follow a cursor jump without duplicating what's already
         // committed — end the session instead, keeping the partial.
         val voiceStatus = _uiState.value.voice.status
-        val partialInField = (voiceStatus == VoiceStatus.LISTENING || voiceStatus == VoiceStatus.FINISHING) &&
-            _uiState.value.voice.partial.isNotEmpty() &&
-            // Interactive voice typing puts no partial in the field, so a
-            // cursor jump costs it nothing: the next phrase lands wherever
-            // the caret now is. Moving the caret mid-sentence is a normal
-            // part of using the keys while the microphone is open.
-            !interactiveVoice()
-        // asr4all's words wait in the field while its last moment decodes.
-        val asr4allFinishing = voiceStatus == VoiceStatus.TRANSCRIBING && asr4allComposed
-        if ((partialInField || asr4allFinishing) && cursorOutsideCandidates) cancelVoice()
         // The caret right behind a letter of the word being composed: no caps
         // mode asks for a capital there (TextUtils.getCapsMode answers 0 for a
         // letter before the caret, sentence and word modes alike), so the shift
@@ -12817,8 +12495,6 @@ open class WMKeyboardService : InputMethodService() {
         if (_uiState.value.allUpCountdown != null) _uiState.update { it.copy(allUpCountdown = null) }
         // The next show is a first show, which the app answers itself.
         boardTopForReveal = -1
-        // The next keyboard says which microphone its first dictation uses.
-        lastMicNotice = null
         // The drag that put it up cannot finish with the keyboard gone.
         caretMagnifier.stop()
         // Nor can a mouse button held on the trackpad (#1411).
@@ -12843,8 +12519,6 @@ open class WMKeyboardService : InputMethodService() {
         // reaching TalkBack. Withdrawn rather than cleared: the grid will not
         // publish it again when the next field brings the same board back.
         KeyboardPassthrough.setKeyboardShown(false)
-        stopReadAloud()
-        stopReadBack()
         vocabProgress.save()
         // Nothing is showing a vocabulary card once the window is gone; the
         // nudges only need the triggers, which stay. The next card reads the
@@ -12926,15 +12600,9 @@ open class WMKeyboardService : InputMethodService() {
         ) {
             _uiState.update { it.copy(stripChips = it.stripChips.copy(autofillChips = emptyList(), smartReplyChips = emptyList())) }
         }
-        // Which voice view the keyboard is leaving on, for the next show to
-        // open again (#699). Read before the cancel below settles the session.
-        persistentSurface.saveVoice(voiceSurfaceToResume(_uiState.value))
         // The keyboard is going away mid-dictation: release the mic (the
         // privacy indicator must never outlive the keyboard) and keep the
         // partial that was already on screen.
-        cancelVoice()
-        // The same for a Music ID clip in progress.
-        if (musicToolDelegate.isInitialized()) musicTool.release()
         // The language the field asked for dies with the field; leaving it
         // set would apply an ASCII lock or a locale hint to whatever the
         // user types in next.
@@ -12996,7 +12664,6 @@ open class WMKeyboardService : InputMethodService() {
         hideGrace.cancel()
         com.wasimaster.wmkeyboard.ime.files.FilePicks.panel = null
         com.wasimaster.wmkeyboard.ime.files.FilePicks.panelReady = { false }
-        holdMediaFocus(false)
         // The controls promise a keyboard to come back to; without one running
         // they are three buttons that do nothing.
         KeyboardControls.host = null
@@ -13028,7 +12695,6 @@ open class WMKeyboardService : InputMethodService() {
         if (floatingAppletDelegate.isInitialized()) floatingApplet.close()
         closeScreenTranslation()
         summonJob?.cancel()
-        if (musicToolDelegate.isInitialized()) musicTool.release()
         // Hunspell's dictionaries are native memory the process keeps otherwise.
         hunspellChecker?.second?.close()
         hunspellChecker = null
@@ -13038,7 +12704,6 @@ open class WMKeyboardService : InputMethodService() {
         voikkoChecker = null
         indicXlit?.shutdown()
         indicXlit = null
-        if (latinXlitDelegate.isInitialized()) latinXlit.shutdown()
         pluginRuntime?.shutdown()
         pluginRuntime = null
         pluginActionRunner?.shutdown()
@@ -13046,8 +12711,6 @@ open class WMKeyboardService : InputMethodService() {
         pluginActionRunner = null
         pluginServicesOrNull?.shutdown()
         pluginServicesOrNull = null
-        vocabSpeaker?.shutdown()
-        vocabSpeaker = null
         vocabProgress.save()
         KeyboardPassthrough.publishRegion(null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -13109,12 +12772,6 @@ open class WMKeyboardService : InputMethodService() {
         runBlocking { withTimeoutOrNull(DESTROY_SAVE_WAIT_MS) { finalSave.join() } }
         // Counts only, never a clip (#1215): what the capture path did this run.
         DebugLog.i("clipboard", ClipboardDiagnostics.summary())
-        micBlockWatcher.stop()
-        voiceEngine.cancel()
-        whisperRecorder?.let { rec -> whisperRecorder = null; runCatching { rec.stop() } }
-        carriedMic?.let { carried -> carriedMic = null; runCatching { carried.recorder.stop() } }
-        voiceMicRoute.release()
-        voiceMicWatcher.stop()
         mediaController.stop()
         hwRecognizer.close()
         releaseTranslateEngine()
@@ -13124,8 +12781,6 @@ open class WMKeyboardService : InputMethodService() {
         // the end on the big cores; stopped, it is freed as the run lets go.
         stopAiWhileHidden()
         LocalLlmEngine.release()
-        WhisperEngine.release()
-        WhisperCpp.release()
         serviceScope.cancel()
         // Before the owner is destroyed: super.onDestroy runs a full input
         // teardown, and onFinishInputView pauses the owner on the way out.
@@ -13328,7 +12983,6 @@ open class WMKeyboardService : InputMethodService() {
         // The next-word model: about 170 MB for the smallest one.
         if (onScreen) nextWordModelResting = true
         releaseNextWordModel()
-        if (!keepVoice) releaseVoiceModels()
         // Reloads on the next translation; the panel's state is untouched.
         // Whoever translated, not only the panel ([translateEngineLoaded]):
         // the AI's translate tool, WM Translate in other apps' selection
@@ -13414,17 +13068,7 @@ open class WMKeyboardService : InputMethodService() {
         // Kokoro's 114 MB model and its ONNX Runtime session; the next reading
         // opens it again in about a second. On the speech-out thread, behind
         // any sentence it is making.
-        if (com.wasimaster.wmkeyboard.core.voice.speech.KokoroSpeech.loaded() != null) {
-            serviceScope.launch(com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.dispatcher) {
-                com.wasimaster.wmkeyboard.core.voice.speech.KokoroSpeech.release()
-            }
-        }
         // An MMS voice, 114 MB of ONNX like Kokoro's, the same way.
-        if (com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.loadedVoice() != null) {
-            serviceScope.launch(com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.dispatcher) {
-                com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech.release()
-            }
-        }
         if (!onScreen) BackgroundBitmapCache.evictAll()
         // The decoders' working memory for the next stroke and keystroke:
         // the glide workspace a long stroke grew (5.7 MB on each thread that
@@ -13452,48 +13096,8 @@ open class WMKeyboardService : InputMethodService() {
      * writing a dictation in Latin letters. None of it while a dictation uses
      * it. Whistle is not here, since its library cannot unload a model.
      */
-    private fun releaseVoiceModels() {
-        WhisperEngine.release()
-        WhisperCpp.release()
-        // Only between dictations: the program is the running stream's.
-        // Parakeet's and Moonshine's NPU builds (QnnSpeech) share the thread and the check.
-        val qnn = com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech
-        if (asr4allJob?.isActive != true && (EtNative.isOpen || qnn.isOpen)) {
-            serviceScope.launch(EtNative.dispatcher) {
-                if (asr4allJob?.isActive != true) {
-                    EtNative.release()
-                    qnn.release()
-                }
-            }
-        }
-        if (asr4allJob?.isActive != true &&
-            (SherpaEngine.isOpen || OmnilingualEngine.isOpen || Qwen3AsrEngine.isOpen || DictationPunctuation.isOpen)
-        ) {
-            serviceScope.launch(SherpaNative.dispatcher) {
-                if (asr4allJob?.isActive != true) {
-                    SherpaEngine.release()
-                    OmnilingualEngine.release()
-                    Qwen3AsrEngine.release()
-                    DictationPunctuation.release()
-                }
-            }
-        }
-        if (asr4allJob?.isActive != true && VoskEngine.isOpen) {
-            serviceScope.launch(VoskNative.dispatcher) { if (asr4allJob?.isActive != true) VoskEngine.release() }
-        }
-        // Strong noise reduction's idle model; a clip recording now keeps its own.
-        StrongDenoise.release()
-        // Smart Turn's model; the next pause opens it again.
-        SmartTurn.release()
-        if (latinXlitDelegate.isInitialized() && !voiceActive()) latinXlit.release()
-    }
 
     /** Whether a transcriber [releaseVoiceModels] frees is loaded. Only reads flags the engines keep. */
-    private fun voiceModelLoaded(): Boolean =
-        WhisperEngine.loadedModel() != null || WhisperCpp.loadedModel() != null || EtNative.isOpen ||
-            com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech.isOpen || SherpaEngine.isOpen ||
-            OmnilingualEngine.isOpen || Qwen3AsrEngine.isOpen || VoskEngine.isOpen
-
     /** Pending [schedulePanelTrim]'s trim. */
     private var panelTrimJob: Job? = null
 
@@ -13568,13 +13172,10 @@ open class WMKeyboardService : InputMethodService() {
         val waitMs = idleWaitMs()
         idleReleaseJob = serviceScope.launch {
             delay(waitMs)
-            // Voice typing's models can be asked to stay longer (#1610).
-            val keepVoice = voiceModelKeepMs() > waitMs && voiceModelLoaded()
-            releaseHeavyEngines(onScreen = false, keepVoice = keepVoice)
-            DebugLog.i("ime", "idle: released the heavy engines" + if (keepVoice) ", kept voice typing's" else "")
+            releaseHeavyEngines(onScreen = false)
+            DebugLog.i("ime", "idle: released the heavy engines")
             // A GPU engine released just now may have kept its memory too.
             recycleIfGpuStranded()
-            if (keepVoice) holdVoiceModels(waitMs)
         }
     }
 
@@ -13608,20 +13209,6 @@ open class WMKeyboardService : InputMethodService() {
      * levels that mean the phone is short. The wait is the ordinary kind, so
      * it never wakes a sleeping phone.
      */
-    private suspend fun holdVoiceModels(hiddenMs: Long) {
-        var hidden = hiddenMs
-        while (voiceModelLoaded()) {
-            val left = voiceModelKeepMs() - hidden
-            if (left <= 0 || withContext(Dispatchers.Default) { phoneLowOnMemory() }) {
-                releaseVoiceModels()
-                DebugLog.i("ime", "idle: released voice typing's models after ${hidden / 1000} s hidden")
-                return
-            }
-            val step = minOf(left, VOICE_HOLD_CHECK_MS)
-            delay(step)
-            hidden += step
-        }
-    }
 
     /** Whether the system counts itself short of memory right now, the point where it ends apps to get some. */
     private fun phoneLowOnMemory(): Boolean {
@@ -13856,7 +13443,6 @@ open class WMKeyboardService : InputMethodService() {
             return
         }
         if (key.action.typesIntoField()) lastTypedKeyAt = SystemClock.uptimeMillis()
-        stopVoiceForManualInput()
         // Armed by the enter key itself, below, and spent by the caret update
         // that answers it. Cleared here so a field that reports no update at
         // all cannot leave it armed over the next word the user types.
@@ -16030,7 +15616,6 @@ open class WMKeyboardService : InputMethodService() {
             return
         }
         // A dictation into the field would land nowhere once it lets go.
-        if (state.voice.field == key) endFieldVoice()
         captureComposition = null
         _uiState.update { it.copy(captureToApp = key, captureSuggestions = emptyList()) }
     }
@@ -16072,7 +15657,6 @@ open class WMKeyboardService : InputMethodService() {
         if (!captureKeysLowerable(state)) return false
         val key = state.panelFieldKey() ?: return false
         // A dictation would go on with nothing on screen to say it is listening.
-        if (state.voice.field == key) endFieldVoice()
         if (state.panelFieldTarget() == CaptureTarget.MEDIA_SEARCH) {
             _uiState.update { it.copy(mediaSearchActive = false) }
         } else {
@@ -22735,7 +22319,6 @@ open class WMKeyboardService : InputMethodService() {
         if (action != null) {
             ic.performEditorAction(action)
             // Sent by hand: a dictation ending later owes no second Send.
-            voiceSendArmed = false
             // The action is the app's to answer, and a message box answers it by
             // emptying itself. Neither the cached caret nor the words the
             // pattern gate remembers survive that, and an app that empties the
@@ -24171,17 +23754,6 @@ open class WMKeyboardService : InputMethodService() {
             keyboardHandwriteActive(_uiState.value)
         ) {
             refreshHandwritingStatus()
-        }
-        // Same for dictation: restart the session in the new language. The
-        // collapsed bar's language switch lands here too — but only mid-
-        // session: the bar idles with the mic closed, and a language change
-        // must not open it uninvited.
-        // A dictation with languages of its own (#416) has nothing to restart
-        // for, nor does a switch between two layouts of the same language.
-        if ((_uiState.value.panel == PanelMode.VOICE || (voiceBarShowing() && voiceActive())) &&
-            voiceLanguageIds() != voiceSessionLanguages
-        ) {
-            startVoice()
         }
         if (toOneHandedPick) {
             mirrorSubtypeToOs(spec)
@@ -25658,7 +25230,6 @@ open class WMKeyboardService : InputMethodService() {
         val picture = image?.let { SnippetStore.imageFile(filesDir, it) }?.takeIf { it.isFile }
         val asks = if (picture == null) SnippetStore.asks(expanded.text) else emptyList()
         if (picture == null && asks.isEmpty()) return false
-        stopVoiceForManualInput()
         lastRevertible = null
         ic.beginBatchEdit()
         // Same reason as [tryPatternExpansion]: a live composing region and
@@ -25838,7 +25409,6 @@ open class WMKeyboardService : InputMethodService() {
         )
         if (!snippetFitsField(expanded.text, state.fieldKind)) return false
         if (takeOverSnippet(ic, snippet.image, expanded, consumed)) return true
-        stopVoiceForManualInput()
         ic.beginBatchEdit()
         ic.deleteSurroundingText(consumed.length, 0)
         commitSplitAtCaret(ic, expanded.text, expanded.cursorOffset)
@@ -25890,7 +25460,6 @@ open class WMKeyboardService : InputMethodService() {
         // What the user actually typed, case included, is what is taken back
         // and what a revert puts back.
         val consumed = read.takeLast(hit.typed.length)
-        stopVoiceForManualInput()
         val expanded = SnippetStore.expandWithCursor(
             hit.snippet.text,
             context = snippetContext(ic),
@@ -25978,7 +25547,6 @@ open class WMKeyboardService : InputMethodService() {
             swallowTerminatorAfterCommit = false
             return true
         }
-        stopVoiceForManualInput()
         lastRevertible = null
         ic.beginBatchEdit()
         // Same reason as [tryPatternExpansion]: a live composing region and
@@ -26056,7 +25624,6 @@ open class WMKeyboardService : InputMethodService() {
         val before = read.toString().removeSuffix(typed)
         if (before.length == read.length) return false
         val hit = snippetStore.matchPrefix(typed, before) ?: return false
-        stopVoiceForManualInput()
         // Taken from the field rather than from the trigger: the lead-in
         // matched case-insensitively, so what has to be deleted — and what a
         // revert has to put back — is what the user actually typed.
@@ -26682,7 +26249,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         // The button is on the strip, which the toolbox takes the row from.
         if (_uiState.value.panel == PanelMode.TOOLBOX) onPanelChange(PanelMode.TOOLBOX, haptic = false)
-        stopVoiceForManualInput()
         passwordRequest.ask(field)
         val manager = passwordManagerUi(secret = true, asked = true)
         // First, so nothing the word being typed goes through on its way in learns it.
@@ -27127,7 +26693,6 @@ open class WMKeyboardService : InputMethodService() {
             }
             ""
         }
-        stopVoiceForManualInput()
         vibrate()
         // A swap replaces text already in the field and keeps the chips up
         // for the next swap, so it has no moment to ask in: fill-in fields
@@ -27212,7 +26777,6 @@ open class WMKeyboardService : InputMethodService() {
             clearSnippetOffer()
             return
         }
-        stopVoiceForManualInput()
         vibrate()
         val inserted = chip.text + tail
         val original = offer.consumed + tail
@@ -31699,7 +31263,6 @@ open class WMKeyboardService : InputMethodService() {
     fun onAiSuggestTapped() {
         val continuation = _uiState.value.aiSuggest ?: return
         clearAiSuggest()
-        stopVoiceForManualInput()
         vibrate()
         val ic = currentInputConnection ?: return
         if (aiSuggestConversion && composing.isNotEmpty()) {
@@ -32029,7 +31592,6 @@ open class WMKeyboardService : InputMethodService() {
 
     /** Types a chip's [insert] over the [span] characters before the caret. */
     private fun typeSmartAnswer(hit: SmartSuggest.SmartHit, insert: String, span: Int) {
-        stopVoiceForManualInput()
         vibrate()
         val ic = currentInputConnection ?: return
         ic.beginBatchEdit()
@@ -32712,7 +32274,6 @@ open class WMKeyboardService : InputMethodService() {
             vibrate()
             return
         }
-        stopVoiceForManualInput()
         vibrate()
         val editor = currentInputEditorInfo
         val packageName = editor?.packageName
@@ -32785,7 +32346,6 @@ open class WMKeyboardService : InputMethodService() {
             vibrate()
             return
         }
-        stopVoiceForManualInput()
         val trigger = offer.trigger
         emojiMixBeforeSend = if (state.settings.emoji.mix.replaceTypedEmoji) {
             {
@@ -32927,7 +32487,6 @@ open class WMKeyboardService : InputMethodService() {
             vibrate()
             return
         }
-        stopVoiceForManualInput()
         val ic = currentInputConnection
         if (ic != null &&
             state.settings.gif.stickerSuggestTrigger == com.wasimaster.wmkeyboard.core.settings.StickerTriggerAction.DELETE
@@ -35188,7 +34747,6 @@ open class WMKeyboardService : InputMethodService() {
         if (takeHomophone(suggestion)) return
         noSpaceEndToArm()
         replacedGlideShape = null
-        stopVoiceForManualInput()
         vibrate()
         notePhoneticPick(suggestion)
         val ic = currentInputConnection ?: return
@@ -35852,7 +35410,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         noSpaceEndToArm()
         if (word.isEmpty()) return
-        stopVoiceForManualInput()
         vibrate()
         val state = _uiState.value
         // A next word flicked off a key right after a glide that left no
@@ -36888,8 +36445,6 @@ open class WMKeyboardService : InputMethodService() {
      * FUTO Swipe adapted to the decoder's model interface, and the loaded
      * model it wraps: a model deleted and downloaded again is a new one.
      */
-    @Volatile
-    private var futoGlide: Pair<FutoSwipeModel, NeuralGlide>? = null
 
     /**
      * Google's gesture library engine, made once the library has loaded into
@@ -36916,7 +36471,6 @@ open class WMKeyboardService : InputMethodService() {
         val state = _uiState.value
         return when (state.settings.gesture.engine) {
             GlideEngine.BUILT_IN -> null
-            GlideEngine.FUTO_SWIPE -> if (state.language.isEnglish) futoGlideNow() else null
             GlideEngine.GOOGLE_LIBRARY -> latinImeGlideNow(state.language.id)
         }
     }
@@ -36936,19 +36490,6 @@ open class WMKeyboardService : InputMethodService() {
         }
         val glide = latinImeGlide ?: LatinImeGlide(noBackupFilesDir).also { latinImeGlide = it }
         glide.language = LatinImeGlide.aospLocale(languageId)
-        return glide
-    }
-
-    private fun futoGlideNow(): NeuralGlide? {
-        val model = FutoSwipe.model(filesDir) ?: return null
-        futoGlide?.let { (loaded, glide) -> if (loaded === model) return glide }
-        val glide = NeuralGlide(
-            object : SwipeModel {
-                override fun emissions(features: FloatArray): SwipeEmissions? =
-                    model.emissions(features)?.let { SwipeEmissions(it.size / SwipeEmissions.CLASSES, it) }
-            },
-        )
-        futoGlide = model to glide
         return glide
     }
 
@@ -39420,7 +38961,6 @@ open class WMKeyboardService : InputMethodService() {
     ) {
         // This stroke is lifted: it joins the word's gestures, not the live ones.
         points.firstOrNull()?.let { liveDuetStrokes.remove(it.t) }
-        stopVoiceForManualInput()
         val state = _uiState.value
         if (!glideAllowed(state) || keys.isEmpty()) {
             retireUnglidedStroke(state)
@@ -40128,7 +39668,6 @@ open class WMKeyboardService : InputMethodService() {
         keyWidthPx: Float,
         verdict: GlideVerdict = GlideVerdict.Leader(),
     ) {
-        stopVoiceForManualInput()
         val state = _uiState.value
         if (!glideAllowed(state) || keys.isEmpty() || segments.isEmpty()) {
             retireUnglidedStroke(state)
@@ -40436,6 +39975,8 @@ open class WMKeyboardService : InputMethodService() {
         if (!isUsableTool(tool, settings)) return
         toolUsage.record(tool.key)
         when (tool) {
+            // Voice typing and Read back are gone with the voice removal.
+            ToolbarTool.VOICE, ToolbarTool.READ_BACK -> Unit
             ToolbarTool.EMOJI -> onPanelChange(emojiOpenerTarget())
             ToolbarTool.CLIPBOARD -> {
                 if (isClipboardAccessible()) onPanelChange(PanelMode.CLIPBOARD)
@@ -40452,7 +39993,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.TYPE_CLIPBOARD -> onTextEdit(TextEditAction.TYPE_CLIPBOARD)
             ToolbarTool.PRIVACY_SHADE -> onPrivacyShadeToggle()
             ToolbarTool.QUICK_NOTE -> onQuickNote()
-            ToolbarTool.READ_BACK -> toggleReadBack()
 
             ToolbarTool.SNIPPETS -> onPanelChange(PanelMode.SNIPPETS)
             ToolbarTool.TEXT_EDIT -> onPanelChange(PanelMode.TEXT_EDIT)
@@ -40528,11 +40068,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.QR_SCAN -> onPanelChange(PanelMode.QR_SCAN)
             // Not a panel: the scanner is a full-screen Google activity.
             ToolbarTool.DOC_SCAN -> onDocScanStart()
-            ToolbarTool.VOICE -> when {
-                // A keyboard-owned field has the keys: the tool dictates into it (#353).
-                _uiState.value.captureTarget()?.takesDictation == true -> onCaptureVoice(CaptureVoiceAction.TOGGLE)
-                !endVoiceFromTool() -> onPanelChange(PanelMode.VOICE)
-            }
             ToolbarTool.GRAMMAR -> onPanelChange(PanelMode.GRAMMAR)
             ToolbarTool.WIKIPEDIA -> onPanelChange(PanelMode.WIKIPEDIA)
             ToolbarTool.SYMBOLS -> onPanelChange(PanelMode.SYMBOLS)
@@ -40559,7 +40094,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.PASSWORD_MANAGER -> onPasswordManagerTool()
             ToolbarTool.LOCATION -> onPanelChange(PanelMode.LOCATION)
             ToolbarTool.CLOCK -> onPanelChange(PanelMode.CLOCK)
-            ToolbarTool.MUSIC_ID -> onPanelChange(PanelMode.MUSIC_ID)
             ToolbarTool.HOME_ASSISTANT -> onPanelChange(PanelMode.HOME_ASSISTANT)
             ToolbarTool.GALLERY -> openGalleryTool()
             ToolbarTool.SEND_FILES -> openSendTool()
@@ -40655,8 +40189,6 @@ open class WMKeyboardService : InputMethodService() {
         ) {
             return
         }
-        if (rerouteVoiceTool(panel)) return
-        dismissVoiceSurfacesFor(panel)
         if (panel == PanelMode.TOOLBOX) publishToolUsage()
         // Panels have their own key semantics — the panel would eat the
         // modified key — so a pending latch does not survive opening one.
@@ -40698,8 +40230,6 @@ open class WMKeyboardService : InputMethodService() {
             // A timer started or an alarm set there shows on the toolbar (#1453).
             refreshStatusIcons()
         }
-        // Leaving the Music ID panel: the microphone goes with it.
-        if (_uiState.value.panel == PanelMode.MUSIC_ID) musicTool.onPanelClose()
         // Leaving the share sheet, by any way out: the share it was open for goes with it (#970).
         if (_uiState.value.panel == PanelMode.SHARE && shareToolDelegate.isInitialized()) shareTool.onPanelClose()
         // Leaving the To-do panel: the same (#920). Every change is saved as it is made.
@@ -40969,7 +40499,6 @@ open class WMKeyboardService : InputMethodService() {
             }
             PanelMode.LOCATION -> locationTool.onPanelOpen()
             PanelMode.CLOCK -> clockTool.onPanelOpen()
-            PanelMode.MUSIC_ID -> musicTool.onPanelOpen()
             PanelMode.TODO -> todoTool.onPanelOpen()
             PanelMode.WM_PASS -> wmPassTool.onPanelOpen()
             PanelMode.WM_CHROMA -> chromaTool.onPanelOpen()
@@ -41159,12 +40688,6 @@ open class WMKeyboardService : InputMethodService() {
             _uiState.update {
                 it.copy(handwriting = it.handwriting.copy(strokes = emptyList(), recognizing = false))
             }
-        }
-        if (_uiState.value.panel == PanelMode.VOICE) {
-            // Opening the tool is the intent to speak: listen right away.
-            startVoice()
-        } else {
-            cancelVoice()
         }
         syncMediaTracking()
         syncKdeConnect()
@@ -41707,3685 +41230,6 @@ open class WMKeyboardService : InputMethodService() {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
-    }
-
-    // ---- voice input ----
-
-    /**
-     * The languages dictation listens for (#416), the one it starts in first:
-     * the input language, like handwriting, unless the user picked their own
-     * on the Voice typing screen or off the panel's language chip.
-     *
-     * A romanized language is listened for as the language itself (#948):
-     * Hinglish is heard as Hindi, by every engine and with Hindi's engine
-     * settings, and [voiceRomanizedIds] writes what comes back in Latin
-     * letters.
-     */
-    private fun voiceLanguageIds(): List<String> = RomanizedSpeech.heard(voicePickedIds())
-
-    /** The languages dictation is in as picked, Hinglish still Hinglish; see [voiceLanguageIds]. */
-    private fun voicePickedIds(): List<String> =
-        _uiState.value.settings.whisper.dictationLanguages(_uiState.value.language.id)
-
-    /** The picked languages whose script dictation writes in Latin letters (#948). */
-    private fun voiceRomanizedIds(): List<String> = RomanizedSpeech.targets(voicePickedIds())
-
-    /** Writes the native script of a romanized dictation in Latin letters (#948). */
-    private val romanizedDictation by lazy { RomanizedDictation { assets.open(it) } }
-
-    /**
-     * IndicXlit's Indic-to-Latin model, which spells a romanized dictation's
-     * words the maps do not know ([respellVoiceThen]). Opened by the first
-     * dictation that can use it, kept until the service goes.
-     */
-    private val latinXlitDelegate = lazy { IndicXlit(applicationContext, IndicXlitModels.LATIN) }
-    private val latinXlit by latinXlitDelegate
-
-    /**
-     * [text] as heard, with the script of each romanized language picked
-     * written in Latin letters. A partial goes through it as well as the
-     * finished phrase, so the words do not change script as they land.
-     * Idempotent: the Latin it writes is left alone a second time.
-     *
-     * Swear words are masked here too when "Mask swear words" is on, before
-     * the script changes, since the lists are spelled in each language's own
-     * script; being every engine's last step, a partial never shows a word
-     * the phrase will not keep.
-     */
-    private fun romanizedVoiceText(text: String): String {
-        val heard = if (_uiState.value.settings.voiceBar.maskSwearing) {
-            VoiceSwearing.mask(applicationContext, text, voiceLanguageIds())
-        } else {
-            text
-        }
-        val ids = voiceRomanizedIds()
-        return if (ids.isEmpty()) heard else romanizedDictation.romanize(heard, ids)
-    }
-
-    /** The language a dictation starts in; see [voiceLanguageIds]. */
-    private fun voiceLanguageId(): String = voiceLanguageIds().first()
-
-    /**
-     * The engine, and the model when one is pinned, that dictation in
-     * [voiceLanguageId] uses: that language's own pick from settings or the
-     * panel's engine chip, else the engine picked for every language.
-     */
-    private fun voiceChoice(): VoiceChoiceRef = _uiState.value.settings.whisper.voiceFor(voiceLanguageId())
-
-    /** [voiceChoice]'s engine, as a `voice_engine` value. */
-    private fun voiceEngine(): String = voiceChoice().engine
-
-    /**
-     * Brings the voice state's engine, and the engine chip's list when that
-     * chip is on, in line with the language about to be dictated. The list
-     * walks the model folders, so it is only built for the chip.
-     */
-    private fun refreshVoiceEngineChoices() {
-        val s = _uiState.value.settings
-        val languageId = voiceLanguageId()
-        val engine = voiceEngine()
-        val choices = if (s.voiceBar.enginePicker) {
-            VoiceChoices.choices(
-                filesDir, languageId,
-                whisperEnabled = isWhisperEnabled(),
-                serverConfigured = s.whisper.serverFor(languageId).url.isNotBlank(),
-                geminiConfigured = s.geminiVoice() != null,
-            ).filter { it.engine !in s.voiceBar.hiddenEngines } // the engines left out on purpose (#1477)
-        } else {
-            emptyList()
-        }
-        val own = s.whisper.voiceByLang[languageId].orEmpty()
-        // The server's own name on the chip and pills, in place of "Server" (#1477).
-        val serverName = if (s.voiceBar.enginePicker) s.voiceServerName(languageId) else ""
-        _uiState.update {
-            it.copy(
-                voice = it.voice.copy(
-                    engine = engine, engineLanguage = languageId, engineChoices = choices, engineChoice = own,
-                    engineServerName = serverName,
-                ),
-            )
-        }
-    }
-
-    /** BCP-47 tag of [voiceLanguageId], as the recognizer takes it. */
-    private fun voiceLanguageTag(): String = voiceTagOf(voiceLanguageId())
-
-    private fun voiceTagOf(languageId: String): String {
-        val keyboard = _uiState.value.language
-        return if (languageId == keyboard.id) keyboard.localeTag else LanguageRegistry.byId(languageId).localeTag
-    }
-
-    /**
-     * The languages [startVoice] last opened the microphone for. A layout
-     * switch that leaves them as they are, because dictation has its own
-     * languages or the new layout types the same one, leaves the session be.
-     */
-    private var voiceSessionLanguages: List<String> = emptyList()
-
-    /**
-     * A pick off the voice panel's language chip (#416): [ids] become the
-     * languages dictation listens for, empty to follow the keyboard again.
-     * The state moves ahead of the DataStore write, as in [onVoiceModePick],
-     * so a session restarted for it is already in the new language. Only a
-     * microphone that is listening restarts: a phrase being transcribed or
-     * tidied was said in the old language and finishes in it.
-     */
-    private fun onVoiceLanguagePick(ids: List<String>) {
-        vibrate()
-        _uiState.update {
-            it.copy(settings = it.settings.copy(whisper = it.settings.whisper.copy(languages = ids)))
-        }
-        serviceScope.launch { settingsRepository.setVoiceLanguages(ids) }
-        if (_uiState.value.voice.status == VoiceStatus.LISTENING) {
-            voiceSilentRetries = 0
-            startVoice()
-        } else if (!voiceActive()) {
-            // The offline-model chip speaks for the language on the panel.
-            _uiState.update {
-                it.copy(voice = it.voice.copy(languageTag = voiceLanguageTag(), modelState = VoiceModelState.UNKNOWN))
-            }
-        }
-    }
-
-    /** Mic button on the voice panel/strip: start, or finish the session. */
-    fun onVoiceToggle() {
-        vibrate()
-        when (_uiState.value.voice.status) {
-            VoiceStatus.LISTENING -> finishVoiceUtterance()
-            // The result is coming, so there is nothing to stop — but the
-            // recognizer now reaches FINISHING by itself at every pause (#315),
-            // and continuous dictation would start the next phrase after it.
-            // A press here means "that was the last one".
-            VoiceStatus.FINISHING -> {
-                voiceStopRequested = true
-                dropCarriedMic()
-            }
-            // A phrase with the AI being tidied (#499) is the same case as
-            // FINISHING: it has been heard, so the press can only mean that
-            // no phrase follows it. A clip being transcribed keeps its old
-            // meaning of nothing to do: the microphone carried on under it
-            // (#957) is the next phrase's, and a press then finishes that.
-            VoiceStatus.TRANSCRIBING -> if (_uiState.value.voice.tidying) {
-                voiceStopRequested = true
-                dropCarriedMic()
-            }
-            else -> {
-                if (voiceMeteredAsked) grantMetered(MeteredFeature.CLOUD_VOICE)
-                voiceSilentRetries = 0
-                startVoice()
-            }
-        }
-    }
-
-    /** The user is done talking: what was heard so far becomes the result. */
-    private fun finishVoiceUtterance() {
-        voiceStopRequested = true
-        if (whisperRecorder != null) {
-            // Whisper: stop recording and transcribe this clip.
-            finishWhisper(userStopped = true)
-        } else {
-            _uiState.update { it.copy(voice = it.voice.copy(status = VoiceStatus.FINISHING)) }
-            voiceEngine.finish()
-        }
-    }
-
-    /**
-     * The voice tool pressed while a dictation runs on the strip or the panel:
-     * there it is the stop button (#283). The phrase is finished the way the
-     * surface's own microphone finishes it, and the surface closes once the
-     * words have landed ([settleVoiceToolEnding]), so the one button that
-     * starts a dictation also ends it.
-     *
-     * The press used to close the surface through [cancelVoice]. A clip engine
-     * has nothing in the field until its clip is transcribed, so for Whisper
-     * and the server that threw away everything just said. Abandoning a
-     * session is still there to be had: the strip's close button and the
-     * panel's keyboard key. False when no dictation is running, and the press
-     * opens or closes the tool as it always did.
-     */
-    private fun endVoiceFromTool(): Boolean {
-        val state = _uiState.value
-        if (!state.voice.strip && state.panel != PanelMode.VOICE) return false
-        if (!voiceActive()) return false
-        vibrate()
-        voiceToolEnding = true
-        // Also for a clip already finishing on its own (the 30 s cap): the
-        // press asked for the end of the session, not for the next clip.
-        voiceStopRequested = true
-        dropCarriedMic()
-        if (state.voice.status == VoiceStatus.LISTENING) finishVoiceUtterance()
-        return true
-    }
-
-    /**
-     * A session has come to rest. If the voice tool is what ended it
-     * ([endVoiceFromTool]) and the words are in the field, the surface goes
-     * too. Anything else it came to rest on, an error or a blocked microphone,
-     * is something the surface has to stay up to say.
-     */
-    private fun settleVoiceToolEnding() {
-        if (!voiceToolEnding) return
-        voiceToolEnding = false
-        val state = _uiState.value
-        if (state.voice.status != VoiceStatus.IDLE) return
-        if (state.voice.strip) {
-            _uiState.update { it.copy(voice = it.voice.copy(strip = false, canUndo = false)) }
-        } else if (state.panel == PanelMode.VOICE) {
-            // The finger left the tool a while ago: no second buzz.
-            onPanelChange(PanelMode.VOICE, haptic = false)
-        }
-    }
-
-    /**
-     * A voice typing mode picked off the Voice tool's hold menu (#173): it
-     * becomes the mode, and dictation starts in it at once.
-     *
-     * The state is updated ahead of the DataStore write, the way
-     * [toggleVoiceBar] does for the bar: every reader of the mode
-     * ([interactiveVoice], [plainVoice], the strip's chip-or-bar choice) goes
-     * through `_uiState.value.settings`, and the first result of the session
-     * about to start must not be judged under the mode the user just left.
-     * The collector then lands the same value a frame or two later.
-     *
-     * A session already up restarts under the new mode — [startVoice] cancels
-     * first — and otherwise the tool opens the way a tap opens it, so the
-     * strip and bar reroutes still apply.
-     */
-    fun onVoiceModePick(mode: String) {
-        if (mode !in VoiceTypingModes) return
-        vibrate()
-        _uiState.update {
-            it.copy(settings = it.settings.copy(voiceBar = it.settings.voiceBar.copy(typingMode = mode)))
-        }
-        serviceScope.launch { settingsRepository.setVoiceTypingMode(mode) }
-        if (voiceSessionAlive()) {
-            voiceSilentRetries = 0
-            startVoice()
-        } else {
-            runTool(ToolbarTool.VOICE)
-        }
-    }
-
-    /** IMEs cannot show permission dialogs; bounce through the trampoline. */
-    fun onVoicePermissionRequest() {
-        startActivity(
-            Intent(this, MicPermissionActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        )
-    }
-
-    /**
-     * Starts one dictation session. In block voice typing, partial results
-     * stream into the editor as composing text; interactive voice typing shows
-     * them on the surface only and puts nothing in the field until the phrase
-     * is finished. Either way the final result commits and is learned like a
-     * typed word. Dictated text arrives in final script, so the Avro
-     * transliteration pipeline is bypassed entirely.
-     */
-    /** Whether a dictation surface is still up to receive the next utterance. */
-    private fun voiceSessionAlive(): Boolean =
-        _uiState.value.panel == PanelMode.VOICE || _uiState.value.voice.strip ||
-            voiceBarShowing()
-
-    /** The ringtone [playVoiceStartSound] last started, stopped before the next. */
-    private var voiceStartRingtone: android.media.Ringtone? = null
-
-    /** Plays [uri], the picked start sound (#1260); nothing for an empty one or a sound that will not load. */
-    private fun playVoiceStartSound(uri: String) {
-        if (uri.isEmpty()) return
-        runCatching {
-            voiceStartRingtone?.stop()
-            voiceStartRingtone = android.media.RingtoneManager.getRingtone(this, android.net.Uri.parse(uri))?.apply {
-                audioAttributes = android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                play()
-            }
-        }
-    }
-
-    private fun startVoice() {
-        // A microphone held open across the last clip's transcription (#957)
-        // is the new capture's to take over. However else this start ends,
-        // by a refusal or by a capture that wants another microphone, it shuts.
-        adoptingMic = true
-        try {
-            openVoiceSession()
-        } finally {
-            adoptingMic = false
-            dropCarriedMic()
-        }
-    }
-
-    /**
-     * What to say when an offline engine's runtime [gate] is not here. On
-     * F-Droid before the opt-in, on the offline build, or with a licence
-     * still to accept, nothing is on its way and "downloading" would send the
-     * user waiting for nothing. [before] is the gate's state from before this
-     * try asked for the part again: a fetch that failed (Play refusing the
-     * install with error -15, say) says so and why ([ModuleFailure]), where
-     * the retry used to turn it back into "downloading" before anything read
-     * it, on every try (Telegram 12443).
-     */
-    private fun voiceModuleMissing(gate: ModuleGate, before: ModuleState? = gate.state.value): String {
-        val missing = before as? ModuleState.Missing ?: gate.state.value as? ModuleState.Missing
-        when (missing?.consent) {
-            null -> Unit
-            NativeConsent.DOWNLOADS -> return getString(VoiceR.string.core_voice_library_consent)
-            NativeConsent.IMPORT -> return getString(VoiceR.string.core_voice_library_import)
-            else -> return getString(VoiceR.string.core_voice_library_licence)
-        }
-        if (missing?.failed == true) {
-            return moduleText(ModuleFailure.message(missing, VoiceR.string.core_voice_library_failed_online))
-        }
-        return getString(VoiceR.string.core_voice_whisper_module_downloading)
-    }
-
-    /** Waits for the part a "downloading" voice error is about; see [voiceModuleNotHere]. */
-    private var voiceModuleWatch: Job? = null
-
-    /**
-     * Asks for [gate]'s part with [request] (unless data saving holds
-     * downloads back) and returns what the voice error says. When that is
-     * "downloading", a fetch that fails a moment later, as Play's refusals
-     * do, replaces it with the reason while it is still on show, so even the
-     * first try says why rather than leaving the user waiting.
-     */
-    private fun voiceModuleNotHere(gate: ModuleGate, request: () -> Unit = gate::requestInstall): String {
-        val before = gate.state.value
-        if (dataSaverStatus.allows(MeteredFeature.DOWNLOADS)) request()
-        val text = voiceModuleMissing(gate, before)
-        voiceModuleWatch?.cancel()
-        if (text != getString(VoiceR.string.core_voice_whisper_module_downloading)) return text
-        voiceModuleWatch = serviceScope.launch {
-            val settled = withTimeoutOrNull(VOICE_MODULE_WATCH_MS) {
-                gate.state.first { it == ModuleState.Installed || (it is ModuleState.Missing && it.failed) }
-            } as? ModuleState.Missing ?: return@launch
-            val shown = _uiState.value.voice
-            if (shown.status != VoiceStatus.ERROR || shown.errorMessage != text) return@launch
-            _uiState.update { it.copy(voice = it.voice.copy(errorMessage = voiceModuleMissing(gate, settled))) }
-        }
-        return text
-    }
-
-    private fun openVoiceSession() {
-        // The next phrase of the same dictation keeps the Send it is owed
-        // ([voiceSendArmed]); a start after an error owes none.
-        val armed = voiceSendArmed && _uiState.value.voice.status != VoiceStatus.ERROR
-        cancelVoice()
-        voiceSendArmed = armed
-        // The last gate for every way in (#578): with voice typing switched
-        // off the microphone never opens, whatever surface asked.
-        if (!_uiState.value.settings.voiceBar.enabled) return
-        voiceStopRequested = false
-        voiceSessionForField = fieldVoice()
-        val languageIds = voiceLanguageIds()
-        voiceSessionLanguages = languageIds
-        refreshVoiceEngineChoices()
-        // The spelling maps a romanized dictation writes with, read while the
-        // first phrase is still being said.
-        voiceRomanizedIds().takeIf { it.isNotEmpty() }?.let { ids ->
-            serviceScope.launch(Dispatchers.Default) { romanizedDictation.prepare(ids) }
-            // And the model that spells what they do not know, when it is here.
-            if (latinXlitApplies(ids)) latinXlit.prepare()
-        }
-        val tag = voiceTagOf(languageIds.first())
-        fun fail(status: VoiceStatus, message: String? = null) {
-            voiceSendArmed = false
-            _uiState.update {
-                it.copy(
-                    voice = it.voice.copy(
-                        status = status, languageTag = tag, errorMessage = message,
-                        partial = "", level = 0f,
-                    ),
-                )
-            }
-        }
-        if (_uiState.value.secureField && !fieldVoice()) {
-            // The panel shows its own notice; never open the mic here. A
-            // keyboard-owned field is not the password field, so dictating
-            // into one is not refused (#353).
-            fail(VoiceStatus.IDLE)
-            return
-        }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            fail(VoiceStatus.NEED_PERMISSION)
-            return
-        }
-        // Gemini is a clip engine like the server, with a key for an address.
-        val gemini = voiceEngine() == VoiceChoices.GEMINI
-        if (gemini && _uiState.value.settings.geminiVoice() == null) {
-            fail(VoiceStatus.ERROR, getString(R.string.ime_voice_gemini_needs_key))
-            return
-        }
-        var server = serverVoiceSelected() || gemini
-        if (server && !gemini && _uiState.value.settings.whisper.serverFor(languageIds.first()).url.isBlank()) {
-            // The server engine is chosen but has no address: say so, with the
-            // same way out the missing Whisper model gets.
-            _uiState.update {
-                it.copy(
-                    voice = it.voice.copy(
-                        status = VoiceStatus.IDLE, languageTag = tag, remote = true,
-                        serverNeedsSetup = true, whisper = false, whisperNeedsModel = false,
-                        partial = "", level = 0f, errorMessage = null,
-                    ),
-                )
-            }
-            return
-        }
-        // No connection, and the user asked for the device to stand in (#452):
-        // a downloaded Whisper model for this language, else the system
-        // recognizer, instead of a clip nobody can send.
-        val offlineVoice = server && offlineFallbackNow()
-        if (offlineVoice) server = false
-        if (offlineVoice) noteOfflineFallback(OFFLINE_FALLBACK_VOICE, true)
-        voiceMeteredAsked = false
-        if (server) {
-            val decision = dataSaverStatus.decide(MeteredFeature.CLOUD_VOICE)
-            if (decision != MeteredDecision.ALLOWED) {
-                voiceMeteredAsked = decision == MeteredDecision.ASK
-                fail(
-                    VoiceStatus.ERROR,
-                    getString(
-                        if (voiceMeteredAsked) {
-                            R.string.ime_voice_server_metered_ask
-                        } else {
-                            R.string.ime_voice_server_metered_blocked
-                        },
-                    ),
-                )
-                return
-            }
-        }
-        val onDevice = if (offlineVoice) fallbackOnDeviceVoice() else onDeviceVoice()
-        val engine = voiceEngine()
-        val whisperSelected = isWhisperEnabled() && engine == "whisper"
-        // Whistle only answers for its seven languages (#548). Any other is
-        // the system recognizer's, with no prompt: there is no model that
-        // would help.
-        val whistleSelected = engine == "whistle" && whistleCoversVoice()
-        // The ExecuTorch engines (Asr4All and Moonshine English, Parakeet 25
-        // European languages) leave any other language the same way.
-        val etSelected = EtEngine.byId(engine)?.let(::etCoversVoice) == true
-        if ((whisperSelected || whistleSelected || etSelected) && onDevice == null) {
-            // An offline engine is chosen but its model is not downloaded —
-            // prompt for one instead of opening the mic to no purpose.
-            _uiState.update {
-                it.copy(
-                    voice = it.voice.copy(
-                        status = VoiceStatus.IDLE, languageTag = tag, whisper = true,
-                        whisperNeedsModel = true, remote = false, serverNeedsSetup = false,
-                        partial = "", level = 0f, errorMessage = null,
-                    ),
-                )
-            }
-            return
-        }
-        // Another app's recognition service, when the user picked one (#993).
-        voiceEngine.service = _uiState.value.settings.whisper.systemService
-            .takeIf { it.isNotBlank() }
-            ?.let(android.content.ComponentName::unflattenFromString)
-        if (!server && onDevice == null && !voiceEngine.isAvailable()) {
-            fail(VoiceStatus.UNAVAILABLE)
-            return
-        }
-        if (onDevice is OnDeviceVoice.Whisper && !onDevice.model.ggml && !WhisperEngine.ready) {
-            // Play only: the interpreter is an on-demand part that is not here
-            // yet. Said now rather than after the phrase, which would be
-            // recorded for nothing. Data saver holding downloads leaves the
-            // fetch to the settings screen, which asks properly.
-            fail(VoiceStatus.ERROR, voiceModuleNotHere(FeatureModules.litert, WhisperEngine::requestModule))
-            return
-        }
-        val sherpa = (onDevice as? OnDeviceVoice.Et)?.model?.engine?.onnx == true
-        val needsSpeechLibs = onDevice is OnDeviceVoice.Whisper && onDevice.model.ggml
-        // Whistle's library has a gate of its own on F-Droid's build, and is
-        // part of :feature:speech everywhere else ([WhistleEngine.gate]).
-        if (onDevice == OnDeviceVoice.Whistle && !WhistleEngine.gate.installed) {
-            fail(VoiceStatus.ERROR, voiceModuleNotHere(WhistleEngine.gate))
-            return
-        }
-        if (needsSpeechLibs && !WhisperCpp.moduleReady) {
-            // The same way where the libraries are fetched rather than
-            // carried: whisper.cpp's and Whistle's are the :feature:speech part.
-            fail(VoiceStatus.ERROR, voiceModuleNotHere(FeatureModules.speech, WhisperCpp::requestModule))
-            return
-        }
-        if (sherpa && !SherpaNative.moduleReady) {
-            // Sherpa's and Omnilingual's runtime is its own part, ONNX Runtime
-            // and the bridge (:feature:onnx on Play, the onnx gate elsewhere).
-            fail(VoiceStatus.ERROR, voiceModuleNotHere(FeatureModules.onnx, SherpaNative::requestModule))
-            return
-        }
-        val vosk = (onDevice as? OnDeviceVoice.Et)?.model?.engine == EtEngine.VOSK
-        if (vosk && !VoskNative.moduleReady) {
-            // Vosk's library and its bridge are their own part (#1165):
-            // :feature:vosk on Play, the vosk gate elsewhere.
-            fail(VoiceStatus.ERROR, voiceModuleNotHere(FeatureModules.vosk, VoskNative::requestModule))
-            return
-        }
-        if (onDevice is OnDeviceVoice.Et && !sherpa && !vosk && !FeatureModules.executorch.installed) {
-            // ExecuTorch is its own part (:feature:executorch), shared with
-            // the FUTO Swipe glide engine.
-            fail(VoiceStatus.ERROR, voiceModuleNotHere(FeatureModules.executorch))
-            return
-        }
-        if (!voiceSessionForField) {
-            val ic = currentInputConnection ?: return
-            // Flush the half-typed word so dictation appends after it.
-            commitComposing(ic, autocorrect = false)
-            refreshVoiceContext()
-        }
-        val generation = ++voiceGeneration
-        voiceListenStartedAt = SystemClock.uptimeMillis()
-        // Offline-model chip: check once per language, not per utterance
-        // (continuous mode restarts sessions constantly).
-        val modelKnown = _uiState.value.voice.modelState != VoiceModelState.UNKNOWN &&
-            _uiState.value.voice.languageTag == tag
-        _uiState.update {
-            it.copy(
-                voice = it.voice.copy(
-                    status = VoiceStatus.LISTENING, languageTag = tag,
-                    partial = "", level = 0f, errorMessage = null, secondsLeft = 0, clipHeard = false,
-                    whisper = onDevice != null,
-                    remote = server,
-                    translate = _uiState.value.settings.whisper.translate && onDevice is OnDeviceVoice.Whisper,
-                    whisperNeedsModel = false,
-                    serverNeedsSetup = false,
-                ),
-            )
-        }
-        // The microphone picked on the panel or in settings (#581), when it is
-        // plugged in. Taken before either engine opens the microphone, so the
-        // first words already come through the headset.
-        val mic = voiceMicKind()
-        voiceMicRoute.hold(mic)
-        if (onDevice != null || server) {
-            startWhisperCapture(onDevice, generation, mic)
-            return
-        }
-        noteVoiceMic(VoiceMics.deviceFor(this, mic) ?: VoiceMics.autoDevice(this))
-        if (!modelKnown) refreshVoiceModelState(tag)
-        voiceEngine.start(
-            tag,
-            // The phone's own recognizer first unless the user turned that
-            // off; VoiceInputEngine also leaves it for one it hears stall.
-            allowOnDevice = _uiState.value.settings.whisper.systemOnDevice,
-            // Plain voice typing wants the words and nothing else, so the
-            // recognizer is asked for no punctuation and no capital letters.
-            formatting = !plainVoice(),
-            bias = recognizerBias(),
-            alsoListenFor = languageIds.drop(1).map(::voiceTagOf),
-            // Off, Google's recognizer is asked to stop putting "f***" in.
-            maskOffensive = _uiState.value.settings.voiceBar.maskSwearing,
-            segmented = voiceSegmented(),
-            listener = object : VoiceInputEngine.Listener {
-                override fun onListening() {
-                    if (generation != voiceGeneration) return
-                    // The recognizer records in its own process, so there is no
-                    // session id to narrow to. Starting only now, with its
-                    // capture open, keeps a stale capture from being blamed.
-                    micBlockWatcher.start(audioSessionId = null) { onMicBlocked(generation) }
-                }
-
-                override fun onLevel(level: Float) {
-                    if (generation != voiceGeneration) return
-                    // Quantized so the pulse ring doesn't force a state
-                    // update (and recomposition) per rms callback.
-                    val quantized = (level * 8).toInt() / 8f
-                    _uiState.update {
-                        if (it.voice.level == quantized) it
-                        else it.copy(voice = it.voice.copy(level = quantized))
-                    }
-                }
-
-                override fun onEndOfSpeech() {
-                    if (generation != voiceGeneration) return
-                    // The recognizer has stopped hearing and is only working
-                    // out the words now. Left on "listening", the mic kept
-                    // looking open while the user talked into nothing (#315).
-                    _uiState.update {
-                        if (it.voice.status != VoiceStatus.LISTENING) {
-                            it
-                        } else {
-                            it.copy(voice = it.voice.copy(status = VoiceStatus.FINISHING, level = 0f))
-                        }
-                    }
-                }
-
-                override fun onPartial(text: String) {
-                    if (generation != voiceGeneration) return
-                    val shown = romanizedVoiceText(withoutVoiceSymbols(text))
-                    // Interactive voice typing never writes a partial into the
-                    // field. A partial is cumulative — the next one rewrites
-                    // the whole composing region — so keeping one there is
-                    // exactly what stops the keys being used at the same time.
-                    // The phrase lands whole at the next pause; until then it
-                    // is only in the status line.
-                    // Nor does a dictation into one of the keyboard's own
-                    // fields (#353): its words were never going to the app.
-                    if (!interactiveVoice() && !voiceSessionForField) {
-                        currentInputConnection
-                            ?.setComposingText(spacedVoiceText(casedVoiceText(shown, raise = !plainVoice())), 1)
-                    }
-                    _uiState.update { it.copy(voice = it.voice.copy(partial = shown)) }
-                }
-
-                override fun onFinal(text: String) {
-                    if (generation != voiceGeneration) return
-                    voiceGeneration++
-                    micBlockWatcher.stop()
-                    val landed = commitVoiceUtterance(text, tag)
-                    if (landed != null) voiceSendArmed = true
-                    voiceSilentRetries = 0
-                    tidyVoiceThen(landed) { afterVoiceFinal() }
-                }
-
-                override fun onSegment(text: String) {
-                    if (generation != voiceGeneration) return
-                    // One phrase of a segmented session (#1507): into the
-                    // field the way a final result goes, with the microphone
-                    // left open for the next. [voiceSegmented] keeps the
-                    // rewrites that hold the next phrase back out of these.
-                    if (commitVoiceUtterance(text, tag) != null) voiceSendArmed = true
-                    voiceSilentRetries = 0
-                    // The next phrase's listening time, for the statistics.
-                    voiceListenStartedAt = SystemClock.uptimeMillis()
-                    // A segment means the session is still listening, even if
-                    // the recognizer said the speech had ended before it.
-                    _uiState.update {
-                        val status = if (it.voice.status == VoiceStatus.FINISHING) VoiceStatus.LISTENING else it.voice.status
-                        it.copy(voice = it.voice.copy(status = status, partial = "", canUndo = true))
-                    }
-                }
-
-                override fun onSegmentsEnd() {
-                    if (generation != voiceGeneration) return
-                    voiceGeneration++
-                    micBlockWatcher.stop()
-                    // Every phrase is in the field already.
-                    afterVoiceFinal()
-                }
-
-                /** The phrase is in the field, tidied or not: chain or come to rest. */
-                private fun afterVoiceFinal() {
-                    if (voiceChains() && !voiceStopRequested && voiceSessionAlive()) {
-                        // Continuous dictation: chain straight into the next
-                        // utterance until the user stops or leaves. Deferred
-                        // to the next looper tick — starting a new recognizer
-                        // synchronously from inside the old one's onResults
-                        // callback races its teardown and spuriously fires
-                        // onError (ERROR_CLIENT) on some OEM builds even
-                        // though this utterance already succeeded.
-                        _uiState.update { it.copy(voice = it.voice.copy(partial = "", level = 0f, canUndo = true)) }
-                        serviceScope.launch(Dispatchers.Main) { startVoice() }
-                    } else {
-                        _uiState.update {
-                            it.copy(
-                                voice = it.voice.copy(
-                                    status = VoiceStatus.IDLE, partial = "", level = 0f, canUndo = !voiceSessionForField,
-                                ),
-                            )
-                        }
-                        sendAfterVoice()
-                        settleVoiceToolEnding()
-                    }
-                }
-
-                override fun onError(kind: VoiceInputEngine.ErrorKind) {
-                    if (generation != voiceGeneration) return
-                    voiceGeneration++
-                    micBlockWatcher.stop()
-                    // A network drop mid-utterance keeps whatever was heard.
-                    // Interactive voice typing owns no composing region, and
-                    // the one in the field may be a word the user is typing
-                    // right now — leave it alone.
-                    if (!interactiveVoice() && !voiceSessionForField) currentInputConnection?.finishComposingText()
-                    // Silence in continuous mode restarts quietly — but not
-                    // forever, so an abandoned open mic winds down.
-                    if (kind == VoiceInputEngine.ErrorKind.NO_SPEECH &&
-                        voiceChains() &&
-                        !voiceStopRequested && voiceSessionAlive() &&
-                        voiceSilentRetries < voiceSilentRetryLimit()
-                    ) {
-                        voiceSilentRetries++
-                        serviceScope.launch(Dispatchers.Main) { startVoice() }
-                        return
-                    }
-                    val (status, message) = when (kind) {
-                        VoiceInputEngine.ErrorKind.NO_SPEECH -> VoiceStatus.IDLE to null
-                        VoiceInputEngine.ErrorKind.PERMISSION -> recognizerRefused()
-                        VoiceInputEngine.ErrorKind.NETWORK ->
-                            VoiceStatus.ERROR to getString(CommonR.string.common_error_network)
-                        VoiceInputEngine.ErrorKind.BUSY ->
-                            VoiceStatus.ERROR to getString(R.string.ime_service_voice_error_busy)
-                        VoiceInputEngine.ErrorKind.LANGUAGE ->
-                            VoiceStatus.ERROR to getString(R.string.ime_service_voice_error_language)
-                        VoiceInputEngine.ErrorKind.OTHER -> VoiceStatus.ERROR to recognizerFailed()
-                    }
-                    // A recognizer that never got going: offer what is left.
-                    val lastResort = if (status == VoiceStatus.ERROR &&
-                        (kind == VoiceInputEngine.ErrorKind.OTHER || kind == VoiceInputEngine.ErrorKind.LANGUAGE)
-                    ) {
-                        voiceLastResort()
-                    } else {
-                        null
-                    }
-                    _uiState.update {
-                        it.copy(
-                            voice = it.voice.copy(
-                                status = status, languageTag = tag, errorMessage = message,
-                                partial = "", level = 0f, lastResort = lastResort,
-                            ),
-                        )
-                    }
-                    // Nothing heard after the last phrase is how a continuous
-                    // dictation usually ends; an error sends nothing.
-                    if (status == VoiceStatus.IDLE) {
-                        sendAfterVoice()
-                    } else {
-                        voiceSendArmed = false
-                    }
-                    // Nothing heard after the tool's stop is still a finished
-                    // session; a real error keeps the surface up to say so.
-                    settleVoiceToolEnding()
-                }
-            },
-        )
-    }
-
-    /**
-     * The last resorts for a recognizer that would not start, best first:
-     * another keyboard's voice typing (Gboard's, on most phones), which runs
-     * the recognizer in its own process and so often works where binding it
-     * from here does not; then the phone's own voice window, the activity an
-     * app's mic button opens. WM Keyboard's own window is never offered: it
-     * would come straight back here.
-     */
-    private fun voiceLastResort(): VoiceLastResort? {
-        val imm = getSystemService(InputMethodManager::class.java)
-        if (imm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            for (info in runCatching { imm.enabledInputMethodList }.getOrDefault(emptyList())) {
-                if (info.packageName == packageName) continue
-                val subtype = runCatching { imm.getEnabledInputMethodSubtypeList(info, true) }.getOrDefault(emptyList())
-                    .firstOrNull { it.mode == "voice" } ?: continue
-                val name = runCatching { info.loadLabel(packageManager).toString() }.getOrDefault(info.packageName)
-                return VoiceLastResort(
-                    VoiceLastResort.Kind.OTHER_KEYBOARD,
-                    getString(R.string.ime_voice_last_resort_keyboard, name),
-                    info.id,
-                    subtype.hashCode(),
-                )
-            }
-        }
-        val window = runCatching {
-            packageManager.queryIntentActivities(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0)
-        }.getOrDefault(emptyList()).firstOrNull { it.activityInfo.packageName != packageName } ?: return null
-        val component = ComponentName(window.activityInfo.packageName, window.activityInfo.name)
-        return VoiceLastResort(
-            VoiceLastResort.Kind.VOICE_WINDOW,
-            getString(R.string.ime_voice_last_resort_window),
-            component.flattenToString(),
-        )
-    }
-
-    /** Runs the [voiceLastResort] the error offered. */
-    private fun runVoiceLastResort() {
-        val resort = _uiState.value.voice.lastResort ?: return
-        vibrate()
-        when (resort.kind) {
-            VoiceLastResort.Kind.OTHER_KEYBOARD -> {
-                val imm = getSystemService(InputMethodManager::class.java) ?: return
-                val info = imm.enabledInputMethodList.firstOrNull { it.id == resort.target } ?: return
-                val subtype = imm.getEnabledInputMethodSubtypeList(info, true).firstOrNull { it.hashCode() == resort.subtype }
-                // Its voice typing hands the keyboard back when it is done,
-                // as Gboard's does from its own close button.
-                runCatching { switchToSubtype(resort.target, subtype) }
-            }
-            VoiceLastResort.Kind.VOICE_WINDOW -> {
-                val window = ComponentName.unflattenFromString(resort.target) ?: return
-                runCatching {
-                    com.wasimaster.wmkeyboard.app.VoiceWindowActivity.start(this, window, _uiState.value.voice.languageTag)
-                }
-            }
-        }
-    }
-
-    /**
-     * What to show when the phone's recognizer answers that the microphone is
-     * not allowed. A session only starts with the keyboard's own permission
-     * granted, so while that still holds it is the recognizer's app that lacks
-     * it, and sending the user to grant the keyboard's again would go round in
-     * a circle.
-     */
-    private fun recognizerRefused(): Pair<VoiceStatus, String?> =
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            VoiceStatus.ERROR to getString(R.string.ime_service_voice_error_recognizer_permission)
-        } else {
-            VoiceStatus.NEED_PERMISSION to null
-        }
-
-    /**
-     * The phone's recognizer failed in a way that has no message of its own.
-     * Its error number goes into the line: on a phone the developer does not
-     * have, it is the only thing that tells one failure from the next.
-     */
-    private fun recognizerFailed(): String =
-        voiceEngine.lastErrorCode.takeIf { it != 0 }
-            ?.let { getString(R.string.ime_service_voice_error_code, it) }
-            ?: getString(R.string.ime_service_voice_error_other)
-
-    /**
-     * The offline Whisper model to run for the language currently being typed in,
-     * or null when Whisper isn't the selected engine, isn't built into this
-     * flavor, or has no model downloaded yet.
-     *
-     * Resolving per language rather than globally is what lets dictation follow
-     * the layout the way the system recognizer's locale does: switching to the
-     * German layout switches to whatever model handles German.
-     */
-    /** The transcription server is the chosen engine (#286). Every flavour has it. */
-    private fun serverVoiceSelected(): Boolean =
-        voiceEngine() == "server"
-
-    /**
-     * Whether a request that would go to a server goes to the device instead
-     * before it is even tried (#452): the user asked for that, and there is no
-     * connection to send it over.
-     */
-    private fun offlineFallbackNow(): Boolean =
-        _uiState.value.settings.dataSaver.offlineFallback && !networkWatcher.state.value.online
-
-    /** The features [noteOfflineFallback] has already told the user about. */
-    private val offlineFallbackNoted = HashSet<String>()
-
-    /**
-     * Tells the user, once, that [feature] has moved to the on-device model
-     * (#452) when [fellBack], or forgets that it had when the server answered
-     * again, so the next move is told too. Once rather than per request: a
-     * continuous dictation or a translation typed a letter at a time would
-     * otherwise put a message up for every phrase. Main thread.
-     */
-    private fun noteOfflineFallback(feature: String, fellBack: Boolean) {
-        if (!fellBack) {
-            offlineFallbackNoted -= feature
-            return
-        }
-        if (!offlineFallbackNoted.add(feature)) return
-        Toast.makeText(this, getString(R.string.ime_offline_fallback_toast), Toast.LENGTH_SHORT).show()
-    }
-
-    /**
-     * The on-device model for dictation to fall back on (#452), whichever
-     * engine is picked: Whistle when it covers what is being dictated and is
-     * downloaded, since it is the quicker of the two, else the downloaded
-     * Whisper model for the language being typed in. Null when there is
-     * neither, or no runtime to run that model with yet (a LiteRT graph on
-     * Play before its part has arrived; whisper.cpp is always in the app).
-     */
-    private fun fallbackOnDeviceVoice(): OnDeviceVoice? {
-        if (whistleCoversVoice() && WhistleModelStore.isDownloaded(filesDir)) return OnDeviceVoice.Whistle
-        for (engine in EtEngine.entries) {
-            if (etCoversVoice(engine)) {
-                EtStore.active(filesDir, engine, voiceLanguageIds())?.let { return OnDeviceVoice.Et(it) }
-            }
-        }
-        if (!isWhisperEnabled()) return null
-        val s = _uiState.value.settings
-        return WhisperStore.modelForLanguage(
-            filesDir,
-            voiceLanguageId(),
-            s.whisper.modelId,
-            s.whisper.modelByLang,
-        )?.takeIf { it.ggml || WhisperEngine.ready }?.let { OnDeviceVoice.Whisper(it) }
-    }
-
-    /**
-     * Whistle can run here and knows every language the dictation listens for
-     * (#548). It takes one language or detects among its own seven, so a
-     * dictation in several (#416) is Whistle's only when all of them are.
-     */
-    private fun whistleCoversVoice(): Boolean =
-        WhistleEngine.shipped && voiceLanguageIds().all(WhistleLanguages::supports)
-
-    /** [engine] can run here and transcribes every language the dictation listens for. */
-    private fun etCoversVoice(engine: EtEngine): Boolean =
-        engine.runtimeShipped && voiceLanguageIds().all(engine::supports)
-
-    /**
-     * Whether [engine] decodes while the user speaks rather than when the clip
-     * ends. Omnilingual counts: it decodes each phrase at the pause after it.
-     */
-    private fun liveEngine(engine: EtEngine): Boolean = engine.live
-
-    /** The one thread [engine]'s model calls run on. */
-    private fun liveDispatcher(engine: EtEngine): CoroutineDispatcher = engine.dispatcher
-
-    /**
-     * A fresh streaming utterance on [model], which ends by itself after the
-     * pause set in "Stop after a pause", heard by the phrase end detector the
-     * user picked (#976). Sherpa listens for [words] ([liveBias]). On
-     * [liveDispatcher] only.
-     */
-    private fun newLiveStream(model: EtModel, words: List<String>): VoiceStream {
-        val settings = _uiState.value.settings
-        val pauseMs = settings.voiceBar.silenceStopMs
-        val vad = VoiceVad.Setup(
-            settings.whisper.vad, settings.whisper.vadThreshold, settings.whisper.smartTurn,
-            conservative = settings.whisper.smartTurnConservative, graceMs = settings.whisper.vadGraceMs,
-        )
-        return when (model.engine) {
-            // Nemotron and SenseVoice are told the language (SherpaLanguages.tagFor).
-            EtEngine.SHERPA -> SherpaEngine.newStream(filesDir, model, pauseMs, words, vad, voiceLanguageIds())
-            EtEngine.OMNILINGUAL -> OmnilingualEngine.newStream(filesDir, model, pauseMs, voiceLanguageIds(), vad)
-            // Told the language when there is one, and the words to listen for (#1437).
-            EtEngine.QWEN3 -> Qwen3AsrEngine.newStream(filesDir, model, pauseMs, voiceLanguageIds(), words, vad)
-            // Vosk's own pauses only split its utterances; the phrase ends at the user's.
-            EtEngine.VOSK -> VoiceVad.endpointed(
-                VoskEngine.newStream(filesDir, model),
-                VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
-            )
-            // Passes over the clip as it grows (#1168); no ear of its own either.
-            EtEngine.PARAKEET -> VoiceVad.endpointed(
-                ParakeetEngine.newStream(filesDir, model),
-                VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
-            )
-            // Its model carries no Silero; the detector picks from what is here.
-            else -> VoiceVad.endpointed(
-                Asr4AllEngine.newStream(filesDir, model, settings.whisper.asr4allTier),
-                VoiceVad.phraseEnd(filesDir, vad, null, pauseMs),
-            )
-        }
-    }
-
-    /**
-     * Frees a streaming utterance nobody will finish. Only Sherpa's,
-     * Omnilingual's and Vosk's hold native memory (asr4all's is the heap's),
-     * and they are closed on their own thread, after the feeding job's last call.
-     */
-    private fun dropLiveCapture(capture: Asr4AllCapture?) {
-        val stream = capture?.stream as? AutoCloseable ?: return
-        serviceScope.launch(liveDispatcher(capture.engine)) { runCatching { stream.close() } }
-    }
-
-    /**
-     * The words a [model] that streams is told to listen for: the system
-     * recognizer's list for Sherpa, whose transducers take hotwords, and for
-     * Qwen3-ASR, whose prompt does; none for the others. Read on the main
-     * thread, where the list is kept.
-     */
-    private fun liveBias(model: EtModel): List<String> =
-        if (model.engine == EtEngine.SHERPA || model.engine == EtEngine.QWEN3) recognizerBias().words else emptyList()
-
-    /** [pcm] through a [model] that downloads file by file, in one go. On [liveDispatcher] only. */
-    private fun transcribeWithEt(model: EtModel, pcm: FloatArray, words: List<String>): String = when (model.engine) {
-        // The streaming loop run to its end.
-        EtEngine.ASR4ALL, EtEngine.SHERPA, EtEngine.OMNILINGUAL, EtEngine.QWEN3, EtEngine.VOSK -> newLiveStream(model, words).run {
-            feed(pcm)
-            finish()
-        }
-        EtEngine.PARAKEET -> ParakeetEngine.transcribe(filesDir, model, pcm)
-        EtEngine.MOONSHINE -> MoonshineEngine.transcribe(filesDir, model, pcm)
-    }
-
-    /**
-     * Whether [model]'s phrases get marks and capitals from
-     * [DictationPunctuation]: it writes none of its own, Add punctuation and
-     * capitals is on, and the typing mode is not plain, which types the words
-     * exactly as they were said. Nor in the keyboard's own boxes (#353): a
-     * search is a phrase, not a sentence.
-     */
-    private fun voicePunctuates(model: EtModel): Boolean =
-        DictationPunctuation.needed(model) && _uiState.value.settings.whisper.punctuate && !plainVoice() &&
-            !voiceSessionForField
-
-    /**
-     * [text], a finished phrase from [model] in [languages], punctuated when
-     * [voicePunctuates] says so and a model for the languages is on the
-     * phone; as it was otherwise, or when the model fails. The model runs on
-     * [SherpaNative.dispatcher].
-     *
-     * Spoken punctuation goes first, here rather than only at the commit:
-     * "comma" typed as a word would get a mark of the model's after it, and
-     * then its own. The model puts nothing after a mark already there, and
-     * the commit's own pass finds nothing left to turn into one.
-     */
-    private suspend fun punctuateDictation(model: EtModel, text: String, languages: List<String>, tag: String): String {
-        if (text.isBlank() || !voicePunctuates(model)) return text
-        // The recognizer's own symbols go before the said ones are made, as
-        // at the commit, which leaves this phrase's alone ([commitVoiceUtterance]).
-        val heard = withoutVoiceSymbols(text)
-        val spoken = if (_uiState.value.settings.voiceSpokenPunctuation) VoicePunctuation.apply(heard, tag) else heard
-        val choice = _uiState.value.settings.whisper.punctuationModel
-        return withContext(SherpaNative.dispatcher) {
-            runCatching { DictationPunctuation.punctuate(filesDir, spoken, languages, choice) }.getOrDefault(heard)
-        }
-    }
-
-    /**
-     * [text] without the symbols the recognizer wrote, when "Suppress
-     * symbols" is on ([VoiceSymbols]); as it is otherwise. Only ever on what
-     * was heard: run after spoken punctuation it would take out the symbols
-     * the user said by name.
-     */
-    private fun withoutVoiceSymbols(text: String): String =
-        if (_uiState.value.settings.voiceBar.suppressSymbols) VoiceSymbols.strip(text) else text
-
-    /**
-     * Names in a punctuated phrase spelled the way the keyboard's word lists
-     * and its memory of the user's capitals spell them ("london" becomes
-     * "London"): the punctuation model writes only sentence capitals. Only
-     * words with no capital yet are asked about. Main thread, where the
-     * suggestion engine is used.
-     */
-    private fun withListCapitals(text: String): String {
-        val engine = suggestionEngine ?: return text
-        return VOICE_CASED_WORD.replace(text) { match ->
-            val word = match.value
-            if (word.any { it.isUpperCase() } || word.none { it.isLowerCase() }) {
-                word
-            } else {
-                engine.displayOf(word).takeIf { it != word && it.equals(word, ignoreCase = true) } ?: word
-            }
-        }
-    }
-
-    /**
-     * [pcm] transcribed by [model] the way [finishWhisper] does it, for a clip
-     * recorded for the server that could not be sent (#452). Blocking; call off
-     * the main thread.
-     */
-    private fun transcribeOnDevice(voice: OnDeviceVoice, pcm: FloatArray, languages: List<String>, tag: String): String {
-        val model = when (voice) {
-            is OnDeviceVoice.Whisper -> voice.model
-            OnDeviceVoice.Whistle -> return transcribeWithWhistle(pcm, languages, recognizerBias().words)
-            is OnDeviceVoice.Et -> {
-                val words = liveBias(voice.model)
-                return runBlocking(liveDispatcher(voice.model.engine)) {
-                    punctuateDictation(voice.model, transcribeWithEt(voice.model, pcm, words), languages, tag)
-                }
-            }
-        }
-        if (model.ggml) {
-            val translate = _uiState.value.settings.whisper.translate && model.supportsTranslate
-            return transcribeWithCpp(model, pcm, languages, recognizerBias().words, translate).orEmpty()
-        }
-        // As in [finishWhisper]: a choice of several languages is left to the
-        // model to tell apart.
-        val langToken = languages.singleOrNull()?.let(model::langTokenFor)
-        val translate = _uiState.value.settings.whisper.translate && model.supportsTranslate
-        val text = WhisperEngine.transcribe(
-            WhisperStore.modelFile(filesDir, model),
-            WhisperStore.vocabFile(filesDir, model),
-            pcm,
-            translate,
-            langToken,
-        ).trim()
-        // As in [finishWhisper]: only a graph left to detect the language can
-        // answer in the wrong script.
-        return if (langToken == null && model.fixedLang == null) WhisperScript.rescueAmong(text, languages) else text
-    }
-
-    /**
-     * [pcm] transcribed by Whistle (#548). One language is named to it; a
-     * dictation in several (#416) is left for it to tell apart. [keywords] are
-     * the same words the system recognizer is told to listen for. Blocking;
-     * call off the main thread.
-     */
-    private fun transcribeWithWhistle(pcm: FloatArray, languages: List<String>, keywords: List<String>): String =
-        WhistleEngine.transcribe(
-            WhistleModelStore.modelFile(filesDir),
-            pcm,
-            language = languages.singleOrNull(),
-            keywords = keywords,
-        ).trim()
-
-    /**
-     * [pcm] transcribed by a whisper.cpp [model] (#440), or null when
-     * [cancelVoice] stopped it part way. Unlike a LiteRT graph it is told every
-     * language of the dictation by name: one is forced, several are the only
-     * ones it chooses among. [words] become its prompt, so names and terms come
-     * out spelled the user's way. A language Whisper does not know leaves it
-     * to detect among all of its own, and only then can it answer in the wrong
-     * script. Blocking; call off the main thread.
-     */
-    private fun transcribeWithCpp(
-        model: WhisperModel,
-        pcm: FloatArray,
-        languages: List<String>,
-        words: List<String>,
-        translate: Boolean,
-    ): String? {
-        val codes = WhisperCppPlan.languages(model, languages)
-        val result = WhisperCpp.transcribe(
-            WhisperStore.modelFile(filesDir, model),
-            pcm,
-            codes,
-            translate,
-            WhisperCppPlan.prompt(model, words),
-            WhisperCppPlan.beamSize(model),
-            WhisperCppPlan.wantsGpu(model, _uiState.value.settings.whisper.compute),
-            suppressSymbols = _uiState.value.settings.voiceBar.suppressSymbols,
-        ) ?: return null
-        val detected = model.multilingual && codes.isEmpty()
-        return if (detected) WhisperScript.rescueAmong(result.text, languages) else result.text
-    }
-
-    /**
-     * What the system recognizer is told to listen for (#305): the user's own
-     * list first, then their words from [voiceBiasPersonal]. Asks for another
-     * look at those for next time, if the last one is old.
-     */
-    private fun recognizerBias(): VoiceBiasRequest {
-        val whisper = _uiState.value.settings.whisper
-        refreshVoiceBias()
-        val personal = if (whisper.biasPersonalWords) voiceBiasPersonal else emptyList()
-        return VoiceBiasRequest(
-            words = VoiceBias.select(VoiceBias.parseList(whisper.biasWords), personal, VoiceBias.RECOGNIZER_LIMIT),
-            // The recognizer's own knowledge of the phone (contacts, apps) is
-            // the "on the device" half of the same wish, and never passes
-            // through the keyboard.
-            deviceContext = whisper.biasPersonalWords,
-        )
-    }
-
-    /**
-     * Gathers [voiceBiasPersonal] again off the main thread, at most every
-     * [VOICE_BIAS_TTL_MS], and only while it can be used: the setting on and
-     * an engine that takes a hint picked (the system recognizer, Whistle's
-     * keywords, a whisper.cpp model's prompt, or Sherpa's hotwords; a LiteRT
-     * graph takes none, but which kind a clip goes to is only known per
-     * language). The server
-     * engine gathers its own at the moment it sends, since it is already off
-     * the main thread then.
-     */
-    private fun refreshVoiceBias() {
-        val whisper = _uiState.value.settings.whisper
-        if (!whisper.biasPersonalWords || voiceEngine() !in VOICE_BIAS_ENGINES) return
-        val now = SystemClock.elapsedRealtime()
-        if (voiceBiasJob?.isActive == true) return
-        if (voiceBiasStamp != 0L && now - voiceBiasStamp < VOICE_BIAS_TTL_MS) return
-        voiceBiasStamp = now
-        // Background priority: nobody is waiting on it, and it walks the
-        // whole personal dictionary.
-        voiceBiasJob = serviceScope.launch(idleLane.dispatcher) {
-            voiceBiasPersonal = runCatching { personalVoiceWords(VoiceBias.RECOGNIZER_LIMIT) }
-                .getOrDefault(emptyList())
-        }
-    }
-
-    /**
-     * The user's own words for dictation to listen for (#305), most telling
-     * first, at most about [limit] of the learned ones:
-     *
-     * 1. Words added by hand: the user said outright these are words.
-     * 2. Android's personal dictionary, when the keyboard reads it at all.
-     * 3. Words the keyboard learned from typing that no loaded word list has,
-     *    most used first. Those are the names and the jargon a recognizer
-     *    spells its own way; a common word it already knows is no help.
-     *
-     * Never contacts: the recognizer is told it may use the phone's own
-     * context instead, and a server has no business with the address book.
-     * Blocking; call off the main thread.
-     */
-    private fun personalVoiceWords(limit: Int): List<String> {
-        val state = _uiState.value
-        val lexicon = userLexicon.allWords()
-        // One pass, one question per word across the bridge, and a sort of
-        // indices rather than pairs: on a big personal dictionary the old
-        // shape asked "by hand?" of every word twice and sorted the lot twice,
-        // half the keyboard's background work on a G99 whenever it opened.
-        val handMade = BooleanArray(lexicon.size) { userLexicon.isAddedByHand(lexicon[it].first) }
-        val order = lexicon.indices.sortedByDescending { lexicon[it].second }
-        val byHand = order.filter { handMade[it] }.map { lexicon[it].first }
-        val system = if (state.settings.suggestionStrip.useSystemDictionary) {
-            runCatching { SystemUserDictionary.spellings(applicationContext) }.getOrDefault(emptyList())
-        } else {
-            emptyList()
-        }
-        val engine = suggestionEngine
-        // Most learned words are in the word lists; the ones a recognizer
-        // needs telling about are the names and jargon among the commonest.
-        // Only the top of the dictionary is searched for them, so a store of
-        // tens of thousands of everyday words is not checked word by word.
-        val unlisted = ArrayList<String>(limit)
-        var looked = 0
-        for (i in order) {
-            if (unlisted.size >= limit || looked >= VOICE_BIAS_SCAN) break
-            val word = lexicon[i].first
-            if (word.length <= 1 || handMade[i]) continue
-            looked++
-            if (engine?.inDictionaries(word.lowercase(), includePlatform = false) != true) unlisted.add(word)
-        }
-        return byHand + system + unlisted
-    }
-
-    private fun onDeviceVoice(): OnDeviceVoice? {
-        val s = _uiState.value.settings
-        val choice = voiceChoice()
-        return when (choice.engine) {
-            "whisper" -> if (!isWhisperEnabled()) {
-                null
-            } else {
-                // A model pinned to the language off the engine chip or the
-                // per-language setting, while it is still on the phone.
-                (
-                    choice.modelId?.let(WhisperCatalog::byId)?.takeIf { WhisperStore.isDownloaded(filesDir, it) }
-                        ?: WhisperStore.modelForLanguage(
-                            filesDir,
-                            voiceLanguageId(),
-                            s.whisper.modelId,
-                            s.whisper.modelByLang,
-                        )
-                    )?.let { OnDeviceVoice.Whisper(it) }
-            }
-            "whistle" -> OnDeviceVoice.Whistle.takeIf {
-                whistleCoversVoice() && WhistleModelStore.isDownloaded(filesDir)
-            }
-            else -> EtEngine.byId(choice.engine)
-                ?.takeIf(::etCoversVoice)
-                ?.let { engine ->
-                    choice.modelId?.let(EtCatalog::byId)
-                        ?.takeIf { model ->
-                            model.engine == engine && voiceLanguageIds().all(model::supports) &&
-                                EtStore.isDownloaded(filesDir, model)
-                        }
-                        ?: EtStore.active(filesDir, engine, voiceLanguageIds())
-                }
-                ?.let { OnDeviceVoice.Et(it) }
-        }
-    }
-
-    /**
-     * Records audio for offline Whisper. Unlike the streaming system recognizer,
-     * Whisper transcribes a whole clip, so nothing commits until recording stops
-     * (a mic tap, or the 30-second window filling). The pulse ring follows the
-     * mic level while recording.
-     *
-     * A null [model] records the clip for the transcription server instead:
-     * the capture is the same, only [finishWhisper] sends it somewhere else.
-     */
-    private fun startWhisperCapture(model: OnDeviceVoice?, generation: Int, mic: String) {
-        val languages = voiceLanguageIds()
-        val languageId = languages.first()
-        whisperCapture = model?.let { it to languageId }
-        serverCapture = if (model == null) languageId else null
-        captureLanguages = languages
-        // whisper.cpp reads past one 30-second window, so its clips get room,
-        // and so do the engines that decode as they hear.
-        val live = (model as? OnDeviceVoice.Et)?.model?.engine?.let(::liveEngine) == true
-        val cpp = (model as? OnDeviceVoice.Whisper)?.model?.ggml == true || live
-        val parakeet = (model as? OnDeviceVoice.Et)?.model?.takeIf { it.engine == EtEngine.PARAKEET }
-        val maxSeconds = when {
-            // Before the live engines: Parakeet is one, and its preprocessor
-            // reads no more than 50 seconds, unless Ultra's head cuts it (#1173).
-            parakeet != null -> ParakeetEngine.maxClipSeconds(filesDir, parakeet)
-            cpp -> WhisperCppPlan.MAX_CLIP_SECONDS
-            else -> WhisperMel.CHUNK_SECONDS
-        }
-        // A clip that ends by itself leaves the microphone open for the next
-        // one (#957), the live engines' too: words said while a clip is being
-        // transcribed are heard by the next. A clip that fills its window is
-        // never the end of the session, whatever "Keep listening" says, since
-        // the user is still talking ([onClipFull]); so the window's last
-        // seconds end it at a pause, between two words, and nothing is lost
-        // past it, which leaves nothing to count down to either.
-        // An engine that decodes as it hears ends the clip by its own phrase
-        // end detector (#976); the recorder's loudness stop would cut in
-        // ahead of a model the user picked over it.
-        val silenceStopMs = if (live) 0 else _uiState.value.settings.voiceBar.silenceStopMs
-        val denoiseLevel = _uiState.value.settings.whisper.denoise
-        val setup = CaptureSetup(
-            mic = mic,
-            maxSeconds = maxSeconds,
-            silenceStopMs = silenceStopMs,
-            pauseCutSeconds = VOICE_PAUSE_CUT_SECONDS,
-            denoise = if (model != null) denoiseLevel else VoiceDenoise.OFF,
-        )
-        // The microphone the last clip left open, holding what was said while
-        // that clip was transcribed. One that stopped meanwhile with nothing
-        // worth transcribing is left for [startVoice] to shut.
-        val carried = carriedMic?.takeIf { it.setup == setup }?.recorder
-            ?.takeIf { it.isRecording || it.sampleCount >= VoiceClipGate.MIN_SAMPLES }
-        if (carried != null) carriedMic = null
-        // Reduce background noise in front of an on-device engine, never the
-        // server, which gets the microphone as it is. Light (RNNoise) rides
-        // the speech libraries, Strong (DPDFNet) ONNX Runtime and a model of
-        // its own; Strong without them runs as Light, and a level whose
-        // libraries are not here yet lets the phrase through as recorded.
-        // Either way the missing libraries are fetched for the next one; the
-        // model only ever downloads from the settings screen. A carried
-        // microphone keeps the denoiser it has.
-        val denoise = if (carried == null && model != null && denoiseLevel != VoiceDenoise.OFF) {
-            VoiceDenoise.newStream(denoiseLevel, filesDir).also {
-                val downloads = dataSaverStatus.allows(MeteredFeature.DOWNLOADS)
-                if (denoiseLevel == VoiceDenoise.STRONG && !SherpaNative.moduleReady && downloads) {
-                    SherpaNative.requestModule()
-                }
-                if (it == null && !WhisperCpp.moduleReady && downloads) WhisperCpp.requestModule()
-            }
-        } else {
-            null
-        }
-        lateinit var recorder: WhisperRecorder
-        val onLevel: (Float) -> Unit = level@{ level ->
-            if (generation != voiceGeneration) return@level
-            val quantized = (level * 8).toInt() / 8f
-            val heard = recorder.heardSpeech
-            _uiState.update {
-                if (it.voice.level == quantized && it.voice.clipHeard == heard) it
-                else it.copy(voice = it.voice.copy(level = quantized, clipHeard = heard))
-            }
-        }
-        // Buffer full (30 s, or longer for whisper.cpp), or a pause (#500),
-        // which ends the clip the way it ends a sentence for the system
-        // recognizer; with "Keep listening" off that also ends the session,
-        // the hands-free stop the setting is for. Either way this clip is
-        // transcribed, and continuous mode then starts the next one on its
-        // own. Called on the reader thread, which carries on recording when
-        // the clip carries over, so the clip is finished on the main one.
-        val onClipEnd: () -> Unit = {
-            serviceScope.launch(Dispatchers.Main) {
-                if (generation == voiceGeneration && whisperRecorder === recorder) finishWhisper(userStopped = false)
-            }
-        }
-        // The window filled (50 s for Parakeet, 30 for a LiteRT Whisper
-        // graph, 120 for whisper.cpp) while the user was still talking: the
-        // session carries on into the next clip as a key on the rail would
-        // have it, and the microphone, carried over, misses nothing between
-        // the two. Only a pause, with "Keep listening" off, or a stop ends it.
-        val onClipFull: () -> Unit = {
-            serviceScope.launch(Dispatchers.Main) {
-                if (generation == voiceGeneration && whisperRecorder === recorder) {
-                    voiceResumeAfterClip = true
-                    finishWhisper(userStopped = false)
-                }
-            }
-        }
-        val onLost: () -> Unit = { onWhisperCaptureLost(generation) }
-        recorder = carried?.also { it.resume(onLevel, onClipFull, onLost, onClipEnd) } ?: WhisperRecorder(
-            onLevel = onLevel,
-            onMaxReached = onClipFull,
-            onLost = onLost,
-            silenceStopMs = silenceStopMs,
-            onSilence = onClipEnd,
-            preferredDevice = VoiceMics.deviceFor(this, mic),
-            maxSeconds = maxSeconds,
-            denoise = denoise,
-            carryOver = true,
-            pauseCutSeconds = setup.pauseCutSeconds,
-        )
-        if (carried == null && !recorder.start()) {
-            _uiState.update {
-                it.copy(
-                    voice = it.voice.copy(
-                        status = VoiceStatus.ERROR, partial = "", level = 0f,
-                        errorMessage = getString(R.string.ime_service_voice_mic_error),
-                    ),
-                )
-            }
-            return
-        }
-        whisperRecorder = recorder
-        captureSetup = setup
-        // Gemini's clip, and its stream when the row's model is a live one.
-        dropGeminiClip()
-        if (model == null && voiceEngine() == VoiceChoices.GEMINI) geminiClip = startGeminiClip(recorder, generation, languages)
-        // The carried clip filled, or the microphone went, while the last one
-        // was transcribed: what it holds goes to be transcribed now, and the
-        // phrase after it gets a microphone of its own.
-        if (carried != null && !recorder.isRecording) onClipEnd()
-        noteVoiceMic(recorder.routedDevice ?: VoiceMics.deviceFor(this, mic) ?: VoiceMics.autoDevice(this))
-        // A blocked mic records zeros, and Whisper turns a silent clip into
-        // confident filler text, so catch it before anything is transcribed.
-        micBlockWatcher.start(recorder.audioSessionId) { onMicBlocked(generation) }
-        // The graph loads while the phrase is being said rather than after it.
-        when (model) {
-            is OnDeviceVoice.Whisper -> serviceScope.launch(Dispatchers.Default) {
-                if (model.model.ggml) {
-                    // A damaged file throws here; transcribing says so properly.
-                    runCatching {
-                        WhisperCpp.warm(
-                            WhisperStore.modelFile(filesDir, model.model),
-                            WhisperCppPlan.wantsGpu(model.model, _uiState.value.settings.whisper.compute),
-                        )
-                    }
-                } else {
-                    WhisperEngine.warm(
-                        WhisperStore.modelFile(filesDir, model.model),
-                        WhisperStore.vocabFile(filesDir, model.model),
-                    )
-                }
-            }
-            // A damaged file throws here; transcribing says so properly.
-            OnDeviceVoice.Whistle -> serviceScope.launch(Dispatchers.Default) {
-                runCatching { WhistleEngine.warm(WhistleModelStore.modelFile(filesDir)) }
-            }
-            is OnDeviceVoice.Et -> if (liveEngine(model.model.engine)) {
-                startAsr4AllStream(model.model, recorder, generation)
-            } else {
-                // A damaged file throws here; transcribing says so properly.
-                serviceScope.launch(EtNative.dispatcher) {
-                    runCatching {
-                        when (model.model.engine) {
-                            EtEngine.PARAKEET -> ParakeetEngine.warm(filesDir, model.model)
-                            else -> MoonshineEngine.warm(filesDir, model.model)
-                        }
-                    }
-                }
-            }
-            null -> Unit
-        }
-    }
-
-    /**
-     * Decodes the clip in [recorder] while it is still being said (#289): every
-     * [VOICE_PARTIAL_POLL_MS] the new samples go into an asr4all or Sherpa
-     * stream, and what it has heard so far goes on the line under the
-     * microphone. When the clip ends, [finishAsr4All] needs only decode the
-     * last moment. A model that will not load is left for [finishAsr4All] to
-     * report. The stream also hears the phrase end (the detector picked in
-     * settings, #976), and ends the clip there the way the recorder's own
-     * silence stop does for the engines that record a whole clip.
-     *
-     * In block voice typing the words also go into the field as composing
-     * text, underlined and rewritten as they grow, exactly like the system
-     * recognizer's partials; the finished phrase then replaces them. Typing
-     * while you speak keeps them on the line only, for the same reason it does
-     * for the recognizer, and so does a dictation into one of the keyboard's
-     * own boxes.
-     */
-    private fun startAsr4AllStream(model: EtModel, recorder: WhisperRecorder, generation: Int) {
-        asr4allCapture = null
-        asr4allComposed = false
-        asr4allJob?.cancel()
-        val words = liveBias(model)
-        asr4allJob = serviceScope.launch(liveDispatcher(model.engine)) {
-            val stream = runCatching { newLiveStream(model, words) }.getOrNull() ?: return@launch
-            val capture = Asr4AllCapture(stream, model.engine)
-            asr4allCapture = capture
-            var shown = ""
-            // Until the clip is handed over: [finishWhisper] takes the recorder
-            // away, then [finishAsr4All] or a cancel ends this job.
-            while (isActive && generation == voiceGeneration && whisperRecorder === recorder) {
-                val count = recorder.sampleCount
-                if (count > capture.fed) {
-                    stream.feed(recorder.samples(capture.fed, count))
-                    capture.fed = count
-                    val text = romanizedVoiceText(stream.text())
-                    if (text != shown) {
-                        shown = text
-                        withContext(Dispatchers.Main) {
-                            if (generation != voiceGeneration) return@withContext
-                            // Once the clip is handed over its words wait in the
-                            // field for the finished phrase; nothing rewrites them.
-                            if (_uiState.value.voice.status != VoiceStatus.LISTENING) return@withContext
-                            if (!interactiveVoice() && !voiceSessionForField) {
-                                currentInputConnection?.let { ic ->
-                                    ic.setComposingText(spacedVoiceText(casedVoiceText(text, raise = !plainVoice())), 1)
-                                    asr4allComposed = true
-                                }
-                            }
-                            _uiState.update { it.copy(voice = it.voice.copy(partial = text)) }
-                        }
-                    }
-                    if (stream.endpoint) {
-                        withContext(Dispatchers.Main) {
-                            if (generation == voiceGeneration && whisperRecorder === recorder) {
-                                finishWhisper(userStopped = false)
-                            }
-                        }
-                        break
-                    }
-                }
-                delay(VOICE_PARTIAL_POLL_MS)
-            }
-        }
-    }
-
-    /**
-     * The rest of an asr4all clip after the microphone closed: whatever the
-     * stream has not had yet, then its finish, which settles punctuation and
-     * capitals. Most of the clip is decoded by then, so this is quick.
-     */
-    private suspend fun finishAsr4All(model: EtModel, pcm: FloatArray, words: List<String>): String {
-        asr4allJob?.cancelAndJoin()
-        asr4allJob = null
-        return withContext(liveDispatcher(model.engine)) {
-            val capture = asr4allCapture ?: Asr4AllCapture(newLiveStream(model, words), model.engine)
-            asr4allCapture = null
-            if (pcm.size > capture.fed) capture.stream.feed(pcm.copyOfRange(capture.fed, pcm.size))
-            capture.stream.finish()
-        }
-    }
-
-    /**
-     * The microphone stopped delivering in the middle of a clip. Whatever was
-     * said before it went is still worth typing, so a clip with anything in it
-     * is transcribed as if the user had pressed stop; one that died at the start
-     * has nothing to offer and says the microphone failed. Called from the
-     * recorder's own thread.
-     */
-    private fun onWhisperCaptureLost(generation: Int) {
-        serviceScope.launch(Dispatchers.Main) {
-            if (generation != voiceGeneration) return@launch
-            val recorder = whisperRecorder ?: return@launch
-            if (recorder.sampleCount >= VoiceClipGate.MIN_SAMPLES) {
-                finishWhisper(userStopped = true)
-                return@launch
-            }
-            voiceGeneration++
-            whisperRecorder = null
-            whisperCapture = null
-            serverCapture = null
-            dropGeminiClip()
-            micBlockWatcher.stop()
-            dropCarriedMic()
-            serviceScope.launch(Dispatchers.IO) { runCatching { recorder.stop() } }
-            _uiState.update {
-                it.copy(
-                    voice = it.voice.copy(
-                        status = VoiceStatus.ERROR, partial = "", level = 0f,
-                        errorMessage = getString(R.string.ime_service_voice_mic_error),
-                    ),
-                )
-            }
-        }
-    }
-
-    /**
-     * Whether the microphone of the clip in [recorder] stays open for the
-     * next one (#957): the clip ended by itself or by a rail key, and the
-     * session goes on after it the way [commitWhisperResult] will decide.
-     * A stop, a key on the keyboard or a surface going all end it instead.
-     */
-    private fun micCarriesOn(recorder: WhisperRecorder, userStopped: Boolean): Boolean =
-        recorder.carryOver && recorder.isRecording && !userStopped && !voiceStopRequested &&
-            voiceSessionAlive() && (voiceResumeAfterClip || voiceChains())
-
-    /** The clip [recorder] has heard, while its microphone goes on into [carriedMic]. */
-    private fun carryMic(recorder: WhisperRecorder): FloatArray {
-        dropCarriedMic()
-        carriedMic = CarriedMic(recorder, captureSetup)
-        return recorder.hold()
-    }
-
-    /** Shuts the microphone [carriedMic] kept open, and what it heard with it. */
-    private fun dropCarriedMic() {
-        val carried = carriedMic ?: return
-        carriedMic = null
-        serviceScope.launch(Dispatchers.IO) { runCatching { carried.recorder.stop() } }
-    }
-
-    /**
-     * Stops the Whisper recording and transcribes it off the main thread, then
-     * commits exactly like a system final (spoken punctuation, spacing, learn,
-     * undo). [userStopped] suppresses the continuous-mode chain. Safe to call
-     * from any thread; no-op if no recording is active.
-     */
-    private fun finishWhisper(userStopped: Boolean) {
-        val recorder = whisperRecorder ?: return
-        whisperRecorder = null
-        micBlockWatcher.stop()
-        val capture = whisperCapture
-        whisperCapture = null
-        val serverLanguage = serverCapture
-        serverCapture = null
-        // A clip that ended by itself, with the next one to follow, leaves
-        // the microphone listening while it is transcribed (#957).
-        val held = if ((capture != null || serverLanguage != null) && micCarriesOn(recorder, userStopped)) {
-            carryMic(recorder)
-        } else {
-            null
-        }
-        if (serverLanguage != null) {
-            clipInFlight = true
-            finishServerClip(recorder, held, serverLanguage, userStopped)
-            return
-        }
-        val model = capture?.first
-        val whisper = (model as? OnDeviceVoice.Whisper)?.model
-        val languageId = capture?.second ?: voiceLanguageId()
-        val languages = captureLanguages.ifEmpty { listOf(languageId) }
-        val gen = voiceGeneration
-        val tag = _uiState.value.voice.languageTag
-        // Grouped graphs take the language as an input, so hand them the language
-        // being typed in rather than letting them guess from a short clip. A
-        // dictation that listens for several (#416) is the one case where the
-        // guess is wanted: the graph can only be told one.
-        val langToken = if (languages.size == 1) whisper?.langTokenFor(languageId) else null
-        // Only ask for the translate task where the model was actually trained for
-        // it. A graph can carry the signature without it being any good: turbo was
-        // exported with one and trained for transcription alone, and running that
-        // task returns confident nonsense instead of failing.
-        val translate = _uiState.value.settings.whisper.translate && whisper?.supportsTranslate == true
-        if (model == null) {
-            serviceScope.launch(Dispatchers.IO) { runCatching { recorder.stop() } }
-            voiceResumeAfterClip = false
-            typeVoiceKeysAfterClip()
-            _uiState.update { it.copy(voice = it.voice.copy(status = VoiceStatus.IDLE, level = 0f, clipHeard = false)) }
-            sendAfterVoice()
-            settleVoiceToolEnding()
-            return
-        }
-        val cpp = whisper?.ggml == true
-        // Read here, on the main thread, where the bias list is kept.
-        val keywords = when {
-            model is OnDeviceVoice.Whistle || cpp -> recognizerBias().words
-            model is OnDeviceVoice.Et -> liveBias(model.model)
-            else -> emptyList()
-        }
-        clipInFlight = true
-        _uiState.update {
-            it.copy(voice = it.voice.copy(status = VoiceStatus.TRANSCRIBING, partial = "", level = 0f, clipHeard = false))
-        }
-        // whisper.cpp can say what it has so far: the line under the
-        // microphone shows the words as they decode instead of a spinner.
-        val partials = if (cpp) watchCppPartials(gen) else null
-        serviceScope.launch(Dispatchers.Default) {
-            val pcm = held ?: runCatching { recorder.stop() }.getOrDefault(FloatArray(0))
-            if (gen != voiceGeneration) return@launch
-            // Whisper has no way to say "nothing": a silent window comes back
-            // as "Thank you." So a clip with nothing in it is never shown to it.
-            val faint = VoiceClipGate.isFaint(pcm)
-            val result = if (!VoiceClipGate.hasSpeech(pcm)) {
-                Result.success("")
-            } else {
-                runCatching {
-                    when (model) {
-                        // Null from whisper.cpp: stopped part way, by a cancel
-                        // that already moved the session on, so nothing is typed.
-                        is OnDeviceVoice.Whisper -> if (cpp) {
-                            transcribeWithCpp(model.model, pcm, languages, keywords, translate).orEmpty()
-                        } else {
-                            WhisperEngine.transcribe(
-                                WhisperStore.modelFile(filesDir, model.model),
-                                WhisperStore.vocabFile(filesDir, model.model),
-                                pcm,
-                                translate,
-                                langToken,
-                            )
-                        }
-                        OnDeviceVoice.Whistle -> transcribeWithWhistle(pcm, languages, keywords)
-                        is OnDeviceVoice.Et -> punctuateDictation(
-                            model.model,
-                            if (liveEngine(model.model.engine)) {
-                                finishAsr4All(model.model, pcm, keywords)
-                            } else {
-                                withContext(liveDispatcher(model.model.engine)) { transcribeWithEt(model.model, pcm, keywords) }
-                            },
-                            languages,
-                            tag,
-                        )
-                    }
-                }
-            }
-            partials?.cancel()
-            // A graph told which language to use, or built for exactly one, cannot
-            // answer in the wrong script. Only the auto-detecting ones can, and
-            // Bangla misread as Hindi is the case worth repairing. Whistle has no
-            // language that could be misread as one in another script, and
-            // whisper.cpp's repair is made inside [transcribeWithCpp].
-            val detected = whisper != null && !cpp && langToken == null && whisper.fixedLang == null
-            val punctuated = (model as? OnDeviceVoice.Et)?.model?.let(::voicePunctuates) == true
-            withContext(Dispatchers.Main) {
-                if (gen != voiceGeneration) return@withContext
-                result
-                    .map { if (detected) WhisperScript.rescueAmong(it.trim(), languages) else it.trim() }
-                    .map { VoiceClipGate.clean(it, faint) }
-                    .map { if (punctuated) withListCapitals(it) else it }
-                    .onSuccess { commitWhisperResult(it, tag, userStopped, symbolsSettled = punctuated) }
-                    .onFailure { e ->
-                        // The session stops on the error, so nothing hears
-                        // the microphone left open for the next clip.
-                        dropCarriedMic()
-                        // What asr4all typed as it heard stays, as the system
-                        // recognizer's partial stays through an error.
-                        if (asr4allComposed) {
-                            asr4allComposed = false
-                            currentInputConnection?.finishComposingText()
-                        }
-                        // The keys pressed for after the words still go in.
-                        typeVoiceKeysAfterClip()
-                        // A WhisperException carries a resource id instead of a
-                        // message, so its own message is null on purpose.
-                        val text = if (e is WhisperException) {
-                            getString(e.messageRes, e.messageArg)
-                        } else {
-                            e.message ?: getString(R.string.ime_service_voice_transcribe_error)
-                        }
-                        _uiState.update {
-                            it.copy(
-                                voice = it.voice.copy(
-                                    status = VoiceStatus.ERROR, partial = "", level = 0f,
-                                    errorMessage = text,
-                                ),
-                            )
-                        }
-                    }
-            }
-        }
-    }
-
-    /**
-     * Reads what whisper.cpp has decoded so far into [VoiceUi.partial] while
-     * the clip of session [gen] transcribes, for the voice surfaces to show.
-     * Cancelled once the transcription returns.
-     */
-    private fun watchCppPartials(gen: Int): Job = serviceScope.launch(Dispatchers.Main) {
-        while (isActive && gen == voiceGeneration) {
-            delay(VOICE_PARTIAL_POLL_MS)
-            val text = romanizedVoiceText(WhisperCpp.partial())
-            if (gen != voiceGeneration || text.isEmpty()) continue
-            _uiState.update {
-                if (it.voice.status != VoiceStatus.TRANSCRIBING || it.voice.partial == text) it
-                else it.copy(voice = it.voice.copy(partial = text))
-            }
-        }
-    }
-
-    /**
-     * Sends a finished clip to the transcription server (#286) and commits what
-     * comes back through [commitWhisperResult], so it is punctuated, spaced,
-     * learned and undoable exactly like an offline Whisper phrase. The request
-     * runs on IO and is dropped if the session moved on meanwhile; a network
-     * failure lands as the panel's error line.
-     */
-    private fun finishServerClip(recorder: WhisperRecorder, held: FloatArray?, languageId: String, userStopped: Boolean) {
-        geminiClip?.let { clip ->
-            geminiClip = null
-            finishGeminiClip(clip, recorder, held, languageId, userStopped)
-            return
-        }
-        val gen = voiceGeneration
-        val tag = _uiState.value.voice.languageTag
-        val server = _uiState.value.settings.whisper
-        val languages = captureLanguages.ifEmpty { listOf(languageId) }
-        // The server detects the language itself when told nothing, and a code
-        // Whisper does not know would get the request refused. The request
-        // names one language, so a dictation in several (#416) names none.
-        val language = if (server.serverSendLanguage && languages.size == 1) {
-            WhisperLanguages.codeForLanguage(languageId)
-        } else {
-            null
-        }
-        _uiState.update {
-            it.copy(voice = it.voice.copy(status = VoiceStatus.TRANSCRIBING, partial = "", level = 0f, clipHeard = false))
-        }
-        serviceScope.launch(Dispatchers.IO) {
-            val pcm = held ?: runCatching { recorder.stop() }.getOrDefault(FloatArray(0))
-            if (gen != voiceGeneration) return@launch
-            // A tap-and-release or a silent clip is not speech; uploading it
-            // only earns a server's filler text ("Thank you.") for a phrase
-            // nobody said.
-            val faint = VoiceClipGate.isFaint(pcm)
-            val result = if (!VoiceClipGate.hasSpeech(pcm)) {
-                Result.success("")
-            } else {
-                runCatching {
-                    // Gathered here rather than cached: this is already off
-                    // the main thread, and a word learned a minute ago counts.
-                    val personal = if (server.biasPersonalWords) {
-                        runCatching { personalVoiceWords(VoiceBias.PROMPT_WORD_LIMIT) }.getOrDefault(emptyList())
-                    } else {
-                        emptyList()
-                    }
-                    val custom = VoiceBias.parseList(server.biasWords)
-                    val words = VoiceBias.select(custom, personal, VoiceBias.PROMPT_WORD_LIMIT)
-                    // The language's own model or server, if it has one (#389).
-                    val target = server.serverFor(languageId)
-                    val endpoint = TranscriptionClient.endpoint(target.url, target.path)
-                    fun send(limit: Int?) = TranscriptionClient.transcribe(
-                        target.url,
-                        target.key,
-                        target.model,
-                        language,
-                        pcm,
-                        prompt = VoiceBias.serverPrompt(
-                            words, server.serverPrompt, limit ?: VoiceBias.PROMPT_MAX_CHARS,
-                        ),
-                        path = target.path,
-                    )
-                    // A server with a prompt limit of its own (Groq: 896
-                    // characters) refuses the whole clip over it. The words
-                    // are cut to fit, least important first, and the clip
-                    // sent again; only the user's own prompt text, which is
-                    // never cut, is left for them to shorten.
-                    val tooLong = { limit: Int ->
-                        VoicePromptTooLong(limit, VoiceBias.breakdown(words, custom, server.serverPrompt))
-                    }
-                    val known = TranscriptionClient.promptLimit(endpoint)
-                    if (known != null && server.serverPrompt.trim().length > known) throw tooLong(known)
-                    try {
-                        send(known)
-                    } catch (e: ToolHttpException) {
-                        val limit = TranscriptionClient.promptLimitOf(e) ?: throw e
-                        TranscriptionClient.rememberPromptLimit(endpoint, limit)
-                        if (known != null && limit >= known) throw tooLong(limit)
-                        if (server.serverPrompt.trim().length > limit) throw tooLong(limit)
-                        try {
-                            send(limit)
-                        } catch (again: ToolHttpException) {
-                            if (TranscriptionClient.promptLimitOf(again) != null) throw tooLong(limit)
-                            throw again
-                        }
-                    }
-                }
-            }
-            // The server could not be reached, and the user asked for the
-            // device to stand in (#452): the clip is already recorded, so a
-            // downloaded Whisper model transcribes it here rather than the
-            // phrase being lost to an error line.
-            val failure = result.exceptionOrNull()
-            val local = if (failure != null && ToolHttp.isUnreachable(failure) &&
-                _uiState.value.settings.dataSaver.offlineFallback
-            ) {
-                fallbackOnDeviceVoice()
-            } else {
-                null
-            }
-            val heard = if (local != null) runCatching { transcribeOnDevice(local, pcm, languages, tag) } else result
-            val punctuated = (local as? OnDeviceVoice.Et)?.model?.let(::voicePunctuates) == true
-            withContext(Dispatchers.Main) {
-                if (gen != voiceGeneration) return@withContext
-                // Told on the move, and forgotten once the server answers again.
-                if (local != null || heard.isSuccess) noteOfflineFallback(OFFLINE_FALLBACK_VOICE, local != null)
-                heard
-                    .map { VoiceClipGate.clean(it, faint) }
-                    .map { if (punctuated) withListCapitals(it) else it }
-                    .onSuccess { commitWhisperResult(it, tag, userStopped, symbolsSettled = punctuated) }
-                    .onFailure { e ->
-                        dropCarriedMic()
-                        typeVoiceKeysAfterClip()
-                        _uiState.update {
-                            it.copy(
-                                voice = it.voice.copy(
-                                    status = VoiceStatus.ERROR, partial = "", level = 0f,
-                                    errorMessage = (e as? VoicePromptTooLong)?.let(::voicePromptTooLongText)
-                                        ?: ToolHttp.friendlyMessage(this@WMKeyboardService, e),
-                                ),
-                            )
-                        }
-                    }
-            }
-        }
-    }
-
-    /**
-     * The Gemini side of one clip ([geminiClip]). [draft] is the dictated
-     * text the phrase is sent to edit, when it still sits in front of the
-     * caret as it went in; [live] the stream a live model hears the clip on,
-     * fed by [job] from the recorder.
-     */
-    private class GeminiClip(
-        val target: GeminiVoice,
-        val languages: List<String>,
-        val smart: Boolean,
-        val draft: GeminiDraft?,
-    ) {
-        @Volatile var vocabulary: List<String>? = null
-        @Volatile var live: GeminiTranscribe.LiveSession? = null
-        @Volatile var fed = 0
-        @Volatile var dropped = false
-        var job: Job? = null
-
-        fun request(vocabulary: List<String>) =
-            GeminiTranscribe.Request(languages, vocabulary, smart, draft?.text?.trim().orEmpty())
-
-        /** Shuts the stream; a stream opened after this is shut as it opens. */
-        fun close() {
-            dropped = true
-            live?.close()
-            live = null
-        }
-    }
-
-    /**
-     * Text Gemini's phrases put into the field [field], [text] exactly as it
-     * sits in front of the caret, spaces included, and whether the caret
-     * stood at a sentence start where it begins.
-     */
-    private data class GeminiDraft(val text: String, val sentenceStart: Boolean, val field: String)
-
-    /** The clip being recorded for Gemini goes, with its stream. */
-    private fun dropGeminiClip() {
-        val clip = geminiClip ?: return
-        geminiClip = null
-        clip.job?.cancel()
-        serviceScope.launch(Dispatchers.IO) { clip.close() }
-    }
-
-    /** Which field a [GeminiDraft] belongs to. */
-    private fun geminiFieldKey(): String =
-        currentInputEditorInfo?.let { "${it.packageName}/${it.fieldId}/${it.inputType}" }.orEmpty()
-
-    private fun geminiDraftInFront(ic: InputConnection, draft: GeminiDraft): Boolean =
-        draft.field == geminiFieldKey() &&
-            ic.getTextBeforeCursor(draft.text.length, 0)?.toString() == draft.text &&
-            ic.getSelectedText(0).isNullOrEmpty()
-
-    /**
-     * [geminiDraft] when the next phrase may edit it: in this field, still
-     * exactly in front of the caret. Typing after it, deleting into it,
-     * moving the caret or another field all start the next phrase afresh.
-     */
-    private fun geminiDraftNow(): GeminiDraft? {
-        val draft = geminiDraft ?: return null
-        val ic = currentInputConnection
-        if (ic == null || !geminiDraftInFront(ic, draft)) {
-            geminiDraft = null
-            return null
-        }
-        return draft
-    }
-
-    /**
-     * The words Gemini is told to listen for: the user's own list first,
-     * then their learned words, as the server is sent. Blocking; call off
-     * the main thread.
-     */
-    private fun geminiVocabulary(): List<String> {
-        val whisper = _uiState.value.settings.whisper
-        val personal = if (whisper.biasPersonalWords) {
-            runCatching { personalVoiceWords(GeminiTranscribe.MAX_VOCABULARY) }.getOrDefault(emptyList())
-        } else {
-            emptyList()
-        }
-        return VoiceBias.select(VoiceBias.parseList(whisper.biasWords), personal, GeminiTranscribe.MAX_VOCABULARY)
-    }
-
-    /**
-     * Sets up the Gemini side of the clip [recorder] has just started.
-     * Plain voice typing asks for the words verbatim and edits nothing; the
-     * keyboard's own boxes (#353) get cleaned words but no draft, since a
-     * search is never edited by voice. With a live model, a stream opens at
-     * once and is fed the clip as it grows, and what it hears goes on the
-     * line under the microphone. Never into the field: the finished phrase
-     * may rewrite the text before the caret, which composing text would sit
-     * in the way of.
-     */
-    private fun startGeminiClip(recorder: WhisperRecorder, generation: Int, languages: List<String>): GeminiClip? {
-        val target = _uiState.value.settings.geminiVoice() ?: return null
-        val plain = plainVoice()
-        val clip = GeminiClip(
-            target = target,
-            languages = languages.map(::voiceTagOf),
-            smart = !plain,
-            draft = if (plain || voiceSessionForField) null else geminiDraftNow(),
-        )
-        if (!GeminiTranscribe.isLive(target.model)) return clip
-        clip.job = serviceScope.launch(Dispatchers.IO) {
-            val vocabulary = geminiVocabulary().also { clip.vocabulary = it }
-            val session = runCatching {
-                GeminiTranscribe.LiveSession.open(target.apiKey, target.model, clip.request(vocabulary)) { interim ->
-                    val shown = romanizedVoiceText(interim)
-                    serviceScope.launch(Dispatchers.Main) {
-                        if (generation == voiceGeneration && _uiState.value.voice.status == VoiceStatus.LISTENING) {
-                            _uiState.update { it.copy(voice = it.voice.copy(partial = shown)) }
-                        }
-                    }
-                }
-            }.getOrNull() ?: return@launch
-            clip.live = session
-            if (clip.dropped) {
-                clip.close()
-                return@launch
-            }
-            while (isActive && generation == voiceGeneration && whisperRecorder === recorder) {
-                val count = recorder.sampleCount
-                if (count > clip.fed) {
-                    session.send(recorder.samples(clip.fed, count))
-                    clip.fed = count
-                }
-                delay(VOICE_PARTIAL_POLL_MS)
-            }
-        }
-        return clip
-    }
-
-    /**
-     * Sends a finished clip to Gemini and lands what comes back
-     * ([landGeminiResult]). A live stream is given the rest of the clip and
-     * asked for its finished text; a stream that failed or did not answer in
-     * [GEMINI_LIVE_FINISH_MS], and every clip of a whole-clip model, goes in
-     * one request instead. Otherwise as [finishServerClip]: a silent clip is
-     * never sent, and with no connection a model on the phone may stand in
-     * (#452).
-     */
-    private fun finishGeminiClip(
-        clip: GeminiClip,
-        recorder: WhisperRecorder,
-        held: FloatArray?,
-        languageId: String,
-        userStopped: Boolean,
-    ) {
-        val gen = voiceGeneration
-        val tag = _uiState.value.voice.languageTag
-        val languages = captureLanguages.ifEmpty { listOf(languageId) }
-        _uiState.update {
-            it.copy(voice = it.voice.copy(status = VoiceStatus.TRANSCRIBING, partial = "", level = 0f, clipHeard = false))
-        }
-        serviceScope.launch(Dispatchers.IO) {
-            val pcm = held ?: runCatching { recorder.stop() }.getOrDefault(FloatArray(0))
-            // The feeding loop is done with the stream before the rest goes in.
-            clip.job?.cancelAndJoin()
-            if (gen != voiceGeneration) {
-                clip.close()
-                return@launch
-            }
-            val faint = VoiceClipGate.isFaint(pcm)
-            val result = if (!VoiceClipGate.hasSpeech(pcm)) {
-                clip.close()
-                Result.success("")
-            } else {
-                runCatching {
-                    val streamed = clip.live?.let { session ->
-                        if (pcm.size > clip.fed) session.send(pcm.copyOfRange(clip.fed, pcm.size))
-                        session.finish(GEMINI_LIVE_FINISH_MS)
-                    }
-                    clip.close()
-                    streamed ?: GeminiTranscribe.transcribe(
-                        clip.target.apiKey,
-                        clip.target.model,
-                        pcm,
-                        clip.request(clip.vocabulary ?: geminiVocabulary()),
-                    )
-                }
-            }
-            val failure = result.exceptionOrNull()
-            val local = if (failure != null && ToolHttp.isUnreachable(failure) &&
-                _uiState.value.settings.dataSaver.offlineFallback
-            ) {
-                fallbackOnDeviceVoice()
-            } else {
-                null
-            }
-            val heard = if (local != null) runCatching { transcribeOnDevice(local, pcm, languages, tag) } else result
-            val punctuated = (local as? OnDeviceVoice.Et)?.model?.let(::voicePunctuates) == true
-            withContext(Dispatchers.Main) {
-                if (gen != voiceGeneration) return@withContext
-                if (local != null || heard.isSuccess) noteOfflineFallback(OFFLINE_FALLBACK_VOICE, local != null)
-                heard
-                    .map { VoiceClipGate.clean(it, faint) }
-                    .map { if (punctuated) withListCapitals(it) else it }
-                    .onSuccess { text ->
-                        // The phone's model heard it in Gemini's place: no draft
-                        // was sent, so the words are new ones.
-                        if (local != null) {
-                            commitWhisperResult(text, tag, userStopped, symbolsSettled = punctuated)
-                        } else {
-                            landGeminiResult(text, clip.draft, tag, userStopped)
-                        }
-                    }
-                    .onFailure { e ->
-                        dropCarriedMic()
-                        typeVoiceKeysAfterClip()
-                        _uiState.update {
-                            it.copy(
-                                voice = it.voice.copy(
-                                    status = VoiceStatus.ERROR, partial = "", level = 0f,
-                                    errorMessage = ToolHttp.friendlyMessage(this@WMKeyboardService, e),
-                                ),
-                            )
-                        }
-                    }
-            }
-        }
-    }
-
-    /**
-     * Puts Gemini's answer to a phrase into the field. Sent with a [draft],
-     * the answer is the whole draft again, edited and with the new words
-     * ([GeminiTranscribe]), and replaces the draft where it still sits in
-     * front of the caret. Where it no longer does (the user typed or moved
-     * meanwhile), only the words the answer adds go in at the caret; and an
-     * answer that does not read as the whole draft again is taken as only new
-     * words, so nothing dictated before is ever replaced by less of it.
-     * Without a draft the phrase lands as any clip's does, and becomes the
-     * draft the next phrase may edit.
-     */
-    private fun landGeminiResult(text: String, draft: GeminiDraft?, tag: String, userStopped: Boolean) {
-        val ic = currentInputConnection
-        if (draft == null || text.isBlank() || ic == null) {
-            commitGeminiPhrase(text, tag, userStopped)
-            return
-        }
-        if (!geminiDraftInFront(ic, draft) || !GeminiTranscribe.rewritesWhole(draft.text, text)) {
-            commitGeminiPhrase(GeminiTranscribe.addedPart(draft.text, text), tag, userStopped)
-            return
-        }
-        val resume = voiceResumeAfterClip
-        voiceResumeAfterClip = false
-        val chain = (resume || (!userStopped && voiceChains())) && !voiceStopRequested && voiceSessionAlive()
-        voiceSilentRetries = 0
-        val old = draft.text
-        val rewritten = VoiceTidy.land(
-            old,
-            VoiceCasing.apply(romanizedVoiceText(text), sentenceStart = draft.sentenceStart, everyWord = voiceCapsEveryWord()),
-        )
-        if (rewritten != old) {
-            ic.beginBatchEdit()
-            ic.deleteSurroundingText(old.length, 0)
-            ic.commitText(rewritten, 1)
-            ic.endBatchEdit()
-            GeminiTranscribe.addedPart(old, rewritten).takeIf { it.isNotBlank() }?.let { learn(it) }
-            lastVoiceCommit = rewritten
-            refreshShiftForContext()
-            refreshVoiceContext()
-        }
-        geminiDraft = draft.copy(text = rewritten).takeIf { rewritten.length <= GEMINI_DRAFT_MAX }
-        typeVoiceKeysAfterClip()
-        afterWhisperCommit(chain)
-    }
-
-    /** One Gemini phrase in at the caret as any clip's goes, kept as the draft the next one may edit. */
-    private fun commitGeminiPhrase(text: String, tag: String, userStopped: Boolean) {
-        commitWhisperResult(text, tag, userStopped) { landed ->
-            geminiDraft = landed
-                ?.takeIf { !plainVoice() && it.text.length <= GEMINI_DRAFT_MAX }
-                ?.let { GeminiDraft(it.text, it.sentenceStart, geminiFieldKey()) }
-        }
-    }
-
-    /**
-     * The error line for a server prompt over the server's limit: how long it
-     * is against the limit, where the characters come from, and the setting
-     * that would make it fit, the user's own prompt text first since only it
-     * is never cut to fit.
-     */
-    private fun voicePromptTooLongText(e: VoicePromptTooLong): String {
-        val parts = e.parts
-        val fix = when {
-            parts.prompt > e.limit -> getString(R.string.ime_voice_prompt_fix_prompt, e.limit)
-            parts.personal >= parts.custom -> getString(R.string.ime_voice_prompt_fix_personal)
-            else -> getString(R.string.ime_voice_prompt_fix_custom)
-        }
-        return getString(
-            R.string.ime_voice_prompt_too_long,
-            parts.total, e.limit, parts.prompt, parts.custom, parts.personal,
-        ) + "\n" + fix
-    }
-
-    /** Commits a finished Whisper transcription and continues or ends the session. */
-    private fun commitWhisperResult(
-        text: String,
-        tag: String,
-        userStopped: Boolean,
-        symbolsSettled: Boolean = false,
-        onLanded: ((VoiceLanding?) -> Unit)? = null,
-    ) {
-        val resume = voiceResumeAfterClip
-        voiceResumeAfterClip = false
-        val chain = (resume || (!userStopped && voiceChains())) &&
-            !voiceStopRequested && voiceSessionAlive()
-        if (text.isBlank()) {
-            // The finished phrase is the last word: asr4all's live words for a
-            // clip that turned out to hold nothing go, as a recognizer's empty
-            // final takes its partial with it.
-            if (asr4allComposed) {
-                asr4allComposed = false
-                currentInputConnection?.commitText("", 1)
-            }
-            typeVoiceKeysAfterClip()
-            // Nothing heard. In continuous mode keep listening — but not
-            // forever, so an abandoned open mic winds down the way it does
-            // for the system recognizer; otherwise idle. A clip a key ended
-            // was the user's doing, not a silence, and is not counted.
-            if (chain && (resume || voiceSilentRetries < voiceSilentRetryLimit())) {
-                if (!resume) voiceSilentRetries++
-                _uiState.update { it.copy(voice = it.voice.copy(partial = "", level = 0f)) }
-                serviceScope.launch(Dispatchers.Main) { startVoice() }
-            } else {
-                dropCarriedMic()
-                _uiState.update { it.copy(voice = it.voice.copy(status = VoiceStatus.IDLE, partial = "", level = 0f)) }
-                sendAfterVoice()
-                settleVoiceToolEnding()
-            }
-            return
-        }
-        voiceSilentRetries = 0
-        val landed = commitVoiceUtterance(text, tag, symbolsSettled)
-        if (landed != null) voiceSendArmed = true
-        onLanded?.invoke(landed)
-        tidyVoiceThen(landed) {
-            typeVoiceKeysAfterClip()
-            afterWhisperCommit(chain)
-        }
-    }
-
-    /**
-     * The clip's words are in, or there were none: the rail keys pressed
-     * while it was being transcribed go in after them, in the order they were
-     * pressed (#921), the way a streamed phrase split by a key reads.
-     */
-    private fun typeVoiceKeysAfterClip() {
-        clipInFlight = false
-        if (voiceKeysAfterClip.isEmpty()) return
-        voiceRailKeyInFlight = true
-        try {
-            while (voiceKeysAfterClip.isNotEmpty()) onKey(voiceKeysAfterClip.removeFirst())
-        } finally {
-            voiceRailKeyInFlight = false
-        }
-    }
-
-    /**
-     * The clip's words are in the field, tidied or not: continue the session or
-     * end it. A stop pressed while they were being tidied is still a stop.
-     */
-    private fun afterWhisperCommit(chain: Boolean) {
-        if (chain && !voiceStopRequested && voiceSessionAlive()) {
-            _uiState.update { it.copy(voice = it.voice.copy(partial = "", level = 0f, canUndo = true)) }
-            serviceScope.launch(Dispatchers.Main) { startVoice() }
-        } else {
-            dropCarriedMic()
-            _uiState.update {
-                it.copy(
-                    voice = it.voice.copy(status = VoiceStatus.IDLE, partial = "", level = 0f, canUndo = !voiceSessionForField),
-                )
-            }
-            sendAfterVoice()
-            settleVoiceToolEnding()
-        }
-    }
-
-    /**
-     * Whether a phrase of the dictation running now went into the app's field,
-     * so its end owes the field a Send when [VoiceBarSettings.sendAfter] is on.
-     * Kept across the phrases of a continuous dictation, so the Send still
-     * comes when the last thing heard is silence; dropped by an abandoned or
-     * failed session.
-     */
-    private var voiceSendArmed = false
-
-    /**
-     * A dictation came to rest with words in the field: with "Send after
-     * dictating" on (Telegram 13471), press the field's Send for them, the
-     * action the Enter key would fire. Only where that action is Send, so a
-     * search box, a form or a note is never submitted by surprise.
-     */
-    private fun sendAfterVoice() {
-        val armed = voiceSendArmed
-        voiceSendArmed = false
-        if (!armed || voiceSessionForField || !_uiState.value.settings.voiceBar.sendAfter) return
-        val ic = currentInputConnection ?: return
-        val action = appEnterAction ?: currentInputEditorInfo.editorActionId()
-        if (action != EditorInfo.IME_ACTION_SEND) return
-        ic.performEditorAction(action)
-        // The box empties itself, as after a Send pressed by hand: nothing
-        // remembered about its text holds, and there is no phrase to undo.
-        invalidateExpectedSelection()
-        invalidateRecentWords()
-        _uiState.update { it.copy(voice = it.voice.copy(canUndo = false)) }
-    }
-
-    /**
-     * Voice typing shares the field with the keys: the microphone stays open
-     * while the user types, so nothing is composed and each phrase lands as
-     * finished text ([VoiceBarSettings.TYPING_INTERACTIVE] and
-     * [VoiceBarSettings.TYPING_PLAIN]).
-     */
-    private fun interactiveVoice(): Boolean =
-        _uiState.value.settings.voiceBar.interactiveTyping()
-
-    /** Dictated text goes in exactly as it was heard ([VoiceBarSettings.TYPING_PLAIN]). */
-    private fun plainVoice(): Boolean = _uiState.value.settings.voiceBar.plainTyping()
-
-    /**
-     * Whether the next utterance follows this one without another press of the
-     * microphone. Interactive voice typing always chains: a session that ended
-     * at the first pause would leave the user typing into a closed microphone,
-     * which is the one thing the mode exists to avoid.
-     *
-     * A dictation into one of the keyboard's own fields never chains (#353):
-     * a search is one phrase, and a microphone left open under a panel would
-     * go on typing into it while the user reads the results.
-     */
-    private fun voiceChains(): Boolean =
-        !voiceSessionForField && (_uiState.value.settings.voiceContinuous || interactiveVoice())
-
-    /**
-     * Whether the system recognizer is asked for one segmented session that
-     * hears phrase after phrase (#1507), rather than a session per phrase
-     * with the words said while the next one opened lost. Only for a
-     * dictation that chains anyway. Not when the AI tidy or the romanized
-     * respelling may rewrite a phrase after it lands: both hold the next
-     * phrase back until they are done, which a session that goes on
-     * listening cannot do.
-     */
-    private fun voiceSegmented(): Boolean {
-        if (!voiceChains()) return false
-        val voiceBar = _uiState.value.settings.voiceBar
-        if (voiceBar.aiTidy && !voiceBar.plainTyping()) return false
-        return !latinXlitApplies(voiceRomanizedIds())
-    }
-
-    /** See [VOICE_SILENT_RETRIES]. */
-    private fun voiceSilentRetryLimit(): Int =
-        if (interactiveVoice()) VOICE_SILENT_RETRIES_INTERACTIVE else VOICE_SILENT_RETRIES
-
-    /**
-     * Puts one finished utterance into the field, however it was recognised.
-     *
-     * Interactive voice typing reads the spacing and the capital here instead
-     * of at the start of the session: the cursor has been moving under the
-     * open microphone the whole time, so where the words go is only known now.
-     * Plain voice typing takes neither the spoken-punctuation pass nor the
-     * spacing, because there the point is the words exactly as they were said.
-     *
-     * The capital is not one of those rules. Plain voice typing asks the
-     * recognizer for no formatting, so a recognizer that honours it hands over
-     * nothing to lower; the capital only ever appears when one puts it on
-     * regardless — the system recognizer's default, and Whisper, which has no
-     * such switch at all and transcribes in sentence case. Taking it off
-     * unconditionally lowered the first word of a dictation into an empty
-     * field, which is not a rule anyone asked for either. So the capital is
-     * judged by the same place rule as every other mode.
-     *
-     * Returns what went into the app's field, for [tidyVoiceThen] to rewrite,
-     * or null when nothing did.
-     */
-    private fun commitVoiceUtterance(text: String, tag: String, symbolsSettled: Boolean = false): VoiceLanding? {
-        val settings = _uiState.value.settings
-        val plain = settings.voiceBar.plainTyping()
-        // Suppress symbols first, on what the recognizer wrote, so a symbol
-        // said by name survives the spoken punctuation below. A phrase the
-        // punctuation model added marks to has been through both already
-        // ([symbolsSettled]), and its said symbols must stay.
-        val raw = if (symbolsSettled) text else withoutVoiceSymbols(text)
-        // Spoken punctuation is read in the language heard, before its words
-        // go into Latin letters (#948).
-        val heard = if (!plain && settings.voiceSpokenPunctuation) VoicePunctuation.apply(raw, tag) else raw
-        val processed = romanizedVoiceText(heard)
-        if (voiceSessionForField) {
-            commitFieldVoice(processed)
-            return null
-        }
-        val ic = currentInputConnection ?: return null
-        // asr4all's live words are the composing region the commit below
-        // replaces, as the recognizer's partial is.
-        asr4allComposed = false
-        // A word still being composed — typed under the microphone, or resumed
-        // by a caret tap while a transcription was in flight — has to commit
-        // first, or the dictated text replaces it.
-        commitComposing(ic, autocorrect = false)
-        if (settings.voiceBar.interactiveTyping()) refreshVoiceContext()
-        val sentenceStart = voiceSentenceStart
-        val cased = casedVoiceText(processed, raise = !plain)
-        val spaced = if (plain) cased else spacedAfterVoiceMark(ic, spacedVoiceText(cased))
-        ic.commitText(spaced, 1)
-        // The phrase may have ended a sentence: a letter typed next on the keys
-        // takes the capital a typed full stop would have given it.
-        if (!plain) refreshShiftForContext()
-        learn(cased)
-        lastVoiceCommit = spaced
-        // Pattern snippets fire on a dictated phrase as on typed words (#1550).
-        expandVoicePatterns(ic, spaced)
-        // Counted beside the typing, never in it (#761).
-        val listened = voiceListenStartedAt.takeIf { it > 0L }?.let { SystemClock.uptimeMillis() - it } ?: 0L
-        voiceListenStartedAt = 0L
-        recordStat { onVoicePhrase(TypingStatsMath.spokenWords(cased), listened, System.currentTimeMillis()) }
-        // A chained session's next utterance lands after this one, so what it
-        // needs in front of it — a space, a capital — is read now that the
-        // field holds it, not from wherever the session began (#182).
-        refreshVoiceContext()
-        return VoiceLanding(spaced, sentenceStart, heard.takeIf { processed != it })
-    }
-
-    /**
-     * Pattern snippets over a phrase just dictated (#1550), the way typed
-     * words meet them at the space. The phrase is tried whole first
-     * ([SnippetStore.matchUtterance]), so a pattern written for what is said
-     * in one go, `^ate (\d+) g of peanuts$`, fits however many words it has;
-     * then the words at its end, exactly as a typed window is tried. The
-     * space dictation puts after the phrase stays after the expansion. Only
-     * the patterns that expand on their own, never in a password field, and
-     * only while [committed] is still what stands in front of the caret.
-     */
-    private fun expandVoicePatterns(ic: InputConnection, committed: String): Boolean {
-        val state = _uiState.value
-        if (!snippetStore.hasAutoPatterns() || snippetChipsBarred(state)) return false
-        val core = committed.trimEnd()
-        if (core.isBlank()) return false
-        val trailing = committed.substring(core.length)
-        val reach = SnippetMatcher.MAX_WINDOW + trailing.length
-        val before = ic.getTextBeforeCursor(reach, 0)?.toString() ?: return false
-        if (!before.endsWith(committed)) return false
-        val context = snippetContext(ic, withSelection = false)
-        val hit = snippetStore.matchUtterance(core.trim(), context = context, isName = ::readsAsName)
-            ?: snippetStore.matchPattern(
-                window = before.dropLast(trailing.length),
-                atFieldStart = before.length < reach,
-                context = context,
-                isName = ::readsAsName,
-            )
-            ?: return false
-        val taken = takeOverSnippet(
-            ic,
-            hit.snippet.image,
-            SnippetStore.Companion.Expanded(hit.text, hit.cursorOffset),
-            hit.consumedText,
-            deleteChars = hit.consumedChars + trailing.length,
-        )
-        if (taken) return true
-        ic.beginBatchEdit()
-        ic.finishComposingText()
-        revision = null
-        composing = StringBuilder()
-        ic.deleteSurroundingText(hit.consumedChars + trailing.length, 0)
-        commitSplitAtCaret(ic, hit.text + trailing, hit.cursorOffset)
-        ic.endBatchEdit()
-        afterSnippetExpansion(
-            inserted = hit.text,
-            original = hit.consumedText,
-            caretParked = hit.cursorOffset < hit.text.length,
-        )
-        return true
-    }
-
-    /**
-     * One phrase as it went into the field: [text] exactly as committed,
-     * spaces included, and whether the caret stood at a sentence start when
-     * it did, so a rewrite of it is cased by the same rule ([VoiceCasing]).
-     * [heard] is the phrase in the script it was heard in when [text] is its
-     * romanized spelling still to be checked by [respellVoiceThen], else null.
-     */
-    private class VoiceLanding(val text: String, val sentenceStart: Boolean, val heard: String? = null)
-
-    /**
-     * Runs [then] once the phrase that just [landed] has been tidied by the AI
-     * tool's model (#499), or at once when it is not to be.
-     *
-     * The raw words go into the field first and stay there while the model
-     * works, and the answer only replaces them if they are still exactly what
-     * is in front of the caret. So nothing that was said can be lost to a slow,
-     * failed or wrong answer, or to the user typing, moving the caret or
-     * leaving the field in the meantime: the phrase just stays as heard.
-     *
-     * [then] chains the next phrase or ends the session, and is held back
-     * until the answer is in. A new phrase starting under the request would
-     * put its own partial in front of the caret, and the rewrite could no
-     * longer find the old one. A session cancelled meanwhile never runs it:
-     * [cancelVoice] has already brought the surfaces to rest.
-     */
-    private fun tidyVoiceThen(landed: VoiceLanding?, then: () -> Unit) {
-        // A romanized phrase gets its spellings first, so the tidy reads the
-        // words as they will stay.
-        if (landed?.heard != null) {
-            respellVoiceThen(landed) { tidyVoiceThen(it, then) }
-            return
-        }
-        val settings = _uiState.value.settings
-        if (landed == null || !voiceTidyApplies(settings, landed.text)) {
-            then()
-            return
-        }
-        val generation = voiceGeneration
-        _uiState.update {
-            it.copy(voice = it.voice.copy(status = VoiceStatus.TRANSCRIBING, tidying = true, partial = "", level = 0f))
-        }
-        serviceScope.launch {
-            val tidied = withContext(Dispatchers.IO) {
-                runCatching { tidyDictation(landed.text, settings, generation) }.getOrNull()
-            }
-            if (generation != voiceGeneration) return@launch
-            // FINISHING, the state a phrase is in between being heard and the
-            // next one starting, so nothing still reads "Tidying up" or
-            // "Transcribing" in the moment before [then] moves it on.
-            _uiState.update { it.copy(voice = it.voice.copy(status = VoiceStatus.FINISHING, tidying = false)) }
-            if (tidied != null) replaceVoiceLanding(landed, tidied)
-            then()
-        }
-    }
-
-    /**
-     * Romanized dictation's second pass (#948). The words of [landed] the
-     * spelling maps did not know went in as the rules spell them; this asks
-     * IndicXlit's Latin model ([IndicXlitModels.LATIN]) how people write them,
-     * puts the phrase in again with its answers, and runs [then] with the
-     * phrase as the field now has it.
-     *
-     * At the commit only, never on a partial: a partial is written again with
-     * every word heard, and the model's few milliseconds a word would land on
-     * each of them. The rules' phrase stays when the model is not downloaded,
-     * has not answered within [VOICE_RESPELL_BUDGET_MS], or the phrase is no
-     * longer what sits in front of the caret ([replaceVoiceLanding]). [then]
-     * is held back meanwhile, for the reason [tidyVoiceThen] holds its own.
-     */
-    private fun respellVoiceThen(landed: VoiceLanding, then: (VoiceLanding) -> Unit) {
-        val asCommitted = VoiceLanding(landed.text, landed.sentenceStart)
-        val heard = landed.heard
-        val ids = voiceRomanizedIds()
-        if (heard == null || !latinXlitApplies(ids)) {
-            then(asCommitted)
-            return
-        }
-        val generation = voiceGeneration
-        serviceScope.launch {
-            val respelled = withContext(Dispatchers.Default) {
-                val unmapped = romanizedDictation.unmapped(heard, ids).filterKeys(IndicXlitModels.LATIN::supports)
-                if (unmapped.isEmpty()) return@withContext null
-                val deadline = SystemClock.uptimeMillis() + VOICE_RESPELL_BUDGET_MS
-                val readings = unmapped.mapValues { (languageId, words) ->
-                    latinXlit.readingsOf(languageId, words, deadline - SystemClock.uptimeMillis())
-                }
-                romanizedDictation.romanize(heard, ids, readings)
-                    .takeIf { it != romanizedDictation.romanize(heard, ids) }
-            }
-            if (generation != voiceGeneration) return@launch
-            val replaced = respelled?.let { replaceVoiceLanding(landed, it) }
-            then(replaced?.let { VoiceLanding(it, landed.sentenceStart) } ?: asCommitted)
-        }
-    }
-
-    /**
-     * Whether any of the romanized languages [ids] has the Latin model to
-     * spell its unknown words, and the model and its runtime are here.
-     */
-    private fun latinXlitApplies(ids: List<String>): Boolean =
-        ids.any { id -> RomanizedSpeech.spokenAs(id)?.let(IndicXlitModels.LATIN::supports) == true } &&
-            IndicXlitLatinDownloads.ready(applicationContext)
-
-    /**
-     * Whether the phrase [text] goes to the model at all. Not in plain voice
-     * typing, which is the words exactly as said; not into the keyboard's own
-     * boxes, which hold a search or a short phrase; never from a password
-     * field; and only when the AI tool can answer without asking anything,
-     * which rules out a provider that is not set up and data saver holding
-     * cloud AI back. Silently: the phrase is in the field already, and a
-     * notice on every phrase of a long dictation would be worse than the
-     * filler it failed to take out.
-     */
-    private fun voiceTidyApplies(settings: KeyboardSettings, text: String): Boolean {
-        if (!settings.voiceBar.aiTidy || settings.voiceBar.plainTyping()) return false
-        if (voiceSessionForField || _uiState.value.secureField) return false
-        // Gemini's smart transcription has done the tidying already.
-        if (voiceEngine() == VoiceChoices.GEMINI) return false
-        if (!VoiceTidy.worthTidying(text)) return false
-        if (voiceTidyOnDevice(settings)) {
-            return BuildConfig.ENABLE_LOCAL_LLM && effectiveLocalModelFile(settings.copy(ai = voiceTidyAi(settings))) != null
-        }
-        return AiClient.isConfigured(voiceTidyAi(settings)) &&
-            dataSaverStatus.decide(MeteredFeature.CLOUD_AI) == MeteredDecision.ALLOWED
-    }
-
-    /** The provider that tidies dictation: the row picked for it (Telegram 13473), else the AI tool's. */
-    private fun voiceTidyAi(settings: KeyboardSettings): AiSettings = settings.ai.voiceTidyVia ?: settings.ai
-
-    /**
-     * The tidy runs on the downloaded model: it is the AI tool's provider, or
-     * it stands in for a server there is no connection to reach (#452).
-     */
-    private fun voiceTidyOnDevice(settings: KeyboardSettings): Boolean =
-        voiceTidyAi(settings).provider == AiProvider.ON_DEVICE ||
-            (aiOfflineStandIn(settings) && !networkWatcher.state.value.online)
-
-    /**
-     * The model's tidied [landed] phrase, or null when there is no answer to
-     * use: none in [VOICE_TIDY_TIMEOUT_MS], the session moved on, or
-     * [VoiceTidy.accept] turned it down. Blocking; call off the main thread.
-     */
-    private fun tidyDictation(landed: String, settings: KeyboardSettings, generation: Int): String? {
-        val heard = landed.trim()
-        // A romanized dictation is tidied in Latin letters (#948).
-        val romanized = voiceRomanizedIds().firstOrNull()
-            ?.let(RomanizedSpeech::spokenAs)
-            ?.let { LanguageRegistry.byId(it).englishName }
-        val system = AiPrompts.dictationPrompt(romanized)
-        val deadline = SystemClock.uptimeMillis() + VOICE_TIDY_TIMEOUT_MS
-        val alive = { generation == voiceGeneration && SystemClock.uptimeMillis() < deadline }
-        val ai = voiceTidyAi(settings)
-        val answer = if (voiceTidyOnDevice(settings)) {
-            val modelFile = effectiveLocalModelFile(settings.copy(ai = ai)) ?: return null
-            LocalLlmEngine.generate(
-                context = applicationContext,
-                modelFile = modelFile,
-                backend = ai.localBackend,
-                contextTokens = ai.localContextTokens,
-                system = system,
-                user = heard,
-            )
-        } else {
-            AiClient.completeStreaming(
-                config = AiClient.config(ai),
-                system = system,
-                user = heard,
-                maxTokens = AiClient.effectiveMaxTokens(ai),
-                onPhase = {},
-                onPartial = {},
-                isActive = alive,
-            ).text
-        }
-        // A request stopped by [alive] hands back what it had so far, which
-        // is a phrase cut short, not a tidied one.
-        if (!alive()) return null
-        return VoiceTidy.accept(AiThinking.stripped(answer), heard)
-    }
-
-    /**
-     * Puts [tidied] where [landed] went in, if [landed] is still exactly what
-     * sits in front of the caret with nothing selected. The undo chip then
-     * takes back the tidied phrase, which is what is in the field. Returns
-     * what went in, spaces included, or null when nothing did.
-     */
-    private fun replaceVoiceLanding(landed: VoiceLanding, tidied: String): String? {
-        val ic = currentInputConnection ?: return null
-        val old = landed.text
-        if (ic.getTextBeforeCursor(old.length, 0)?.toString() != old) return null
-        if (!ic.getSelectedText(0).isNullOrEmpty()) return null
-        val replacement = VoiceTidy.land(
-            old,
-            VoiceCasing.apply(tidied, sentenceStart = landed.sentenceStart, everyWord = voiceCapsEveryWord()),
-        )
-        ic.beginBatchEdit()
-        ic.deleteSurroundingText(old.length, 0)
-        ic.commitText(replacement, 1)
-        ic.endBatchEdit()
-        if (lastVoiceCommit == old) lastVoiceCommit = replacement
-        refreshVoiceContext()
-        return replacement
-    }
-
-    /** Intelligent leading and trailing spaces when dictation starts mid-text or replaces selection. */
-    private fun spacedVoiceText(text: String): String =
-        VoiceSpacing.format(text, voiceNeedsLeadingSpace, voiceNeedsTrailingSpace)
-
-    /**
-     * The recognizer's automatic capital kept only where the text in front of
-     * the caret opens a sentence — in every voice typing mode, plain included
-     * (see [commitVoiceUtterance]). [raise] also puts one on where the
-     * recognizer left it off, which plain voice typing does not ask for.
-     */
-    private fun casedVoiceText(text: String, raise: Boolean): String =
-        VoiceCasing.apply(text, sentenceStart = voiceSentenceStart, raise = raise, everyWord = raise && voiceCapsEveryWord())
-
-    /**
-     * Whether dictation opens every word with a capital (#1534): Capitalize
-     * every word is on, and the field is one where the shift key would do that
-     * for typed words ([capsModeFlags] asks it for word capitals). Plain voice
-     * typing keeps the words as they were said.
-     */
-    private fun voiceCapsEveryWord(): Boolean {
-        val autoText = _uiState.value.settings.autoText
-        if (!autoText.capitalize || !autoText.capitalizeWords || plainVoice()) return false
-        val inputType = currentInputEditorInfo?.inputType ?: return false
-        if (inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
-        return capsModeFlags(inputType) and InputType.TYPE_TEXT_FLAG_CAP_WORDS != 0
-    }
-
-    /**
-     * [text] with the space [AutoTextSettings.spaceAfterPunctuation] types
-     * after a mark, when the phrase ends on one. Without it a dictated "Done."
-     * left the caret against the full stop, and the next word typed on the
-     * keys went in as "Done.Then". Only where the setting would space a typed
-     * mark: a prose field, and not in front of a space already there.
-     */
-    private fun spacedAfterVoiceMark(ic: InputConnection, text: String): String {
-        val state = _uiState.value
-        if (!state.settings.autoText.spaceAfterPunctuation || !state.allowsTypingIntelligence) return text
-        if (text.lastOrNull()?.let { it in state.settings.autoText.spaceAfterPunctuationMarks } != true) return text
-        val after = ic.getTextAfterCursor(1, 0)?.firstOrNull()
-        return if (after != null && after.isWhitespace()) text else "$text "
-    }
-
-    /**
-     * Reads the characters around the cursor to decide whether dictated text
-     * needs a space in front of it or behind it, and whether it opens a
-     * sentence. Run at the start of a session, after every utterance lands,
-     * and again after an edit made from the panel's own rail — a space typed
-     * there must not turn into two once the transcription lands, and a full
-     * stop typed there means the next phrase does start a sentence.
-     *
-     * The capital is a question about the text, not about the shift key:
-     * [VoiceCasing.startsSentence] reads what is written in front of the
-     * caret. Asking [shouldAutoCapitalize] instead answered no in every field
-     * that never requests sentence capitals — a plain `inputType="text"`, a
-     * terminal's null field — and whenever Automatic capitals is off, which
-     * took the capital off the first word of a dictation into an empty field.
-     * It also spends a [InputConnection.getCursorCapsMode] round-trip into the
-     * focused app that this no longer needs.
-     */
-    private fun refreshVoiceContext() {
-        val ic = currentInputConnection ?: return
-        val before = ic.getTextBeforeCursor(VoiceCasing.CONTEXT_CHARS, 0)
-        val beforeChar = before?.lastOrNull()
-        val afterChar = ic.getTextAfterCursor(1, 0)?.firstOrNull()
-        voiceNeedsLeadingSpace = VoiceSpacing.needsLeadingSpace(beforeChar, afterChar)
-        voiceNeedsTrailingSpace = VoiceSpacing.needsTrailingSpace(beforeChar, afterChar)
-        voiceSentenceStart = VoiceCasing.startsSentence(before)
-    }
-
-    /**
-     * Space, backspace or enter pressed on the voice panel's action rail. Those
-     * keys belong to the dictation surface, not to the keyboard: the keys are not
-     * even on screen, so reaching for space there means "put a space in", never
-     * "I have finished talking". They leave the session running.
-     *
-     * The exception is a partial already sitting in the editor as composing text.
-     * The system recognizer's and asr4all's partials are cumulative and each one
-     * rewrites the whole composing region, so a character typed inside it is
-     * either duplicated or swallowed; that case lands what was heard so far,
-     * types the key after it and listens again ([splitVoicePhrase]). Whisper has
-     * no partial — its audio is in the recorder, not the editor — so a rail key
-     * never costs a recording.
-     */
-    fun onVoiceRailKey(action: VoiceBarAction) {
-        when (action) {
-            is VoiceBarAction.RailKey -> onVoiceSurfaceKey(action.key)
-            is VoiceBarAction.SetVertical -> {
-                vibrate()
-                // The old orientation's rectangle must not shape the new
-                // one's insets — one clean whole-window pass until the
-                // reshaped pill publishes, instead of two app reflows.
-                voiceBarBounds = null
-                window?.window?.decorView?.requestLayout()
-                serviceScope.launch { settingsRepository.setVoiceBarVertical(action.vertical) }
-            }
-            is VoiceBarAction.SetRest ->
-                serviceScope.launch {
-                    settingsRepository.setVoiceBarRest(
-                        action.snap, action.rightEdge, action.yBias, action.dockBias,
-                    )
-                }
-            is VoiceBarAction.SwitchSurface -> switchVoiceSurface(action.mode)
-            VoiceBarAction.CloseStrip -> closeVoiceStrip()
-            is VoiceBarAction.ShowControls -> {
-                vibrate()
-                _uiState.update { it.copy(voice = it.voice.copy(controlsOpen = action.open)) }
-            }
-            is VoiceBarAction.Bounds -> onVoiceBarBounds(action)
-            is VoiceBarAction.PickLanguages -> onVoiceLanguagePick(action.ids)
-            VoiceBarAction.CycleMic -> cycleVoiceMic()
-            VoiceBarAction.LastResort -> runVoiceLastResort()
-            is VoiceBarAction.PickEngine -> onVoiceEnginePick(action.languageId, action.choice)
-        }
-    }
-
-    /**
-     * The microphone this session listens through (#581): the stored pick
-     * while one of its kind is plugged in, else automatic. A headset that
-     * dropped out does not leave dictation pointed at nothing.
-     */
-    private fun voiceMicKind(): String {
-        // The switch turned off leaves the microphone to Android.
-        if (!_uiState.value.settings.voiceBar.micSwitch) return VoiceMics.AUTO
-        val picked = _uiState.value.settings.voiceBar.mic
-        return if (picked != VoiceMics.AUTO && picked in VoiceMics.available(this)) picked else VoiceMics.AUTO
-    }
-
-    /**
-     * The voice panel's microphone chip (#581): the next of the microphones
-     * plugged in, stored as the pick so it holds for every session after this
-     * one. Mirrored into the state ahead of the write, as the typing mode is,
-     * so a session restarted for it already uses it. A microphone that is
-     * listening restarts on the new one; a phrase being transcribed was
-     * already heard and finishes as it is.
-     */
-    private fun cycleVoiceMic() {
-        val state = _uiState.value
-        val next = VoiceMics.next(state.settings.voiceBar.mic, VoiceMics.choices(state.voice.mics, voiceOwnCapture()))
-        _uiState.update {
-            it.copy(settings = it.settings.copy(voiceBar = it.settings.voiceBar.copy(mic = next)))
-        }
-        serviceScope.launch { settingsRepository.setVoiceMic(next) }
-        forceMicNotice = true
-        if (state.voice.status == VoiceStatus.LISTENING) {
-            voiceSilentRetries = 0
-            startVoice()
-        } else {
-            // Nothing is recording, so say what the next session will use.
-            noteVoiceMic(VoiceMics.deviceFor(this, voiceMicKind()) ?: VoiceMics.autoDevice(this))
-        }
-    }
-
-    /**
-     * Publishes the microphone a session listens through, and asks the
-     * surfaces to say so ("Using Bluetooth mic (X7)") when it is news: a
-     * different microphone, a press of the chip, or the first session since
-     * the keyboard came up. Continuous dictation restarts for every phrase,
-     * and saying the same thing each time would be noise.
-     */
-    private fun noteVoiceMic(device: AudioDeviceInfo?) {
-        val kind = device?.let(VoiceMics::kindOf).orEmpty()
-        val name = device?.productName?.toString().orEmpty()
-        val key = "$kind|$name"
-        val show = _uiState.value.settings.voiceBar.micSwitch && (forceMicNotice || key != lastMicNotice)
-        forceMicNotice = false
-        lastMicNotice = key
-        _uiState.update {
-            it.copy(
-                voice = it.voice.copy(
-                    micKind = kind,
-                    micName = name,
-                    micNoticeAt = if (show) SystemClock.uptimeMillis() else it.voice.micNoticeAt,
-                ),
-            )
-        }
-    }
-
-    /**
-     * Dictation records with the keyboard's own microphone capture (Whisper
-     * or the server), which can be pointed at any microphone. The system
-     * recognizer records in its own process and can only be moved to a
-     * Bluetooth headset.
-     */
-    private fun voiceOwnCapture(): Boolean =
-        _uiState.value.voice.clipBased || voiceEngine() != "system"
-
-    /**
-     * A pick off the voice panel's engine chip: [languageId] dictates with
-     * [choice] from now on, the same per-language choice the settings screen
-     * edits. Mirrored into the state ahead of the write, as the microphone
-     * pick is, so the session restarted for it already uses it.
-     */
-    private fun onVoiceEnginePick(languageId: String, choice: String) {
-        vibrate()
-        _uiState.update {
-            val whisper = it.settings.whisper
-            val byLang = if (choice.isBlank()) {
-                whisper.voiceByLang - languageId
-            } else {
-                whisper.voiceByLang + (languageId to choice)
-            }
-            it.copy(settings = it.settings.copy(whisper = whisper.copy(voiceByLang = byLang)))
-        }
-        serviceScope.launch { settingsRepository.setVoiceForLanguage(languageId, choice) }
-        if (voiceActive()) {
-            voiceSilentRetries = 0
-            startVoice()
-        } else {
-            refreshVoiceEngineChoices()
-        }
-    }
-
-    /** The phrase in hand, as the voice surfaces' own tools see it (#758, #921). */
-    private fun voicePhraseState(): VoicePhraseState {
-        val voice = _uiState.value.voice
-        return VoicePhraseState(
-            status = voice.status,
-            livePartial = voice.partial.isNotEmpty(),
-            clipHeard = whisperRecorder?.heardSpeech == true,
-            clipInFlight = clipInFlight,
-            liveWordsComposed = asr4allComposed,
-            sharesField = interactiveVoice() || voiceSessionForField,
-        )
-    }
-
-    private fun onVoiceSurfaceKey(key: Key) {
-        when (voicePhraseState().keyRoute()) {
-            // asr4all's words wait in the field while the clip's last moment
-            // decodes, and the key would land inside them. They stay as heard,
-            // the finish is dropped, and the key goes after them.
-            VoiceKeyRoute.SETTLE_LIVE -> cancelVoice()
-            VoiceKeyRoute.SPLIT_LIVE -> {
-                splitVoicePhrase(key)
-                return
-            }
-            VoiceKeyRoute.SPLIT_CLIP -> {
-                splitVoiceClip(key)
-                return
-            }
-            VoiceKeyRoute.AFTER_CLIP -> {
-                voiceKeysAfterClip.addLast(key)
-                return
-            }
-            VoiceKeyRoute.KEYBOARD -> {
-                onKey(key)
-                return
-            }
-            VoiceKeyRoute.TYPE -> Unit
-        }
-        voiceRailKeyInFlight = true
-        try {
-            onKey(key)
-        } finally {
-            voiceRailKeyInFlight = false
-        }
-        if (voiceActive()) refreshVoiceContext()
-    }
-
-    /**
-     * A rail key pressed while a phrase is still being heard in block voice
-     * typing (#758): a comma, a full stop, a backspace said by hand in the
-     * middle of dictating. The partial in the field is cumulative, so the key
-     * cannot go into it, and ending the dictation for it would make every
-     * correction cost a tap on the mic. Instead the phrase lands as heard so
-     * far, through the same path as a finished one, the key goes after it,
-     * and listening starts again for what comes next.
-     */
-    private fun splitVoicePhrase(key: Key) {
-        val voice = _uiState.value.voice
-        // Replaces the partial, which is the composing region, before the
-        // cancel below would settle that as it stands.
-        val armed = commitVoiceUtterance(voice.partial, voice.languageTag) != null || voiceSendArmed
-        cancelVoice()
-        voiceSendArmed = armed
-        voiceRailKeyInFlight = true
-        try {
-            onKey(key)
-        } finally {
-            voiceRailKeyInFlight = false
-        }
-        if (voiceSessionAlive()) {
-            voiceSilentRetries = 0
-            startVoice()
-        }
-    }
-
-    /**
-     * [splitVoicePhrase] for an engine that records a clip (#921): Whisper, a
-     * transcription server, Parakeet and the rest have no words until the
-     * clip is transcribed, so the clip ends where the key was pressed, the key
-     * waits for its words, and listening starts again once both are in. The
-     * microphone stays open while the clip transcribes (#957), so what is
-     * said in that moment opens the next clip.
-     */
-    private fun splitVoiceClip(key: Key) {
-        voiceKeysAfterClip.addLast(key)
-        voiceResumeAfterClip = true
-        finishWhisper(userStopped = false)
-    }
-
-    /** A dictation session is mid-flight: recording, finishing, or transcribing. */
-    /** Whether [holdMediaFocus] has the audio focus now. */
-    private var mediaFocusHeld = false
-
-    /** Nothing to do when focus moves on: dictation ends by its own rules. */
-    private val mediaFocusListener = AudioManager.OnAudioFocusChangeListener { }
-
-    /**
-     * Takes the audio focus for a dictation, or gives it back. A transient
-     * request is the one players answer by pausing and resume from on their
-     * own when it is returned.
-     */
-    @Suppress("DEPRECATION")
-    private fun holdMediaFocus(hold: Boolean) {
-        if (hold == mediaFocusHeld) return
-        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-        if (hold) {
-            val granted = audio.requestAudioFocus(
-                mediaFocusListener,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
-            )
-            mediaFocusHeld = granted == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        } else {
-            audio.abandonAudioFocus(mediaFocusListener)
-            mediaFocusHeld = false
-        }
-    }
-
-    private fun voiceActive(): Boolean = when (_uiState.value.voice.status) {
-        VoiceStatus.LISTENING, VoiceStatus.FINISHING, VoiceStatus.TRANSCRIBING -> true
-        else -> false
-    }
-
-    /**
-     * Android is feeding the session silence: the Microphone access or Sensors
-     * off tile in Quick Settings is on (#193). Ends the session without
-     * transcribing, since there is nothing to hear, and says why. Nothing
-     * chains from MIC_BLOCKED; a mic tap is what tries again.
-     */
-    private fun onMicBlocked(generation: Int) {
-        if (generation != voiceGeneration) return
-        voiceGeneration++
-        whisperCapture = null
-        serverCapture = null
-        dropGeminiClip()
-        whisperRecorder?.let { rec ->
-            whisperRecorder = null
-            serviceScope.launch(Dispatchers.IO) { runCatching { rec.stop() } }
-        }
-        dropCarriedMic()
-        voiceEngine.cancel()
-        asr4allComposed = false
-        if (!interactiveVoice() && !voiceSessionForField) currentInputConnection?.finishComposingText()
-        _uiState.update {
-            it.copy(
-                voice = it.voice.copy(
-                    status = VoiceStatus.MIC_BLOCKED, partial = "", level = 0f, errorMessage = null,
-                ),
-            )
-        }
-    }
-
-    /**
-     * Abandons any running dictation: the mic is released and the partial
-     * already on screen stays as committed text (the user said it — losing
-     * it on a panel switch would be worse than keeping it).
-     */
-    private fun cancelVoice() {
-        val status = _uiState.value.voice.status
-        // Bumping first invalidates any in-flight Whisper transcription.
-        voiceGeneration++
-        // An abandoned dictation sends nothing ([sendAfterVoice]).
-        voiceSendArmed = false
-        // An abandoned session has no landing for the tool's stop to wait on.
-        voiceToolEnding = false
-        // Nor do keys that were waiting to go in after a clip's words: the
-        // words are not coming, and a mark on its own is not what was asked.
-        clipInFlight = false
-        voiceKeysAfterClip.clear()
-        voiceResumeAfterClip = false
-        micBlockWatcher.stop()
-        whisperRecorder?.let { rec ->
-            whisperRecorder = null
-            serviceScope.launch(Dispatchers.IO) { runCatching { rec.stop() } }
-        }
-        if (!adoptingMic) dropCarriedMic()
-        // whisper.cpp stops at its next step instead of finishing a
-        // transcription nobody will see, which on a long clip is most of the
-        // battery it would cost.
-        if (status == VoiceStatus.TRANSCRIBING) WhisperCpp.abort()
-        asr4allJob?.cancel()
-        asr4allJob = null
-        // Gemini's stream is a socket held open for the phrase.
-        dropGeminiClip()
-        // Sherpa's, Omnilingual's and Vosk's streams hold native memory; asr4all's is the heap's.
-        dropLiveCapture(asr4allCapture)
-        asr4allCapture = null
-        // Its live words are settled below with the recognizer's partial.
-        asr4allComposed = false
-        if (status != VoiceStatus.LISTENING && status != VoiceStatus.FINISHING &&
-            status != VoiceStatus.TRANSCRIBING
-        ) {
-            return
-        }
-        voiceEngine.cancel()
-        // The composing region is the dictated partial in block voice typing,
-        // so ending the session settles it. In interactive voice typing it is
-        // whatever word the user is typing this second, and finishing it here
-        // would strand the keyboard's own buffer against a field that is no
-        // longer composing.
-        if (!interactiveVoice() && !voiceSessionForField) currentInputConnection?.finishComposingText()
-        _uiState.update {
-            it.copy(
-                voice = it.voice.copy(
-                    status = VoiceStatus.IDLE, partial = "", level = 0f, tidying = false, clipHeard = false,
-                ),
-            )
-        }
-    }
-
-    // ---- dictation into the keyboard's own fields (#353) ----
-
-    /**
-     * The last session [startVoice] began was for a keyboard-owned field. What
-     * [endFieldVoice] asks before it cancels anything, since by then the field
-     * has usually gone and [fieldVoice] can no longer say.
-     */
-    private var voiceSessionForField = false
-
-    /**
-     * The dictation, running or resting, belongs to a keyboard-owned field
-     * rather than the app's. Asked of the field that has the keys *now*, not
-     * only of [VoiceUi.field], so a mark left behind for a moment by a field
-     * that has just closed can never send an app-field session's words to a
-     * box that is no longer there ([startFieldVoiceWatcher] clears it).
-     */
-    private fun fieldVoice(): Boolean {
-        val state = _uiState.value
-        val field = state.voice.field ?: return false
-        return field == state.captureKey()
-    }
-
-    /**
-     * The microphone on a keyboard-owned field's strip (#353), and the Voice
-     * tool pressed while one of those fields has the keys.
-     *
-     * Every other voice surface types into the app: the panel would take the
-     * place of the panel this field is on, and the strip and the bar write
-     * through the input connection. So this is a session of its own, marked by
-     * [VoiceUi.field]. It runs the same engine with the same language, puts
-     * nothing in the app while it listens, ends at the first pause, and lands
-     * the phrase at the field's caret ([commitFieldVoice]).
-     */
-    fun onCaptureVoice(action: CaptureVoiceAction) {
-        when (action) {
-            CaptureVoiceAction.TOGGLE -> {
-                val state = _uiState.value
-                val key = state.captureKey() ?: return
-                if (state.captureTarget()?.takesDictation != true || !state.settings.voiceBar.enabled) return
-                if (state.voice.field != key) {
-                    // One microphone, one destination: whatever was listening
-                    // for the app's field stops first.
-                    cancelVoice()
-                    _uiState.update { it.copy(voice = it.voice.copy(field = key, canUndo = false)) }
-                }
-                onVoiceToggle()
-            }
-            CaptureVoiceAction.CLOSE -> {
-                vibrate()
-                endFieldVoice()
-            }
-            CaptureVoiceAction.PERMISSION -> onVoicePermissionRequest()
-            CaptureVoiceAction.SETTINGS -> onOpenVoiceSettings()
-        }
-    }
-
-    /**
-     * The field's dictation put away: the microphone released, a phrase still
-     * being transcribed dropped, and the strip given its words back.
-     */
-    private fun endFieldVoice() {
-        if (_uiState.value.voice.field == null) return
-        if (!voiceSessionForField) {
-            // The session running now was started for the app's field: only
-            // the mark goes, and that session carries on untouched.
-            _uiState.update { it.copy(voice = it.voice.copy(field = null)) }
-            return
-        }
-        cancelVoice()
-        voiceSessionForField = false
-        _uiState.update {
-            it.copy(
-                voice = it.voice.copy(
-                    field = null, status = VoiceStatus.IDLE, partial = "", level = 0f, errorMessage = null,
-                    whisperNeedsModel = false, serverNeedsSetup = false, canUndo = false,
-                ),
-            )
-        }
-    }
-
-    /**
-     * A field's dictation ends with the field (#353): the panel closing, the
-     * chat composer handing the keys back, another box taking them. Whatever
-     * was still to come of the phrase would otherwise land in the wrong place.
-     */
-    private fun startFieldVoiceWatcher() {
-        serviceScope.launch {
-            _uiState
-                .map { it.voice.field to it.captureKey() }
-                .distinctUntilChanged()
-                .collect { (field, key) -> if (field != null && field != key) endFieldVoice() }
-        }
-    }
-
-    /**
-     * One finished phrase put in at the field's caret (#353), in place of the
-     * selection if there is one, through the same path a paste takes, so each
-     * field filters it as it filters keys.
-     *
-     * Spaced and capitalised by the rules a dictation into the app's field
-     * follows, read off the field's own text either side of the caret rather
-     * than through the input connection. Nothing is learned, as nothing typed
-     * into these fields is. A search box loses the full stop a recognizer ends
-     * a phrase with, which would otherwise be searched for.
-     */
-    private fun commitFieldVoice(text: String) {
-        val state = _uiState.value
-        val target = state.captureTarget() ?: return
-        if (state.voice.field != state.captureKey()) return
-        val before = state.captureCaretText() ?: return
-        val words = text.trim().let { if (target.isSearch) it.removeSuffix(".") else it }
-        if (words.isEmpty()) return
-        val head = before.text.substring(0, before.selectionStart)
-        val tail = before.text.substring(before.selectionEnd)
-        val cased = VoiceCasing.apply(
-            words,
-            sentenceStart = VoiceCasing.startsSentence(head.takeLast(VoiceCasing.CONTEXT_CHARS)),
-            // A search is not a sentence.
-            raise = !plainVoice() && !target.isSearch,
-        )
-        val spaced = if (plainVoice()) {
-            cased
-        } else {
-            val beforeChar = head.lastOrNull()
-            val afterChar = tail.firstOrNull()
-            VoiceSpacing.format(
-                cased,
-                VoiceSpacing.needsLeadingSpace(beforeChar, afterChar),
-                VoiceSpacing.needsTrailingSpace(beforeChar, afterChar),
-            )
-        }
-        captureTyped(spaced)
-    }
-
-    /**
-     * Manual input (keys, swipes, suggestion taps) during block voice typing
-     * ends the utterance: partial results are cumulative, so keystrokes woven
-     * into the composing region would corrupt it. The partial is kept; the
-     * panel/strip stays open to resume with a mic tap.
-     *
-     * Interactive voice typing keeps the session instead. See the body.
-     */
-    private fun stopVoiceForManualInput() {
-        // The panel's own rail keys are part of the dictation surface and are
-        // handled in [onVoiceRailKey], which dispatches through here.
-        if (voiceRailKeyInFlight) return
-        // Interactive voice typing is the whole point of this check being
-        // conditional: the microphone stays open through typing, glides,
-        // suggestions and layout switches, because nothing of the utterance
-        // is in the field to be corrupted. Spacing is read again when the
-        // phrase lands ([commitVoiceUtterance]), not now — this runs before
-        // the key that called it has been applied. A dictation into one of the
-        // keyboard's own fields is the same case (#353): nothing of it is
-        // anywhere until the phrase lands, at the field's caret.
-        if (interactiveVoice() || voiceSessionForField) return
-        val status = _uiState.value.voice.status
-        // A Whisper clip already off the mic and inside the decoder is not
-        // something a keystroke should throw away: the audio is captured, the mic
-        // is shut, and the words land after whatever was typed. Only the
-        // continuous-mode chain is called off, so the mic does not reopen on top
-        // of typing that has started.
-        if (status == VoiceStatus.TRANSCRIBING) {
-            voiceStopRequested = true
-            // Nor does the microphone stay open under the typing (#957).
-            dropCarriedMic()
-            // Except asr4all's: its words are in the field as composing text
-            // while the last moment decodes, and the key's own word would
-            // replace them. They stay as heard, and the finish is dropped.
-            if (asr4allComposed) cancelVoice()
-            return
-        }
-        if (status == VoiceStatus.LISTENING || status == VoiceStatus.FINISHING) {
-            voiceStopRequested = true
-            // A clip that has heard speech holds a phrase as surely as a
-            // partial does, only not yet as words (#921). Dropping it threw
-            // away everything said; it is finished instead, and its words land
-            // after the typing the way a clip already transcribing does.
-            if (voicePhraseState().keyboardKeyFinishesClip()) {
-                finishWhisper(userStopped = true)
-                return
-            }
-            cancelVoice()
-        }
-    }
-
-    /**
-     * Strip and bar modes reroute the voice tool: no panel — the compact bar
-     * over the keys, or the collapsed bar in the keyboard's place. A voice
-     * panel already open (setting flipped mid-session) still closes normally
-     * through [onPanelChange]. True when the tap was taken.
-     */
-    /**
-     * [switchVoiceSurface] is mid-flight: the surfaces are being swapped by
-     * hand, so [rerouteVoiceTool] must not bounce its onPanelChange call back
-     * to the bar the settings flow still says is the mode.
-     */
-    private var voiceSurfaceSwitch = false
-
-    private fun rerouteVoiceTool(panel: PanelMode): Boolean {
-        if (voiceSurfaceSwitch) return false
-        if (panel != PanelMode.VOICE || _uiState.value.panel == PanelMode.VOICE) return false
-        return when (_uiState.value.settings.voiceBar.mode) {
-            VoiceBarSettings.MODE_STRIP -> {
-                toggleVoiceStrip()
-                true
-            }
-            VoiceBarSettings.MODE_BAR -> {
-                toggleVoiceBar()
-                true
-            }
-            else -> false
-        }
-    }
-
-    /**
-     * A panel is opening: the dictation strip closes outright, and the
-     * collapsed bar — which the keyboard needs the window back from (hardware
-     * shortcuts can do this) — ends its session but stays armed, so it
-     * returns when the panel closes.
-     */
-    private fun dismissVoiceSurfacesFor(panel: PanelMode) {
-        if (_uiState.value.voice.strip) closeVoiceStrip()
-        if (panel != PanelMode.VOICE && voiceBarShowing()) cancelVoice()
-    }
-
-    /**
-     * Voice tool tap in strip mode: dictate over the keys, no panel. A tap over
-     * a running dictation is taken by [endVoiceFromTool] first, so the close
-     * below is an idle strip being put away.
-     */
-    private fun toggleVoiceStrip() {
-        if (_uiState.value.voice.strip) {
-            closeVoiceStrip()
-            return
-        }
-        vibrate()
-        if (_uiState.value.secureField) {
-            Toast.makeText(
-                this,
-                getString(R.string.ime_service_voice_secure_field_toast),
-                Toast.LENGTH_SHORT,
-            ).show()
-            return
-        }
-        _uiState.update { it.copy(voice = it.voice.copy(strip = true, controlsOpen = false)) }
-        voiceSilentRetries = 0
-        startVoice()
-    }
-
-    /**
-     * Voice typing was switched off (#578) while a voice surface may be up: the
-     * mic is released and the panel, the strip and a field's dictation all go.
-     * The collapsed bar goes by itself, since [VoiceBarSettings.armed] reads
-     * the switch. Cheap when nothing is up, which is every call but the first.
-     */
-    private fun putVoiceAway() {
-        val state = _uiState.value
-        if (state.panel == PanelMode.VOICE) onPanelChange(PanelMode.VOICE, haptic = false)
-        cancelVoice()
-        if (state.voice.strip || state.voice.field != null) {
-            _uiState.update { it.copy(voice = it.voice.copy(strip = false, field = null, canUndo = false)) }
-        }
-    }
-
-    /**
-     * The voice view on screen as the keyboard goes away, when the user has
-     * asked for it back on the next show (#699): [VOICE_RESUME_PANEL],
-     * [VOICE_RESUME_STRIP] or [VOICE_RESUME_BAR], else null. Leaving the view
-     * by hand — Back, its close key, the tool — is how this is switched off, so
-     * no separate toggle is needed for the times dictation is not wanted.
-     */
-    private fun voiceSurfaceToResume(state: KeyboardUiState): String? {
-        val voice = state.settings.voiceBar
-        if (!voice.enabled || !voice.resumeOnShow || state.secureField) return null
-        return when {
-            state.panel == PanelMode.VOICE -> VOICE_RESUME_PANEL
-            state.voice.strip -> VOICE_RESUME_STRIP
-            voiceBarShowing() -> VOICE_RESUME_BAR
-            else -> null
-        }
-    }
-
-    /**
-     * Opens the voice view [voiceSurfaceToResume] recorded and starts
-     * listening. Recorded in a file rather than a field, because the keyboard
-     * that comes back is often a new process (see [PersistentSurfacePrefs]);
-     * so it waits for the stored settings, and asks again whether the switch
-     * is still on and the field still takes dictation.
-     */
-    private fun resumeVoiceSurface() {
-        val kind = persistentSurface.voice ?: return
-        persistentSurface.saveVoice(null)
-        serviceScope.launch {
-            storedSettingsApplied.await()
-            val state = _uiState.value
-            val voice = state.settings.voiceBar
-            if (!keyboardVisible || state.secureField || !voice.enabled || !voice.resumeOnShow) return@launch
-            voiceSilentRetries = 0
-            when (kind) {
-                VOICE_RESUME_PANEL -> if (state.panel == PanelMode.NONE) onPanelChange(PanelMode.VOICE, haptic = false)
-                VOICE_RESUME_STRIP -> if (state.panel == PanelMode.NONE && !state.voice.strip) {
-                    _uiState.update { it.copy(voice = it.voice.copy(strip = true)) }
-                    startVoice()
-                }
-                VOICE_RESUME_BAR -> if (voiceBarShowing() && !voiceActive()) startVoice()
-            }
-        }
-    }
-
-    private fun closeVoiceStrip() {
-        if (!_uiState.value.voice.strip) return
-        vibrate()
-        cancelVoice()
-        _uiState.update { it.copy(voice = it.voice.copy(strip = false, canUndo = false)) }
-    }
-
-    // ---- collapsed voice bar (Gboard-style toolbar) ----
-
-    /**
-     * The collapsed bar is on screen right now. Armed but hidden does not
-     * count: a panel a hardware shortcut opened, or a password field, puts the
-     * keyboard back up without disarming the bar.
-     */
-    private fun voiceBarShowing(): Boolean {
-        val state = _uiState.value
-        return state.voice.bar && state.panel == PanelMode.NONE && !state.secureField
-    }
-
-    /** Voice tool tap in bar mode: collapse the keyboard to the bar, or restore it. */
-    private fun toggleVoiceBar() {
-        val state = _uiState.value
-        if (state.secureField) {
-            vibrate()
-            Toast.makeText(
-                this,
-                getString(R.string.ime_service_voice_secure_field_toast),
-                Toast.LENGTH_SHORT,
-            ).show()
-            return
-        }
-        if (state.voice.bar) {
-            if (voiceBarShowing()) {
-                closeVoiceBar()
-            } else if (state.panel != PanelMode.NONE) {
-                // Armed but hidden behind a panel (a hardware shortcut can
-                // open one over the bar): the tap asks for the bar back, not
-                // for disarming it. Closing the panel through onPanelChange
-                // keeps that path's cleanup; the reroute cannot recurse here
-                // because the closing panel is never VOICE.
-                onPanelChange(state.panel)
-                voiceSilentRetries = 0
-                startVoice()
-            }
-            return
-        }
-        vibrate()
-        // The state flag first so the bar is up this frame; the persisted flag
-        // is what brings it back on the next field ([VoiceUi.bar] doc). The
-        // exit button follows the stored origin: a tool tap with bar as the
-        // settings-chosen mode keeps the keyboard button.
-        _uiState.update {
-            it.copy(
-                voice = it.voice.copy(bar = true, barInline = it.settings.voiceBar.inline),
-            )
-        }
-        serviceScope.launch { settingsRepository.setVoiceBarActive(true) }
-        voiceSilentRetries = 0
-        startVoice()
-    }
-
-    /** The bar's keyboard button (or the voice tool again): bring the keys back. */
-    private fun closeVoiceBar() {
-        if (!_uiState.value.voice.bar) return
-        vibrate()
-        cancelVoice()
-        voiceBarBounds = null
-        _uiState.update { it.copy(voice = it.voice.copy(bar = false, canUndo = false)) }
-        serviceScope.launch { settingsRepository.setVoiceBarActive(false) }
-    }
-
-    /**
-     * The bar published its rectangle. Kept apart from [floatingPanelBounds]:
-     * the settings collector clears that one whenever floating mode is off,
-     * which is exactly when the bar needs its own region to survive.
-     */
-    private var voiceBarBounds: android.graphics.Rect? = null
-
-    /**
-     * Inline switch between the voice surfaces, from the panel's and strip's
-     * collapse buttons and the bar's expand button. Persists the choice as
-     * the new default in one write; the ui state moves first so the swap is
-     * this frame, not a DataStore round trip later.
-     */
-    private fun switchVoiceSurface(target: String) {
-        val state = _uiState.value
-        if (state.secureField) return
-        if (target == VoiceBarSettings.MODE_BAR) {
-            val from = state.settings.voiceBar.mode
-            val returnMode = if (from == VoiceBarSettings.MODE_STRIP) {
-                VoiceBarSettings.MODE_STRIP
-            } else {
-                VoiceBarSettings.MODE_PANEL
-            }
-            vibrate()
-            _uiState.update {
-                it.copy(
-                    panel = PanelMode.NONE,
-                    panelFocus = null,
-                    voice = it.voice.copy(strip = false, bar = true, barInline = true),
-                )
-            }
-            serviceScope.launch {
-                settingsRepository.setVoiceSurface(
-                    mode = VoiceBarSettings.MODE_BAR,
-                    barActive = true,
-                    returnMode = returnMode,
-                )
-            }
-            voiceSilentRetries = 0
-            startVoice()
-            return
-        }
-        // Expanding back to the surface the bar replaced.
-        voiceBarBounds = null
-        serviceScope.launch {
-            settingsRepository.setVoiceSurface(mode = target, barActive = false)
-        }
-        if (target == VoiceBarSettings.MODE_STRIP) {
-            vibrate()
-            // One update for the whole swap: dropping the bar first put a
-            // bare keyboard on screen for a frame before the strip arrived.
-            _uiState.update {
-                it.copy(voice = it.voice.copy(bar = false, barInline = false, strip = true))
-            }
-            voiceSilentRetries = 0
-            startVoice()
-        } else {
-            // The panel opens through onPanelChange so its side effects run;
-            // the flag stops the reroute from reading the stale "bar" mode
-            // out of the not-yet-updated settings and bouncing straight back.
-            // The panel goes up BEFORE the bar flag drops for the same
-            // one-frame reason as the strip above: `panel != NONE` already
-            // hands the window back to the keyboard, so the intermediate
-            // frame shows the panel, never bare keys.
-            voiceSurfaceSwitch = true
-            try {
-                onPanelChange(PanelMode.VOICE)
-            } finally {
-                voiceSurfaceSwitch = false
-            }
-            _uiState.update { it.copy(voice = it.voice.copy(bar = false, barInline = false)) }
-        }
-    }
-
-    private fun onVoiceBarBounds(bounds: VoiceBarAction.Bounds) {
-        val rect = android.graphics.Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
-        if (rect != voiceBarBounds) {
-            voiceBarBounds = rect
-            // Same trick as [onFloatingBounds]: insets are only re-queried on
-            // a window layout pass, so force one.
-            window?.window?.decorView?.requestLayout()
-        }
-    }
-
-    /**
-     * Asks the on-device recognizer where [tag]'s model stands, for the
-     * panel's offline-model chip. UNKNOWN (chip hidden) below API 33 or
-     * when the language can't run on-device at all.
-     */
-    private fun refreshVoiceModelState(tag: String) {
-        voiceEngine.checkOnDeviceModel(tag) { result ->
-            val state = when (result) {
-                VoiceInputEngine.ModelCheckResult.INSTALLED -> VoiceModelState.INSTALLED
-                VoiceInputEngine.ModelCheckResult.DOWNLOADABLE -> VoiceModelState.DOWNLOADABLE
-                VoiceInputEngine.ModelCheckResult.PENDING -> VoiceModelState.DOWNLOADING
-                VoiceInputEngine.ModelCheckResult.UNSUPPORTED -> VoiceModelState.UNKNOWN
-            }
-            _uiState.update {
-                if (it.voice.languageTag != tag) it
-                else it.copy(voice = it.voice.copy(modelState = state, modelProgress = -1))
-            }
-        }
-    }
-
-    /** Offline-model chip on the voice panel: download the active language. */
-    fun onVoiceModelDownload() {
-        vibrate()
-        val tag = _uiState.value.voice.languageTag
-        _uiState.update {
-            it.copy(voice = it.voice.copy(modelState = VoiceModelState.DOWNLOADING, modelProgress = -1))
-        }
-        // The panel is gone the moment the user goes back to the app they were
-        // typing in, and the system's own model download can take minutes.
-        val notify = DownloadNotifications.start(
-            this,
-            DownloadKeys.voiceModel(tag),
-            getString(
-                CommonR.string.common_notify_download_voice,
-                LanguageRegistry.byLocale(tag)?.displayName ?: tag,
-            ),
-        )
-        voiceEngine.downloadModel(
-            tag,
-            object : VoiceInputEngine.ModelDownloadCallback {
-                override fun onProgress(percent: Int) {
-                    notify.progress(percent.toLong(), PERCENT_SCALE)
-                    _uiState.update {
-                        if (it.voice.languageTag != tag) it
-                        else it.copy(voice = it.voice.copy(modelProgress = percent))
-                    }
-                }
-
-                override fun onSuccess() {
-                    notify.done()
-                    _uiState.update {
-                        if (it.voice.languageTag != tag) it
-                        else it.copy(voice = it.voice.copy(modelState = VoiceModelState.INSTALLED, modelProgress = -1))
-                    }
-                }
-
-                override fun onScheduled() {
-                    // Queued by the system (Wi-Fi / idle) or fire-and-forget
-                    // on API 33. Stays "downloading"; reopening the panel
-                    // re-checks and settles the state.
-                }
-
-                override fun onError() {
-                    notify.failed(getString(R.string.ime_service_voice_model_download_error))
-                    Toast.makeText(
-                        this@WMKeyboardService,
-                        getString(R.string.ime_service_voice_model_download_error),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    _uiState.update {
-                        if (it.voice.languageTag != tag) it
-                        else it.copy(voice = it.voice.copy(modelState = VoiceModelState.DOWNLOADABLE, modelProgress = -1))
-                    }
-                }
-            },
-        )
-    }
-
-    /**
-     * "Use the system recognizer" chip, shown when offline Whisper is selected but
-     * has no model downloaded. Switches the engine back to the system recognizer
-     * and starts listening, so dictation works from the same tap instead of
-     * sending the user to settings for a download they may not want.
-     *
-     * The change is persisted, the same as picking the engine in settings: a
-     * silent one-session override would leave the mic dead again next time.
-     */
-    fun onVoiceUseSystemEngine() {
-        vibrate()
-        // A language with its own engine is moved on its own; the rest keep theirs.
-        val languageId = voiceLanguageId()
-        val own = _uiState.value.settings.whisper.voiceByLang.containsKey(languageId)
-        serviceScope.launch {
-            if (own) {
-                settingsRepository.setVoiceForLanguage(languageId, "system")
-            } else {
-                settingsRepository.setVoiceEngine("system")
-            }
-            // Settings arrive through the state flow, so starting has to wait for
-            // the new value to land or startVoice would read "whisper" again and
-            // put the same prompt back up. Bounded, so a write that never surfaces
-            // leaves the panel as it is now rather than a coroutine parked here.
-            withTimeoutOrNull(ENGINE_SWITCH_TIMEOUT_MS) {
-                _uiState.first { it.settings.whisper.voiceFor(languageId).engine == "system" }
-            }
-            _uiState.update { it.copy(voice = it.voice.copy(serverNeedsSetup = false, remote = false)) }
-            // The panel could have been closed while that landed, and a mic opened
-            // with no dictation surface on screen is a privacy dot nobody asked for.
-            if (!voiceSessionAlive()) return@launch
-            voiceSilentRetries = 0
-            startVoice()
-        }
-    }
-
-    /** Translate chip on the Whisper voice panel: flip translate-to-English. */
-    fun onWhisperTranslateToggle() {
-        vibrate()
-        val next = !_uiState.value.settings.whisper.translate
-        serviceScope.launch { settingsRepository.setWhisperTranslate(next) }
-    }
-
-    /** "Get a voice model" chip: open the Voice tool settings to download one. */
-    fun onOpenVoiceSettings() = openToolSettings(ToolbarTool.VOICE)
-
-    /**
-     * Undo chip: removes the last dictated utterance if still at the cursor.
-     * Pressed while a phrase is still being heard (#758), it takes back that
-     * phrase instead: its words go, and listening starts again, so a sentence
-     * that came out wrong is said again without the microphone closing.
-     */
-    fun onVoiceUndo() {
-        vibrate()
-        val voice = _uiState.value.voice
-        if (voicePhraseState().undoRelistens()) {
-            // The partial is the composing region in block voice typing;
-            // anywhere else it was only ever on the surface. A clip's
-            // recording is dropped by the restart, untranscribed (#921).
-            if (voice.partial.isNotEmpty() && !interactiveVoice() && !voiceSessionForField) {
-                currentInputConnection?.setComposingText("", 1)
-            }
-            voiceSilentRetries = 0
-            startVoice()
-            return
-        }
-        val last = lastVoiceCommit
-        lastVoiceCommit = null
-        _uiState.update { it.copy(voice = it.voice.copy(canUndo = false)) }
-        if (last == null) return
-        val ic = currentInputConnection ?: return
-        val before = ic.getTextBeforeCursor(last.length, 0)?.toString()
-        if (before == last) ic.deleteSurroundingText(last.length, 0)
     }
 
     // ---- handwriting ----
@@ -46182,7 +42026,6 @@ open class WMKeyboardService : InputMethodService() {
             ).show()
             return
         }
-        if (voiceBarShowing()) return
         if (settings.oneHandedMode != OneHandedMode.OFF) onOneHandedChange(OneHandedMode.OFF)
         // Through the full close path, not a bare `panel = NONE`: a panel
         // leaves media searches, focus rings and edit buffers behind it.
@@ -47668,7 +43511,7 @@ open class WMKeyboardService : InputMethodService() {
             onKde = ::onKdeAction,
             onKdeKey = ::onKdeSpecialKey,
             onKdeSend = ::kdeSendComposed,
-            onVoice = ::onCaptureVoice,
+            onVoice = {},
             onFocusSwitch = ::onCaptureFocusSwitch,
             onKeysLower = ::onCaptureKeysLower,
             onEmojiQueryClear = ::onEmojiQueryClear,
@@ -51268,7 +47111,6 @@ open class WMKeyboardService : InputMethodService() {
             // A superseded or cancelled run never gets past here, so it is
             // never recorded either.
             if (seq != aiRunSeq) return@launch
-            if (localStandIn && (fellBack || result.isSuccess)) noteOfflineFallback(OFFLINE_FALLBACK_AI, fellBack)
             // What the model looked up stays over the finished answer.
             val toolUses = aiToolsOf(_uiState.value.ai)
             val next = result.fold(
@@ -51795,7 +47637,6 @@ open class WMKeyboardService : InputMethodService() {
 
     /** Typed words (lowercase) that already nudged in this field; see [retireVocabNudge]. */
     private val vocabRetired = mutableSetOf<String>()
-    private var vocabSpeaker: VocabSpeaker? = null
 
     private fun vocabToday(): Int =
         TypingStatsMath.localEpochDay(System.currentTimeMillis(), TimeZone.getDefault())
@@ -52028,22 +47869,6 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    /** The speaker button: Wiktionary's recording when the setting and the network allow, else the synthesiser. */
-    fun onVocabSpeak(word: VocabWord) {
-        val settings = _uiState.value.settings.vocabulary
-        val url = word.audioFor(settings.accent)?.takeIf {
-            settings.audioSource != VocabAudioSource.TTS &&
-                dataSaverStatus.decide(MeteredFeature.VOCAB_AUDIO) == MeteredDecision.ALLOWED
-        }
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        // The speaker is shared: this word ends Read back's reading.
-        if (_uiState.value.readingBack) _uiState.update { it.copy(readingBack = false) }
-        // In its pack's language: a Spanish deck is not read by an English voice (#1594).
-        val locale = VocabLanguages.speechLocale(vocabIndex?.packOf(word.word)?.langId, settings.accent.locale) { id ->
-            LanguageRegistry.all.firstOrNull { it.id == id }?.localeTag
-        }
-        speaker.speak(word.word, url, settings.ttsRate, settings.ttsPitch, locale)
-    }
 
     /** The strip's word-of-the-day chip: stage the card; the strip then taps the tool. */
     fun onVocabDailyOpen() {
@@ -52121,7 +47946,6 @@ open class WMKeyboardService : InputMethodService() {
         onAddToList = ::onVocabAddToList,
         onFlip = ::onVocabFlip,
         onReview = ::onVocabReview,
-        onSpeak = ::onVocabSpeak,
         onDailyOpen = ::onVocabDailyOpen,
         onDailyDismiss = ::onVocabDailyDismiss,
         onFullDictionary = ::onVocabFullDictionary,
@@ -54655,6 +50479,10 @@ open class WMKeyboardService : InputMethodService() {
         writeLiveTranslation(ui.translated)
     }
 
+    /** Which field the live translation is being typed into, so a field switch stops it. */
+    private fun geminiFieldKey(): String =
+        currentInputEditorInfo?.let { "${it.packageName}/${it.fieldId}/${it.inputType}" }.orEmpty()
+
     /**
      * Makes what Translate typed into the field read [wanted] (#1624). Only
      * while it is still right in front of the caret in the same field, with
@@ -54725,21 +50553,6 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    /**
-     * The speaker at the translation's corner (#1085): the translation read
-     * aloud in the language it was translated into, by a downloaded offline
-     * voice for that language or else the phone's own. A phone with no voice
-     * for it says so rather than reading it in another language's voice.
-     */
-    fun onTranslateSpeak() {
-        val state = _uiState.value
-        val text = state.translate.translated.takeIf { it.isNotBlank() } ?: return
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        // The speaker is shared: this ends Read back's reading.
-        if (state.readingBack) _uiState.update { it.copy(readingBack = false) }
-        val vocab = state.settings.vocabulary
-        speaker.speak(text, null, vocab.ttsRate, vocab.ttsPitch, Locale.forLanguageTag(state.settings.translateTargetLang))
-    }
 
     /** The panel's Translate button, while it translates only when asked (#1226). */
     fun onTranslateNow() {
@@ -54863,7 +50676,6 @@ open class WMKeyboardService : InputMethodService() {
         // notice can be put up from here.
         if (standIn && !networkWatcher.state.value.online) {
             val local = translateOnDevice(state, source, target, sourceLang)
-            if (local is OfflineTranslateResult.Success) noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, true)
             return offlineTranslateUi(source, local, standIn = true)
         }
         val online = translateOnline(state.settings, source, target, sourceLang)
@@ -54871,11 +50683,9 @@ open class WMKeyboardService : InputMethodService() {
         if (standIn && failure != null && ToolHttp.isUnreachable(failure)) {
             val local = translateOnDevice(state, source, target, sourceLang)
             if (local is OfflineTranslateResult.Success) {
-                noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, true)
                 return offlineTranslateUi(source, local, standIn = true)
             }
         } else if (standIn && online.isSuccess) {
-            noteOfflineFallback(OFFLINE_FALLBACK_TRANSLATE, false)
         }
         return onlineTranslateUi(source, online)
     }
@@ -55142,7 +50952,6 @@ open class WMKeyboardService : InputMethodService() {
             onPaste = ::onTranslatePaste,
             onClear = ::onTranslateClear,
             onTranslate = ::onTranslateNow,
-            onSpeak = ::onTranslateSpeak,
             onSuggestion = ::onTranslateSuggestion,
             // A word of the translation, tapped (#1085): the Dictionary on it.
             onLookUp = ::onVocabFullDictionary,
@@ -56017,7 +51826,7 @@ open class WMKeyboardService : InputMethodService() {
             onFloat = ::openFloatingApplet,
             onSelectionHold = ::onSelectionHold,
             onTrackpadHold = ::onTrackpadHold,
-            onVoiceModePick = ::onVoiceModePick,
+            onVoiceModePick = {},
             onHardwareKeysToggle = { onHardwareKeysToggle() },
             onIncognitoBadge = ::onIncognitoBadge,
             onAlternatePicked = ::onAlternatePicked,
@@ -56029,7 +51838,6 @@ open class WMKeyboardService : InputMethodService() {
             notes = notesCallbacks(),
             location = locationTool.callbacks,
             clock = clockTool.callbacks,
-            music = musicTool.callbacks,
             share = shareTool.callbacks,
             todo = todoTool.callbacks,
             calendar = calendarTool.callbacks,
@@ -56158,26 +51966,6 @@ open class WMKeyboardService : InputMethodService() {
      * is kept so the keyboard-shown hook and the teardown can skip a
      * controller nobody opened.
      */
-    private val musicToolDelegate = lazy {
-        com.wasimaster.wmkeyboard.ime.music.MusicController(
-            context = this,
-            scope = serviceScope,
-            settings = { _uiState.value.settings },
-            insertText = ::onToolTextInsert,
-            insertImage = { file, mime -> commitImageFile(file, mime) },
-            haptic = { vibrate() },
-            panelOpen = { _uiState.value.panel == PanelMode.MUSIC_ID },
-            openToolSettings = { openToolSettings(ToolbarTool.MUSIC_ID) },
-            nowPlaying = { mediaController.peek() },
-            voiceBusy = ::voiceActive,
-            secureField = { isSecretField(currentInputEditorInfo) },
-            incognito = { _uiState.value.incognitoOn },
-            dataSaver = { dataSaverStatus },
-            grantMetered = { dataSaverStatus = dataSaverStatus.granting(MeteredFeature.CLOUD_MUSIC) },
-            requestMic = ::onVoicePermissionRequest,
-        )
-    }
-    private val musicTool by musicToolDelegate
 
     /**
      * The keyboard's own share sheet (#970). Every share the keyboard makes
@@ -56975,7 +52763,7 @@ open class WMKeyboardService : InputMethodService() {
             endText = { _uiState.update { it.copy(toolText = it.toolText.copy(ha = null)) } },
             currentText = { _uiState.value.haText },
             commitImage = { file, mime -> commitImageFile(file, mime) },
-            languageTag = ::voiceLanguageTag,
+            languageTag = { _uiState.value.language.localeTag },
         )
     }
     private val haTool by haToolDelegate
@@ -59099,8 +54887,7 @@ open class WMKeyboardService : InputMethodService() {
             // described, and there is nothing left to read aloud. The find
             // panel keeps its session: it moves the selection itself.
             if (_uiState.value.panel != PanelMode.FIND_REPLACE) macroUndo.clear()
-            stopReadAloud()
-            closeSelectionWordCard()
+                closeSelectionWordCard()
         }
         // Publishes [offer], or takes the bar down when it is null, and asks
         // the app to scroll the caret clear of a bar that has just arrived on
@@ -59205,7 +54992,6 @@ open class WMKeyboardService : InputMethodService() {
         if (!settings.selectionMacros.inEverySelection) return publish(null)
         val ic = currentInputConnection ?: return publish(null)
         if (_uiState.value.panel != PanelMode.FIND_REPLACE) macroUndo.clear()
-        stopReadAloud()
         val wholeField = selectionSpansField(ic, selStart, selEnd)
         val macros = SelectionMacros.offer(
             kind = SelectionKind.TEXT,
@@ -59253,7 +55039,6 @@ open class WMKeyboardService : InputMethodService() {
         // The selection is gone, so is what the undo stack and the reader
         // were about; the same housekeeping [clear] does, minus the row.
         if (_uiState.value.panel != PanelMode.FIND_REPLACE) macroUndo.clear()
-        stopReadAloud()
         val macros = SelectionMacros.offer(
             kind = SelectionKind.TEXT,
             allowed = prefs.macros.intersect(SelectionMacros.caretMacros),
@@ -59830,6 +55615,7 @@ open class WMKeyboardService : InputMethodService() {
         val masks = settings.clipboard.phoneFormats.toList()
         val text = offer.text
         when (macro) {
+            SelectionMacro.READ_ALOUD -> Unit
             SelectionMacro.UNDO -> onSelectionUndo()
             // The field answers with a selection update, and the offer that
             // brings is for the whole text, without this chip on it.
@@ -59881,7 +55667,6 @@ open class WMKeyboardService : InputMethodService() {
             SelectionMacro.DEEPL_WRITE -> rephraseSelection(offer)
             SelectionMacro.AI -> onPanelChange(PanelMode.AI)
             SelectionMacro.EDIT_WORD -> selectedWord(text)?.let { publishWordCard(it, fromSelection = true) }
-            SelectionMacro.READ_ALOUD -> toggleReadAloud(offer)
             SelectionMacro.TO_BANGLA, SelectionMacro.TO_BANGLISH,
             SelectionMacro.TO_HINDI, SelectionMacro.TO_HINGLISH,
             -> convertRomanized(offer, macro)
@@ -60642,75 +56427,10 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    /** Reads the selection aloud, or stops a reading in progress. */
-    private fun toggleReadAloud(offer: SelectionMacroOffer) {
-        if (offer.speaking) {
-            stopReadAloud()
-            return
-        }
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        val locale = when {
-            offer.content.hasBengali -> Locale("bn", "BD")
-            // Devanagari is not only Hindi, but Hindi is the voice every device has.
-            offer.content.hasDevanagari -> Locale("hi", "IN")
-            else -> Locale.getDefault()
-        }
-        val vocab = _uiState.value.settings.vocabulary
-        // The speaker is shared: this reading ends Read back's.
-        if (_uiState.value.readingBack) _uiState.update { it.copy(readingBack = false) }
-        setSpeaking(true)
-        speaker.speak(offer.text, null, vocab.ttsRate, vocab.ttsPitch, locale) {
-            // The engine calls back on its own thread.
-            serviceScope.launch { setSpeaking(false) }
-        }
-    }
 
-    private fun stopReadAloud() {
-        vocabSpeaker?.stop()
-        if (_uiState.value.selectionMacros?.speaking == true) setSpeaking(false)
-    }
 
-    /**
-     * Read back: the selection, or else the whole field, read aloud in the
-     * keyboard's language; tapped while reading, it stops. A downloaded MMS
-     * voice reads it when there is one for the language, the phone's own
-     * voice otherwise (see [VocabSpeaker]). Never a password field.
-     */
-    private fun toggleReadBack() {
-        val state = _uiState.value
-        if (state.readingBack) {
-            stopReadBack()
-            return
-        }
-        if (state.secureField) return
-        val text = (selectedFieldText() ?: readBackFieldText())?.take(READ_BACK_MAX_CHARS)
-        if (text.isNullOrBlank()) return
-        val speaker = vocabSpeaker ?: VocabSpeaker(this).also { vocabSpeaker = it }
-        if (state.selectionMacros?.speaking == true) setSpeaking(false)
-        val vocab = state.settings.vocabulary
-        _uiState.update { it.copy(readingBack = true) }
-        speaker.speak(text, null, vocab.ttsRate, vocab.ttsPitch, Locale.forLanguageTag(state.language.localeTag)) {
-            // The engine calls back on its own thread.
-            serviceScope.launch { _uiState.update { it.copy(readingBack = false) } }
-        }
-    }
 
-    /** The field's text for Read back: all of it when the editor hands it over, else a window around the caret. */
-    private fun readBackFieldText(): String? {
-        val ic = currentInputConnection ?: return null
-        val whole = runCatching { ic.getExtractedText(ExtractedTextRequest(), 0)?.text?.toString() }.getOrNull()
-        val text = whole ?: runCatching {
-            ic.getTextBeforeCursor(READ_BACK_MAX_CHARS, 0)?.toString().orEmpty() +
-                ic.getTextAfterCursor(READ_BACK_MAX_CHARS, 0)?.toString().orEmpty()
-        }.getOrNull()
-        return text?.takeIf { it.isNotBlank() }
-    }
 
-    private fun stopReadBack() {
-        if (!_uiState.value.readingBack) return
-        vocabSpeaker?.stop()
-        _uiState.update { it.copy(readingBack = false) }
-    }
 
     /**
      * The converter for [languageId]'s current sources, built when they change,
@@ -66987,7 +62707,6 @@ open class WMKeyboardService : InputMethodService() {
             // The GIF/sticker action sheet is a layer above the panel, so back
             // closes it first rather than the panel underneath it.
             state.mediaAction != null -> ::onMediaActionDismiss
-            state.voice.strip -> ::closeVoiceStrip
             // A snippet waiting on its fill-in row: Back is its Cancel.
             state.toolText.snippetAsk != null -> ({ cancelSnippetAsk(restore = true) })
             // The clip row (#1339): Back keeps what was typed, as the tick does;
@@ -67414,7 +63133,6 @@ open class WMKeyboardService : InputMethodService() {
         val ic = currentInputConnection ?: return false
         val state = _uiState.value
         if (state.settings.hardwareKeyboardInput && hardwareIntercepts(state)) {
-            stopVoiceForManualInput()
             clearForHardwareTyping()
             hardwareKeyTyping = true
             try {
@@ -68295,7 +64013,6 @@ open class WMKeyboardService : InputMethodService() {
         }
 
         if (handleCandidateKey(event)) return consumeHardwareKey(keyCode)
-        stopVoiceForManualInput()
         return when (keyCode) {
             KeyEvent.KEYCODE_SPACE -> {
                 clearForHardwareTyping()
@@ -69894,9 +65611,6 @@ open class WMKeyboardService : InputMethodService() {
         /** The most learned words, commonest first, checked against the word lists for voice bias. */
         private const val VOICE_BIAS_SCAN = 5_000
 
-        /** The engines that take the user's words as a hint (#305, #548, #440), Sherpa's and Qwen3-ASR's as hotwords. */
-        private val VOICE_BIAS_ENGINES = setOf("system", "whistle", "whisper", EtEngine.SHERPA.id, EtEngine.QWEN3.id)
-
         /** How often the line under the microphone reads whisper.cpp's decoding so far. */
         private const val VOICE_PARTIAL_POLL_MS = 200L
 
@@ -70243,7 +65957,7 @@ open class WMKeyboardService : InputMethodService() {
          */
         private val UnparkedPanels = setOf(
             PanelMode.VOICE, PanelMode.CAMERA, PanelMode.OCR, PanelMode.QR_SCAN, PanelMode.DOC_SCAN,
-            PanelMode.MUSIC_ID, PanelMode.WM_PASS, PanelMode.FIND_REPLACE, PanelMode.LEARN_FROM_TEXT,
+            PanelMode.WM_PASS, PanelMode.FIND_REPLACE, PanelMode.LEARN_FROM_TEXT,
             PanelMode.SHARE, PanelMode.TYPING_TEST, PanelMode.CANDIDATES, PanelMode.IMAGE_SEARCH,
         )
 
@@ -71503,14 +67217,6 @@ private const val READ_BACK_MAX_CHARS = 4_000
  * binding already chose never pins it.
  */
 internal fun modeKeyPick(id: String, activeModeId: String?): String? = if (activeModeId == id) null else id
-
-/**
- * A transcription server's prompt limit that cutting the words could not
- * meet: the user's own prompt text is longer than [limit] by itself, or the
- * server refused the cut prompt too. [parts] says where the characters went.
- */
-private class VoicePromptTooLong(val limit: Int, val parts: VoiceBias.PromptBreakdown) :
-    java.io.IOException("Voice prompt over the server's $limit-character limit")
 
 /** The settings app's overview of every paid service's credit (#1382), opened by holding the search panel's readout. */
 private const val PROVIDER_CREDITS_ROUTE = "provider_credits"

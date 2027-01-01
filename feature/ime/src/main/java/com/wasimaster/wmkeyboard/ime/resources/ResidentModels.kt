@@ -13,34 +13,12 @@ import com.wasimaster.wmkeyboard.core.translate.BergamotTranslator
 import com.wasimaster.wmkeyboard.core.translate.NllbTranslator
 import com.wasimaster.wmkeyboard.core.translate.OfflineTranslation
 import com.wasimaster.wmkeyboard.core.translate.OnDeviceTranslator
-import com.wasimaster.wmkeyboard.core.voice.StrongDenoise
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtNative
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
-import com.wasimaster.wmkeyboard.core.voice.punctuation.DictationPunctuation
-import com.wasimaster.wmkeyboard.core.voice.sherpa.OmnilingualEngine
-import com.wasimaster.wmkeyboard.core.voice.sherpa.Qwen3AsrEngine
-import com.wasimaster.wmkeyboard.core.voice.sherpa.QnnSpeech
-import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaEngine
-import com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative
-import com.wasimaster.wmkeyboard.core.voice.speech.KokoroSpeech
-import com.wasimaster.wmkeyboard.core.voice.speech.KokoroVoices
-import com.wasimaster.wmkeyboard.core.voice.speech.MmsSpeech
-import com.wasimaster.wmkeyboard.core.voice.vad.SmartTurn
-import com.wasimaster.wmkeyboard.core.voice.vosk.VoskEngine
-import com.wasimaster.wmkeyboard.core.voice.vosk.VoskNative
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCpp
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperEngine
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /** What a loaded model is for; the Resources screen names and links each. */
 enum class ModelKind {
     LANGUAGE_MODEL,
-    VOICE_TYPING,
-    PUNCTUATION,
-    NOISE_REDUCTION,
-    END_OF_SPEECH,
-    READ_ALOUD,
     TRANSLATION,
     TEXT_SCANNING,
     GRAMMAR,
@@ -107,89 +85,6 @@ object ResidentModels {
             { LocalLlmEngine.release() },
         ),
         Part(
-            "whisper", ModelKind.VOICE_TYPING,
-            { WhisperEngine.loadedModel()?.let { model("whisper", ModelKind.VOICE_TYPING, it) } },
-            { WhisperEngine.release() },
-        ),
-        Part(
-            "whisper_cpp", ModelKind.VOICE_TYPING,
-            { WhisperCpp.loadedModel()?.let { model("whisper_cpp", ModelKind.VOICE_TYPING, it) } },
-            { WhisperCpp.release() },
-        ),
-        Part(
-            "sherpa", ModelKind.VOICE_TYPING,
-            { SherpaEngine.loadedModel()?.let { model("sherpa", ModelKind.VOICE_TYPING, it) } },
-            { withContext(SherpaNative.dispatcher) { SherpaEngine.release() } },
-        ),
-        Part(
-            "omnilingual", ModelKind.VOICE_TYPING,
-            { OmnilingualEngine.loadedModel()?.let { model("omnilingual", ModelKind.VOICE_TYPING, it) } },
-            { withContext(SherpaNative.dispatcher) { OmnilingualEngine.release() } },
-        ),
-        Part(
-            "qwen3", ModelKind.VOICE_TYPING,
-            { Qwen3AsrEngine.loadedModel()?.let { model("qwen3", ModelKind.VOICE_TYPING, it) } },
-            { withContext(SherpaNative.dispatcher) { Qwen3AsrEngine.release() } },
-        ),
-        Part(
-            "vosk", ModelKind.VOICE_TYPING,
-            { VoskEngine.loadedModel()?.let { model("vosk", ModelKind.VOICE_TYPING, it) } },
-            { withContext(VoskNative.dispatcher) { VoskEngine.release() } },
-        ),
-        Part(
-            "executorch", ModelKind.VOICE_TYPING,
-            { if (EtNative.isOpen) LoadedModel("executorch", ModelKind.VOICE_TYPING, null, null) else null },
-            // The running dictation owns its programs, and only the keyboard
-            // knows whether one is running; it checks before it lets go. With
-            // no keyboard running there is no dictation either.
-            { keyboardRelease?.invoke() ?: withContext(EtNative.dispatcher) { EtNative.release() } },
-        ),
-        Part(
-            "qnn_speech", ModelKind.VOICE_TYPING,
-            { QnnSpeech.loadedModel()?.let { model("qnn_speech", ModelKind.VOICE_TYPING, it) } },
-            // Parakeet's and Moonshine's NPU builds run on the ExecuTorch
-            // thread, under the same dictation check as their CPU builds.
-            { keyboardRelease?.invoke() ?: withContext(EtNative.dispatcher) { QnnSpeech.release() } },
-        ),
-        Part(
-            "punctuation", ModelKind.PUNCTUATION,
-            {
-                if (DictationPunctuation.isOpen) {
-                    model("punctuation", ModelKind.PUNCTUATION, DictationPunctuation.loadedModel())
-                } else {
-                    null
-                }
-            },
-            { withContext(SherpaNative.dispatcher) { DictationPunctuation.release() } },
-        ),
-        Part(
-            "denoise", ModelKind.NOISE_REDUCTION,
-            { if (StrongDenoise.isLoaded) LoadedModel("denoise", ModelKind.NOISE_REDUCTION, null, StrongDenoise.BYTES) else null },
-            { StrongDenoise.release() },
-        ),
-        Part(
-            "smart_turn", ModelKind.END_OF_SPEECH,
-            { SmartTurn.loadedModel()?.let { model("smart_turn", ModelKind.END_OF_SPEECH, it) } },
-            { SmartTurn.release() },
-        ),
-        Part(
-            "mms_tts", ModelKind.READ_ALOUD,
-            { MmsSpeech.loadedVoice()?.let { LoadedModel("mms_tts", ModelKind.READ_ALOUD, it, null) } },
-            { withContext(MmsSpeech.dispatcher) { MmsSpeech.release() } },
-        ),
-        Part(
-            "kokoro", ModelKind.READ_ALOUD,
-            { context ->
-                KokoroSpeech.loaded()?.let {
-                    LoadedModel(
-                        "kokoro", ModelKind.READ_ALOUD, "Kokoro ($it)",
-                        KokoroVoices.file(context.filesDir, KokoroVoices.MODEL).length().takeIf { n -> n > 0 },
-                    )
-                }
-            },
-            { withContext(MmsSpeech.dispatcher) { KokoroSpeech.release() } },
-        ),
-        Part(
             "nllb", ModelKind.TRANSLATION,
             { if (NllbTranslator.isLoaded) LoadedModel("nllb", ModelKind.TRANSLATION, "NLLB", NllbTranslator.modelBytes) else null },
             { OfflineTranslation.release() },
@@ -253,11 +148,6 @@ object ResidentModels {
             { DivvunGrammar.release() },
         ),
         Part(
-            "futo_swipe", ModelKind.GLIDE,
-            { if (FutoSwipe.isLoaded) LoadedModel("futo_swipe", ModelKind.GLIDE, null, FutoSwipe.bytes) else null },
-            { FutoSwipe.release() },
-        ),
-        Part(
             "tashkeel", ModelKind.DIACRITICS,
             { if (ArabicTashkeel.isLoaded) LoadedModel("tashkeel", ModelKind.DIACRITICS, "Arabic", null) else null },
             { ArabicTashkeel.release() },
@@ -291,7 +181,7 @@ object ResidentModels {
             viaKeyboard()
             // The keyboard's own release leaves out the few it never loads
             // eagerly enough to bother with; they go here.
-            for (id in listOf("paddle", "futo_swipe", "mms_tts")) unload(id)
+            for (id in listOf("paddle")) unload(id)
         } else {
             for (part in parts) runCatching { part.release() }
         }

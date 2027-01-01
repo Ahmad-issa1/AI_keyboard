@@ -29,7 +29,6 @@ import com.wasimaster.wmkeyboard.core.settings.GlideEngine
 import com.wasimaster.wmkeyboard.core.settings.MeteredDecision
 import com.wasimaster.wmkeyboard.core.settings.SettingsDefaults
 import com.wasimaster.wmkeyboard.core.settings.SettingsRepository
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -59,43 +58,10 @@ internal fun SettingsGroupScope.glideEngineRows(
 
 @Composable
 private fun GlideEngineRow(settings: LiveSettings, repository: SettingsRepository, scope: CoroutineScope) {
-    val context = LocalContext.current
-    val filesDir = context.filesDir
     val engine = settings.watch { it.gesture.engine }
-    val status by FutoSwipe.status.collectAsState()
-    LaunchedEffect(Unit) { FutoSwipe.refresh(filesDir) }
-    var asking by remember { mutableStateOf(false) }
-    var metered by remember { mutableStateOf(false) }
-    var blocked by remember { mutableStateOf(false) }
-
-    fun fetch() {
-        when (downloadDecisionNow(context, settings.value)) {
-            MeteredDecision.ALLOWED -> {
-                FutoSwipe.start(filesDir)
-                FeatureModules.executorch.requestInstall()
-            }
-            MeteredDecision.ASK -> metered = true
-            MeteredDecision.BLOCKED -> blocked = true
-        }
-    }
-
-    fun choose(pick: GlideEngine) {
-        scope.launch { repository.setGestureEngine(pick) }
-        if (pick == GlideEngine.FUTO_SWIPE && status != FutoSwipe.Status.Downloaded) fetch()
-    }
-
     val subtitle = when {
-        engine == GlideEngine.BUILT_IN -> stringResource(R.string.typing_glide_engine_subtitle)
         engine == GlideEngine.GOOGLE_LIBRARY -> stringResource(R.string.typing_glide_library_engine_subtitle)
-        status is FutoSwipe.Status.Downloading -> (status as FutoSwipe.Status.Downloading).let {
-            stringResource(
-                R.string.typing_glide_engine_downloading,
-                Formatter.formatShortFileSize(context, it.bytes),
-                Formatter.formatShortFileSize(context, it.total),
-            )
-        }
-        status == FutoSwipe.Status.Downloaded -> stringResource(R.string.typing_glide_engine_ready)
-        else -> stringResource(R.string.typing_glide_engine_missing)
+        else -> stringResource(R.string.typing_glide_engine_subtitle)
     }
     ChoiceSetting(
         R.string.typing_glide_engine_title,
@@ -106,60 +72,7 @@ private fun GlideEngineRow(settings: LiveSettings, repository: SettingsRepositor
             .map { it to stringResource(it.labelRes) },
         selected = engine,
         default = SettingsDefaults.gesture.engine,
-    ) { pick ->
-        if (pick == GlideEngine.FUTO_SWIPE && !NativeConsent.has(NativeConsent.FUTO)) {
-            asking = true
-        } else {
-            choose(pick)
-        }
-    }
-    if (engine == GlideEngine.FUTO_SWIPE) {
-        // The notice the weights licence asks for, wherever the engine is on.
-        CaptionText(stringResource(R.string.typing_glide_engine_powered_by))
-        when (val s = status) {
-            is FutoSwipe.Status.Failed -> StateBanner(
-                if (s.messageArg.isEmpty()) stringResource(s.messageRes) else stringResource(s.messageRes, s.messageArg),
-                action = if (offlineBuild) null else stringResource(CommonR.string.common_retry),
-                tone = BannerTone.WARNING,
-                onAction = ::fetch,
-            )
-            FutoSwipe.Status.NotDownloaded -> StateBanner(
-                stringResource(R.string.typing_glide_engine_missing),
-                action = if (offlineBuild) null else stringResource(CommonR.string.common_download),
-                onAction = ::fetch,
-            )
-            else -> Unit
-        }
-        // Where the build fetches the runtime rather than carrying it.
-        SpeechModuleBanner(settings, FeatureModules.executorch, "executorch")
-        // For a phone that cannot download (#1002): the two files, fetched
-        // elsewhere and imported here.
-        if (status != FutoSwipe.Status.Downloaded) {
-            OfflineImportRow(
-                subtitle = stringResource(R.string.offline_import_futo_subtitle),
-                links = remember { FutoSwipe.files.map { OfflineLink(it.path, it.url) } },
-                onImported = { FutoSwipe.refresh(filesDir) },
-            )
-        }
-    }
-    if (asking) {
-        FutoSwipeLicenceDialog { accepted ->
-            asking = false
-            if (accepted) choose(GlideEngine.FUTO_SWIPE)
-        }
-    }
-    if (metered) {
-        MeteredDownloadDialog(
-            detail = null,
-            onConfirm = {
-                metered = false
-                FutoSwipe.start(filesDir)
-                FeatureModules.executorch.requestInstall()
-            },
-            onDismiss = { metered = false },
-        )
-    }
-    if (blocked) MeteredBlockedDialog(onDismiss = { blocked = false })
+    ) { pick -> scope.launch { repository.setGestureEngine(pick) } }
 }
 
 /**
@@ -168,43 +81,6 @@ private fun GlideEngineRow(settings: LiveSettings, repository: SettingsRepositor
  * them under FUTO's terms rather than from this project, and agrees here.
  * [onDone] is called with whether they accepted.
  */
-@Composable
-private fun FutoSwipeLicenceDialog(onDone: (Boolean) -> Unit) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = { onDone(false) },
-        title = { Text(stringResource(R.string.typing_glide_engine_licence_title)) },
-        text = {
-            Text(
-                stringResource(
-                    R.string.typing_glide_engine_licence_body,
-                    Formatter.formatShortFileSize(context, FutoSwipe.bytes),
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                NativeConsent.set(NativeConsent.FUTO, true)
-                onDone(true)
-            }) { Text(stringResource(R.string.typing_glide_engine_licence_accept)) }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = {
-                    NativeConsent.licenceUrls[NativeConsent.FUTO]?.let { url ->
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    }
-                }) { Text(stringResource(R.string.typing_glide_engine_licence_view)) }
-                TextButton(onClick = { onDone(false) }) { Text(stringResource(CommonR.string.common_cancel)) }
-            }
-        },
-    )
-}
-
 /**
  * Google's gesture library: import it, see whether it is loaded, remove it.
  * Shown while that engine is picked or a library is on the phone.

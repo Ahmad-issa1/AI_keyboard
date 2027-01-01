@@ -59,14 +59,6 @@ import com.wasimaster.wmkeyboard.core.transliteration.KhiproSpecs
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitDownloads
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitLatinDownloads
 import com.wasimaster.wmkeyboard.core.xlit.IndicXlitModels
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.executorch.EtImport
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCustomModels
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleModelDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whistle.WhistleModelStore
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -233,15 +225,12 @@ object OfflineImport {
         if (StarDictArchive.isTarName(name)) return Kind.DICTIONARY
         val leaf = name.substringAfterLast('/').substringAfterLast('\\')
         val extension = leaf.substringAfterLast('.', "").lowercase()
-        val model = (size > 0 && WhisperDownloadManager.recognises(leaf, size)) ||
-            // A whisper.cpp model of the user's own (#1224), by the name they come under.
-            (WhisperCatalog.cppAvailable && leaf.startsWith("ggml", ignoreCase = true) && extension == "bin") ||
-            leaf == WhistleModelStore.MODEL_FILE_NAME || leaf == CutoutModel.FILE_NAME ||
+        val model = leaf == CutoutModel.FILE_NAME ||
             PaddleOcrModel.partOf(leaf) != null || OcrPacks.packOf(leaf) != null || InkOcrModels.partOf(leaf) != null ||
-            IndicXlitModels.partOf(leaf) != null || FutoSwipe.sizeMatches(size) ||
+            IndicXlitModels.partOf(leaf) != null ||
             ModelFormat.entries.any { it.extension == extension } ||
             (size > 0 && InkPackImports.isPackFile(context, leaf, size)) ||
-            EtImport.sizeMatches(size) || BergamotTranslator.sizeMatches(size)
+            BergamotTranslator.sizeMatches(size)
         return if (model) Kind.MODEL else null
     }
 
@@ -337,9 +326,7 @@ object OfflineImport {
                     pictures += staged
                     return@forEachIndexed
                 }
-                if (!zipped || keptWhole(name) || InkPackImports.isPack(context, staged) ||
-                    EtImport.sizeMatches(staged.length())
-                ) {
+                if (!zipped || keptWhole(name) || InkPackImports.isPack(context, staged)) {
                     files += staged
                     return@forEachIndexed
                 }
@@ -490,7 +477,7 @@ object OfflineImport {
             }
         }
         if (khipro.isNotEmpty()) outcomes += installKhiproSpecs(khipro, onFile)
-        val notDictation = installEtModels(context, single, outcomes, onFile)
+        val notDictation = single
         for (file in installBergamotModels(context, notDictation, outcomes, onFile)) {
             onFile(file.name)
             outcomes += installOne(context, file)
@@ -564,43 +551,6 @@ object OfflineImport {
     }
 
     /**
-     * The dictation models' files (#954), told by size and checksum rather
-     * than name: see [EtImport]. Adds a line per file it placed to
-     * [outcomes] and returns the files that are none of them, for
-     * [installOne].
-     */
-    private fun installEtModels(
-        context: Context,
-        files: List<File>,
-        outcomes: MutableList<Outcome>,
-        onFile: (String) -> Unit,
-    ): List<File> {
-        val (candidates, rest) = files.partition { EtImport.sizeMatches(it.length()) }
-        if (candidates.isEmpty()) return rest
-        if (EtDownloadManager.isBusy) {
-            candidates.forEach { outcomes += Outcome(it.name, false, R.string.offline_import_busy) }
-            return rest
-        }
-        onFile(candidates.joinToString(", ") { it.name })
-        val result = runCatching { EtImport.install(context.filesDir, candidates) }.getOrElse { error ->
-            candidates.forEach { outcomes += failure(it.name, error) }
-            return rest
-        }
-        for (r in result.results) {
-            outcomes += when (r) {
-                is EtImport.Result.Placed -> if (r.ready.isNotEmpty()) {
-                    Outcome(r.fileName, true, R.string.offline_import_et_ready, listOf(r.ready.joinToString(", ") { it.label }))
-                } else {
-                    Outcome(r.fileName, true, R.string.offline_import_et_placed, listOf(r.models.joinToString(", ") { it.label }))
-                }
-                is EtImport.Result.Shared -> Outcome(r.fileName, false, R.string.offline_import_et_shared)
-            }
-        }
-        EtDownloadManager.refresh(context.filesDir)
-        return rest + result.unclaimed
-    }
-
-    /**
      * Firefox Translations' model files (#1035), told by size and checksum since
      * their published names say nothing. Adds a line per file it placed to
      * [outcomes] and returns the files that are none of them.
@@ -655,36 +605,6 @@ object OfflineImport {
                 Outcome(name, true, R.string.offline_import_cjk_done, listOf(context.getString(pack.displayNameRes)))
             }
         }
-        if (WhisperDownloadManager.recognises(name, file.length())) {
-            val outcome = attempt(name, busy = WhisperDownloadManager.isBusy) {
-                when (val result = WhisperDownloadManager.install(filesDir, file, name)) {
-                    is WhisperDownloadManager.Installed.Ready ->
-                        Outcome(name, true, R.string.offline_import_whisper_ready, listOf(result.model.displayName))
-                    is WhisperDownloadManager.Installed.NeedsVocab -> Outcome(
-                        name, true, R.string.offline_import_whisper_needs_vocab,
-                        listOf(result.model.displayName, result.vocabFile),
-                    )
-                    is WhisperDownloadManager.Installed.Vocab ->
-                        Outcome(name, true, R.string.offline_import_whisper_vocab, listOf(count(result.models.size)))
-                    null -> Outcome(name, false, R.string.offline_import_unknown)
-                }
-            }
-            // A published name and size with other bytes is someone's own
-            // whisper.cpp model under a common name (`ggml-model-q5_0.bin`).
-            val ownModel = outcome.messageRes == R.string.offline_import_unknown &&
-                WhisperCatalog.cppAvailable && WhisperCustomModels.header(file) != null
-            if (!ownModel) return outcome
-        }
-        // Any other whisper.cpp model (#1224): a fine-tune in no catalog, told
-        // by its header whatever it is called, and kept as the user's own.
-        if (WhisperCatalog.cppAvailable) {
-            WhisperCustomModels.header(file)?.let { header ->
-                return attempt(name, busy = WhisperDownloadManager.isBusy) {
-                    val model = WhisperDownloadManager.installCustom(filesDir, file, name, header)
-                    Outcome(name, true, R.string.offline_import_whisper_custom_ready, listOf(model.displayName))
-                }
-            }
-        }
         // A language's context model (#1000), by the name it is published under.
         ContextModelCatalog.byFileName(name)?.let { entry ->
             return attempt(name) {
@@ -701,27 +621,6 @@ object OfflineImport {
                     !downloads.install(context, part, file) -> Outcome(name, false, R.string.offline_import_mismatch)
                     pack.isDownloaded(context.noBackupFilesDir) -> Outcome(name, true, R.string.offline_import_xlit_ready)
                     else -> Outcome(name, true, R.string.offline_import_xlit_waiting)
-                }
-            }
-        }
-        // FUTO Swipe's two files (#1002), both served as model_fp32.pte, so
-        // told by size and digest whatever they are called.
-        if (FutoSwipe.sizeMatches(file.length())) {
-            return attempt(name) {
-                when {
-                    !FutoSwipe.install(filesDir, file) -> Outcome(name, false, R.string.offline_import_mismatch)
-                    FutoSwipe.isDownloaded(filesDir) -> Outcome(name, true, R.string.offline_import_futo_ready)
-                    else -> Outcome(name, true, R.string.offline_import_futo_waiting)
-                }
-            }
-        }
-        if (name == WhistleModelStore.MODEL_FILE_NAME) {
-            return attempt(name, busy = WhistleModelDownloadManager.isBusy) {
-                if (WhistleModelStore.install(filesDir, file)) {
-                    WhistleModelDownloadManager.refresh(filesDir)
-                    Outcome(name, true, R.string.offline_import_whistle_ready)
-                } else {
-                    Outcome(name, false, R.string.offline_import_mismatch)
                 }
             }
         }

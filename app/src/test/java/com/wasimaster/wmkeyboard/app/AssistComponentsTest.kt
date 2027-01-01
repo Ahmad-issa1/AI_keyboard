@@ -22,23 +22,15 @@ class AssistComponentsTest {
     @Test
     fun `nothing is offered by default`() {
         assertEquals(
-            SystemVoiceComponents.Wanted(recognizer = false, voiceInput = false, assistant = false),
+            SystemVoiceComponents.Wanted(assistant = false),
             SystemVoiceComponents.wanted(KeyboardSettings()),
         )
     }
 
     @Test
-    fun `voice input for other apps offers the recognizer and the window`() {
+    fun `the assistant is offered`() {
         assertEquals(
-            SystemVoiceComponents.Wanted(recognizer = true, voiceInput = true, assistant = false),
-            SystemVoiceComponents.wanted(settings(systemInput = true, assistant = false)),
-        )
-    }
-
-    @Test
-    fun `the assistant brings the recognizer but not the window`() {
-        assertEquals(
-            SystemVoiceComponents.Wanted(recognizer = true, voiceInput = false, assistant = true),
+            SystemVoiceComponents.Wanted(assistant = true),
             SystemVoiceComponents.wanted(settings(systemInput = false, assistant = true)),
         )
     }
@@ -46,7 +38,7 @@ class AssistComponentsTest {
     @Test
     fun `the assistant goes with the AI tool`() {
         assertEquals(
-            SystemVoiceComponents.Wanted(recognizer = false, voiceInput = false, assistant = false),
+            SystemVoiceComponents.Wanted(assistant = false),
             SystemVoiceComponents.wanted(settings(systemInput = false, assistant = true, aiTool = false)),
         )
     }

@@ -48,7 +48,7 @@ class ToolAvailabilityTest {
     @Test
     fun `only the search tools can be blocked on a key`() {
         // The others that start blocked want a source or a provider set up, not a key.
-        val needSetup = setOf(ToolbarTool.CUSTOM_LAYOUT, ToolbarTool.EMOJI_MIX, ToolbarTool.MUSIC_ID)
+        val needSetup = setOf(ToolbarTool.CUSTOM_LAYOUT, ToolbarTool.EMOJI_MIX)
         val settings = KeyboardSettings()
         for (tool in ToolbarTool.entries) {
             val blocker = toolBlocker(tool, settings)

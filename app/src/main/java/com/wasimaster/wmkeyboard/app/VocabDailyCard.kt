@@ -207,7 +207,6 @@ private fun VocabDailyBody(
             return@VocabCardFrame
         }
         val word = current.word ?: return@VocabCardFrame
-        val speaker = rememberVocabSpeaker()
         var learnt by remember(word.word) { mutableIntStateOf(if (progress.isLearnt(word.word)) 1 else 0) }
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,9 +218,6 @@ private fun VocabDailyBody(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = { speakVocabWord(context, settings.value, speaker, word, current.packLang) }) {
-                    Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = stringResource(R.string.vocab_word_speak_desc))
-                }
                 VocabDismissButton(putAway)
             }
             Text(word.word, style = MaterialTheme.typography.headlineSmall)

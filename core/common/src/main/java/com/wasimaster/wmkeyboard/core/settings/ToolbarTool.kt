@@ -192,11 +192,6 @@ enum class ToolbarTool {
     // Emoji › Emoji mixes: the panel beside emoji, GIFs and stickers on the
     // switch. Nothing ships for it, so it is blocked until a source is added.
     EMOJI_MIX,
-    // What song is playing: ten seconds from the microphone, asked of the
-    // recognition services on its list in turn, and the answer typed as text
-    // or sent as a picture. Keeps its history under filesDir, so not before
-    // the first unlock. Blocked until a recogniser is set up with a key.
-    MUSIC_ID,
     // An internet speed test (download, upload, ping, jitter) whose result
     // goes into the field as a picture: a card drawn in one of several
     // styles, sizes and layouts. Against Cloudflare's test servers or a
@@ -391,7 +386,7 @@ fun toolOpensScreen(tool: ToolbarTool): Boolean = when (tool) {
 val NetworkOnlyTools: Set<ToolbarTool> = setOf(
     ToolbarTool.WEATHER, ToolbarTool.WEB_SEARCH, ToolbarTool.IMAGE_SEARCH,
     ToolbarTool.HOME_ASSISTANT, ToolbarTool.KDE_CONNECT, ToolbarTool.SEND_FILES,
-    ToolbarTool.MUSIC_ID, ToolbarTool.SPEED_TEST,
+    ToolbarTool.SPEED_TEST,
 )
 
 // Handwriting is in every build: where ML Kit's recogniser is not
@@ -527,7 +522,7 @@ private val RestOfToolOrder: List<ToolbarTool> = listOf(
     ToolbarTool.CUSTOM_LAYOUT, ToolbarTool.LANGUAGE,
     ToolbarTool.FLOATING, ToolbarTool.PERSISTENT, ToolbarTool.RESIZE, ToolbarTool.INCOGNITO, ToolbarTool.PRIVACY_SHADE,
     ToolbarTool.SELECTION_ACTIONS, ToolbarTool.PHONETIC_ENGLISH, ToolbarTool.SOUND_HAPTICS,
-    ToolbarTool.EMOJI_MIX, ToolbarTool.MUSIC_ID, ToolbarTool.FILES, ToolbarTool.WM_CHROMA, ToolbarTool.REMOTE, ToolbarTool.TIMESTAMP, ToolbarTool.PASSWORD_MANAGER,
+    ToolbarTool.EMOJI_MIX, ToolbarTool.FILES, ToolbarTool.WM_CHROMA, ToolbarTool.REMOTE, ToolbarTool.TIMESTAMP, ToolbarTool.PASSWORD_MANAGER,
     ToolbarTool.QR_SCAN, ToolbarTool.QR_GEN, ToolbarTool.TEXT_REPEAT, ToolbarTool.READ_BACK, ToolbarTool.DOC_SCAN, ToolbarTool.CAMERA,
     ToolbarTool.FLASHLIGHT, ToolbarTool.SCREENSHOT, ToolbarTool.COMPASS, ToolbarTool.LEVEL, ToolbarTool.MOON_PHASE,
     ToolbarTool.SYSTEM_BACK, ToolbarTool.SYSTEM_HOME, ToolbarTool.SYSTEM_RECENTS,

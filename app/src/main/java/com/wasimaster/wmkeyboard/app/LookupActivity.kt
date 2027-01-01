@@ -92,11 +92,9 @@ import com.wasimaster.wmkeyboard.core.vocab.VocabAutofill
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
 import com.wasimaster.wmkeyboard.core.vocab.VocabPackFile
 import com.wasimaster.wmkeyboard.core.vocab.VocabPacks
-import com.wasimaster.wmkeyboard.core.vocab.VocabSpeaker
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationPlayer
 import com.wasimaster.wmkeyboard.core.tools.pronounce.PronunciationSource
 import com.wasimaster.wmkeyboard.core.tools.pronounce.Recording
-import com.wasimaster.wmkeyboard.core.vocab.spokenLocale
 import com.wasimaster.wmkeyboard.ime.aichat.AskAiContext
 import com.wasimaster.wmkeyboard.ime.lookup.LookupLaunch
 import com.wasimaster.wmkeyboard.ime.lookup.WordLookup
@@ -445,15 +443,9 @@ private fun ScreenReadingOff() {
 @Composable
 private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSettings) {
     val context = LocalContext.current
-    val speaker = remember { lazy { VocabSpeaker(context) } }
-    DisposableEffect(Unit) {
-        onDispose {
-            if (speaker.isInitialized()) speaker.value.shutdown()
-        }
-    }
     // People's recordings of each word (#1146), as the keyboard's Dictionary
     // tool plays them: asked for on the first tap of the speaker.
-    val player = remember { lazy { PronunciationPlayer(context, speaker.value) } }
+    val player = remember { lazy { PronunciationPlayer(context) } }
     val scope = rememberCoroutineScope()
     val voices = remember(found) { mutableStateMapOf<Int, List<Recording>>() }
     val picked = remember(found) { mutableStateMapOf<Int, Int>() }
@@ -467,7 +459,7 @@ private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSetting
     fun playVoice(index: Int, entry: DictEntry, voice: Int) {
         val recording = voices[index]?.getOrNull(voice) ?: return
         picked[index] = voice
-        scope.launch { player.value.play(recording, entry.word, entry.spokenLocale(), options) }
+        scope.launch { player.value.play(recording, entry.word, if (entry.language.isBlank()) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag(entry.language), options) }
     }
     found.entries.forEachIndexed { index, entry ->
         if (index > 0) Spacer(Modifier.size(14.dp))
@@ -494,9 +486,9 @@ private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSetting
                 onClick = {
                     scope.launch {
                         val heard = voices[index] ?: player.value
-                            .voices(entry.word, entry.spokenLocale().language, options)
+                            .voices(entry.word, entry.language.ifBlank { "en" }, options)
                             .also { voices[index] = it }
-                        if (heard.isNotEmpty()) playVoice(index, entry, picked[index] ?: 0) else pronounce(speaker.value, entry)
+                        if (heard.isNotEmpty()) playVoice(index, entry, picked[index] ?: 0)
                     }
                 },
             ) {
@@ -591,11 +583,6 @@ private fun LookupEntries(found: WordLookup.Outcome.Found, settings: LiveSetting
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 12.dp),
     )
-}
-
-/** The source's recording when it has one, else the phone's voice in the dictionary's language. Used when nobody recorded the word (#1146). */
-private fun pronounce(speaker: VocabSpeaker, entry: DictEntry) {
-    speaker.speak(entry.word, entry.audioUrl?.takeIf { InternetPermission.granted }, 1f, 1f, entry.spokenLocale())
 }
 
 @Composable

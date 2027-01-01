@@ -85,12 +85,6 @@ data class PermissionDisclosure(
 /** The disclosure copy for every runtime permission this app asks for. */
 object PermissionDisclosures {
 
-    val MICROPHONE = PermissionDisclosure(
-        permission = Manifest.permission.RECORD_AUDIO,
-        titleRes = R.string.common_permission_microphone_title,
-        bodyRes = R.string.common_permission_microphone_body,
-    )
-
     val CAMERA = PermissionDisclosure(
         permission = Manifest.permission.CAMERA,
         titleRes = R.string.common_permission_camera_title,

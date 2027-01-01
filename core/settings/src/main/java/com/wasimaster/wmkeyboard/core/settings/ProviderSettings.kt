@@ -747,24 +747,8 @@ fun availableVoiceEngines(): Set<String> = buildSet {
     add(ProviderTypes.ENGINE_SERVER)
     // A key and the network, like the server: nothing to download.
     add(ProviderTypes.ENGINE_GEMINI)
-    if (isWhisperEnabled()) add("whisper")
-    // No library off arm64 or where F-Droid stripped it (#548).
-    if (com.wasimaster.wmkeyboard.core.voice.whistle.WhistleEngine.shipped) add("whistle")
-    // The ExecuTorch runtime behind Asr4All, Parakeet and Moonshine (#289).
-    if (com.wasimaster.wmkeyboard.core.voice.executorch.EtNative.shipped) {
-        add("asr4all")
-        add("parakeet")
-        add("moonshine")
-    }
-    // sherpa-onnx on ONNX Runtime, the `onnx` gate: Sherpa's streaming
-    // models, Meta's Omnilingual and Alibaba's Qwen3-ASR (#1437).
-    if (com.wasimaster.wmkeyboard.core.voice.sherpa.SherpaNative.shipped) {
-        add("sherpa")
-        add("omnilingual")
-        add("qwen3")
-    }
-    // Alpha Cephei's library, the `vosk` gate (#1165); not in F-Droid's build.
-    if (com.wasimaster.wmkeyboard.core.voice.vosk.VoskNative.shipped) add("vosk")
+    // The on-device engines (Whisper, Whistle, ExecuTorch, sherpa-onnx, vosk)
+    // were removed with :core:voice, so only the cloud engines are left.
 }
 
 /**

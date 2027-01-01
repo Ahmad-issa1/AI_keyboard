@@ -6,9 +6,6 @@ import com.wasimaster.wmkeyboard.core.emoji.EmojiDictStore
 import com.wasimaster.wmkeyboard.core.input.composer.CjkDictCatalog
 import com.wasimaster.wmkeyboard.core.ocr.OcrPacks
 import com.wasimaster.wmkeyboard.core.stickers.CutoutModel
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperDownloadManager
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperStore
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.zip.GZIPOutputStream
@@ -144,42 +141,8 @@ class OfflineInstallTest {
         assertFalse(EmojiDictStore.isDeclined(filesDir, "de"))
     }
 
-    @Test
-    fun `whisper graphs are matched on size as well as name`() {
-        val keys = WhisperCatalog.models.map { it.modelFile to it.modelBytes }
-        assertEquals(keys.size, keys.toSet().size)
-        val model = WhisperCatalog.models.minBy { it.modelBytes }
-        assertTrue(WhisperDownloadManager.recognises(model.modelFile, model.modelBytes))
-        assertFalse(WhisperDownloadManager.recognises(model.modelFile, model.modelBytes + 1))
-    }
-
     private fun sized(name: String, bytes: Long): File =
         File(tmp.newFolder(), name).apply { RandomAccessFile(this, "rw").use { it.setLength(bytes) } }
-
-    @Test
-    fun `a whisper vocabulary imported first waits for its model`() {
-        val model = WhisperCatalog.models.minBy { it.modelBytes }
-        val vocab = WhisperDownloadManager.install(filesDir, sized(model.vocabFile, model.vocabBytes), model.vocabFile)
-        assertTrue(vocab is WhisperDownloadManager.Installed.Vocab)
-        // Waiting in the pool, not in a model folder where it would read as half a download.
-        assertFalse(WhisperStore.hasPartial(filesDir, model))
-        assertTrue(WhisperStore.orphanDirs(filesDir).isEmpty())
-
-        val graph = WhisperDownloadManager.install(filesDir, sized(model.modelFile, model.modelBytes), model.modelFile)
-        assertEquals(WhisperDownloadManager.Installed.Ready(model), graph)
-        assertTrue(WhisperStore.isDownloaded(filesDir, model))
-    }
-
-    @Test
-    fun `a whisper model without its vocabulary says what it still needs`() {
-        val model = WhisperCatalog.models.minBy { it.modelBytes }
-        val graph = WhisperDownloadManager.install(filesDir, sized(model.modelFile, model.modelBytes), model.modelFile)
-        assertEquals(WhisperDownloadManager.Installed.NeedsVocab(model, model.vocabFile), graph)
-        assertFalse(WhisperStore.isDownloaded(filesDir, model))
-
-        WhisperDownloadManager.install(filesDir, sized(model.vocabFile, model.vocabBytes), model.vocabFile)
-        assertTrue(WhisperStore.isDownloaded(filesDir, model))
-    }
 
     @Test
     fun `the background remover refuses any other file`() {

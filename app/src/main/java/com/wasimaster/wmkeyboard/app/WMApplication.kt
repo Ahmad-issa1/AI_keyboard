@@ -176,30 +176,11 @@ open class WMApplication : Application() {
         // to, for the keyboard's panel and the Handwriting settings alike.
         com.wasimaster.wmkeyboard.core.handwriting.ZinniaModels.attach(filesDir)
         com.wasimaster.wmkeyboard.core.handwriting.InkOcrModels.attach(filesDir)
-        // Where offline Whisper keeps its GPU verdicts and the kernels the
-        // driver compiled, before the keyboard can dictate. One small read.
-        com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCppGpu.attach(this)
         // Which GPU builds of llama.cpp and whisper.cpp this phone can take:
         // the Vulkan version the system reports, one package-manager read.
         com.wasimaster.wmkeyboard.core.util.PhoneGpu.attach(this)
-        // ExecuTorch's QNN build needs the NPU runtime, which lives in
-        // :core:intelligence; :core:voice gets it through these. Nothing runs
-        // until a program exported for the NPU is opened.
-        com.wasimaster.wmkeyboard.core.voice.executorch.EtNative.qnnPossible = {
-            com.wasimaster.wmkeyboard.core.localllm.NpuSupport.qnnSoc != null
-        }
-        com.wasimaster.wmkeyboard.core.voice.executorch.EtNative.qnnRuntime = {
-            com.wasimaster.wmkeyboard.core.localllm.NpuSupport.qnnSoc?.let {
-                com.wasimaster.wmkeyboard.core.localllm.NpuRuntime.directory(this, it)
-            }
-        }
-        // The same chip picks the NPU builds of Parakeet and Moonshine that
-        // sherpa-onnx's QNN library runs.
-        com.wasimaster.wmkeyboard.core.voice.executorch.EtNative.qnnSoc = {
-            com.wasimaster.wmkeyboard.core.localllm.NpuSupport.qnnSoc
-        }
-        // And the NPU builds of the single LiteRT models (Whisper Tiny in
-        // :core:voice), on the runtime Compute = NPU unpacks for on-device AI.
+        // And the NPU builds of the single LiteRT models, on the runtime
+        // Compute = NPU unpacks for on-device AI.
         com.wasimaster.wmkeyboard.core.modules.LitertNpu.attach(
             this,
             soc = { com.wasimaster.wmkeyboard.core.localllm.NpuSupport.soc },

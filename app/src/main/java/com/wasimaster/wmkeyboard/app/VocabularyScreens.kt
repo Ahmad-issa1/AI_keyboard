@@ -137,7 +137,6 @@ import com.wasimaster.wmkeyboard.core.vocab.VocabProgress
 import com.wasimaster.wmkeyboard.core.vocab.VocabRelatedTap
 import com.wasimaster.wmkeyboard.core.vocab.VocabScheduler
 import com.wasimaster.wmkeyboard.core.vocab.VocabSense
-import com.wasimaster.wmkeyboard.core.vocab.VocabSpeaker
 import com.wasimaster.wmkeyboard.core.vocab.VocabTranslation
 import com.wasimaster.wmkeyboard.core.vocab.VocabWord
 import com.wasimaster.wmkeyboard.core.util.StartedActivities
@@ -226,14 +225,6 @@ internal fun rememberVocabProgress(): VocabProgress {
     return remember { VocabProgress(File(context.filesDir, VocabProgress.FILE_PATH)) }
 }
 
-@Composable
-internal fun rememberVocabSpeaker(): VocabSpeaker {
-    val context = LocalContext.current
-    val speaker = remember { VocabSpeaker(context) }
-    DisposableEffect(speaker) { onDispose { speaker.shutdown() } }
-    return speaker
-}
-
 internal fun vocabToday(): Int = TypingStatsMath.localEpochDay(System.currentTimeMillis(), TimeZone.getDefault())
 
 private fun isMeteredNetwork(context: Context): Boolean = runCatching {
@@ -245,29 +236,6 @@ internal fun vocabDecisionNow(context: Context, settings: KeyboardSettings, feat
     val network = DeviceNetworkState(metered = isMeteredNetwork(context))
     val status = DataSaverStatus(active = settings.dataSaver.appliesTo(network), settings = settings.dataSaver)
     return status.decide(feature)
-}
-
-/**
- * Plays the word the way the settings say: recording when allowed, else the
- * synthesiser. [packLang] is its pack's language, whose voice reads it unless
- * that is English; null for a word in no pack.
- */
-internal fun speakVocabWord(
-    context: Context,
-    settings: KeyboardSettings,
-    speaker: VocabSpeaker,
-    word: VocabWord,
-    packLang: String? = null,
-) {
-    val vocab = settings.vocabulary
-    val url = word.audioFor(vocab.accent)?.takeIf {
-        vocab.audioSource != VocabAudioSource.TTS &&
-            vocabDecisionNow(context, settings, MeteredFeature.VOCAB_AUDIO) == MeteredDecision.ALLOWED
-    }
-    val locale = VocabLanguages.speechLocale(packLang, vocab.accent.locale) { id ->
-        LanguageRegistry.all.firstOrNull { it.id == id }?.localeTag
-    }
-    speaker.speak(word.word, url, vocab.ttsRate, vocab.ttsPitch, locale)
 }
 
 internal fun languageNameFor(code: String): String =
@@ -597,14 +565,6 @@ internal fun VocabularyToolSettings(
                 default = d.ttsPitch,
                 info = stringResource(R.string.tooldetail_vocab_tts_pitch_info),
             ) { scope.launch { repository.setVocabTtsPitch(it) } }
-        }
-        item {
-            val speaker = rememberVocabSpeaker()
-            WmRow(
-                title = stringResource(R.string.tooldetail_vocab_audio_test_title),
-                icon = SettingsRowIcons[R.string.tooldetail_vocab_audio_test_title],
-                onClick = { speakVocabWord(context, settings.value, speaker, VocabWord("serendipity")) },
-            )
         }
     }
 
@@ -2077,7 +2037,6 @@ internal fun VocabWordScreen(
     var revision by remember { mutableIntStateOf(0) }
     val index = rememberVocabIndex(revision, settings)
     val progress = rememberVocabProgress()
-    val speaker = rememberVocabSpeaker()
     var tick by remember { mutableIntStateOf(0) }
     var lists by remember { mutableStateOf<List<VocabPack>?>(null) }
     val word = remember(index, lemma) { index?.lookupAnyForm(lemma) }
@@ -2109,7 +2068,7 @@ internal fun VocabWordScreen(
         learnt = state.learnt,
         box = state.box.takeIf { state.seen },
         onRelated = openRelated,
-        onSpeak = { speakVocabWord(context, settings.value, speaker, word, index.packOf(word.word)?.langId) },
+        onSpeak = {},
         onGetTranslations = { onNavigate(VOCAB_PACKS_ROUTE) },
     )
     lookup?.let { looked ->
@@ -2235,7 +2194,6 @@ private fun VocabLookupSheet(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val speaker = rememberVocabSpeaker()
     val codes = settings.watch { vocabTranslationCodes(it) }
     val result by produceState<VocabAutofill.Result?>(initialValue = null, key1 = word) {
         value = VocabAutofill.resolve(
@@ -2268,7 +2226,7 @@ private fun VocabLookupSheet(
                         settings = settings,
                         index = index,
                         onRelated = onRelated,
-                        onSpeak = { speakVocabWord(context, settings.value, speaker, current.word) },
+                        onSpeak = {},
                     )
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
                         TextButton(

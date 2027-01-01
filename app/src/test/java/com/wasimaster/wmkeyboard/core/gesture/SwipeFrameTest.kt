@@ -2,7 +2,6 @@ package com.wasimaster.wmkeyboard.core.gesture
 
 import com.wasimaster.wmkeyboard.core.gesture.eval.GlideGrid
 import com.wasimaster.wmkeyboard.core.layout.BuiltInLayouts
-import com.wasimaster.wmkeyboard.core.voice.futoswipe.FutoSwipe
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -72,13 +71,4 @@ class SwipeFrameTest {
         assertEquals(0.5f, features[SwipeFrame.POINTS], 1e-3f)
     }
 
-    @Test
-    fun theModelAndTheFrameAgreeWhereTheKeysAre() {
-        // FutoSwipe in :core:voice feeds the encoder its own copy of the
-        // centres, since it cannot see this module.
-        assertArrayEquals(SwipeFrame.KEY_X, FutoSwipe.KEY_X, 0f)
-        assertArrayEquals(SwipeFrame.KEY_Y, FutoSwipe.KEY_Y, 0f)
-        assertEquals(SwipeFrame.POINTS, FutoSwipe.POINTS)
-        assertEquals(SwipeEmissions.CLASSES, FutoSwipe.CLASSES)
-    }
 }

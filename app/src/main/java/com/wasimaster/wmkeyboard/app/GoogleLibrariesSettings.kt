@@ -49,8 +49,6 @@ import com.wasimaster.wmkeyboard.core.stickers.SubjectCutout
 import com.wasimaster.wmkeyboard.core.translate.OfflineTranslateLanguages
 import com.wasimaster.wmkeyboard.core.translate.OnDeviceTranslator
 import com.wasimaster.wmkeyboard.core.util.PlayServices
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCatalog
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperStore
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -204,13 +202,6 @@ internal suspend fun googleLibraryUses(context: Context, settings: KeyboardSetti
             val nanoPicked = settings.ai.localModelId == GeminiNano.MODEL_ID ||
                 runCatching { settings.aiRows().any { it.model == GeminiNano.MODEL_ID } }.getOrDefault(false)
             if (nanoPicked) add(context.getString(R.string.privacy_google_libraries_use_gemini_nano))
-            // Offline Whisper on LiteRT; whisper.cpp's models (ggml) stay.
-            val whisper = WhisperCatalog.models
-                .filter { !it.ggml && WhisperStore.isDownloaded(filesDir, it) }
-                .map { it.displayName }
-            if (whisper.isNotEmpty()) {
-                add(context.getString(R.string.privacy_google_libraries_use_whisper, whisper.joinToString()))
-            }
             if (settings.semanticSearch.enabled ||
                 SemanticModels.isDownloaded(context.noBackupFilesDir, SemanticModels.Pack.TEXT)
             ) {

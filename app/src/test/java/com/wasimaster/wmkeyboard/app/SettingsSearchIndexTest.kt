@@ -135,7 +135,6 @@ class SettingsSearchIndexTest {
         // The NPU build rows draw what runs the model now (CPU, NPU, or a
         // build that failed), which changes with the phone. The index says
         // what the row decides instead.
-        "models_whisper_npu_subtitle",
         "semantic_npu_subtitle",
         // The country row draws the country picked and how far ahead its
         // holidays go. The index says what the row decides instead.

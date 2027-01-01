@@ -4190,7 +4190,6 @@ internal fun ToolDetailSettings(
             }
         }
         ToolbarTool.TEXT_REPEAT -> TextRepeatToolSettings(repository, settings)
-        ToolbarTool.READ_BACK -> ReadBackToolSettings(settings)
         ToolbarTool.TYPING_TEST -> TypingTestToolSettings(repository, settings)
         ToolbarTool.SPEED_TEST -> SpeedTestToolSettings(repository, settings)
         ToolbarTool.REMOTE -> RemoteToolSettings()
@@ -4260,7 +4259,6 @@ internal fun ToolDetailSettings(
             }
         }
         ToolbarTool.CLOCK -> ClockToolSettings(onNavigate)
-        ToolbarTool.MUSIC_ID -> MusicToolSettings(repository, settings, onNavigate)
         ToolbarTool.HOME_ASSISTANT -> com.wasimaster.wmkeyboard.app.homeassistant.SmartHomeToolSettings(repository, settings, onNavigate)
         ToolbarTool.GALLERY -> GalleryToolSettings(repository, settings)
         // The panel's own header switches it too; this is the same setting (#1267).

@@ -1707,78 +1707,6 @@ private fun SearchStrings.kaomojiRows(): List<SettingsSearchEntry> {
     )
 }
 
-/** Rows on the Voice typing screen. */
-private fun SearchStrings.voiceRows(): List<SettingsSearchEntry> {
-    fun row(@StringRes title: Int, @StringRes subtitle: Int = 0, weight: EntryWeight = EntryWeight.NORMAL) =
-        entry(title, subtitle, R.string.home_voice_title, "voice", weight = weight)
-    return listOf(
-        row(R.string.voice_enabled_title, R.string.voice_enabled_subtitle),
-        // The engines are a provider list now; its heading is the title.
-        row(R.string.voice_engine_title, R.string.providers_add_subtitle),
-        row(R.string.voice_languages_title, R.string.voice_languages_subtitle),
-        row(R.string.voice_engine_languages_title, R.string.voice_engine_languages_subtitle),
-        row(R.string.voice_ui_title, R.string.voice_ui_subtitle),
-        row(R.string.voice_strip_language_title, R.string.voice_strip_language_subtitle),
-        row(R.string.voice_strip_mic_right_title, R.string.voice_strip_mic_right_subtitle),
-        row(R.string.voice_typing_title, R.string.voice_typing_subtitle, weight = EntryWeight.PRIMARY),
-        row(R.string.voice_hold_picks_title, R.string.voice_hold_picks_subtitle),
-        row(R.string.voice_resume_title, R.string.voice_resume_subtitle),
-        row(R.string.voice_pause_media_title, R.string.voice_pause_media_subtitle),
-        row(R.string.voice_start_sound_title, R.string.voice_start_sound_subtitle),
-        row(R.string.voice_mic_switch_title, R.string.voice_mic_switch_subtitle),
-        row(R.string.voice_mic_title, R.string.voice_mic_subtitle),
-        row(R.string.voice_engine_picker_title, R.string.voice_engine_picker_subtitle),
-        row(R.string.voice_engines_shown_title, R.string.voice_engines_shown_subtitle),
-        row(R.string.voice_engine_pills_title, R.string.voice_engine_pills_subtitle),
-        row(R.string.voice_hold_title, R.string.voice_hold_subtitle),
-        row(R.string.voice_continuous_title, R.string.voice_continuous_subtitle),
-        row(R.string.voice_keep_screen_on_title, R.string.voice_keep_screen_on_subtitle),
-        row(R.string.voice_model_keep_title, R.string.voice_model_keep_subtitle),
-        row(R.string.voice_silence_stop_title, R.string.voice_silence_stop_subtitle),
-        row(R.string.voice_vad_title, R.string.voice_vad_subtitle),
-        row(R.string.voice_vad_threshold_title, R.string.voice_vad_threshold_subtitle),
-        row(R.string.voice_smart_turn_title, R.string.voice_smart_turn_subtitle),
-        row(R.string.voice_denoise_title, R.string.voice_denoise_subtitle),
-        row(R.string.voice_punctuation_title, R.string.voice_punctuation_subtitle),
-        row(R.string.voice_punctuation_choice_title, R.string.voice_punctuation_choice_subtitle),
-        row(R.string.voice_punctuation_custom_add_title, R.string.voice_punctuation_custom_add_subtitle),
-        row(R.string.voice_auto_punctuation_title, R.string.voice_auto_punctuation_subtitle),
-        row(R.string.voice_ai_tidy_title, R.string.voice_ai_tidy_subtitle),
-        row(R.string.voice_ai_tidy_provider_title, R.string.voice_ai_tidy_provider_subtitle),
-        row(R.string.voice_send_after_title, R.string.voice_send_after_subtitle),
-        row(R.string.voice_mask_swearing_title, R.string.voice_mask_swearing_subtitle),
-        row(R.string.voice_suppress_symbols_title, R.string.voice_suppress_symbols_subtitle),
-        row(R.string.voice_system_input_title, R.string.voice_system_input_subtitle),
-        row(R.string.voice_system_input_pick_title, R.string.voice_system_input_pick_subtitle),
-        // On the engines' own screens, opened from their rows on the list.
-        providerEntry(
-            ProviderTool.VOICE, ProviderTypes.SYSTEM_RECOGNIZER,
-            R.string.voice_system_on_device_title, R.string.voice_system_on_device_subtitle,
-        ),
-        providerEntry(ProviderTool.VOICE, ProviderTypes.WHISPER, R.string.voice_translate_title, R.string.voice_translate_subtitle),
-        // The pause and the detector, on the page of an engine that shows words as you speak (#1174).
-        providerEntry(
-            ProviderTool.VOICE, ProviderTypes.PARAKEET,
-            R.string.voice_silence_stop_title, R.string.voice_silence_stop_subtitle,
-        ),
-        providerEntry(ProviderTool.VOICE, ProviderTypes.PARAKEET, R.string.voice_vad_title, R.string.voice_vad_subtitle),
-        providerEntry(
-            ProviderTool.VOICE, ProviderTypes.WHISPER,
-            R.string.models_whisper_compute_title, R.string.models_whisper_compute_subtitle,
-        ),
-        providerEntry(
-            ProviderTool.VOICE, ProviderTypes.TRANSCRIPTION_SERVER,
-            R.string.voice_server_language_title, R.string.voice_server_language_subtitle,
-        ),
-        row(R.string.voice_bias_personal_title, R.string.voice_bias_personal_subtitle),
-    ).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(0, 2, 4, 5, 7, 8, 9, 10, 11) } + listOfNotNull(
-        // Only where this phone's chip has an NPU build of Whisper Tiny.
-        providerEntry(
-            ProviderTool.VOICE, ProviderTypes.WHISPER,
-            R.string.models_whisper_npu_title, R.string.models_whisper_npu_subtitle,
-        ).takeIf { com.wasimaster.wmkeyboard.core.voice.whisper.WhisperNpu.build() != null },
-    )
-}
 
 /**
  * Rows on the Clipboard hub: the history switch, which is also the door to
@@ -2041,15 +1969,6 @@ private fun SearchStrings.toolPageRowsA(): List<SettingsSearchEntry> = listOfNot
     toolEntry(ToolbarTool.LOCATION, R.string.location_tiles_label, R.string.location_tiles_group),
     toolEntry(ToolbarTool.LOCATION, R.string.location_places_group, R.string.location_places_info),
     toolEntry(ToolbarTool.LOCATION, R.string.location_permission_title, R.string.location_permission_subtitle),
-    // The Music ID tool.
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_providers_title, R.string.music_providers_info),
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_text_format_title, R.string.music_text_format_subtitle),
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_card_style_title, R.string.music_card_style_subtitle),
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_open_link_title, R.string.music_open_link_subtitle),
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_clip_seconds_title, R.string.music_clip_seconds_subtitle),
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_now_playing_first_title, R.string.music_now_playing_first_subtitle),
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_keep_history_title, R.string.music_keep_history_subtitle),
-    toolEntry(ToolbarTool.MUSIC_ID, R.string.music_history_open_title, R.string.music_history_open_subtitle),
     // The smart home tool.
     toolEntry(ToolbarTool.HOME_ASSISTANT, R.string.ha_enabled_title, R.string.ha_enabled_subtitle),
     toolEntry(ToolbarTool.HOME_ASSISTANT, R.string.smarthome_homes_title, R.string.smarthome_homes_info),
@@ -4132,7 +4051,7 @@ internal fun settingsSearchIndex(strings: SearchStrings): List<SettingsSearchEnt
         layoutSizeRows() +
         layoutOnehandedRows() + floatingButtonRows() + shareSheetRows() + languageRows() + emojiRows() +
         emojiPanelRows() + emojiMixRows() + dynamicStickerRows() + kaomojiRows() +
-        voiceRows() + clipboardRows() + clipboardHistoryRows() + clipboardChipsRows() + clipboardRulesRows() + expanderRows() + toolPageRowsA() + toolPageRowsB() + galleryRows() + sendRows() + vocabRows() + notesRows() + todoRows() + storageRows() + topBarRows() + otherRows()
+        clipboardRows() + clipboardHistoryRows() + clipboardChipsRows() + clipboardRulesRows() + expanderRows() + toolPageRowsA() + toolPageRowsB() + galleryRows() + sendRows() + vocabRows() + notesRows() + todoRows() + storageRows() + topBarRows() + otherRows()
     val offline = OfflineBuild.isThisBuild
     // A provider's screen goes with the tool page its list is on.
     all.filterNot { it.route in unsupported || it.tool?.let { tool -> "tool/${tool.name}" in unsupported } == true }

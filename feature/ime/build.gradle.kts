@@ -160,7 +160,6 @@ dependencies {
     api(project(":core:send"))
     api(project(":core:settings"))
     api(project(":core:addons"))
-    api(project(":core:voice"))
     api(project(":core:feedback"))
     api(project(":core:plugins"))
     api(project(":core:intelligence"))

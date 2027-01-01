@@ -36,7 +36,6 @@ import com.wasimaster.wmkeyboard.core.modules.NativeDelivery
 import com.wasimaster.wmkeyboard.core.modules.NativePin
 import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.core.settings.MeteredDecision
-import com.wasimaster.wmkeyboard.core.voice.whisper.WhisperCppGpu
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -79,7 +78,7 @@ internal object FeatureLibraryList {
     /** Every library this phone can use. Empty on a build that carries them all in its APK. */
     val rows: List<FeatureLibraryRow> by lazy {
         val chip = NpuSupport.soc?.let(NpuSupport::runtimeLibraries).orEmpty()
-        val gpu = setOfNotNull(LlamaCpp.gpuGateId, LlamaCpp.npuGateId, WhisperCppGpu.gateId)
+        val gpu = setOfNotNull(LlamaCpp.gpuGateId, LlamaCpp.npuGateId)
         if (NativeDelivery.active) {
             fromPins(NativeDelivery.pins(), chip, gpu, offline = !InternetPermission.granted)
         } else {

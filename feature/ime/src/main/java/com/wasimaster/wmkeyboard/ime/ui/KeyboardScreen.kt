@@ -2456,17 +2456,6 @@ private fun KeyboardScreenFrame(
         }
         val chromeHeight = remember { mutableIntStateOf(0) }
         Box(contentAlignment = Alignment.BottomCenter) {
-            if (barTarget) {
-                VoiceBarLayer(
-                    state = state,
-                    onToggle = onVoiceToggle,
-                    onUndo = onVoiceUndo,
-                    onRequestPermission = onVoicePermissionRequest,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onRestoreKeyboard = { onToolTap(ToolbarTool.VOICE) },
-                    onAction = onVoiceRailKey,
-                )
-            }
             // The keyboard stays composed until the slide has fully carried it
             // out. Judged from the animation's value, not a flag an effect
             // sets: an effect runs after the composition that flipped the
@@ -5006,37 +4995,6 @@ private fun TopBar(
         // Interactive voice typing gets a microphone button instead and the
         // strip carries on: there the keys are used all through the session,
         // so the candidates have to stay reachable. See [VoiceMicChip].
-        if (state.voiceStripShown()) {
-            if (state.voiceChipOnly()) {
-                StripMicChip(state, atEnd = false, onVoiceToggle, onVoiceAction)
-            } else {
-                VoiceStripBar(
-                    state = state,
-                    onToggle = onVoiceToggle,
-                    onUndo = onVoiceUndo,
-                    onRequestPermission = onVoicePermissionRequest,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onCollapse = {
-                        // Opened from the mic chip, it folds back to the chip:
-                        // this mode needs the keys and the words beside them.
-                        onVoiceAction(
-                            if (state.voice.controlsOpen) {
-                                VoiceBarAction.ShowControls(false)
-                            } else {
-                                VoiceBarAction.SwitchSurface(VoiceBarSettings.MODE_BAR)
-                            },
-                        )
-                    },
-                    // Not the tool tap: over a running dictation that finishes
-                    // the phrase (#283), and this button is the way to drop it.
-                    onClose = { onVoiceAction(VoiceBarAction.CloseStrip) },
-                    modifier = Modifier.weight(1f),
-                    onCycleMic = { onVoiceAction(VoiceBarAction.CycleMic) },
-                    onPickLanguages = { onVoiceAction(VoiceBarAction.PickLanguages(it)) },
-                )
-                return@Row
-            }
-        }
         if (emojiBarOpen && !emojiRowSuppressed && !hasSuggestions) {
             EmojiBarStrip(
                 state = state,
@@ -5059,8 +5017,7 @@ private fun TopBar(
                     )
                 }
             }
-            StripMicChip(state, atEnd = true, onVoiceToggle, onVoiceAction)
-            return@Row
+                return@Row
         }
         val motionMs = if (state.settings.reduceMotion) 0 else ToolbarMotionMs
         // One chevron that spins between the two directions, rather than
@@ -5357,29 +5314,9 @@ private fun TopBar(
                 onPanelChange(PanelMode.TOOLBOX)
             }
         }
-        StripMicChip(state, atEnd = true, onVoiceToggle, onVoiceAction)
     }
     }
     }
-}
-
-/**
- * Type while you speak's microphone button ([VoiceMicChip]), at the end of the
- * strip the user picked (#1623): called at both, and draws at one of them.
- */
-@Composable
-private fun StripMicChip(
-    state: KeyboardUiState,
-    atEnd: Boolean,
-    onToggle: () -> Unit,
-    onVoiceAction: (VoiceBarAction) -> Unit,
-) {
-    if (!state.voiceStripShown() || !state.voiceChipOnly() || voiceMicAtEnd(state) != atEnd) return
-    VoiceMicChip(
-        state = state,
-        onToggle = onToggle,
-        onHold = { onVoiceAction(VoiceBarAction.ShowControls(true)) },
-    )
 }
 
 /**
@@ -10508,7 +10445,6 @@ internal fun toolLabelRes(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.PASSWORD_MANAGER -> R.string.ime_tool_password_manager
     ToolbarTool.LOCATION -> R.string.ime_tool_location
     ToolbarTool.CLOCK -> R.string.ime_tool_clock
-    ToolbarTool.MUSIC_ID -> R.string.ime_tool_music_id
     ToolbarTool.HOME_ASSISTANT -> R.string.ime_tool_home_assistant
     ToolbarTool.SEND_FILES -> R.string.ime_tool_send_files
     ToolbarTool.FILES -> R.string.ime_tool_files
@@ -10626,7 +10562,6 @@ private fun toolActive(tool: ToolbarTool, state: KeyboardUiState): Boolean = whe
     ToolbarTool.QUICK_NOTE -> state.panel == PanelMode.NOTES && state.notes.quick
     ToolbarTool.LOCATION -> state.panel == PanelMode.LOCATION
     ToolbarTool.CLOCK -> state.panel == PanelMode.CLOCK
-    ToolbarTool.MUSIC_ID -> state.panel == PanelMode.MUSIC_ID
     ToolbarTool.HOME_ASSISTANT -> state.panel == PanelMode.HOME_ASSISTANT
     ToolbarTool.SEND_FILES -> state.panel == PanelMode.SEND_FILES
     ToolbarTool.FILES -> state.panel == PanelMode.FILES
@@ -16459,7 +16394,7 @@ private val FullBleedPanels = setOf(
     PanelMode.VOCABULARY, PanelMode.LEARN_FROM_TEXT, PanelMode.NOTES,
     PanelMode.APP_LAUNCHER, PanelMode.THEMES, PanelMode.SNIPPETS, PanelMode.WIKIPEDIA,
     PanelMode.AI_REPLY, PanelMode.LOCATION, PanelMode.CLOCK, PanelMode.TODO, PanelMode.WM_PASS,
-    PanelMode.GALLERY, PanelMode.HOME_ASSISTANT, PanelMode.MUSIC_ID,
+    PanelMode.GALLERY, PanelMode.HOME_ASSISTANT,
     PanelMode.GALLERY, PanelMode.SEND_FILES, PanelMode.SHARE, PanelMode.FILES,
     PanelMode.SPEED_TEST, PanelMode.NOTES_VAULT, PanelMode.WM_CHROMA, PanelMode.REMOTE,
 )
@@ -16878,9 +16813,7 @@ private fun CaptureStrip(state: KeyboardUiState, capture: CaptureCallbacks) {
             clipActions != null && state.settings.clipboard.suggestRecent &&
                 it.kind.isTextual && !it.sensitive && it.text.isNotBlank()
         }
-        if (dictation && state.fieldVoiceSpeaks()) {
-            FieldVoiceStatus(state.voice, capture.onVoice)
-        } else if (clipActions != null && fieldClips.isNotEmpty()) {
+        if (clipActions != null && fieldClips.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -16949,11 +16882,6 @@ private fun CaptureStrip(state: KeyboardUiState, capture: CaptureCallbacks) {
         if (undo != null && undo.key == state.captureKey() && undo.text == state.captureBuffer()) {
             if (undo.canUndo) CaptureUndoButton(redo = false, side) { capture.onSelectionAction(CaptureSelectionAction.UNDO) }
             if (undo.canRedo) CaptureUndoButton(redo = true, side) { capture.onSelectionAction(CaptureSelectionAction.REDO) }
-        }
-        if (dictation) {
-            FieldVoiceMic(state.voice, mine = state.voice.field == state.captureKey(), side = side) {
-                capture.onVoice(CaptureVoiceAction.TOGGLE)
-            }
         }
         // The keys go down to show the panel under them (#961); a tap on the
         // field brings them back. Last, where a keyboard's strip keeps its own
@@ -17761,6 +17689,7 @@ private fun KeyboardBody(
             modifier = if (shownPanel == PanelMode.NONE) Modifier else Modifier.leaveRoomBelow(roomBelow),
         ) {
         when (shownPanel) {
+                PanelMode.VOICE -> Unit
                 PanelMode.EMOJI -> EmojiPanelHost(state, panelCallbacks)
                 PanelMode.CLIPBOARD -> ClipboardPanelHost(state, panelCallbacks)
                 // The snippet cards are two columns of wrapped text, so the
@@ -17857,11 +17786,6 @@ private fun KeyboardBody(
                     state = state,
                     callbacks = toolHold.clock,
                     onClose = { onPanelChange(PanelMode.CLOCK) },
-                )
-                PanelMode.MUSIC_ID -> com.wasimaster.wmkeyboard.ime.ui.music.MusicPanel(
-                    state = state,
-                    callbacks = toolHold.music,
-                    onClose = { onPanelChange(PanelMode.MUSIC_ID) },
                 )
                 PanelMode.SHARE -> com.wasimaster.wmkeyboard.ime.ui.share.SharePanel(
                     state = state,
@@ -17997,18 +17921,6 @@ private fun KeyboardBody(
                         onClose = { onPanelChange(PanelMode.QR_SCAN) },
                     )
                 }
-                PanelMode.VOICE -> VoicePanel(
-                    state = state,
-                    onToggle = onVoiceToggle,
-                    onUndo = onVoiceUndo,
-                    onRequestPermission = onVoicePermissionRequest,
-                    onDownloadModel = onVoiceModelDownload,
-                    onToggleTranslate = onWhisperTranslateToggle,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onUseSystemEngine = onVoiceUseSystemEngine,
-                    onRailKey = onVoiceRailKey,
-                    onClose = { onPanelChange(PanelMode.VOICE) },
-                )
                 PanelMode.PLUGINS -> FullBleedTool(
                     state,
                     // An API 5 plugin may title the page it pushed; the
@@ -37610,7 +37522,6 @@ data class ToolHoldCallbacks(
     /** The Clock panel's callbacks and state; here for the same reason as [dictionaryBar]. */
     val clock: com.wasimaster.wmkeyboard.ime.clock.ClockCallbacks = com.wasimaster.wmkeyboard.ime.clock.ClockCallbacks(),
     /** The Music ID panel's callbacks and state; its state is the controller's, like [clock]. */
-    val music: com.wasimaster.wmkeyboard.ime.music.MusicCallbacks = com.wasimaster.wmkeyboard.ime.music.MusicCallbacks(),
     /** The share sheet (#970); see `ime.share.ShareController`. */
     val share: com.wasimaster.wmkeyboard.ime.share.ShareCallbacks = com.wasimaster.wmkeyboard.ime.share.ShareCallbacks(),
     /** The To-do panel's state and actions (#920); here for the same reason as [dictionaryBar]. */

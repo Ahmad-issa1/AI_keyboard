@@ -54,8 +54,6 @@ import com.wasimaster.wmkeyboard.core.tools.pronounce.Recording
 import com.wasimaster.wmkeyboard.core.tools.yomichan.PitchNotation
 import com.wasimaster.wmkeyboard.core.netlog.InternetPermission
 import com.wasimaster.wmkeyboard.core.vocab.VocabLanguages
-import com.wasimaster.wmkeyboard.core.vocab.VocabSpeaker
-import com.wasimaster.wmkeyboard.core.vocab.spokenLocale
 import com.wasimaster.wmkeyboard.ime.DictionaryUi
 import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.PanelMode
@@ -227,15 +225,11 @@ private fun DictionaryEntries(
     // Serif display face for headwords; falls back to the system serif
     // until the downloadable font arrives (or forever, offline).
     val serif = remember { KeyboardFonts.googleFamily("Lora") }
-    // One shared speaker, made on the first tap; shutting it down stops any
-    // playback with the panel.
     val context = LocalContext.current
-    val speaker = remember { lazy { VocabSpeaker(context) } }
-    DisposableEffect(Unit) { onDispose { if (speaker.isInitialized()) speaker.value.shutdown() } }
     val vocab = state.settings.vocabulary
     // People's recordings of each word (#1146), asked for on the first tap of
     // its speaker and kept for the panel's life; the voice picked, by entry.
-    val player = remember { lazy { PronunciationPlayer(context, speaker.value) } }
+    val player = remember { lazy { PronunciationPlayer(context) } }
     val scope = rememberCoroutineScope()
     val voices = remember(entries) { mutableStateMapOf<Int, List<Recording>>() }
     val picked = remember(entries) { mutableStateMapOf<Int, Int>() }
@@ -250,7 +244,7 @@ private fun DictionaryEntries(
         val recording = voices[entryIndex]?.getOrNull(voice) ?: return
         picked[entryIndex] = voice
         scope.launch {
-            player.value.play(recording, entry.word, entry.spokenLocale(), options, vocab.ttsRate, vocab.ttsPitch)
+            player.value.play(recording, entry.word, if (entry.language.isBlank()) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag(entry.language), options, vocab.ttsRate, vocab.ttsPitch)
         }
     }
 
@@ -340,18 +334,10 @@ private fun DictionaryEntries(
                                 onClick = {
                                     scope.launch {
                                         val found = voices[entryIndex] ?: player.value
-                                            .voices(entry.word, entry.spokenLocale().language, options)
+                                            .voices(entry.word, entry.language.ifBlank { "en" }, options)
                                             .also { voices[entryIndex] = it }
                                         if (found.isNotEmpty()) {
                                             playVoice(entryIndex, entry, picked[entryIndex] ?: 0)
-                                        } else {
-                                            speaker.value.speak(
-                                                entry.word,
-                                                entry.audioUrl?.takeIf { InternetPermission.granted },
-                                                vocab.ttsRate,
-                                                vocab.ttsPitch,
-                                                entry.spokenLocale(),
-                                            )
                                         }
                                     }
                                 },

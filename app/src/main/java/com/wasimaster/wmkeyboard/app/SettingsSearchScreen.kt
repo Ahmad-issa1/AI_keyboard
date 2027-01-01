@@ -918,7 +918,6 @@ internal object SettingsRouteIcons {
         "clipboard/history" to { Icons.Outlined.History },
         "clipboard/chips" to { Icons.Outlined.ContentPaste },
         "clipboard/rules" to { Icons.Outlined.Shield },
-        "voice" to { Icons.Outlined.Mic },
         "expander" to { Icons.AutoMirrored.Outlined.TextSnippet },
         "tools" to { Icons.Outlined.Widgets },
         APP_SHORTCUTS_ROUTE to { Icons.Outlined.Shortcut },
