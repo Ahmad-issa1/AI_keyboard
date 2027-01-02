@@ -1,0 +1,114 @@
+name: Emulator smoke test
+
+# Builds the ARM64 fast APK and installs it on an Android emulator in CI:
+# enables WM Keyboard, opens a text field with the keyboard, taps a few keys
+# and uploads screenshots. A quick visual check of a PR, not a substitute for
+# the unit tests or a phone.
+#
+# The runner is x86_64, but the APK ships arm64-v8a only: the API 35
+# google_apis x86_64 image includes Google's ARM-to-x86 translation
+# (libndk_translation), so the arm64 code runs there through the translation
+# layer. It is slower than a phone, so judge visuals only, not speed.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: emulator-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WMKB_ENABLE_PLAY_STORE: "false"
+  WMKB_ENABLE_GMS: "false"
+  WMKB_ENABLE_FDROID: "true"
+  WMKB_ENABLE_NPU: "false"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+
+jobs:
+  smoke:
+    name: Build APK and smoke test on the emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.CUSTOM_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.CUSTOM_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CUSTOM_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.CUSTOM_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/custom-release.jks"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/custom-release.jks" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/custom-release.jks" \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias wmcustom \
+              -storepass wmcustom123 -keypass wmcustom123 \
+              -dname "CN=WMKeyboard Custom, OU=Dev, O=Custom, L=Local, S=Local, C=US"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/custom-release.jks" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=wmcustom123" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=wmcustom" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=wmcustom123" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build ARM64 fast APK
+        run: |
+          ./gradlew :app:assembleIntlFast \
+            -Pwmkb.enableFdroid=true \
+            -Pwmkb.enableNpu=false \
+            -Pwmkb.abi=arm64-v8a \
+            --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p out-apk
+          find app/build/outputs/apk/intl -name "*.apk" -exec cp {} out-apk/ \;
+          ls -lh out-apk/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: >-
+            -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect
+            -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash scripts/emulator-smoke.sh out-apk emulator-shots
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-smoke-shots
+          path: emulator-shots/
+          if-no-files-found: warn
+          retention-days: 14
