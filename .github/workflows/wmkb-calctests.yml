@@ -1,0 +1,78 @@
+name: wmkb-calctests
+on:
+  workflow_dispatch:
+  push:
+    branches: [calculator-removal]
+    paths-ignore:
+      - 'apply/**'
+permissions:
+  contents: write
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run core, ime and app unit tests
+        run: |
+          set +e
+          ./gradlew :core:tools:testDebugUnitTest :feature:ime:testDebugUnitTest :app:testIntlDebugUnitTest --continue -Pwmkb.skipBenchmarks=true --no-daemon --console=plain > /tmp/test.log 2>&1
+          code=$?
+          echo "TEST_EXIT=$code" > /tmp/result.txt
+          mkdir -p apply
+          {
+            cat /tmp/result.txt
+            echo "--- failing tests ---"
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          roots = [
+              ('tools', 'core/tools/build/test-results/testDebugUnitTest/*.xml'),
+              ('ime', 'feature/ime/build/test-results/testDebugUnitTest/*.xml'),
+              ('app', 'app/build/test-results/testIntlDebugUnitTest/*.xml'),
+          ]
+          for mod, pat in roots:
+              files = sorted(glob.glob(pat))
+              t = f = e = s = 0
+              bad = []
+              for p in files:
+                  r = ET.parse(p).getroot()
+                  t += int(r.get('tests', 0)); f += int(r.get('failures', 0)); e += int(r.get('errors', 0)); s += int(r.get('skipped', 0))
+                  for tc in r.iter('testcase'):
+                      if tc.find('failure') is not None or tc.find('error') is not None:
+                          bad.append(tc.get('classname', '') + '.' + tc.get('name', ''))
+              print(f'MODULE={mod} files={len(files)} tests={t} failures={f} errors={e} skipped={s} bad={len(bad)}')
+              for b in sorted(bad):
+                  print(b)
+          PY
+            echo "--- first errors/failures ---"
+            grep -E '^e: |FAILED|error:|What went wrong' /tmp/test.log | head -160
+          } > apply/calctests.txt 2>&1
+          exit 0
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: calctests
+          path: apply/calctests.txt
+          retention-days: 7
+      - name: Publish report to branch
+        if: always()
+        run: |
+          git config user.name 'wmkb-check'
+          git config user.email 'wmkb-check@users.noreply.github.com'
+          for i in 1 2 3 4 5; do
+            git fetch origin calculator-removal
+            cp apply/calctests.txt /tmp/report.txt
+            git checkout -B calculator-removal origin/calculator-removal
+            mkdir -p apply
+            cp /tmp/report.txt apply/calctests.txt
+            git add apply/calctests.txt
+            git commit -m "wmkb calctests report" || break
+            git push origin HEAD:calculator-removal && break
+            sleep 5
+          done
