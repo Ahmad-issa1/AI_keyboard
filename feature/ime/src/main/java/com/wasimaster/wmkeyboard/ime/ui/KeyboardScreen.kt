@@ -5961,7 +5961,7 @@ private fun RowScope.StripAnswerChips(
         // ordinary way so panel routing stays in one place.
         val open = {
             onSmartOpen()
-            onToolTap(shownSmart.tool)
+            shownSmart.tool?.let { onToolTap(it) }
         }
         // A vocabulary nudge has two doors: the card and the swap. The
         // setting says which one the tap is; the hold is the other.
@@ -5976,11 +5976,13 @@ private fun RowScope.StripAnswerChips(
         SmartSuggestionChip(
             hit = shownSmart,
             reduceMotion = state.settings.reduceMotion,
-            icon = toolIcon(shownSmart.tool),
+            icon = shownSmart.tool?.let { toolIcon(it) } ?: Icons.Outlined.AutoAwesome,
             // An answer chip still shows with its tool switched off,
             // and onToolTap would drop the gear's press without a word.
-            canOpen = shownSmart.tool in state.settings.enabledTools &&
-                isSupportedTool(shownSmart.tool) && isUsableTool(shownSmart.tool, state.settings),
+            canOpen = shownSmart.tool?.let {
+                it in state.settings.enabledTools &&
+                    isSupportedTool(it) && isUsableTool(it, state.settings)
+            } == true,
             // The tool it opens grows out of the chip.
             modifier = Modifier.panelOrigin().then(
                 if (keywordInSlot) {
