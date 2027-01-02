@@ -85,7 +85,10 @@ sys.exit(1)
     adb shell input tap $center
 }
 
-# Prints "left top right bottom" of the keyboard window while it is shown.
+# Prints "left top right bottom" of the area the keyboard covers while it is
+# shown. On Android 15 the window list has no mFrame: the window prints a
+# Frames line and the touchable region, and the touchable region is the part
+# the keyboard draws (the frame itself also spans the strip above it).
 keyboard_bounds() {
     adb shell dumpsys window windows 2>/dev/null | python3 -c '
 import re, sys
@@ -95,7 +98,13 @@ for block in re.split(r"\n(?=\s*Window #)", text):
     head = lines[0] if lines else ""
     if "InputMethod" not in head and "WMKeyboardService" not in head:
         continue
-    f = re.search(r"mFrame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", block)
+    if "isVisible=false" in block or "isOnScreen=false" in block:
+        continue
+    f = re.search(r"touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)", block)
+    if not f:
+        f = re.search(r"Frames:.*?frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", block)
+    if not f:
+        f = re.search(r"mFrame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", block)
     if not f:
         f = re.search(r"mFrame=Rect\((-?\d+),\s*(-?\d+)\s*-\s*(-?\d+),\s*(-?\d+)\)", block)
     if f:
@@ -201,21 +210,23 @@ shot 02-keyboard
 log "Tapping keys on the keyboard"
 W=$((R - L))
 H=$((B - T))
-# Fractions of the keyboard window, the same ones the benchmark uses: two
-# rows inside the letter block, away from the strip on top and the space row
-# underneath. Each pair is x, y in thousandths of the window size.
+# Fractions of the keyboard area: the top strip holds four buttons, then the
+# number row, the q row, the a row, the z row and the space row. Y 360 is the
+# middle of the q row, 520 the a row and 830 the space bar; the X values are
+# key centres on both letter rows (550 and 650 on the q row, 400 and 700 on
+# the a row). Each pair is x, y in thousandths of the area.
 tap_key() {
     local x=$(( L + (W * $1) / 1000 ))
     local y=$(( T + (H * $2) / 1000 ))
     adb shell input tap "$x" "$y"
 }
-for key in "650 460" "250 460" "750 640" "750 640" "750 460"; do
+for key in "550 360" "400 520" "700 520" "700 520" "650 360"; do
     tap_key $key
     sleep 1
 done
-tap_key 500 930
+tap_key 500 830
 sleep 2
-tap_key 250 460
+tap_key 400 520
 sleep 2
 shot 03-typed
 
