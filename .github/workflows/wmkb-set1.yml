@@ -1,0 +1,123 @@
+name: wmkb-set1
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-set1.yml
+      - apply/payload.b64
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  WMKB_ENABLE_PLAY_STORE: "false"
+  WMKB_ENABLE_GMS: "false"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: settings-tables
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Cache the Rust engine host build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/wm-engine
+            native/wm-engine-jni
+      - name: Apply the payload
+        run: |
+          set -e
+          if [ ! -f apply/payload.b64 ]; then echo "no payload"; exit 0; fi
+          mkdir -p /tmp/p
+          base64 -d apply/payload.b64 > /tmp/p.tgz
+          tar xzf /tmp/p.tgz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then tr -d '\r' < /tmp/p/delete.txt | sed '/^$/d' | xargs -r git rm -q -r --ignore-unmatch; fi
+          if [ -f /tmp/p/files.tar.gz ]; then tar xzf /tmp/p/files.tar.gz -C .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply -p1 --whitespace=nowarn /tmp/p/patch.diff; fi
+          git rm -q --ignore-unmatch apply/payload.b64
+          git config user.name wmkb-apply
+          git config user.email actions@github.com
+          git add -A
+          git commit -m "$(cat /tmp/p/message)"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin settings-tables || true
+            git rebase -q FETCH_HEAD || git rebase --abort || true
+            if git push -q origin HEAD:settings-tables; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: App unit tests
+        run: |
+          set +e
+          ./gradlew :app:testIntlDebugUnitTest --continue > /tmp/app.log 2>&1; A=$?
+          ./gradlew :core:tools:testDebugUnitTest --continue > /tmp/tools.log 2>&1; T=$?
+          mkdir -p apply
+          A=$A T=$T python3 - > apply/result.txt 2>&1 <<'PY'
+          import glob, os, re, xml.etree.ElementTree as ET
+          print("app_exit=%s core_tools_exit=%s" % (os.environ["A"], os.environ["T"]))
+          def scan(d):
+              per = {}
+              total = 0
+              for f in sorted(glob.glob(d + "/TEST-*.xml")):
+                  try:
+                      root = ET.parse(f).getroot()
+                  except Exception as e:
+                      print("PARSE ERROR %s: %s" % (f, e)); continue
+                  for s in ([root] if root.tag == "testsuite" else list(root)):
+                      if s.tag != "testsuite": continue
+                      cls = s.get("name") or ""
+                      tests = int(s.get("tests") or 0)
+                      fails = []
+                      for tc in s.iter("testcase"):
+                          bad = [c for c in tc if c.tag in ("failure", "error")]
+                          if bad:
+                              fails.append((tc.get("name") or "", bad[0]))
+                      entry = per.setdefault(cls, [0, []])
+                      entry[0] += tests
+                      entry[1].extend(fails)
+                      total += tests
+              return per, total
+          per, total = scan("app/build/test-results/testIntlDebugUnitTest")
+          print("app suites=%d tests=%d" % (len(per), total))
+          ranked = sorted(per.items(), key=lambda kv: -len(kv[1][1]))
+          for cls, (tests, fails) in ranked:
+              if not fails: continue
+              print("%4d failing / %4d tests  %s" % (len(fails), tests, cls))
+          print("--- settings-ish detail")
+          for cls, (tests, fails) in sorted(per.items()):
+              if not fails: continue
+              if not re.search(r"setting|table|link|route|since|depth|icon", cls, re.I): continue
+              print("== %s (%d failing of %d)" % (cls, len(fails), tests))
+              for name, c in fails:
+                  msg = (c.get("message") or "").replace("\n", " | ")
+                  print("   FAIL %s" % name)
+                  print("     %s" % msg[:300])
+          tp, tt = scan("core/tools/build/test-results/testDebugUnitTest")
+          tf = sum(len(v[1]) for v in tp.values())
+          print("core/tools tests=%d failing=%d" % (tt, tf))
+          print("--- compile errors")
+          for line in open("/tmp/app.log", errors="replace").read().split("\n"):
+              if line.startswith("e: "):
+                  print(line[:300])
+          print("done")
+          PY
+          grep -E "^e: " /tmp/app.log | head -20
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/result.txt
+          git commit -m "Settings check result"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin settings-tables || true
+            git rebase -q FETCH_HEAD || git rebase --abort || true
+            if git push -q origin HEAD:settings-tables; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
