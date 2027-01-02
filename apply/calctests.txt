@@ -3,10 +3,8 @@ TEST_EXIT=1
 MODULE=ime files=0 tests=0 failures=0 errors=0 skipped=0 bad=0
 MODULE=app files=0 tests=0 failures=0 errors=0 skipped=0 bad=0
 --- compile errors ---
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5964:23 Argument type mismatch: actual type is 'ToolbarTool?', but 'ToolbarTool' was expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5979:29 Argument type mismatch: actual type is 'ToolbarTool?', but 'ToolbarTool' was expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5983:33 Argument type mismatch: actual type is 'ToolbarTool?', but 'ToolbarTool' was expected.
-e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:5983:66 Argument type mismatch: actual type is 'ToolbarTool?', but 'ToolbarTool' was expected.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:6008:22 Argument type mismatch: actual type is '() -> Unit?', but '() -> Unit' was expected.
+e: file:///home/runner/work/AI_keyboard/AI_keyboard/feature/ime/src/main/java/com/wasimaster/wmkeyboard/ime/ui/KeyboardScreen.kt:6009:27 Argument type mismatch: actual type is '(() -> Unit?)?', but '(() -> Unit)?' was expected.
 --- what went wrong ---
 * What went wrong:
 Execution failed for task ':feature:ime:compileDebugKotlin' (registered by plugin 'com.android.internal.library').
