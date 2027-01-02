@@ -150,10 +150,6 @@ internal object AppLockTargets {
             LockKind.ACTION, LockGroup.DESTRUCTIVE, onByDefault = true,
         ),
         LockTarget(
-            "action_delete_ai_memory", R.string.toolai_memory_delete_all_title,
-            LockKind.ACTION, LockGroup.DESTRUCTIVE, onByDefault = true,
-        ),
-        LockTarget(
             "action_storage_delete", R.string.privacy_lock_storage_delete_title,
             LockKind.ACTION, LockGroup.DESTRUCTIVE, onByDefault = true,
         ),
