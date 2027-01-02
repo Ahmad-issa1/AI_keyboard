@@ -31,8 +31,6 @@ enum class ProviderTool(val id: String, val modes: List<ChainMode>, @StringRes v
     SEARCH("search", listOf(ChainMode.FALLBACK, ChainMode.PICK), R.string.core_tools_provider_tool_search),
     /** Always mixed: the photo grid pages through every provider at once and keeps what answered. */
     PHOTOS("photos", listOf(ChainMode.MIX), R.string.core_tools_provider_tool_photos),
-    CURRENCY_FIAT("currency_fiat", listOf(ChainMode.FALLBACK), R.string.core_tools_provider_tool_currency_fiat),
-    CURRENCY_CRYPTO("currency_crypto", listOf(ChainMode.FALLBACK), R.string.core_tools_provider_tool_currency_crypto),
 
     /** The smart home panel: every home on the list is connected at once, in list order. */
     SMART_HOME("smart_home", listOf(ChainMode.MIX), R.string.core_tools_provider_tool_smart_home),
@@ -594,7 +592,7 @@ object ProviderTypes {
         "plugin",
         setOf(
             ProviderTool.SEARCH, ProviderTool.TRANSLATE, ProviderTool.DICTIONARY, ProviderTool.SYNONYMS,
-            ProviderTool.VOCAB_AUTOFILL, ProviderTool.CURRENCY_FIAT, ProviderTool.CURRENCY_CRYPTO, ProviderTool.GRAMMAR,
+            ProviderTool.VOCAB_AUTOFILL, ProviderTool.GRAMMAR,
             ProviderTool.GIF, ProviderTool.STICKER,
             ProviderTool.OCR, ProviderTool.MUSIC, ProviderTool.VOICE,
         ),
@@ -640,30 +638,6 @@ object ProviderTypes {
         "pexels", setOf(ProviderTool.PHOTOS),
         R.string.core_tools_photo_source_pexels, R.string.core_tools_provider_pexels_desc,
         CredentialSpec(key = Need.REQUIRED), builtInKey = BuildConfig.PEXELS_API_KEY,
-    )
-
-    private val FIAT = setOf(ProviderTool.CURRENCY_FIAT)
-    private val COINS = setOf(ProviderTool.CURRENCY_CRYPTO)
-
-    val ER_API = ProviderType(
-        "er_api", FIAT, R.string.core_tools_provider_er_api, R.string.core_tools_provider_er_api_desc,
-    )
-    val FRANKFURTER = ProviderType(
-        "frankfurter", FIAT, R.string.core_tools_provider_frankfurter, R.string.core_tools_provider_frankfurter_desc,
-        freeSoftware = true,
-    )
-    val ALLRATESTODAY = ProviderType(
-        "allratestoday", FIAT, R.string.core_tools_provider_allratestoday, R.string.core_tools_provider_allratestoday_desc,
-    )
-    val COINBASE = ProviderType(
-        "coinbase", FIAT + COINS, R.string.core_tools_provider_coinbase, R.string.core_tools_provider_coinbase_desc,
-    )
-    val CURRENCY_API = ProviderType(
-        "currency_api", FIAT + COINS, R.string.core_tools_provider_currency_api, R.string.core_tools_provider_currency_api_desc,
-        freeSoftware = true,
-    )
-    val COINGECKO = ProviderType(
-        "coingecko", COINS, R.string.core_tools_provider_coingecko, R.string.core_tools_provider_coingecko_desc,
     )
 
     // ---- Smart home. The ids are `HomeKind.typeId` in :core:homeassistant; keep them in step.
@@ -1081,7 +1055,6 @@ object ProviderTypes {
         DATAMUSE, SIMILAR_WORDS,
         SEARXNG, TAVILY, BRAVE, MWMBL, WIBY, MARGINALIA, WIKIPEDIA_SEARCH, METASEARCH, BROWSER,
         UNSPLASH, PEXELS,
-        ER_API, FRANKFURTER, ALLRATESTODAY, COINBASE, CURRENCY_API, COINGECKO,
         HOME_ASSISTANT, GOOGLE_HOME, SMARTTHINGS, HUE, OPENHAB, TUYA, SWITCHBOT,
         OCR_ON_DEVICE, OCR_ML_KIT, OCR_TESSERACT, VISION_OCR, RENS,
         ANTHROPIC, OPENAI, GEMINI, XAI, DEEPSEEK, BRAVE_ANSWERS, PRIVATEMODE, OLLAMA, LM_STUDIO, OPENAI_COMPATIBLE, ON_DEVICE_AI,

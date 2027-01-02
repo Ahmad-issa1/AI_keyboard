@@ -25,7 +25,6 @@ import com.wasimaster.wmkeyboard.core.theme.KeyMaterialSpec
 import com.wasimaster.wmkeyboard.core.theme.KeyShapeKind
 import com.wasimaster.wmkeyboard.core.theme.ThemeSpec
 import com.wasimaster.wmkeyboard.core.theme.TouchBloomSpec
-import com.wasimaster.wmkeyboard.core.tools.CurrencyLabel
 import com.wasimaster.wmkeyboard.core.tools.TextRepeat
 import com.wasimaster.wmkeyboard.core.settings.ClipboardView
 import com.wasimaster.wmkeyboard.core.settings.EmojiBarMode
@@ -248,7 +247,6 @@ val HELP_SHOTS: List<HelpShot> = listOf(
 
     // ------------------------------------------------------------ smart chips
     toggle("typing_smart_chips_title", typed { type("1 ft") }) { setSmartSuggestions(it) },
-    toggle("typing_smart_units_title", typed { type("1 ft") }) { setSmartUnits(it) },
 
     // ------------------------------------------------------------ what typing does
     toggle("typing_autocorrect_title", typed { type("teh ") }, crop = HelpCrop.TEXT) { setAutocorrect(it) },
@@ -494,16 +492,6 @@ val HELP_SHOTS: List<HelpShot> = listOf(
     toggle("tooldetail_moon_arabic_title", docs("tools/moon-phase-panel"), crop = HelpCrop.KEYBOARD) { setMoonArabicNames(it) },
     toggle("tooldetail_weather_fahrenheit_title", docs("tools/weather-panel-ready"), crop = HelpCrop.KEYBOARD) { setWeatherFahrenheit(it) },
     compare("tooldetail_calendar_hijri_title", docs("tools/calendar-month-grid"), off = { repo.setHijriAdjustDays(-1) }, on = { repo.setHijriAdjustDays(1) }, crop = HelpCrop.KEYBOARD, labels = "=-1" to "=+1"),
-    toggle("tooldetail_units_compound_title", docs("tools/unit-converter-panel"), crop = HelpCrop.KEYBOARD) { setCompoundUnits(it) },
-    toggle("tooldetail_converter_tabs_title", docs("tools/unit-converter-panel"), crop = HelpCrop.KEYBOARD) { setToolboxConverterTabs(it) },
-    compare("tooldetail_currency_decimals_title", docs("tools/currency-converter-panel"), off = { repo.setCurrencyDecimals(0) }, on = { repo.setCurrencyDecimals(4) }, crop = HelpCrop.KEYBOARD, labels = "=0" to "=4"),
-    gallery(
-        "tooldetail_currency_label_title",
-        "tooldetail_currency_label_name" to docs("smart/currency-chip").seededWith { repo.setCurrencyLabel(CurrencyLabel.NAME) },
-        "tooldetail_currency_label_symbol" to docs("smart/currency-chip").seededWith { repo.setCurrencyLabel(CurrencyLabel.SYMBOL) },
-        "tooldetail_currency_label_code" to docs("smart/currency-chip").seededWith { repo.setCurrencyLabel(CurrencyLabel.CODE) },
-        crop = HelpCrop.DIFF,
-    ),
     toggle("tooldetail_calc_degrees_title", typed { panel(PanelMode.CALCULATOR); type("sin(90)") }, crop = HelpCrop.KEYBOARD) { setCalcDegrees(it) },
     toggle("tooldetail_password_uppercase_title", docs("tools/password-generator-panel"), crop = HelpCrop.KEYBOARD) { setPwUppercase(it) },
     toggle("tooldetail_password_digits_title", docs("tools/password-generator-panel"), crop = HelpCrop.KEYBOARD) { setPwDigits(it) },
@@ -632,7 +620,6 @@ val HELP_SHOTS: List<HelpShot> = listOf(
     toggle("tooldetail_power_drop_chips_title", typed { type("1 ft") }.copy(seed = { repo.setPowerSavingManual(true) })) { setPowerSavingDropSmartChips(it) },
     toggle("tooldetail_power_drop_emoji_title", typed { type("birthday") }.copy(seed = { repo.setPowerSavingManual(true) })) { setPowerSavingDropEmojiPrediction(it) },
     compare("tooldetail_calc_precision_title", typed { panel(PanelMode.CALCULATOR); type("1/3=") }, off = { repo.setCalcPrecision(2) }, on = { repo.setCalcPrecision(10) }, crop = HelpCrop.KEYBOARD, labels = "=2" to "=10"),
-    compare("tooldetail_crypto_decimals_title", docs("smart/currency-chip").copy(steps = { type("1 btc"); pause(1500); settle() }), off = { repo.setCryptoDecimals(0) }, on = { repo.setCryptoDecimals(6) }, labels = "=0" to "=6"),
     toggle("toolai_typing_suggestions_title", docs("tools/typing-test-panel"), crop = HelpCrop.KEYBOARD) { setTypingTestSuggestions(it) },
     toggle("tooldetail_privacy_shade_on_title", KbShot("", mode = "chat"), crop = HelpCrop.SCREEN) { setPrivacyShadeOn(it) },
     compare("tooldetail_privacy_shade_opacity_title", KbShot("", mode = "chat", seed = { repo.setPrivacyShadeOn(true) }), off = { repo.setPrivacyShadeOpacity(0.5f) }, on = { repo.setPrivacyShadeOpacity(0.95f) }, crop = HelpCrop.SCREEN, labels = "=50%" to "=95%"),

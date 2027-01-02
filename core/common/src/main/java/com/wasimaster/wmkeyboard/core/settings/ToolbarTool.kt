@@ -47,7 +47,7 @@ enum class ToolbarTool {
     VOCABULARY,
     TRANSLATE, GIF, STICKER, WEB_SEARCH, IMAGE_SEARCH,
     OCR, QR_SCAN, DOC_SCAN, VOICE, GRAMMAR,
-    WIKIPEDIA, SYMBOLS, CALCULATOR, UNIT_CONVERT, CURRENCY, QR_GEN, PASSWORD_GEN, AI,
+    WIKIPEDIA, SYMBOLS, CALCULATOR, QR_GEN, PASSWORD_GEN, AI,
     MODES, TYPING_TEST, MEDIA_CONTROL, PLUGINS, POWER_SAVING, APP_LAUNCHER, FANCY,
     // One of the user's secondary layouts — a grid reached by a key or this
     // tool rather than by picking a language — shown over the letters and
@@ -323,7 +323,7 @@ fun isDirectBootSafeTool(tool: ToolbarTool): Boolean = when (tool) {
     // Writes into the field only; its recent texts are credential-protected
     // and read empty before the first unlock, like Find and replace's history.
     ToolbarTool.TEXT_REPEAT,
-    ToolbarTool.CALCULATOR, ToolbarTool.UNIT_CONVERT, ToolbarTool.PASSWORD_GEN, ToolbarTool.QR_GEN,
+    ToolbarTool.CALCULATOR, ToolbarTool.PASSWORD_GEN, ToolbarTool.QR_GEN,
     ToolbarTool.FLASHLIGHT, ToolbarTool.COMPASS, ToolbarTool.LEVEL, ToolbarTool.MOON_PHASE,
     // Copy and cut only touch the field the user is already typing in. Paste is
     // left out: the clipboard is credential-encrypted, so before the first
@@ -492,7 +492,7 @@ val PowerTools: Set<ToolbarTool> = RecommendedTools + setOf(
     ToolbarTool.WIKIPEDIA, ToolbarTool.VOCABULARY, ToolbarTool.NOTES, ToolbarTool.TODO, ToolbarTool.GALLERY, ToolbarTool.POWER_SAVING,
     ToolbarTool.MODES,
     ToolbarTool.NUMPAD,
-    ToolbarTool.SYMBOLS, ToolbarTool.CALCULATOR, ToolbarTool.UNIT_CONVERT, ToolbarTool.CURRENCY,
+    ToolbarTool.SYMBOLS, ToolbarTool.CALCULATOR,
     ToolbarTool.PASSWORD_GEN, ToolbarTool.TEXT_REPEAT, ToolbarTool.CALENDAR, ToolbarTool.CLOCK,
     ToolbarTool.LOCATION,
     ToolbarTool.MEDIA_CONTROL, ToolbarTool.KDE_CONNECT, ToolbarTool.HOME_ASSISTANT, ToolbarTool.SEND_FILES,

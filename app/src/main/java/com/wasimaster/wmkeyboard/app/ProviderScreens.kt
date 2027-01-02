@@ -927,8 +927,6 @@ internal fun providerIcon(type: ProviderType?): ImageVector = when {
     type.selfHosted -> Icons.Outlined.Dns
     ProviderTool.TRANSLATE in type.serves -> Icons.Outlined.Translate
     ProviderTool.SEARCH in type.serves -> Icons.Outlined.Search
-    ProviderTool.CURRENCY_CRYPTO in type.serves && ProviderTool.CURRENCY_FIAT !in type.serves -> Icons.Outlined.CurrencyBitcoin
-    ProviderTool.CURRENCY_FIAT in type.serves || ProviderTool.CURRENCY_CRYPTO in type.serves -> Icons.Outlined.CurrencyExchange
     ProviderTool.DICTIONARY in type.serves || ProviderTool.SYNONYMS in type.serves -> Icons.Outlined.Spellcheck
     type === ProviderTypes.COMMONS -> Icons.Outlined.Public
     ProviderTool.PHOTOS in type.serves -> Icons.Outlined.PhotoLibrary

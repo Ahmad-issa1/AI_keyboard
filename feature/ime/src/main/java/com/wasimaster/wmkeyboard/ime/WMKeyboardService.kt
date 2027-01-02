@@ -1,10 +1,7 @@
 package com.wasimaster.wmkeyboard.ime
 
 import androidx.annotation.StringRes
-import com.wasimaster.wmkeyboard.core.settings.fiatRateProviders
-import com.wasimaster.wmkeyboard.core.settings.cryptoRateProviders
 import com.wasimaster.wmkeyboard.core.tools.AppNames as ChipAppNames
-import com.wasimaster.wmkeyboard.core.tools.NoRateProviderException
 import com.wasimaster.wmkeyboard.core.providers.ProviderTool
 import com.wasimaster.wmkeyboard.core.providers.ProviderTypes
 import com.wasimaster.wmkeyboard.core.settings.providerMode
@@ -713,20 +710,11 @@ import com.wasimaster.wmkeyboard.core.tools.AiToolSpec
 import com.wasimaster.wmkeyboard.core.tools.AiMarkdown
 import com.wasimaster.wmkeyboard.core.tools.AiPhase
 import com.wasimaster.wmkeyboard.core.tools.AiThinking
-import com.wasimaster.wmkeyboard.core.tools.CryptoCatalog
-import com.wasimaster.wmkeyboard.core.tools.CurrencyClient
 import com.wasimaster.wmkeyboard.core.netlog.OfflineBuild
-import com.wasimaster.wmkeyboard.core.tools.PastedRates
-import com.wasimaster.wmkeyboard.core.tools.PastedRatesStore
-import com.wasimaster.wmkeyboard.core.tools.RatesImport
-import com.wasimaster.wmkeyboard.core.tools.RatesText
 import com.wasimaster.wmkeyboard.core.tools.SmartSuggest
-import com.wasimaster.wmkeyboard.core.tools.UnitConvert
 import com.wasimaster.wmkeyboard.core.tools.TextRepeat
 import com.wasimaster.wmkeyboard.core.tools.QrCodeGen
 import com.wasimaster.wmkeyboard.core.tools.CalcEngine
-import com.wasimaster.wmkeyboard.core.tools.CalcRouting
-import com.wasimaster.wmkeyboard.core.tools.Numbat
 import com.wasimaster.wmkeyboard.core.tools.MediaProviders
 import com.wasimaster.wmkeyboard.core.tools.MediaTarget
 import com.wasimaster.wmkeyboard.core.tools.ToolApiKeys
@@ -5818,9 +5806,6 @@ open class WMKeyboardService : InputMethodService() {
                 if (userUnlocked) refreshContextModel()
             }
         }
-        // Exchange rates the user pasted (#1590), here or on the settings page.
-        serviceScope.launch { PastedRatesStore.current.drop(1).collect { publishRates() } }
-        serviceScope.launch { PastedRatesStore.used.collect { forgetRatesClip(it) } }
         // And the smart punctuation key's model.
         serviceScope.launch {
             PunctuationModelDownloadManager.completions.collect { if (userUnlocked) refreshPunctuationModel() }
@@ -5831,7 +5816,6 @@ open class WMKeyboardService : InputMethodService() {
             // Recompute the hidden-emoji set only when the toggle or the font
             // behind it actually changes, not on every unrelated settings save.
             var hiddenEmojiKey: Triple<Boolean, EmojiFontChoice, String>? = null
-            var coinPickKey: Pair<Boolean, Set<String>>? = null
             var languageDownloadsKey: List<Any?>? = null
             // Power saving is folded in here rather than downstream for the same
             // reason as direct boot: it is a *view* of the settings, so the
@@ -5935,15 +5919,6 @@ open class WMKeyboardService : InputMethodService() {
                 if (hiddenEmojiKey != nextHiddenKey) {
                     hiddenEmojiKey = nextHiddenKey
                     recomputeHiddenEmoji(settings)
-                }
-                // Turning a coin on or off only changes which of the rates
-                // already in hand are used, so it re-merges rather than
-                // refetching.
-                val nextCoinKey =
-                    settings.rateSources.cryptoEnabled to settings.rateSources.cryptoTickers
-                if (coinPickKey != nextCoinKey) {
-                    coinPickKey = nextCoinKey
-                    remergeCurrencyRates()
                 }
                 // A combine re-emit after the unlock can still carry the
                 // mirror's object; only a fresh one is the real store.
@@ -6518,12 +6493,6 @@ open class WMKeyboardService : InputMethodService() {
         stickerPackStore = com.wasimaster.wmkeyboard.core.stickers.StickerPackStore.get(this)
         gifCollections = com.wasimaster.wmkeyboard.core.tools.GifCollections.get(this)
         com.wasimaster.wmkeyboard.core.tools.offlinegif.OfflineGifPacks.attach(filesDir)
-        if (userUnlocked) {
-            serviceScope.launch {
-                withContext(Dispatchers.IO) { PastedRatesStore.load(filesDir) }
-                if (PastedRatesStore.current.value != null) publishRates()
-            }
-        }
     }
 
     /**
@@ -9355,8 +9324,6 @@ open class WMKeyboardService : InputMethodService() {
     /** The panel a floating tool runs. */
     private fun appletPanelFor(tool: ToolbarTool): PanelMode? = when (tool) {
         ToolbarTool.CALCULATOR -> PanelMode.CALCULATOR
-        ToolbarTool.UNIT_CONVERT -> PanelMode.UNIT_CONVERT
-        ToolbarTool.CURRENCY -> PanelMode.CURRENCY
         ToolbarTool.CLOCK -> PanelMode.CLOCK
         ToolbarTool.TODO -> PanelMode.TODO
         ToolbarTool.NOTES -> PanelMode.NOTES
@@ -9428,14 +9395,7 @@ open class WMKeyboardService : InputMethodService() {
         appletTool = tool
         if (panel in BoxSearchPanels && previous != panel) openAppletSearch(panel, fromKeyboard)
         _uiState.update {
-            it.copy(
-                applet = AppletUi(appletPanel = panel, onScreen = onScreen),
-                converterValue = if (panel == PanelMode.UNIT_CONVERT || panel == PanelMode.CURRENCY) {
-                    it.converterValue.ifEmpty { "1" }
-                } else {
-                    it.converterValue
-                },
-            )
+            it.copy(applet = AppletUi(appletPanel = panel, onScreen = onScreen))
         }
         // The media controls watch the player while they are in the box, and
         // stop when the box swaps them for another tool (#1265).
@@ -9444,7 +9404,6 @@ open class WMKeyboardService : InputMethodService() {
             PanelMode.CLOCK -> clockTool.onPanelOpen()
             PanelMode.TODO -> todoTool.onPanelOpen()
             PanelMode.NOTES -> openNotesPanel()
-            PanelMode.CURRENCY -> refreshCurrencyRates(wantCrypto = pairHasCoin())
             // Text carried in from the keyboard gets its translation, if it had none yet.
             PanelMode.TRANSLATE -> scheduleTranslate(immediate = true)
             PanelMode.CLIPBOARD -> {
@@ -14803,7 +14762,6 @@ open class WMKeyboardService : InputMethodService() {
             CaptureTarget.CALC -> mapCalcChars(text)
             // A formula's name is words: its hyphen stays one.
             CaptureTarget.CALC_SHEET -> if (state.toolText.calcSheet?.naming != null) text else mapCalcChars(text)
-            CaptureTarget.CONVERTER -> converterInsert(before, text)
             CaptureTarget.EMOJI_SEARCH, CaptureTarget.MEDIA_SEARCH ->
                 fixedLayoutContextualVowel(text, before.text.getOrNull(before.at - 1))
             else -> text
@@ -14911,7 +14869,7 @@ open class WMKeyboardService : InputMethodService() {
     private fun captureSequenceRule(state: KeyboardUiState, target: CaptureTarget, before: CaretText, text: String): Boolean {
         val rules = state.layouts.sequenceRules ?: return false
         if (!rules.mayFire(text) || typingMultitapStep || before.hasSelection) return false
-        if (target == CaptureTarget.CALC || target == CaptureTarget.CALC_SHEET || target == CaptureTarget.CONVERTER) return false
+        if (target == CaptureTarget.CALC || target == CaptureTarget.CALC_SHEET) return false
         val edit = rules.edit(before.text.substring(0, before.at), text) ?: return false
         val start = before.at - edit.delete
         val after = CaretText(before.text.substring(0, start) + edit.text + before.text.substring(before.at), start + edit.text.length)
@@ -15294,7 +15252,7 @@ open class WMKeyboardService : InputMethodService() {
             // A single word: the Learn speller (#174) has no spaces in it,
             // and neither does an amount. The press is spent rather than
             // passed on.
-            CaptureTarget.LEARN_EDIT, CaptureTarget.CONVERTER -> Unit
+            CaptureTarget.LEARN_EDIT -> Unit
             // Everything else takes it at the caret — including the
             // calculator, whose `mod ` operator is spelled with one, and the
             // dictionary, where "give up" is a legitimate lookup.
@@ -15364,8 +15322,6 @@ open class WMKeyboardService : InputMethodService() {
             CaptureTarget.CALC -> calcEvaluate()
             // The next line of the equation page, or a formula's name kept.
             CaptureTarget.CALC_SHEET -> calcSheetTool.on(CalcSheetAction.Enter)
-            // The converters convert live; Enter has nothing to run.
-            CaptureTarget.CONVERTER -> Unit
             CaptureTarget.MEDIA_SEARCH ->
                 // QR builds its content as you type, so Enter adds a newline
                 // to the buffer (WiFi/vCard payloads span lines) rather than
@@ -15936,7 +15892,6 @@ open class WMKeyboardService : InputMethodService() {
             CaptureTarget.LEARN_EDIT -> learnEdit { text }
             CaptureTarget.CALC -> calcEdit { text }
             CaptureTarget.CALC_SHEET -> calcSheetTool.onText(text)
-            CaptureTarget.CONVERTER -> converterEdit { text }
             // One line per answer: a newline would end the field, and Enter
             // already means "next".
             // One line, as it is drawn; a pasted newline becomes a space.
@@ -16115,35 +16070,6 @@ open class WMKeyboardService : InputMethodService() {
             }
             else -> Unit
         }
-    }
-
-    /**
-     * What the converters will take of [text] at the caret: digits up to the
-     * field's cap, and a decimal point only while the amount has none. The
-     * same rule the append-only path had, asked of an insert instead. A
-     * temperature also takes one minus, in front of everything (Telegram 14712).
-     */
-    private fun converterInsert(before: CaretText, text: String): String {
-        val room = (CONVERTER_VALUE_MAX - before.text.length).coerceAtLeast(0)
-        var hasDot = '.' in before.text
-        val atStart = before.selectionStart == 0
-        val keepsSign = before.text.startsWith('-') && !(atStart && before.hasSelection)
-        // Nothing goes in front of the sign.
-        if (atStart && keepsSign) return ""
-        val signed = atStart && _uiState.value.let { state ->
-            (state.panel == PanelMode.UNIT_CONVERT || state.appletPanel == PanelMode.UNIT_CONVERT) &&
-                // The category on screen leads the remembered ones.
-                state.settings.unitConvertLast.substringBefore('|') == UnitConvert.TEMPERATURE
-        }
-        val out = StringBuilder()
-        for (c in text) {
-            when {
-                (c == '-' || c == '−') && signed && out.isEmpty() -> out.append('-')
-                c.isDigit() && out.length < room -> out.append(c)
-                c == '.' && !hasDot -> { out.append(c); hasDot = true }
-            }
-        }
-        return out.toString()
     }
 
     /**
@@ -22746,7 +22672,6 @@ open class WMKeyboardService : InputMethodService() {
                 PanelMode.TOOLBOX -> it.copy(toolboxView = s.toolboxView)
                 PanelMode.APP_LAUNCHER -> it.copy(launcherView = s.launcherView, launcherDetail = s.launcherDetail)
                 PanelMode.CALCULATOR -> it.copy(calcExpression = s.calcExpression)
-                PanelMode.UNIT_CONVERT, PanelMode.CURRENCY -> it.copy(converterValue = s.converterValue)
                 PanelMode.TRANSLATE -> it.copy(
                     // What it was typing into the field (#1624) is finished with.
                     translate = s.translate.copy(liveTyping = false),
@@ -30927,16 +30852,6 @@ open class WMKeyboardService : InputMethodService() {
             retireIntentChip(hit)
             if (hit?.kind != SmartSuggest.Kind.DATE && hit?.kind != SmartSuggest.Kind.COLOUR) dateFormatStep = 0
             if (hit != _uiState.value.smart) _uiState.update { it.copy(smart = hit) }
-            // Recognised but missing data: fetch it, and the completion
-            // redraws the chip. With rateSources.autoFetch off, the chip waits
-            // for a tap instead.
-            val chipSettings = _uiState.value.settings
-            when {
-                hit?.pending == true -> if (chipSettings.rateSources.autoFetch) {
-                    refreshCurrencyRates(wantCrypto = hit.pendingCrypto)
-                }
-                hit?.kind == SmartSuggest.Kind.CURRENCY -> replacePastedRates()
-            }
         }
     }
 
@@ -31237,75 +31152,14 @@ open class WMKeyboardService : InputMethodService() {
         clearAiSuggest()
     }
 
-    private var numbatWarmUp: Job? = null
-
-    /**
-     * Numbat before its library is here: the first sum with units typed on
-     * the strip asks for it, once a process and only where data saving lets
-     * downloads through, and nothing answers until it has come. A plain sum
-     * never reaches this, since CalcEngine answers it first.
-     */
-    private val numbatFetch = SmartSuggest.NumbatLookup {
-        if (!numbatAsked && dataSaverStatus.allows(MeteredFeature.DOWNLOADS)) {
-            numbatAsked = true
-            Numbat.requestLibrary()
-        }
-        null
-    }
-
-    @Volatile private var numbatAsked = false
-
-    /**
-     * The strip's way into Numbat. Detection runs off the main thread, so a
-     * warm Numbat (about a millisecond a sum) answers in place; a cold one
-     * says "not yet", loads its prelude in the background and has the strip
-     * read the text again once it can answer.
-     */
-    private fun numbatLookup(rates: CurrencyClient.Rates?) = SmartSuggest.NumbatLookup { expression ->
-        if (Numbat.warm) {
-            Numbat.evaluate(expression, Numbat.DEFAULT_DIGITS, rates) ?: Numbat.Outcome.Failure("missing")
-        } else {
-            if (numbatWarmUp?.isActive != true) {
-                numbatWarmUp = serviceScope.launch {
-                    if (withContext(Dispatchers.Default) { Numbat.warmUp(rates) }) refreshSmartSuggestion()
-                }
-            }
-            null
-        }
-    }
-
     private fun smartContext(state: KeyboardUiState): SmartSuggest.Context =
         SmartSuggest.Context(
             colourChips = state.settings.smartChips.colours && !state.fieldKind.isNumericPad,
             calcEnabled = state.settings.smartCalc,
-            currencyEnabled = state.settings.smartCurrency,
-            unitsEnabled = state.settings.smartUnits,
             keywordsEnabled = state.settings.smartToolKeywords,
             degrees = state.settings.calcDegrees,
             precision = state.settings.calcPrecision,
-            rates = (state.currency as? CurrencyUi.Ready)?.rates,
-            currencyFrom = state.settings.currencyFrom,
-            currencyTo = state.settings.currencyTo,
-            currencyDecimals = state.settings.currencyDecimals,
-            currencyLabel = state.settings.currencyLabel,
-            cryptoEnabled = state.settings.rateSources.cryptoEnabled,
-            cryptoTickers = state.settings.rateSources.cryptoTickers,
-            cryptoDecimals = state.settings.rateSources.cryptoDecimals,
             sendLinkChips = state.settings.send.detectLinks && ToolbarTool.SEND_FILES in state.settings.enabledTools,
-            cryptoUnavailable = OfflineBuild.isThisBuild || (state.currency as? CurrencyUi.Ready)?.cryptoFailed == true,
-            ratesUnavailable = OfflineBuild.isThisBuild,
-            // Fetching left to the tap: a chip missing its rates asks for one,
-            // unless the fetch a tap started is still running.
-            ratesOnTap = !state.settings.rateSources.autoFetch && currencyJob?.isActive != true,
-            // Sums with units, once Numbat's library is on the phone; a state
-            // read only, so building the context never loads the library.
-            numbat = when {
-                !state.settings.smartCalc -> null
-                Numbat.gate.installed -> numbatLookup((state.currency as? CurrencyUi.Ready)?.rates)
-                else -> numbatFetch
-            },
-            unitLast = state.settings.unitConvertLast,
-            compoundUnits = state.settings.compoundUnits,
             // With no connection, Wikipedia has nothing to answer "who is …" with (#1589).
             enabledTools = usableTools(state.settings).let { tools ->
                 if (OfflineBuild.isThisBuild) tools - ToolbarTool.WIKIPEDIA else tools
@@ -31409,20 +31263,6 @@ open class WMKeyboardService : InputMethodService() {
     }
 
     /**
-     * A chip that was waiting for the go-ahead to fetch the rates it is
-     * missing. The spinner goes up only once a fetch is really running: data
-     * saving can refuse a rates fetch, and a chip spinning with nothing in
-     * flight never stops.
-     */
-    private fun fetchForChip(hit: SmartSuggest.SmartHit) {
-        vibrate()
-        refreshCurrencyRates(wantCrypto = hit.pendingCrypto)
-        val job = currencyJob
-        if (job?.isActive != true) return
-        _uiState.update { if (it.smart == hit) it.copy(smart = hit.copy(awaitingTap = false)) else it }
-    }
-
-    /**
      * Chip tapped: swap the recognised text for the answer. The span is
      * whatever the trigger occupied, so "150usd" is replaced outright while
      * a trailing "=" keeps what was typed and appends the result.
@@ -31443,10 +31283,6 @@ open class WMKeyboardService : InputMethodService() {
         if (hit.kind == SmartSuggest.Kind.SEND_LINK) {
             onSmartSuggestionOpen()
             onToolTap(ToolbarTool.SEND_FILES)
-            return
-        }
-        if (hit.awaitingTap) {
-            fetchForChip(hit)
             return
         }
         if (hit.kind == SmartSuggest.Kind.APP) {
@@ -39902,8 +39738,6 @@ open class WMKeyboardService : InputMethodService() {
             ToolbarTool.WIKIPEDIA -> onPanelChange(PanelMode.WIKIPEDIA)
             ToolbarTool.SYMBOLS -> onPanelChange(PanelMode.SYMBOLS)
             ToolbarTool.CALCULATOR -> onPanelChange(PanelMode.CALCULATOR)
-            ToolbarTool.UNIT_CONVERT -> onPanelChange(PanelMode.UNIT_CONVERT)
-            ToolbarTool.CURRENCY -> onPanelChange(PanelMode.CURRENCY)
             ToolbarTool.QR_GEN -> onPanelChange(PanelMode.QR_GEN)
             ToolbarTool.PASSWORD_GEN -> onPanelChange(PanelMode.PASSWORD_GEN)
             ToolbarTool.TEXT_REPEAT -> onPanelChange(PanelMode.TEXT_REPEAT)
@@ -40239,13 +40073,6 @@ open class WMKeyboardService : InputMethodService() {
                     it.appletPanel == PanelMode.CALCULATOR -> it.calcExpression
                     else -> ""
                 },
-                converterValue = when {
-                    next == PanelMode.UNIT_CONVERT -> (it.toolPrefill as? ToolPrefill.Units)?.value ?: "1"
-                    next == PanelMode.CURRENCY -> (it.toolPrefill as? ToolPrefill.Currency)?.amount ?: "1"
-                    // And its converters their amount.
-                    it.appletPanel == PanelMode.UNIT_CONVERT || it.appletPanel == PanelMode.CURRENCY -> it.converterValue
-                    else -> "1"
-                },
                 toolPrefill = when (next) {
                     // Consumed above, into the expression or the search box.
                     PanelMode.CALCULATOR, PanelMode.GIF, PanelMode.STICKER -> null
@@ -40417,9 +40244,6 @@ open class WMKeyboardService : InputMethodService() {
                 currentInputConnection?.let { commitComposing(it, autocorrect = false) }
                 scheduleGrammarCheck(immediate = true)
             }
-            // The coin table is only worth fetching when the pair the panel
-            // opens on actually holds a coin.
-            PanelMode.CURRENCY -> refreshCurrencyRates(wantCrypto = pairHasCoin())
             PanelMode.QR_GEN -> {
                 currentInputConnection?.let { commitComposing(it, autocorrect = false) }
                 // Seed the editable buffer with the field text as a convenience,
@@ -42351,273 +42175,6 @@ open class WMKeyboardService : InputMethodService() {
         }
     }
 
-    // ---- currency tool ----
-
-    private var currencyJob: Job? = null
-
-    /** The fiat table on its own, so coins can be re-merged without refetching it. */
-    private var fiatRates: CurrencyClient.Rates? = null
-
-    /** When [fiatRates] was fetched, 0 for never. A pasted table (#1590) has its own date. */
-    private var fiatFetchedAt = 0L
-
-    /** When a fiat fetch last failed, so [replacePastedRates] does not ask again on every word. */
-    private var fiatFailedAt = 0L
-
-    /** The coin table as the provider sent it, before the user's picks are applied. */
-    private var cryptoRaw: Map<String, Double> = emptyMap()
-
-    /**
-     * Rates refresh at most every cache-TTL setting (they update daily
-     * upstream anyway). Coins are a separate fetch on a separate, much
-     * shorter clock, and only when something actually needs them — a user
-     * who never types a ticker never touches the coin provider.
-     */
-    private fun refreshCurrencyRates(force: Boolean = false, wantCrypto: Boolean = false) {
-        // Nothing can be fetched on the offline build, ever: it converts with
-        // pasted rates (#1590), and its panel says how to bring them in.
-        if (OfflineBuild.isThisBuild) {
-            if (_uiState.value.currency !is CurrencyUi.Ready) publishRates()
-            return
-        }
-        val settings = _uiState.value.settings
-        val ready = _uiState.value.currency as? CurrencyUi.Ready
-        val now = System.currentTimeMillis()
-        val fiatTtlMs = settings.currencyCacheHours * 60L * 60L * 1000L
-        val sources = settings.rateSources
-        val cryptoTtlMs = sources.cryptoCacheMinutes * 60L * 1000L
-        // The clock is the fetched table's own, so rates that were pasted are
-        // only ever a stand-in until a fetch answers.
-        val needFiat = force || ready == null || now - fiatFetchedAt >= fiatTtlMs
-        val needCrypto = sources.cryptoEnabled && (force || wantCrypto) &&
-            (force || ready == null || now - ready.cryptoFetchedAtMs >= cryptoTtlMs)
-        if (!needFiat && !needCrypto) return
-        // Data saving, when the user has asked for it here: the rate table is
-        // small enough to be allowed by default, and a refusal costs nothing
-        // visible — whatever was last fetched stays on the panel and the chip
-        // keeps converting with it.
-        if (!dataSaverStatus.allows(MeteredFeature.CURRENCY_RATES)) return
-        currencyJob?.cancel()
-        // Only a fiat fetch with nothing cached blanks the panel: a coin
-        // refresh must never take a working rate table off the screen.
-        if (needFiat && ready == null) _uiState.update { it.copy(currency = CurrencyUi.Loading) }
-        currencyJob = serviceScope.launch {
-            val fiat = if (needFiat) {
-                withContext(Dispatchers.IO) {
-                    runCatching { CurrencyClient.fetchRates(settings.fiatRateProviders().ifEmpty { throw NoRateProviderException() }) }
-                }
-            } else {
-                null
-            }
-            val coins = if (needCrypto) {
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        CurrencyClient.fetchCryptoRates(
-                            settings.cryptoRateProviders().ifEmpty { throw NoRateProviderException() },
-                            CryptoCatalog.enabled(sources.cryptoTickers),
-                        )
-                    }
-                }
-            } else {
-                null
-            }
-            val stamp = System.currentTimeMillis()
-            val wasPasted = (_uiState.value.currency as? CurrencyUi.Ready)?.pasted != null
-            // A failed fiat fetch keeps the old table and the old clock, so the
-            // next open tries again rather than dropping the panel back to an error.
-            fiat?.getOrNull()?.let {
-                fiatRates = it
-                fiatFetchedAt = stamp
-            }
-            if (fiat?.isFailure == true) fiatFailedAt = stamp
-            coins?.getOrNull()?.let { cryptoRaw = it }
-            val merged = mergedRates()
-            val pasted = pastedInUse()
-            _uiState.update { state ->
-                val previous = state.currency as? CurrencyUi.Ready
-                val next = if (merged == null) {
-                    CurrencyUi.Error(getString(R.string.ime_service_currency_error))
-                } else {
-                    CurrencyUi.Ready(
-                        rates = merged,
-                        fetchedAtMs = fiatFetchedAt,
-                        // A failed coin fetch still stamps its clock: that is
-                        // the backoff that stops a dead source being asked
-                        // again on every keystroke.
-                        cryptoFetchedAtMs = if (coins != null) stamp else previous?.cryptoFetchedAtMs ?: 0L,
-                        cryptoFailed = coins?.isFailure == true,
-                        pasted = pasted,
-                    )
-                }
-                state.copy(currency = next)
-            }
-            // A "150 usd" chip may be sitting on the strip waiting for these
-            // rates to arrive before it can show an amount, or showing one
-            // worked out from pasted rates these have just replaced.
-            val chip = _uiState.value.smart
-            val outdated = wasPasted && pasted == null && chip?.kind == SmartSuggest.Kind.CURRENCY
-            if (chip?.pending == true || outdated) refreshSmartSuggestion()
-        }
-    }
-
-    /**
-     * Fetches newer rates for a currency chip that answered from pasted ones
-     * (#1590). A fetched table always replaces a pasted one, but a chip with an
-     * answer never asks for rates, so without this it would go on converting
-     * at them until the converter was next opened. A fetch that failed waits
-     * [PASTED_RETRY_MS] before the next.
-     */
-    private fun replacePastedRates() {
-        val ready = _uiState.value.currency as? CurrencyUi.Ready ?: return
-        if (ready.pasted == null || currencyJob?.isActive == true) return
-        if (!_uiState.value.settings.rateSources.autoFetch) return
-        if (System.currentTimeMillis() - fiatFailedAt < PASTED_RETRY_MS) return
-        refreshCurrencyRates()
-    }
-
-    /** The pasted table (#1590) when it is the one to convert with, else null. */
-    private fun pastedInUse(): PastedRates? =
-        PastedRatesStore.current.value?.takeIf { RatesImport.serves(it, fiatFetchedAt) }
-
-    /**
-     * Puts the rates in hand on the panel and the chips, with no network: when
-     * a table is pasted or deleted, and on the offline build in place of a fetch.
-     */
-    private fun publishRates() {
-        val merged = mergedRates()
-        val pasted = pastedInUse()
-        _uiState.update { state ->
-            val previous = state.currency as? CurrencyUi.Ready
-            val next = when {
-                merged != null -> CurrencyUi.Ready(
-                    rates = merged,
-                    fetchedAtMs = fiatFetchedAt,
-                    cryptoFetchedAtMs = previous?.cryptoFetchedAtMs ?: 0L,
-                    cryptoFailed = previous?.cryptoFailed == true,
-                    pasted = pasted,
-                )
-                OfflineBuild.isThisBuild -> CurrencyUi.Error(getString(R.string.ime_currency_offline_empty))
-                // The pasted table was the only one there was: the next use fetches.
-                previous != null -> CurrencyUi.Loading
-                else -> state.currency
-            }
-            if (next == state.currency) state else state.copy(currency = next)
-        }
-        val chip = _uiState.value.smart
-        if (chip?.kind == SmartSuggest.Kind.CURRENCY) refreshSmartSuggestion()
-    }
-
-    /**
-     * Reads the copied rates page off the clipboard (#1590). Only ever the
-     * user's press of Paste rates: nothing else looks for rates there.
-     * [onDone] is told null once they are saved, or what was wrong with them.
-     */
-    private fun pasteCurrencyRates(onDone: (String?) -> Unit) {
-        if (!isClipboardAccessible()) return
-        vibrate()
-        val text = KeyboardClipboard.held ?: runCatching {
-            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
-                ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
-        }.getOrNull()
-        serviceScope.launch {
-            val result = withContext(Dispatchers.Default) { RatesImport.read(text, System.currentTimeMillis()) }
-            when (result) {
-                is RatesImport.Result.Refused -> onDone(RatesText.problem(this@WMKeyboardService, result))
-                is RatesImport.Result.Ok -> {
-                    val saved = withContext(Dispatchers.IO) {
-                        PastedRatesStore.save(filesDir, result.rates, text.orEmpty())
-                    }
-                    if (!saved) {
-                        onDone(getString(com.wasimaster.wmkeyboard.tools.R.string.core_tools_rates_problem_not_saved))
-                        return@launch
-                    }
-                    onDone(null)
-                    toast(
-                        if (RatesImport.serves(result.rates, fiatFetchedAt)) {
-                            com.wasimaster.wmkeyboard.tools.R.string.core_tools_rates_saved
-                        } else {
-                            com.wasimaster.wmkeyboard.tools.R.string.core_tools_rates_saved_not_used
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    /**
-     * Takes the rates page that was just read out of the clipboard history,
-     * pinned copies aside. It stays on the clipboard itself, which is the
-     * user's; a page of numbers among their clips is no use to anyone.
-     */
-    private fun forgetRatesClip(text: String) {
-        if (!userUnlocked) return
-        val max = _uiState.value.settings.clipboard.maxTextChars
-        val copied = SystemClip(text = text, uri = null)
-        val gone = clipboardStore.items().filter {
-            !it.pinned && it.kind.isTextual && holdsClip(copied, it, isNewest = false, maxTextChars = max)
-        }
-        if (gone.isEmpty()) return
-        gone.forEach { clipboardStore.remove(it.id) }
-        saveClipboardSoon()
-        if (gone.any { it.id == _uiState.value.clipboardSuggestion?.id }) clearClipboardSuggestion()
-        if (isClipboardAccessible()) _uiState.update { it.copy(clipboardItems = clipboardStore.items()) }
-    }
-
-    /** Opens a rates page in the browser, which is what fetches it (#1590). */
-    private fun openRatesPage(url: String) {
-        vibrate()
-        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .addCategory(Intent.CATEGORY_BROWSABLE)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (runCatching { startActivity(view) }.isFailure) toast(R.string.ime_selection_macro_no_app_toast)
-    }
-
-    private fun copyRatesLink(url: String) {
-        vibrate()
-        KeyboardClipboard.copy(this, url)
-        toast(R.string.ime_currency_link_copied)
-    }
-
-    /** The fiat table with the coins the user has turned on folded into it. */
-    private fun mergedRates(): CurrencyClient.Rates? {
-        val pasted = pastedInUse()
-        val fiat = pasted?.table() ?: fiatRates ?: return null
-        // A page that lists coins too brings their prices along, for a build
-        // or a phone that cannot fetch any.
-        val coins = cryptoRaw.ifEmpty { pasted?.coins.orEmpty() }
-        val sources = _uiState.value.settings.rateSources
-        if (!sources.cryptoEnabled || coins.isEmpty()) return fiat.copy(crypto = emptySet())
-        return CurrencyClient.withCrypto(fiat, coins, sources.cryptoTickers)
-    }
-
-    /** Re-applies the coin picks to the cached tables, with no network at all. */
-    private fun remergeCurrencyRates() {
-        val merged = mergedRates() ?: return
-        _uiState.update { state ->
-            val ready = state.currency as? CurrencyUi.Ready ?: return@update state
-            if (ready.rates == merged) state else state.copy(currency = ready.copy(rates = merged))
-        }
-    }
-
-    fun onCurrencyPairChange(from: String, to: String) {
-        vibrate()
-        serviceScope.launch { settingsRepository.setCurrencyPair(from, to) }
-        val sources = _uiState.value.settings.rateSources
-        if (sources.cryptoEnabled) {
-            val coins = CryptoCatalog.enabled(sources.cryptoTickers)
-            if (from in coins || to in coins) refreshCurrencyRates(wantCrypto = true)
-        }
-    }
-
-    /** True when either side of the saved pair is a coin. */
-    private fun pairHasCoin(): Boolean {
-        val settings = _uiState.value.settings
-        val sources = settings.rateSources
-        if (!sources.cryptoEnabled) return false
-        val coins = CryptoCatalog.enabled(sources.cryptoTickers)
-        return settings.currencyFrom in coins || settings.currencyTo in coins
-    }
-
     // ---- QR generator tool ----
 
     /** Renders the panel's typed QR content at the configured size and commits the PNG. */
@@ -43293,21 +42850,6 @@ open class WMKeyboardService : InputMethodService() {
             onCalcBackspace = { padEdit(CaptureTarget.CALC) { it.deletedBackward() } },
             onCalcSheet = ::onCalcSheetAction,
             onCalcToggleDegrees = ::onCalcDegreesToggle,
-            onConverterEdit = ::onConverterValueChange,
-            onConverterType = { text ->
-                // Nothing typed (a second point, a full field) leaves a selection standing.
-                padEdit(CaptureTarget.CONVERTER) { converterInsert(it, text).ifEmpty { null }?.let(it::typed) ?: it }
-            },
-            onConverterBackspace = { padEdit(CaptureTarget.CONVERTER) { it.deletedBackward() } },
-            // Selection memory, not a user action — persist silently.
-            onUnitSelection = { selection ->
-                serviceScope.launch { settingsRepository.setUnitConvertLast(selection) }
-            },
-            onCurrencyPairChange = ::onCurrencyPairChange,
-            onCurrencyRefresh = { refreshCurrencyRates(force = true) },
-            onRatesPaste = ::pasteCurrencyRates,
-            onRatesOpen = ::openRatesPage,
-            onRatesCopyLink = ::copyRatesLink,
         )
     }
 
@@ -43379,16 +42921,6 @@ open class WMKeyboardService : InputMethodService() {
             }
         }.joinToString("")
 
-    private fun converterEdit(transform: (String) -> String) {
-        _uiState.update {
-            it.copy(converterValue = transform(it.converterValue), panelFocus = null)
-        }
-    }
-
-    fun onConverterValueChange(value: String) {
-        converterEdit { value }
-    }
-
     /**
      * A key of the calculator's or a converter's own keypad (#1536), applied
      * at the field's caret: the edit a physical key makes there, less the
@@ -43405,8 +42937,7 @@ open class WMKeyboardService : InputMethodService() {
         }
         val text = when (target) {
             CaptureTarget.CALC -> state.calcExpression
-            CaptureTarget.CALC_SHEET -> state.toolText.calcSheet?.text ?: return
-            else -> state.converterValue
+            else -> state.toolText.calcSheet?.text ?: return
         }
         val key = if (state.panelFieldTarget() == target) state.panelFieldKey() else null
         val kept = state.captureCaret?.takeIf { it.key == key && it.text == text }
@@ -43414,8 +42945,7 @@ open class WMKeyboardService : InputMethodService() {
         val after = edit(before)
         when (target) {
             CaptureTarget.CALC -> calcEdit { after.text }
-            CaptureTarget.CALC_SHEET -> calcSheetTool.onText(after.text)
-            else -> converterEdit { after.text }
+            else -> calcSheetTool.onText(after.text)
         }
         if (kept != null) {
             _uiState.update { it.copy(captureCaret = CaptureCaret(kept.key, after.at, after.text, after.anchorAt)) }
@@ -43434,19 +42964,6 @@ open class WMKeyboardService : InputMethodService() {
             )
         }
         result.onSuccess { collapsed -> calcEdit { collapsed } }
-        // A sum with units goes to Numbat, when its library is here; the
-        // display already shows the same answer, this only collapses to it.
-        if (result.isFailure && CalcRouting.route(expression, state.settings.calcDegrees) == CalcRouting.Route.NUMBAT) {
-            val rates = (state.currency as? CurrencyUi.Ready)?.rates
-            serviceScope.launch {
-                val outcome = withContext(Dispatchers.Default) {
-                    Numbat.evaluate(CalcRouting.forNumbat(expression), Numbat.DEFAULT_DIGITS, rates)
-                }
-                val answer = outcome as? Numbat.Outcome.Answer ?: return@launch
-                if (_uiState.value.calcExpression != expression) return@launch
-                calcEdit { Numbat.format(answer, _uiState.value.settings.calcPrecision) }
-            }
-        }
     }
 
     // ---- plugins ----
@@ -65322,9 +64839,6 @@ open class WMKeyboardService : InputMethodService() {
          * stays up after the last press.
          */
         private const val LANGUAGE_BURST_MS = 800L
-
-        /** Cap on the converters' typed amount — mirrors their soft keypad. */
-        private const val CONVERTER_VALUE_MAX = 14
 
         /** How much text before the caret the emoji panel's Suggested tab reads (#1554). */
         private const val EMOJI_SUGGESTED_CONTEXT = 300

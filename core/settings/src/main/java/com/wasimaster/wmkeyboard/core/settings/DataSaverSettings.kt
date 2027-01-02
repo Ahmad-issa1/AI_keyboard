@@ -137,12 +137,6 @@ data class DataSaverSettings(
      * platform synthesiser, which is the cheap answer for anyone who sets it.
      */
     val vocabAudio: MeteredPolicy = MeteredPolicy.ALLOW,
-    /**
-     * Exchange-rate tables for the currency chip and converter. Allowed by
-     * default: a few hundred bytes, cached for hours, and a converter showing
-     * last week's rate is worse than the fetch.
-     */
-    val currencyRates: MeteredPolicy = MeteredPolicy.ALLOW,
     /** Re-reading addon repository indexes to find updates. */
     val addonRefresh: MeteredPolicy = MeteredPolicy.BLOCK,
 
@@ -229,7 +223,6 @@ data class DataSaverSettings(
     val restrictsAnything: Boolean
         get() = listOf(
             linkPreviews, dictionaryLookup, photoBackgrounds, weatherChip,
-            currencyRates, addonRefresh, mediaSearch, webSearch, animatedEmoji,
             downloads, cloudAi, cloudVoice, fileSend, cloudGrammar, cloudMusic,
             vocabAudio, speedTest,
         ).any { it != MeteredPolicy.ALLOW }
@@ -251,7 +244,6 @@ enum class MeteredFeature {
     ANIMATED_EMOJI,
     DOWNLOADS,
     CLOUD_AI,
-    CURRENCY_RATES,
     ADDON_REFRESH,
 
     /** The online look-up that fills in a word added to a vocabulary list. */
@@ -307,7 +299,6 @@ data class DataSaverStatus(
         MeteredFeature.ANIMATED_EMOJI -> settings.animatedEmoji
         MeteredFeature.DOWNLOADS -> settings.downloads
         MeteredFeature.CLOUD_AI -> settings.cloudAi
-        MeteredFeature.CURRENCY_RATES -> settings.currencyRates
         MeteredFeature.ADDON_REFRESH -> settings.addonRefresh
         MeteredFeature.DICTIONARY_LOOKUP -> settings.dictionaryLookup
         MeteredFeature.VOCAB_AUDIO -> settings.vocabAudio

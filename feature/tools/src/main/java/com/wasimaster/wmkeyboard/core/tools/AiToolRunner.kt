@@ -1,8 +1,6 @@
 package com.wasimaster.wmkeyboard.core.tools
 
 import android.content.Context
-import com.wasimaster.wmkeyboard.core.settings.fiatRateProviders
-import com.wasimaster.wmkeyboard.core.settings.cryptoRateProviders
 import com.wasimaster.wmkeyboard.core.providers.ProviderTool
 import com.wasimaster.wmkeyboard.core.settings.resolveProviders
 import com.wasimaster.wmkeyboard.core.settings.dictionaryRow
@@ -471,8 +469,6 @@ class AiToolRunner(
         AiTools.WIKIPEDIA -> wikipedia(call)
         AiTools.DEFINE_WORD -> defineWord(call)
         AiTools.TRANSLATE -> translate(call)
-        AiTools.CONVERT_CURRENCY -> convertCurrency(call)
-        AiTools.CONVERT_UNITS -> convertUnits(call)
         AiTools.CALCULATE -> calculate(call)
         AiTools.CALENDAR_EVENTS -> calendarEvents(call)
         AiTools.SEARCH_NOTES -> searchNotes(call)
@@ -699,89 +695,6 @@ class AiToolRunner(
         call,
         context.getString(R.string.ftools_ai_tool_unknown_language, asked),
         context.getString(R.string.ftools_ai_tool_reason_unknown_language, asked),
-    )
-
-    /** The currency tool's rate sources, with a coin fetched only when one is asked for. */
-    private fun convertCurrency(call: AiToolCall): AiToolResult {
-        val amount = call.number("amount") ?: return missing(call, "amount")
-        val from = currencyCode(call.argument("from") ?: return missing(call, "from"))
-        val to = currencyCode(call.argument("to") ?: return missing(call, "to"))
-        val sources = settings.rateSources
-        PastedRatesStore.load(context.filesDir)
-        val pasted = PastedRatesStore.current.value
-        val fiat = runCatching {
-            fiatRates(settings.fiatRateProviders().ifEmpty { throw NoRateProviderException() }, settings.currencyCacheHours)
-        }.getOrElse { failure ->
-            // Nothing to fetch, or nothing answered: the table the user pasted (#1590).
-            pasted?.table() ?: throw failure
-        }
-        val coins = setOf(from, to).filter { code ->
-            code !in fiat.rates && CryptoCatalog.coins.any { it.code == code }
-        }.toSet()
-        val rates = if (coins.isEmpty() || !sources.cryptoEnabled) {
-            fiat
-        } else {
-            // Units per US dollar, like the fiat table, so the two fold together.
-            val raw = runCatching {
-                CurrencyClient.fetchCryptoRates(settings.cryptoRateProviders().ifEmpty { throw NoRateProviderException() }, coins)
-            }.getOrElse { failure ->
-                pasted?.coins?.filterKeys { it in coins }?.takeIf { it.isNotEmpty() } ?: throw failure
-            }
-            fiat.copy(rates = fiat.rates + raw.filterKeys { it !in fiat.rates }, crypto = raw.keys)
-        }
-        for (code in listOf(from, to)) {
-            if (code !in rates.rates) {
-                return refused(
-                    call,
-                    context.getString(R.string.ftools_ai_tool_unknown_currency, code),
-                    context.getString(R.string.ftools_ai_tool_reason_unknown_currency, code),
-                )
-            }
-        }
-        val converted = CurrencyClient.convert(amount, from, to, rates) ?: return notFound(call, "$from → $to")
-        val unit = CurrencyClient.convert(1.0, from, to, rates) ?: 0.0
-        return AiToolResult(
-            call = call,
-            content = "${CalcEngine.format(amount, CURRENCY_DIGITS)} $from = " +
-                "${CalcEngine.format(converted, CURRENCY_DIGITS)} $to\n" +
-                "1 $from = ${CalcEngine.format(unit, RATE_DIGITS)} $to",
-        )
-    }
-
-    /** A code the rates are keyed by, from a code or a currency's English name. */
-    private fun currencyCode(asked: String): String {
-        val upper = asked.trim().uppercase()
-        if (upper.length == 3 || CryptoCatalog.coins.any { it.code == upper }) return upper
-        return CurrencyClient.names.entries.firstOrNull { it.value.equals(asked.trim(), ignoreCase = true) }?.key ?: upper
-    }
-
-    /** The unit converter, reading units by every name the strip's chips understand. */
-    private fun convertUnits(call: AiToolCall): AiToolResult {
-        val value = call.number("value") ?: return missing(call, "value")
-        val fromName = call.argument("from") ?: return missing(call, "from")
-        val toName = call.argument("to") ?: return missing(call, "to")
-        val from = SmartSuggest.unitNamed(fromName) ?: return unknownUnit(call, fromName)
-        val to = SmartSuggest.unitNamed(toName) ?: return unknownUnit(call, toName)
-        val category = UnitConvert.categories.firstOrNull { from in it.units }
-        if (category == null || to !in category.units) {
-            return refused(
-                call,
-                context.getString(R.string.ftools_ai_tool_units_mismatch, from.symbol, to.symbol),
-                context.getString(R.string.ftools_ai_tool_reason_units_mismatch, from.symbol, to.symbol),
-            )
-        }
-        val result = UnitConvert.convert(value, from, to)
-        return AiToolResult(
-            call = call,
-            content = "${CalcEngine.format(value, UNIT_DIGITS)} ${from.symbol} = " +
-                "${CalcEngine.format(result, UNIT_DIGITS)} ${to.symbol}",
-        )
-    }
-
-    private fun unknownUnit(call: AiToolCall, asked: String) = refused(
-        call,
-        context.getString(R.string.ftools_ai_tool_unknown_unit, asked),
-        context.getString(R.string.ftools_ai_tool_reason_unknown_unit, asked),
     )
 
     /** The calculator's own engine, with its degree and precision settings. */
@@ -1325,10 +1238,6 @@ class AiToolRunner(
         /** Documentation sections for an on-device model; see [wmDocs]. */
         private const val ON_DEVICE_DOCS_RESULTS = 2
 
-        private const val CURRENCY_DIGITS = 2
-        private const val RATE_DIGITS = 6
-        private const val UNIT_DIGITS = 6
-
         private val PERCENT_OF = Regex("""%\s*of\b""", RegexOption.IGNORE_CASE)
 
         /** The longest span the calendar tool lists in one call. */
@@ -1381,21 +1290,6 @@ class AiToolRunner(
                     event.location?.let { append(", at ").append(it) }
                 }
             }
-
-        /**
-         * The fiat table, kept for as long as the currency tool keeps its own,
-         * so a chat converting three prices in a row asks the source once.
-         */
-        @Volatile
-        private var fiatCache: Pair<Long, CurrencyClient.Rates>? = null
-
-        private fun fiatRates(providers: List<String>, cacheHours: Int): CurrencyClient.Rates {
-            val now = System.currentTimeMillis()
-            fiatCache?.let { (at, rates) ->
-                if (now - at < cacheHours * 60L * 60L * 1000L) return rates
-            }
-            return CurrencyClient.fetchRates(providers).also { fiatCache = now to it }
-        }
 
         /**
          * Search results as numbered blocks of title, address and snippet.

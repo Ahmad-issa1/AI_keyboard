@@ -46,7 +46,6 @@ class LayoutPreviewCacheKeyTest {
         val used = base.copy(
             recentLayoutIds = listOf("en_qwerty", "bn_avro"),
             statsVersion = base.statsVersion + 1,
-            unitConvertLast = "km>mi",
         )
         assertEquals(SettingsDigest.compute(base), SettingsDigest.compute(used))
     }

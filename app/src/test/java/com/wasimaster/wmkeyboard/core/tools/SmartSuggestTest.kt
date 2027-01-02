@@ -12,333 +12,13 @@ import org.junit.Test
 
 class SmartSuggestTest {
 
-    private val rates = CurrencyClient.Rates(
-        base = "USD",
-        rates = mapOf("USD" to 1.0, "BDT" to 120.0, "EUR" to 0.9, "GBP" to 0.8, "INR" to 83.0),
-    )
-
     private val ctx = SmartSuggest.Context(
         precision = 4,
-        rates = rates,
-        currencyFrom = "USD",
-        currencyTo = "BDT",
-        currencyDecimals = 2,
         enabledTools = ToolbarTool.entries,
     )
 
     private fun hit(text: String, context: SmartSuggest.Context = ctx) =
         SmartSuggest.detect(text, context)
-
-    // ---- currency ----
-
-    @Test
-    fun currencyReadsEveryWayAnAmountIsWritten() {
-        for (typed in listOf("150 usd", "150usd", "150 USD", "150$", "$150", "150 dollar", "150 dollars")) {
-            val h = hit(typed)
-            assertNotNull("no hit for \"$typed\"", h)
-            assertEquals(typed, SmartSuggest.Kind.CURRENCY, h!!.kind)
-            assertEquals(typed, "18,000.00 Taka", h.result)
-            assertEquals(typed, typed.length, h.replaceSpan)
-        }
-    }
-
-    @Test
-    fun currencyKeepsWhatCameBefore() {
-        val h = hit("that will be 150 usd")
-        assertEquals("18,000.00 Taka", h?.result)
-        // Only "150 usd" is replaced, not the sentence around it.
-        assertEquals("150 usd".length, h?.replaceSpan)
-    }
-
-    @Test
-    fun currencySymbolsMapToTheirCodes() {
-        assertEquals("SmartSuggest should read € as EUR", "150 EUR", hit("150€")?.query)
-        assertEquals("150 GBP", hit("£150")?.query)
-        assertEquals("150 INR", hit("₹150")?.query)
-        assertEquals("150 BDT", hit("150 tk")?.query)
-    }
-
-    @Test
-    fun amountAlreadyInTargetConvertsBackToTheOtherSide() {
-        val h = hit("120 bdt")
-        assertEquals(SmartSuggest.Kind.CURRENCY, h?.kind)
-        assertEquals("1.00 Dollar", h?.result)
-    }
-
-    @Test
-    fun currencyWithoutRatesIsPendingRatherThanMissing() {
-        val h = hit("150 usd", ctx.copy(rates = null))
-        assertEquals(SmartSuggest.Kind.CURRENCY, h?.kind)
-        assertTrue("should be waiting on rates", h!!.pending)
-        assertFalse("fetching as you type, the chip spins", h.awaitingTap)
-        assertNull(h.result)
-        assertNull(h.insert)
-    }
-
-    @Test
-    fun aChipThatFetchesOnlyOnATapAsksForIt() {
-        val h = hit("150 usd", ctx.copy(rates = null, ratesOnTap = true))
-        assertEquals(SmartSuggest.Kind.CURRENCY, h?.kind)
-        assertTrue(h!!.pending)
-        assertTrue("the chip has to ask for the tap", h.awaitingTap)
-        assertNull("nothing to type until the rates are in", h.insert)
-        // A coin missing from a loaded table asks the same way.
-        val coin = hit("1 btc", ctx.copy(ratesOnTap = true))
-        assertTrue(coin!!.pendingCrypto)
-        assertTrue(coin.awaitingTap)
-        // Rates already loaded need no tap at all.
-        val ready = hit("150 usd", ctx.copy(ratesOnTap = true))
-        assertEquals("18,000.00 Taka", ready?.result)
-        assertFalse(ready!!.awaitingTap)
-    }
-
-    @Test
-    fun lowercaseIsoCodesThatAreAlsoEnglishWordsAreIgnored() {
-        // "150 try" is a sentence far more often than Turkish lira; the
-        // capitalised form still reads as the currency.
-        val onlyCurrency = ctx.copy(
-            rates = rates.copy(rates = rates.rates + ("TRY" to 32.0)),
-            calcEnabled = false, unitsEnabled = false, keywordsEnabled = false,
-        )
-        assertNull(hit("150 try", onlyCurrency))
-        assertEquals("150 TRY", hit("150 TRY", onlyCurrency)?.query)
-    }
-
-    @Test
-    fun shortAndSpelledOutMagnitudesScaleTheAmount() {
-        for (typed in listOf("1.5k usd", "1.5K USD", "1.5k dollars", "1 thousand 500 dollars")) {
-            val h = hit(typed)
-            assertNotNull("no hit for \"$typed\"", h)
-            assertEquals(typed, "180,000.00 Taka", h!!.result)
-            assertEquals(typed, typed.length, h.replaceSpan)
-        }
-        assertEquals("240,000,000.00 Taka", hit("2m usd")?.result)
-        assertEquals("240,000,000.00 Taka", hit("2 million dollars")?.result)
-        assertEquals("180,000.00 Taka", hit("$1.5k")?.result)
-    }
-
-    @Test
-    fun aScaledAmountReachesTheConverterAsAPlainNumber() {
-        val prefill = hit("1.5k usd")?.prefill as? ToolPrefill.Currency
-        assertEquals("USD", prefill?.from)
-        assertEquals("1500", prefill?.amount)
-        // The chip itself still shows the amount the way it was typed.
-        assertEquals("1.5k USD", hit("1.5k usd")?.query)
-    }
-
-    @Test
-    fun onlyTheLastNumberOfARunIsSpentWhenItStandsAlone() {
-        // "1 thousand 500" is one amount; "in 2020 500" is a year and a price.
-        val h = hit("in 2020 500 usd")
-        assertEquals("60,000.00 Taka", h?.result)
-        assertEquals("500 usd".length, h?.replaceSpan)
-    }
-
-    @Test
-    fun aMagnitudeLetterNeverEatsIntoTheCurrencyCode() {
-        // "b" is billion, but not when "bdt" follows it.
-        assertEquals("120 BDT", hit("120 bdt")?.query)
-        assertEquals("5 bucks", SmartSuggest.Kind.CURRENCY, hit("5 bucks")?.kind)
-    }
-
-    @Test
-    fun poundsReadAsWeightNotSterling() {
-        assertEquals(SmartSuggest.Kind.UNIT, hit("5 pounds")?.kind)
-    }
-
-    // ---- cryptocurrency ----
-
-    private val coinRates = rates.copy(
-        rates = rates.rates + mapOf(
-            "BTC" to 0.000015, "ETH" to 0.0005, "DOGE" to 14.0, "USDT" to 1.0,
-            "AVAX" to 0.05, "LINK" to 0.08, "DOT" to 0.25,
-        ),
-        crypto = setOf("BTC", "ETH", "DOGE", "USDT", "AVAX", "LINK", "DOT"),
-    )
-
-    private val coinCtx = ctx.copy(
-        rates = coinRates,
-        calcEnabled = false,
-        unitsEnabled = false,
-        keywordsEnabled = false,
-    )
-
-    @Test
-    fun coinAmountsConvertIntoTheTargetCurrency() {
-        assertEquals("8,000,000.00 Taka", hit("1 btc", coinCtx)?.result)
-        assertEquals("4,000,000.00 Taka", hit("0.5 BTC", coinCtx)?.result)
-        assertEquals("16,000,000.00 Taka", hit("2 bitcoin", coinCtx)?.result)
-        assertEquals("857.14 Taka", hit("100 doge", coinCtx)?.result)
-    }
-
-    @Test
-    fun tickersLongerThanThreeLettersResolve() {
-        // The three-letter gate that fiat codes go through would have thrown
-        // both of these away.
-        assertEquals("1,200.00 Taka", hit("10 USDT", coinCtx)?.result)
-        assertEquals("2,400.00 Taka", hit("1 AVAX", coinCtx)?.result)
-    }
-
-    @Test
-    fun tickersThatAreAlsoWordsNeedCapitals() {
-        for (typed in listOf("3 link", "1 dot")) {
-            assertNull("\"$typed\" is a sentence, not a price", hit(typed, coinCtx))
-        }
-        assertEquals("4,500.00 Taka", hit("3 LINK", coinCtx)?.result)
-        assertEquals("480.00 Taka", hit("1 DOT", coinCtx)?.result)
-    }
-
-    @Test
-    fun tickersThatAreNoWordAtAllReadInLowerCase() {
-        for (typed in listOf("1 btc", "1 eth", "1 doge", "1 usdt")) {
-            assertNotNull("no hit for \"$typed\"", hit(typed, coinCtx))
-        }
-    }
-
-    @Test
-    fun satsAreAHundredMillionthOfABitcoin() {
-        val h = hit("100000 sats", coinCtx)
-        assertEquals("8,000.00 Taka", h?.result)
-        // The chip echoes what was typed, not 100,000 whole bitcoin.
-        assertEquals("100000 sats", h?.query)
-    }
-
-    @Test
-    fun aCoinPendsWhileOnlyTheCurrencyTableIsLoaded() {
-        // The regression this guards: fiat rates arriving used to make the
-        // coin chip disappear instead of waiting for the coin table.
-        val h = hit("1 btc")
-        assertEquals(SmartSuggest.Kind.CURRENCY, h?.kind)
-        assertTrue("should be waiting on the coin table", h!!.pending)
-        assertTrue("the caller has to know to fetch coins", h.pendingCrypto)
-        assertNull(h.result)
-    }
-
-    @Test
-    fun aCoinIsSilentWhenCoinsAreOffOrTheSourceIsDown() {
-        assertNull(hit("1 btc", coinCtx.copy(cryptoEnabled = false)))
-        // Rates are loaded but carry no coins and the source failed: give up
-        // rather than spin on every keystroke.
-        assertNull(hit("1 btc", ctx.copy(cryptoUnavailable = true)))
-    }
-
-    @Test
-    fun theUsersOwnTickerSetReplacesTheDefaults() {
-        val onlyBitcoin = coinCtx.copy(cryptoTickers = setOf("BTC"))
-        assertNotNull(hit("1 btc", onlyBitcoin))
-        assertNull(hit("100 doge", onlyBitcoin))
-    }
-
-    @Test
-    fun aCoinTargetKeepsItsTickerAndItsDigits() {
-        val toBitcoin = coinCtx.copy(currencyTo = "BTC")
-        val h = hit("1000000 bdt", toBitcoin)
-        // 1,000,000 BDT is 0.125 BTC — two decimals would have said "0.13",
-        // and a smaller amount would have said "0.00".
-        assertEquals("0.125 BTC", h?.result)
-        assertEquals("0.000015 BTC", hit("120 bdt", toBitcoin)?.result)
-    }
-
-    @Test
-    fun aCoinDecimalCountOverridesTheAutomaticDigits() {
-        val fixed = coinCtx.copy(currencyTo = "BTC", cryptoDecimals = 4)
-        assertEquals("0.1250 BTC", hit("1000000 bdt", fixed)?.result)
-    }
-
-    @Test
-    fun noCoinTierEverRoundsAwayToZero() {
-        val tiers = hit("120 bdt", coinCtx.copy(currencyTo = "BTC"))!!.tiers
-        assertTrue(tiers.isNotEmpty())
-        for (tier in tiers) {
-            assertFalse("\"${tier.result}\" says nothing", tier.result.startsWith("0 "))
-            assertFalse(tier.result.startsWith("~0 "))
-        }
-    }
-
-    @Test
-    fun aPairCodeThatLeftTheTableFallsBack() {
-        // Coins were switched off while the saved pair still names one; the
-        // chip converts into something else rather than dying.
-        val h = hit("150 usd", ctx.copy(currencyTo = "BTC"))
-        assertEquals("135.00 Euro", h?.result)
-    }
-
-    @Test
-    fun noCoinTickerCollidesWithAKnownCurrency() {
-        val fiat = CurrencyClient.names.keys + CurrencyClient.popular
-        for (code in CryptoCatalog.defaultCodes) {
-            assertFalse("$code is both a coin and a currency", code in fiat)
-        }
-    }
-
-    @Test
-    fun currencyResultFollowsTheLabelSetting() {
-        val inr = ctx.copy(currencyTo = "INR")
-        assertEquals("83.00 Rupee", hit("1 usd", inr)?.insert)
-        val symbol = hit("1 usd", inr.copy(currencyLabel = CurrencyLabel.SYMBOL))!!
-        assertEquals("₹83.00", symbol.insert)
-        assertEquals("₹83.00", symbol.tiers.first().result)
-        assertTrue("every tier keeps the symbol", symbol.tiers.all { it.result.contains('₹') })
-        assertEquals("83.00 INR", hit("1 usd", inr.copy(currencyLabel = CurrencyLabel.CODE))?.insert)
-    }
-
-    @Test
-    fun aSymbolLabelPutsTheTildeFirst() {
-        val tiers = hit("1.25 eur", ctx.copy(currencyTo = "GBP", currencyLabel = CurrencyLabel.SYMBOL))!!.tiers
-        assertTrue(tiers.map { it.result }.toString(), "~£1" in tiers.map { it.result })
-    }
-
-    @Test
-    fun aSymbolLabelFallsBackToTheCodeWithoutASymbol() {
-        val rates = CurrencyClient.Rates(base = "USD", rates = mapOf("USD" to 1.0, "SEK" to 10.0))
-        val h = hit("1 usd", ctx.copy(rates = rates, currencyTo = "SEK", currencyLabel = CurrencyLabel.SYMBOL))
-        assertEquals("10.00 SEK", h?.insert)
-    }
-
-    // ---- display tiers ----
-
-    @Test
-    fun theWidestTierEchoesTheWordTheUserTyped() {
-        val tiers = hit("150 dollar")!!.tiers
-        assertEquals("150 Dollar", tiers.first().query)
-        assertEquals("18,000.00 Taka", tiers.first().result)
-        // The insert never degrades with the display.
-        assertEquals("18,000.00 Taka", hit("150 dollar")?.insert)
-    }
-
-    @Test
-    fun aTypedSymbolStaysASymbolOnTheChip() {
-        assertEquals("$150", hit("$150")!!.tiers.first().query)
-        assertEquals("150€", hit("150€")!!.tiers.first().query)
-    }
-
-    @Test
-    fun tiersShedZerosThenNamesThenCodes() {
-        val tiers = hit("150 dollar")!!.tiers
-        // ".00" goes first, then the name gives way to the symbol.
-        assertTrue("18,000 Taka" in tiers.map { it.result })
-        assertEquals("৳18,000", tiers.last().result)
-        assertTrue("the digits tier is a last resort", tiers.last().lastResort)
-        assertEquals("$150", tiers.last().query)
-    }
-
-    @Test
-    fun aSpelledOutAmountOnlyFlattensToDigitsAsALastResort() {
-        val tiers = hit("1 thousand 500 dollars")!!.tiers
-        assertEquals("1 thousand 500 Dollars", tiers.first().query)
-        assertFalse(tiers.first().lastResort)
-        val resort = tiers.first { it.lastResort }
-        assertEquals("1500 USD", resort.query)
-    }
-
-    @Test
-    fun aRoundingThatMovesTheNumberWearsATilde() {
-        // 5 BDT is about 0.0417 USD; rounding to a whole unit is a real lie.
-        val tiers = hit("5 bdt")!!.tiers
-        assertTrue(tiers.any { it.result.startsWith("~") })
-        // 150 USD is exactly 18,000 BDT; no tilde anywhere.
-        assertTrue(hit("150 usd")!!.tiers.none { it.result.startsWith("~") })
-    }
 
     @Test
     fun calcOffersARoundedPreviewTier() {
@@ -389,179 +69,6 @@ class SmartSuggestTest {
     }
 
     // ---- units ----
-
-    @Test
-    fun unitsReadSpacedAndGlued() {
-        for (typed in listOf("1ft", "1 ft", "1 foot", "1 feet")) {
-            val h = hit(typed)
-            assertNotNull("no hit for \"$typed\"", h)
-            assertEquals(typed, SmartSuggest.Kind.UNIT, h!!.kind)
-            assertEquals(typed, "0.3048 m", h.result)
-        }
-    }
-
-    @Test
-    fun aUnitToAnswerInCanBeNamed() {
-        for (typed in listOf("1 mile in cm", "1 mile to cm", "1 mi into centimetres", "1 Mile In CM")) {
-            val h = hit(typed)
-            assertEquals(typed, SmartSuggest.Kind.UNIT, h?.kind)
-            assertEquals(typed, "160934.4 cm", h?.result)
-            // The whole phrase is what the chip replaces.
-            assertEquals(typed, typed.length, h?.replaceSpan)
-        }
-        assertEquals("86 °F", hit("30c to f")?.result)
-        // A second unit that measures something else is no answer.
-        assertNotEquals(SmartSuggest.Kind.UNIT, hit("1 mile in kg")?.kind)
-    }
-
-    @Test
-    fun unitChipCarriesEverythingTheConverterNeeds() {
-        val prefill = hit("72kg")?.prefill as? ToolPrefill.Units
-        assertEquals("Mass", prefill?.category)
-        assertEquals("kg", prefill?.from)
-        assertEquals("lb", prefill?.to)
-        assertEquals("72", prefill?.value)
-    }
-
-    @Test
-    fun theLastUsedPairWinsOverTheBuiltInPartner() {
-        val h = hit("1 km", ctx.copy(unitLast = "Length|km|ft"))
-        assertEquals("Length|km|ft", "3280 ft 10.08 in", h?.result)
-    }
-
-    @Test
-    fun oneLetterUnitsNeedToBeGluedToTheNumber() {
-        // "30c" is a temperature; "30 c" is prose that happens to end in a letter.
-        assertEquals(SmartSuggest.Kind.UNIT, hit("30c")?.kind)
-        assertNull(hit("about 30 c"))
-        assertNull(hit("meet me in 5 in"))
-    }
-
-    @Test
-    fun temperatureCrossesTheOffsetCorrectly() {
-        assertEquals("86 °F", hit("30c")?.result)
-    }
-
-    @Test
-    fun aTemperatureReadsItsMinus() {
-        // Telegram 14712: "-12C" was answered as 12 °C.
-        for (typed in listOf("-12C", "−12C", "-12 °C")) {
-            val h = hit("it's $typed")
-            assertEquals(typed, "10.4 °F", h?.result)
-            assertEquals(typed, typed.length, h?.replaceSpan)
-            assertEquals(typed, "-12", (h?.prefill as? ToolPrefill.Units)?.value)
-        }
-        assertEquals("10.4 °F", hit("-12c to f")?.result)
-        assertEquals("-12c to f".length, hit("-12c to f")?.replaceSpan)
-        assertEquals("-40 °F", hit("(-40C")?.result)
-        assertEquals("-12C", hit("-12C")!!.tiers.first().query)
-        // A hyphen between two numbers is a range, and a length has no sign.
-        assertEquals("53.6 °F", hit("10-12C")?.result)
-        assertEquals("12C".length, hit("10-12C")?.replaceSpan)
-        assertEquals(hit("5 km")?.result, hit("-5 km")?.result)
-    }
-
-    @Test
-    fun aSumOffersItsOtherAnswerToo() {
-        // Telegram 14800: the answer alone, or the sum with its answer.
-        val plain = hit("so 2+4")!!
-        assertEquals("6", plain.insert)
-        assertEquals(SmartSuggest.OtherAnswer("=6", "2+4=6", "2+4".length), plain.other)
-        assertEquals("2 + 4 = 6", hit("2 + 4")!!.other?.insert)
-        // After a typed "=" the face adds the answer, and the other is it alone.
-        val asked = hit("so 2+4=")!!
-        assertEquals(0, asked.replaceSpan)
-        assertEquals(SmartSuggest.OtherAnswer("6", "6", "2+4=".length), asked.other)
-        assertNull(hit("30c")!!.other)
-    }
-
-    @Test
-    fun unitsReadSpelledOutMagnitudesLikeCurrencyDoes() {
-        val h = hit("1 thousand miles")
-        assertEquals(SmartSuggest.Kind.UNIT, h?.kind)
-        assertEquals("1609.344 km", h?.result)
-        assertEquals("1 thousand miles".length, h?.replaceSpan)
-        assertEquals("1000", (h?.prefill as? ToolPrefill.Units)?.value)
-        // "2 lakh km" and friends scale the same way.
-        assertEquals(SmartSuggest.Kind.UNIT, hit("2 lakh km")?.kind)
-    }
-
-    @Test
-    fun theMagnitudeLettersStayOutOfUnits() {
-        // "5m" is five metres, never five million of anything.
-        assertEquals("16 ft 4.85 in", hit("5m")?.result)
-    }
-
-    @Test
-    fun aUnitAmountOnlySpendsTheNumbersThatBelongToIt() {
-        val h = hit("in 2020 500 miles")
-        assertEquals("500 miles".length, h?.replaceSpan)
-        assertEquals("804.672 km", h?.result)
-    }
-
-    @Test
-    fun unitTiersMirrorTheCurrencyLadder() {
-        val tiers = hit("1 thousand miles")!!.tiers
-        assertEquals("1 thousand miles", tiers.first().query)
-        assertEquals("1609.344 km", tiers.first().result)
-        val resort = tiers.first { it.lastResort }
-        assertEquals("1000 mi", resort.query)
-        assertEquals("1609 km", resort.result)
-    }
-
-    @Test
-    fun unitResultsDegradeThroughTwoDecimalsToWholeUnits() {
-        assertEquals(
-            listOf("1.6093 km", "1.61 km", "~2 km"),
-            hit("1 mi")!!.tiers.map { it.result },
-        )
-    }
-
-    @Test
-    fun feetComeBackWithTheirInches() {
-        // A metre is 3 ft 3.37 in to anybody who measures in feet; the plain
-        // decimal is a number, not a length.
-        assertEquals("3 ft 3.37 in", hit("1m")?.result)
-        assertEquals("3 ft 3.37 in", hit("1 m")?.result)
-        // The chip inserts what it shows, units and all.
-        assertEquals("3 ft 3.37 in", hit("1m")?.insert)
-        // Off, it is the decimal it always was.
-        assertEquals("3.2808 ft", hit("1m", ctx.copy(compoundUnits = false))?.result)
-    }
-
-    @Test
-    fun aSpelledOutUnitIsAnsweredInWords() {
-        assertEquals("3 feet 3.37 inches", hit("1 meter")?.result)
-        assertEquals("3 feet 3.37 inches", hit("1 metre")?.result)
-        // A symbol asked the question, so a symbol answers it.
-        assertEquals("3 ft 3.37 in", hit("1m")?.result)
-    }
-
-    @Test
-    fun compoundResultsDegradeThroughSymbolsToPrimes() {
-        assertEquals(
-            listOf("3 ft 3.37 in", "~3 ft 3 in", "~3'3\""),
-            hit("1m")!!.tiers.map { it.result },
-        )
-        // Spelled out, the names go first and are the first thing given up.
-        assertEquals(
-            listOf("3 feet 3.37 inches", "3 ft 3.37 in", "~3 ft 3 in", "~3 ft 3 in", "~3'3\""),
-            hit("1 meter")!!.tiers.map { it.result },
-        )
-        assertEquals(
-            listOf("1 meter", "1 meter", "1 meter", "1 m", "1 m"),
-            hit("1 meter")!!.tiers.map { it.query },
-        )
-    }
-
-    @Test
-    fun aSpelledOutUnitShrinksToItsSymbolBeforeDigits() {
-        val mid = hit("1 thousand miles")!!.tiers.first { it.query == "1 thousand mi" }
-        assertFalse("symbol tier comes before the digits tier", mid.lastResort)
-        // A symbol that is not shorter never replaces the typed unit:
-        // "30c" must not widen into "30 °C".
-        assertTrue(hit("30c")!!.tiers.none { it.query == "30 °C" })
-    }
 
     // ---- arithmetic ----
 
@@ -630,8 +137,6 @@ class SmartSuggestTest {
         // The letters only count glued between two digits.
         assertNull(hit("page 5 c 2"))
         assertNull(hit("chapter 3 p"))
-        // A lone "5c" is still a temperature.
-        assertEquals(SmartSuggest.Kind.UNIT, hit("5c")?.kind)
         // r cannot be bigger than n.
         assertNull(hit("2c5"))
     }
@@ -808,8 +313,6 @@ class SmartSuggestTest {
     @Test
     fun eachKindCanBeTurnedOffOnItsOwn() {
         assertNull(hit("12*4", ctx.copy(calcEnabled = false)))
-        assertNull(hit("150 usd", ctx.copy(currencyEnabled = false)))
-        assertNull(hit("1 ft", ctx.copy(unitsEnabled = false)))
         assertNull(hit("wiki", ctx.copy(keywordsEnabled = false)))
     }
 
@@ -1056,8 +559,6 @@ class SmartSuggestTest {
     /** A trigger per family, with the context its chip shows in while every tool is on. */
     private fun familyTrigger(family: SmartSuggest.Family): Pair<String, SmartSuggest.Context> = when (family) {
         SmartSuggest.Family.CALC -> "12*4" to ctx
-        SmartSuggest.Family.CURRENCY -> "150 usd" to ctx
-        SmartSuggest.Family.UNITS -> "1 ft" to ctx
         SmartSuggest.Family.NUMBERS -> "1234567" to ctx
         SmartSuggest.Family.DATES -> "free tomorrow" to dateCtx
         SmartSuggest.Family.LOOKUPS -> "define serendipity" to ctx
@@ -1172,9 +673,7 @@ class SmartSuggestTest {
 
     @Test
     fun aMeaningfulNumberBeatsALongOne() {
-        // Currency, units and sums all read the same digits and all say more.
-        assertEquals(SmartSuggest.Kind.CURRENCY, hit("1234567 usd")?.kind)
-        assertEquals(SmartSuggest.Kind.UNIT, hit("1234567 km")?.kind)
+        // A sum reads the same digits and says more than the plain number.
         assertEquals(SmartSuggest.Kind.CALC, hit("1234567*2")?.kind)
     }
 
@@ -1219,7 +718,7 @@ class SmartSuggestVocabTest {
     )
 
     private val ctx = SmartSuggest.Context(
-        calcEnabled = false, currencyEnabled = false, unitsEnabled = false,
+        calcEnabled = false,
         dateChips = false,
         enabledTools = ToolbarTool.entries,
         vocab = index,

@@ -240,8 +240,6 @@ sealed interface FloatingAction {
  */
 val AppletTools: List<ToolbarTool> = listOf(
     ToolbarTool.CALCULATOR,
-    ToolbarTool.UNIT_CONVERT,
-    ToolbarTool.CURRENCY,
     ToolbarTool.CLOCK,
     ToolbarTool.TODO,
     ToolbarTool.NOTES,

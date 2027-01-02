@@ -68,8 +68,6 @@ fun toolAccentColor(tool: ToolbarTool): Color = when (tool) {
 
     // Create & convert
     ToolbarTool.CALCULATOR -> Color(0xFFFFA726)
-    ToolbarTool.UNIT_CONVERT -> Color(0xFF26C6DA)
-    ToolbarTool.CURRENCY -> Color(0xFF66BB6A)
     ToolbarTool.QR_GEN -> Color(0xFF26A69A)
     ToolbarTool.PASSWORD_GEN -> Color(0xFFEF5350)
     ToolbarTool.TEXT_REPEAT -> Color(0xFF7E57C2)

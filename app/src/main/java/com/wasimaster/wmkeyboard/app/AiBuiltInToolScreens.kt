@@ -68,14 +68,6 @@ internal val builtInToolText: Map<String, BuiltInToolText> = mapOf(
         R.string.toolai_ai_builtin_translate_title,
         R.string.toolai_ai_builtin_translate_subtitle,
     ),
-    AiTools.CONVERT_CURRENCY to BuiltInToolText(
-        R.string.toolai_ai_builtin_convert_currency_title,
-        R.string.toolai_ai_builtin_convert_currency_subtitle,
-    ),
-    AiTools.CONVERT_UNITS to BuiltInToolText(
-        R.string.toolai_ai_builtin_convert_units_title,
-        R.string.toolai_ai_builtin_convert_units_subtitle,
-    ),
     AiTools.CALCULATE to BuiltInToolText(
         R.string.toolai_ai_builtin_calculate_title,
         R.string.toolai_ai_builtin_calculate_subtitle,

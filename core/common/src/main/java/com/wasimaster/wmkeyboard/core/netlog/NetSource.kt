@@ -82,7 +82,6 @@ enum class NetSource(
      * precision, once per share, never in the background.
      */
     LOCATION("location", ToolbarTool.LOCATION),
-    CURRENCY("currency", ToolbarTool.CURRENCY),
 
     /**
      * The speed test's traffic: the random bytes it pulls and pushes, its

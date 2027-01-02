@@ -1277,8 +1277,6 @@ internal object SettingsRowIcons {
         put(R.string.typing_delete_edits_lists_title) { Icons.Outlined.Description }
         put(R.string.typing_smart_chips_title) { Icons.Outlined.AutoAwesome }
         put(R.string.typing_smart_calc_title) { Icons.Outlined.Calculate }
-        put(R.string.typing_smart_currency_title) { Icons.Outlined.CurrencyExchange }
-        put(R.string.typing_smart_units_title) { Icons.Outlined.Straighten }
         put(R.string.typing_smart_tool_keywords_title) { Icons.Outlined.Bolt }
         put(R.string.typing_smart_hit_detection_title) { Icons.Outlined.AdsClick }
         put(R.string.typing_group_autopilot_title) { Icons.Outlined.AdsClick }
@@ -1811,7 +1809,6 @@ internal object SettingsRowIcons {
         put(R.string.datasaver_dictionary_title) { SymbolIcons.Dictionary }
         put(R.string.datasaver_photos_title) { Icons.Outlined.Wallpaper }
         put(R.string.datasaver_weather_title) { SymbolIcons.PartlyCloudyDay }
-        put(R.string.datasaver_rates_title) { Icons.Outlined.CurrencyExchange }
         put(R.string.datasaver_addons_title) { Icons.Outlined.Extension }
         put(R.string.datasaver_media_title) { SymbolIcons.AnimatedImages }
         put(R.string.datasaver_search_title) { Icons.Outlined.Search }
@@ -1945,21 +1942,7 @@ internal object SettingsRowIcons {
         put(R.string.tooldetail_calc_phone_layout_title) { Icons.Outlined.Dialpad }
         put(R.string.tooldetail_calc_paper_title) { Icons.Outlined.Functions }
         put(R.string.tooldetail_calc_precision_title) { Icons.Outlined.Numbers }
-        put(R.string.tooldetail_units_compound_title) { Icons.Outlined.Height }
-        put(R.string.tooldetail_converter_tabs_title) { Icons.Outlined.Tab }
-        put(R.string.tooldetail_currency_auto_fetch_title) { Icons.Outlined.CloudDownload }
         put(R.string.servers_title) { Icons.Outlined.Dns }
-        put(R.string.tooldetail_currency_decimals_title) { Icons.Outlined.Numbers }
-        put(R.string.tooldetail_currency_label_title) { Icons.Outlined.CurrencyExchange }
-        put(R.string.tooldetail_currency_refresh_title) { Icons.Outlined.Refresh }
-        put(R.string.tooldetail_currency_source_title) { Icons.Outlined.Cloud }
-        put(R.string.tooldetail_rates_paste_title) { Icons.Outlined.ContentPaste }
-        put(R.string.tooldetail_rates_delete_title) { Icons.Outlined.Delete }
-        put(R.string.tooldetail_crypto_enable_title) { Icons.Outlined.CurrencyBitcoin }
-        put(R.string.tooldetail_crypto_decimals_title) { Icons.Outlined.Numbers }
-        put(R.string.tooldetail_crypto_refresh_title) { Icons.Outlined.Refresh }
-        put(R.string.tooldetail_crypto_source_title) { Icons.Outlined.Cloud }
-        put(R.string.tooldetail_crypto_coins_title) { Icons.Outlined.Toll }
         put(R.string.tooldetail_rate_fallback_title) { Icons.Outlined.CloudSync }
         put(R.string.tooldetail_qr_gen_size_title) { Icons.Outlined.PhotoSizeSelectLarge }
         put(R.string.tooldetail_qr_gen_send_title) { Icons.AutoMirrored.Outlined.Send }

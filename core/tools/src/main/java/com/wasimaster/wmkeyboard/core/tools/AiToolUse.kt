@@ -325,8 +325,6 @@ object AiTools {
     const val WIKIPEDIA = "wikipedia"
     const val DEFINE_WORD = "define_word"
     const val TRANSLATE = "translate"
-    const val CONVERT_CURRENCY = "convert_currency"
-    const val CONVERT_UNITS = "convert_units"
     const val CALCULATE = "calculate"
     const val CALENDAR_EVENTS = "calendar_events"
     const val SEARCH_NOTES = "search_notes"
@@ -488,20 +486,6 @@ object AiTools {
                 required = false,
             ),
             param("from", "The language of the text, as a code. Leave it out to detect it.", required = false),
-        ),
-        info(
-            CONVERT_CURRENCY,
-            "Convert an amount of money between currencies at live exchange rates.",
-            param("amount", "The amount to convert.", type = "number"),
-            param("from", "The currency it is in, as a code such as USD, EUR or BTC."),
-            param("to", "The currency to convert to, as a code."),
-        ),
-        info(
-            CONVERT_UNITS,
-            "Convert a measurement between units of length, mass, temperature, volume, area, speed, time or data.",
-            param("value", "The number to convert.", type = "number"),
-            param("from", "The unit it is in, such as km, lb, °F or GB."),
-            param("to", "The unit to convert to."),
         ),
         info(
             CALCULATE,
@@ -692,8 +676,6 @@ object AiTools {
         WEB_FETCH -> call.argument("url")
         DEFINE_WORD -> call.argument("word")
         TRANSLATE -> call.argument("to")
-        CONVERT_CURRENCY -> conversion(call, "amount")
-        CONVERT_UNITS -> conversion(call, "value")
         CALCULATE -> call.argument("expression")
         CALENDAR_EVENTS -> call.argument("from")?.let { from -> call.argument("to")?.let { "$from – $it" } ?: from }
         SEARCH_NOTES, SEARCH_SNIPPETS, SEARCH_CLIPBOARD -> call.argument("query")
@@ -718,13 +700,6 @@ object AiTools {
     private const val TARGET_CHARS = 48
 
     /** "12 USD → EUR", or null when the model left out either end. */
-    private fun conversion(call: AiToolCall, amountKey: String): String? {
-        val from = call.argument("from") ?: return null
-        val to = call.argument("to") ?: return null
-        val amount = call.argument(amountKey)
-        return listOfNotNull(amount, from).joinToString(" ") + " → " + to
-    }
-
     private fun info(name: String, description: String, vararg params: Param) =
         AiBuiltInTool(AiToolSpec(name, description, schema(*params)), AiToolGroup.INFO, McpToolPolicy.ALLOW)
 

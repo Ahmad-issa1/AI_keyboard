@@ -19,7 +19,6 @@ class AiToolLenientCallTest {
         AiTools.webSearch,
         AiTools.webFetch,
         spec(AiTools.SET_ALARM),
-        spec(AiTools.CONVERT_UNITS),
         spec(AiTools.TRANSLATE),
         spec(AiTools.OPEN_APP),
     )
@@ -117,10 +116,8 @@ class AiToolLenientCallTest {
 
     @Test
     fun `a function-style call with positional arguments follows the tool's parameters`() {
-        val call = one("""convert_units(5, "km", "mi")""")
-        assertEquals(5.0, call.number("value")!!, 0.0)
-        assertEquals("km", call.argument("from"))
-        assertEquals("mi", call.argument("to"))
+        val call = one("""web_search("rain")""")
+        assertEquals("rain", call.argument("query"))
         assertEquals("https://b.test", one("""web_fetch("https://b.test")""").argument("url"))
     }
 

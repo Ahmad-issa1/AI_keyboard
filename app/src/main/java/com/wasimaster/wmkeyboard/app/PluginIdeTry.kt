@@ -241,12 +241,6 @@ internal fun providerVerdict(context: Context, tool: String, reply: JsonElement,
             "dictionary" -> PluginReplies.dictionary(reply, field("word")).size
             "synonyms" -> PluginReplies.synonymGroups(reply).sumOf { it.words.size }
             "vocab_autofill" -> if (PluginReplies.vocabWord(reply, field("word")) != null) 1 else 0
-            "currency_fiat" -> if (PluginReplies.fiatRates(reply) != null) 1 else 0
-            "currency_crypto" -> {
-                val codes = (asked?.get("codes") as? kotlinx.serialization.json.JsonArray)
-                    ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.toSet().orEmpty()
-                PluginReplies.cryptoRates(reply, codes).size
-            }
             "gif", "sticker" -> PluginReplies.media(reply, "try").size
             "ocr", "voice" -> if (PluginReplies.text(reply).isNullOrEmpty()) 0 else 1
             else -> null

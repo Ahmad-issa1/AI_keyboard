@@ -181,8 +181,6 @@ internal fun toolTitle(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.WIKIPEDIA -> ImeR.string.ime_tool_wikipedia
     ToolbarTool.SYMBOLS -> R.string.fonts_tool_symbols_title
     ToolbarTool.CALCULATOR -> ImeR.string.ime_tool_calculator
-    ToolbarTool.UNIT_CONVERT -> R.string.fonts_tool_unit_convert_title
-    ToolbarTool.CURRENCY -> R.string.fonts_tool_currency_title
     ToolbarTool.QR_GEN -> R.string.fonts_tool_qr_gen_title
     ToolbarTool.PASSWORD_GEN -> R.string.fonts_tool_password_gen_title
     ToolbarTool.TEXT_REPEAT -> R.string.fonts_tool_text_repeat_title
@@ -293,8 +291,6 @@ internal fun toolDescription(tool: ToolbarTool): Int = when (tool) {
     ToolbarTool.WIKIPEDIA -> R.string.fonts_tool_wikipedia_desc
     ToolbarTool.SYMBOLS -> R.string.fonts_tool_symbols_desc
     ToolbarTool.CALCULATOR -> R.string.fonts_tool_calculator_desc
-    ToolbarTool.UNIT_CONVERT -> R.string.fonts_tool_unit_convert_desc
-    ToolbarTool.CURRENCY -> R.string.fonts_tool_currency_desc
     ToolbarTool.QR_GEN -> R.string.fonts_tool_qr_gen_desc
     ToolbarTool.PASSWORD_GEN -> R.string.fonts_tool_password_gen_desc
     ToolbarTool.TEXT_REPEAT -> R.string.fonts_tool_text_repeat_desc
@@ -910,12 +906,12 @@ private fun buildToolGroups(splitPanels: Boolean): List<Pair<Int, List<ToolbarTo
         R.string.tools_group_online_title to listOf(
             ToolbarTool.TRANSLATE, ToolbarTool.GIF, ToolbarTool.STICKER,
             ToolbarTool.WEB_SEARCH, ToolbarTool.IMAGE_SEARCH,
-            ToolbarTool.WIKIPEDIA, ToolbarTool.CURRENCY, ToolbarTool.SPEED_TEST, ToolbarTool.AI, ToolbarTool.AI_REPLY,
+            ToolbarTool.WIKIPEDIA, ToolbarTool.SPEED_TEST, ToolbarTool.AI, ToolbarTool.AI_REPLY,
         ),
     )
     add(
         R.string.tools_group_create_title to listOf(
-            ToolbarTool.SYMBOLS, ToolbarTool.CALCULATOR, ToolbarTool.UNIT_CONVERT,
+            ToolbarTool.SYMBOLS, ToolbarTool.CALCULATOR,
             ToolbarTool.QR_GEN, ToolbarTool.PASSWORD_GEN, ToolbarTool.TEXT_REPEAT, ToolbarTool.READ_BACK, ToolbarTool.TYPING_TEST,
         ),
     )

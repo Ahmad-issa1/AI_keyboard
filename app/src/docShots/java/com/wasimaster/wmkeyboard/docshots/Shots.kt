@@ -263,7 +263,6 @@ val SHOTS: List<Shot> = listOf(
     privacyGroups,
     same("reference/settings/privacy-screen-groups", privacyGroups),
     Shot("reference/settings/privacy-backup-info-dialog", "privacy", steps = { tapIcon("Back up with Android", substring = true) }),
-    Shot("privacy/smart-chips-currency-toggle", "typing/chips", setting = "typing_smart_currency_title"),
 
     // typing
     keypressTop,
@@ -470,7 +469,6 @@ private fun Seed.networkLog() {
         Triple(com.wasimaster.wmkeyboard.core.netlog.NetSource.GIF, "api.klipy.com", "/api/v1/{key}/gifs/trending"),
         Triple(com.wasimaster.wmkeyboard.core.netlog.NetSource.GIF, "api.klipy.com", "/api/v1/{key}/gifs/search"),
         Triple(com.wasimaster.wmkeyboard.core.netlog.NetSource.DICTIONARY, "api.dictionaryapi.dev", "/api/v2/entries"),
-        Triple(com.wasimaster.wmkeyboard.core.netlog.NetSource.CURRENCY, "open.er-api.com", "/v6/latest/USD"),
         Triple(com.wasimaster.wmkeyboard.core.netlog.NetSource.WEB_SEARCH, "api.search.brave.com", "/res/v1/web/search"),
     ).forEachIndexed { i, (source, host, route) ->
         log.callTo(source, "GET", "https", host, route = route).apply {

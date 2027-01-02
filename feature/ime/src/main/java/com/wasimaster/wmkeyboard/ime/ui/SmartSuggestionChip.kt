@@ -192,24 +192,11 @@ internal fun SmartSuggestionChip(
                         modifier = Modifier.widthIn(max = 160.dp),
                     )
                     Text("→", color = kb.secondaryText, fontSize = sized(12f))
-                    if (hit.awaitingTap) {
-                        Text(
-                            text = stringResource(
-                                R.string.ime_smart_rates_tap,
-                            ),
-                            color = tint,
-                            fontSize = sized(13f),
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(13.dp),
-                            strokeWidth = 1.5.dp,
-                            color = tint,
-                        )
-                    }
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(13.dp),
+                        strokeWidth = 1.5.dp,
+                        color = tint,
+                    )
                 } else {
                     // The hit carries its text in tiers, widest first. Measure
                     // each against the space the row actually has and show the

@@ -208,11 +208,6 @@ internal suspend fun Seed.fakeWeb(ai: FakeApi.Route? = null): FakeApi {
             )
         },
         FakeApi.json("/api/rest_v1/page/summary", WIKI_SUMMARY),
-        FakeApi.json("/v6/latest/USD", """{"result":"success","base_code":"USD","rates":{"USD":1,"BDT":121.85,"EUR":0.92,"GBP":0.79,"INR":83.4,"JPY":149.2}}"""),
-        FakeApi.json("/v1/latest", """{"base":"USD","rates":{"BDT":121.85,"EUR":0.92,"GBP":0.79,"INR":83.4,"JPY":149.2}}"""),
-        FakeApi.json("/v2/exchange-rates", """{"data":{"currency":"USD","rates":{"BTC":"0.0000159","ETH":"0.00031"}}}"""),
-        FakeApi.json("/v1/currencies/usd.min.json", """{"usd":{"btc":0.0000159,"eth":0.00031,"bdt":121.85}}"""),
-        FakeApi.json("/api/v3/simple/price", """{"bitcoin":{"usd":62900},"ethereum":{"usd":3220}}"""),
         FakeApi.Route("/search/photos") { listOf(unsplashJson(api.base, wrapped = true).toByteArray()) },
         FakeApi.Route("/photos") { listOf(unsplashJson(api.base, wrapped = false).toByteArray()) },
         FakeApi.Route("/topics/") { listOf(unsplashJson(api.base, wrapped = false).toByteArray()) },
@@ -708,8 +703,6 @@ internal val MORE_KB_SHOTS: List<KbShot> = listOf(
     KbShot("tools/weather-panel-ready", mode = "blank", seed = {
         fakeWeb(); repo.setWeatherLocation(23.8103f, 90.4125f, "Dhaka")
     }, steps = { panel(PanelMode.WEATHER); pause(1500); settle() }),
-    KbShot("tools/currency-converter-panel", seed = { fakeWeb() }, steps = { panel(PanelMode.CURRENCY); pause(1500); settle(); key(Key(label = "", action = KeyAction.Delete)); type("150"); settle() }),
-    KbShot("smart/currency-chip", seed = { fakeWeb(); repo.setSmartCurrency(true) }, steps = { type("150 usd"); pause(1500); settle() }),
     KbShot("emoji/gif-panel-trending", mode = "chat", seed = { fakeWeb(); repo.setKlipyApiKey("docs"); repo.setGiphyApiKey("docs") }, steps = {
         panel(PanelMode.GIF); pause(2000); settle()
     }),

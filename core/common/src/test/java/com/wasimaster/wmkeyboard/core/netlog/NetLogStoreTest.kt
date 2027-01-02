@@ -143,7 +143,6 @@ class NetLogStoreTest {
     fun persistsAndReloads() {
         val s = store()
         repeat(3) { i -> s.add(entry(at = BASE + i)) }
-        s.add(entry(at = BASE + 5, host = "open.er-api.com", source = NetSource.CURRENCY, route = null))
         s.flush()
         val again = store()
         val rows = again.rows()
