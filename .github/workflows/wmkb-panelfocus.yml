@@ -61,6 +61,7 @@ jobs:
           ./gradlew :feature:ime:testDebugUnitTest --continue > /tmp/extra.log 2>&1; E=$?
           ./gradlew :app:testIntlDebugUnitTest --continue --tests '*PanelFocusRegionsTest' > /tmp/app.log 2>&1; A=$?
           ./gradlew :core:tools:testDebugUnitTest --continue > /tmp/tools.log 2>&1; T=$?
+          {
           echo "WMKB-RESULT-BEGIN"
           C=$C E=$E A=$A T=$T python3 - <<'PY'
           import glob, os, xml.etree.ElementTree as ET
@@ -76,10 +77,10 @@ jobs:
                       root = ET.parse(f).getroot()
                   except Exception as e:
                       print("PARSE ERROR %s: %s" % (f, e)); continue
-                  for s in ([root] if root.tag == "testsuite" else list(root)):
-                      if s.tag != "testsuite": continue
-                      tests += int(s.get("tests") or 0)
-                      for tc in s.iter("testcase"):
+                  for s2 in ([root] if root.tag == "testsuite" else list(root)):
+                      if s2.tag != "testsuite": continue
+                      tests += int(s2.get("tests") or 0)
+                      for tc in s2.iter("testcase"):
                           bad = [c for c in tc if c.tag in ("failure", "error")]
                           if bad:
                               fails.append(("%s#%s" % (tc.get("classname") or "", tc.get("name") or ""), bad[0]))
@@ -92,10 +93,22 @@ jobs:
           for line in open("/tmp/compile.log", errors="replace").read().split("\n"):
               if line.startswith("e: "):
                   print(line[:300])
-          print("--- extra log errors")
+          print("--- extra log")
           for line in open("/tmp/extra.log", errors="replace").read().split("\n"):
               if line.startswith("e: ") or "FAILED" in line:
                   print(line[:300])
           print("done")
           PY
           echo "WMKB-RESULT-END"
+          } 2>&1 | tee /tmp/summary.txt
+          cp /tmp/summary.txt apply/result.txt
+          git add -f apply/result.txt
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git commit -q -m "Check result" || true
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin fix-panel-focus || true
+            git rebase -q FETCH_HEAD || git rebase --abort || true
+            if git push -q origin HEAD:fix-panel-focus; then break; fi
+            sleep 5
+          done
