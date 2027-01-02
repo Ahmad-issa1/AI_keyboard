@@ -9,7 +9,11 @@ This file holds rules only.
 ## Git
 
 - Never commit to `main`. Every change is a branch plus a PR.
+- The one exception: docs-only commits to `main` that the owner orders (`AGENTS.md`, the
+  handoff doc). They carry `[skip ci]` in the message.
 - Never force push.
+- `AGENTS.md` and `AI_KEYBOARD_SLIMMING_HANDOFF.md` reach a branch only by merging `main`.
+  Never copy or edit either file on a branch by hand.
 - Merge only after the owner's explicit approval for that PR.
 - Merge = squash, with the PR title as the ONLY commit message text (clear GitHub's
   prefilled body), then delete the branch.
@@ -33,8 +37,10 @@ This file holds rules only.
 
 - Never run `sleep`, polling loops, or watch commands to wait for GitHub Actions, remote
   builds, or external checks.
-- After pushing commits or opening a PR that triggers CI, stop immediately, report the
-  branch/PR link and what was pushed, and let the owner check CI results.
+- After any push or PR open, stop immediately: report the branch/PR link and what was
+  pushed, then end the task. CI results come back in a separate message; never wait for them.
+- A session that started before `main` was merged into its branch, or before `AGENTS.md`
+  changed, is stale: stop and ask the owner for a new session.
 - If a local verification command fails due to missing SDK/NDK/toolchain in the cloud
   runner, do not loop trying to rebuild the environment indefinitely; stop after one
   failed check and report the exact error.
@@ -77,4 +83,5 @@ This file holds rules only.
 - Brief report at each meaningful step: what changed, check result, what is next.
 - A report is not a stop, EXCEPT when waiting on GitHub Actions/CI, blocked by an
   environment error, or waiting on the owner's decision.
+
 
