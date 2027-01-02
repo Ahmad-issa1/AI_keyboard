@@ -5962,6 +5962,7 @@ private fun RowScope.StripAnswerChips(
         val open = {
             onSmartOpen()
             shownSmart.tool?.let { onToolTap(it) }
+            Unit
         }
         // A vocabulary nudge has two doors: the card and the swap. The
         // setting says which one the tap is; the hold is the other.
