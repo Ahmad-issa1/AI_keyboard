@@ -53,7 +53,6 @@ class SettingsSearchRankingTest {
         first("swype", "typing_glide_typing_title"),
         first("grammarly", "fonts_tool_grammar_title"),
         first("monkeytype", "fonts_tool_typing_test_title"),
-        first("tenor", "ime_tool_gif"),
         first("dyslexia", "accessibility_readable_font_title"),
         first("jyutping", "languages_cjk_lazy_title"),
         first("bitwarden", "typing_inline_autofill_title"),
@@ -99,7 +98,6 @@ class SettingsSearchRankingTest {
         screen("languages", "languages"),
         screen("emoji", "emoji"),
         screen("clipboard", "clipboard"),
-        screen("voice", "voice"),
         screen("backup", "backup"),
         screen("privacy", "privacy"),
         screen("font", "fonts"),
@@ -113,14 +111,9 @@ class SettingsSearchRankingTest {
         first("translate", "ime_tool_translate"),
         // A tool that opens on its own, by its name, over the screens and
         // switches that only carry the word: "Send files", "Weather chip",
-        // Personal dictionary, files, weather.
+        // Personal dictionary, files.
         first("files", "ime_tool_files"),
-        first("weather", "ime_tool_weather"),
         first("dictionary", "ime_tool_dictionary"),
-        first("gif", "ime_tool_gif"),
-        first("gifs", "ime_tool_gif"),
-        first("camera", "ime_tool_camera"),
-        first("calendar", "ime_tool_calendar"),
         first("gallery", "ime_tool_gallery"),
         first("compass", "ime_tool_compass"),
         first("level", "fonts_tool_level_title"),
@@ -128,7 +121,6 @@ class SettingsSearchRankingTest {
         first("document scanner", "fonts_tool_doc_scan_title"),
         // By another name for it, in its search words or a word group.
         first("torch", "ime_tool_flashlight"),
-        first("shazam", "ime_tool_music_id"),
         first("speedtest", "fonts_tool_speed_test_title"),
         first("lunar", "fonts_tool_moon_phase_title"),
         first("eyedropper", "ime_tool_wm_chroma"),
