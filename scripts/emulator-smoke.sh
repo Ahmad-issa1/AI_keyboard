@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# Smoke-tests a built APK on a running Android emulator (x86_64 API 35
+# google_apis image, which translates the arm64-v8a code the APK carries).
+#
+#   bash scripts/emulator-smoke.sh <apk-dir> [output-dir]
+#
+# Installs the APK, makes WM Keyboard the current keyboard, opens settings
+# search (a screen with a focused text field), taps a few keys on the keyboard
+# and writes screenshots and logs to the output directory (default
+# `emulator-shots`). Exits non-zero when a step fails, so the workflow job goes
+# red; screenshots taken before the failure stay behind for the artifact.
+
+set -uo pipefail
+
+APK_DIR=${1:?usage: emulator-smoke.sh <apk-dir> [output-dir]}
+OUT=${2:-emulator-shots}
+PKG=com.wasimaster.wmkeyboard
+IME="$PKG/.ime.WMKeyboardService"
+
+mkdir -p "$OUT"
+
+log() { printf '\n== %s ==\n' "$*"; }
+
+shot() {
+    adb exec-out screencap -p > "$OUT/$1.png" || echo "screencap failed: $1" >&2
+}
+
+trap 'status=$?; if [ "$status" -ne 0 ]; then shot 99-failure; fi' EXIT
+
+# Prints the XML of the current screen (empty when the dump fails).
+ui_xml() {
+    adb shell uiautomator dump /sdcard/wm-ui.xml >/dev/null 2>&1 || true
+    adb exec-out cat /sdcard/wm-ui.xml 2>/dev/null || true
+}
+
+# Taps the centre of the first node whose text or content-desc equals $1.
+# Returns 1 when no such node is on screen.
+tap_text() {
+    local center
+    center=$(ui_xml | python3 -c '
+import re, sys
+want = sys.argv[1]
+xml = sys.stdin.read()
+for m in re.finditer(r"<node\b[^>]*>", xml):
+    tag = m.group(0)
+    for attr in ("text", "content-desc"):
+        v = re.search(attr + r"=\"([^\"]*)\"", tag)
+        if v and v.group(1) == want:
+            b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
+            if b:
+                x1, y1, x2, y2 = map(int, b.groups())
+                print((x1 + x2) // 2, (y1 + y2) // 2)
+                sys.exit(0)
+sys.exit(1)
+' "$1" 2>/dev/null) || return 1
+    adb shell input tap $center
+}
+
+# Taps the centre of the first EditText-like node on screen. Used when the
+# keyboard did not come up by itself.
+tap_edit_text() {
+    local center
+    center=$(ui_xml | python3 -c '
+import re, sys
+xml = sys.stdin.read()
+for m in re.finditer(r"<node\b[^>]*>", xml):
+    tag = m.group(0)
+    cls = re.search(r"class=\"([^\"]*)\"", tag)
+    if cls and "EditText" in cls.group(1):
+        b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
+sys.exit(1)
+' 2>/dev/null) || return 1
+    adb shell input tap $center
+}
+
+# Prints "left top right bottom" of the keyboard window while it is shown.
+keyboard_bounds() {
+    adb shell dumpsys window windows 2>/dev/null | python3 -c '
+import re, sys
+text = sys.stdin.read()
+for block in re.split(r"\n(?=\s*Window #)", text):
+    lines = block.splitlines()
+    head = lines[0] if lines else ""
+    if "InputMethod" not in head and "WMKeyboardService" not in head:
+        continue
+    f = re.search(r"mFrame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", block)
+    if not f:
+        f = re.search(r"mFrame=Rect\((-?\d+),\s*(-?\d+)\s*-\s*(-?\d+),\s*(-?\d+)\)", block)
+    if f:
+        l, t, r, b = map(int, f.groups())
+        if r > l and b > t:
+            print(l, t, r, b)
+            sys.exit(0)
+sys.exit(1)
+' 2>/dev/null
+}
+
+# Waits up to 60 s for the keyboard window, then prints its bounds.
+wait_keyboard() {
+    local i bounds
+    for i in $(seq 1 30); do
+        if bounds=$(keyboard_bounds); then
+            printf '%s\n' "$bounds"
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+# Waits up to 120 s for the app to take focus.
+wait_focus() {
+    local i
+    for i in $(seq 1 60); do
+        if adb shell dumpsys window 2>/dev/null \
+            | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$PKG"; then
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+log "Installing the APK"
+APK=$(ls "$APK_DIR"/*.apk 2>/dev/null | head -n 1)
+if [ -z "$APK" ]; then
+    echo "No APK found in $APK_DIR" >&2
+    exit 1
+fi
+adb install -r -g "$APK"
+
+log "Enabling WM Keyboard as the current keyboard"
+adb shell ime enable "$IME" | tee "$OUT/ime-enable.txt"
+adb shell ime set "$IME" | tee "$OUT/ime-set.txt"
+adb shell ime list -s | tee "$OUT/ime-list.txt"
+
+log "Keeping the screen awake and unlocking it"
+adb shell svc power stayon true >/dev/null 2>&1 || true
+adb shell settings put system screen_off_timeout 1800000
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+sleep 2
+
+log "Launching the app"
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+wait_focus || echo "The app did not take focus in time" >&2
+sleep 4
+shot 00-launch
+
+log "Skipping the onboarding wizard"
+for i in 1 2 3 4 5 6 7 8; do
+    if tap_text "Skip"; then
+        sleep 3
+    else
+        break
+    fi
+done
+
+log "Opening Settings search, which holds a focused text field"
+adb shell am start -a android.intent.action.VIEW -d "wmkeyboard://settings/search"
+sleep 4
+shot 01-search
+
+if ! bounds=$(wait_keyboard); then
+    log "The keyboard did not come up by itself; tapping the text field"
+    tap_edit_text || true
+    sleep 2
+    if ! bounds=$(wait_keyboard); then
+        echo "The keyboard did not come up" >&2
+        exit 1
+    fi
+fi
+read -r L T R B <<<"$bounds"
+echo "Keyboard window bounds: $L $T $R $B" | tee "$OUT/keyboard-bounds.txt"
+
+shot 02-keyboard
+
+log "Tapping keys on the keyboard"
+W=$((R - L))
+H=$((B - T))
+# Fractions of the keyboard window, the same ones the benchmark uses: two
+# rows inside the letter block, away from the strip on top and the space row
+# underneath. Each pair is x, y in thousandths of the window size.
+tap_key() {
+    local x=$(( L + (W * $1) / 1000 ))
+    local y=$(( T + (H * $2) / 1000 ))
+    adb shell input tap "$x" "$y"
+}
+for key in "650 460" "250 460" "750 640" "750 640" "750 460"; do
+    tap_key $key
+    sleep 1
+done
+tap_key 500 930
+sleep 2
+tap_key 250 460
+sleep 2
+shot 03-typed
+
+log "Checking that the app is still running and did not crash"
+adb shell dumpsys window windows > "$OUT/window.txt" 2>/dev/null || true
+adb shell dumpsys input_method > "$OUT/input-method.txt" 2>/dev/null || true
+adb logcat -d -b crash -v threadtime > "$OUT/logcat-crash.txt" 2>/dev/null || true
+
+PID=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+if [ -z "$PID" ]; then
+    echo "The app process is not running" >&2
+    exit 1
+fi
+echo "App pid: $PID" | tee "$OUT/pid.txt"
+
+if grep -q "Process: $PKG" "$OUT/logcat-crash.txt"; then
+    echo "Found a crash of $PKG in the crash log" >&2
+    exit 1
+fi
+
+log "Done. Screenshots and logs are in $OUT"
