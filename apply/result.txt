@@ -1,0 +1,94 @@
+app_exit=1 core_tools_exit=1
+app suites=669 tests=6847
+  50 failing /   68 tests  com.wasimaster.wmkeyboard.core.tools.LatexMathTest
+  33 failing /   35 tests  com.wasimaster.wmkeyboard.core.stickers.StickerPackStoreTest
+  23 failing /   34 tests  com.wasimaster.wmkeyboard.core.tools.AiMarkdownMathTest
+  17 failing /   20 tests  com.wasimaster.wmkeyboard.core.stickers.StickerPackFileTest
+  13 failing /   15 tests  com.wasimaster.wmkeyboard.core.stickers.StickerTriggerIndexTest
+  11 failing /   13 tests  com.wasimaster.wmkeyboard.core.tools.speedtest.SpeedTestMathTest
+  10 failing /   11 tests  com.wasimaster.wmkeyboard.core.input.BrailleChordTest
+  10 failing /   15 tests  com.wasimaster.wmkeyboard.core.stickers.whatsapp.WaStickersFileTest
+  10 failing /   19 tests  com.wasimaster.wmkeyboard.core.tools.AltCalendarsTest
+   9 failing /   10 tests  com.wasimaster.wmkeyboard.core.stickers.signal.SignalStickerCryptoTest
+   8 failing /   17 tests  com.wasimaster.wmkeyboard.core.media.gallery.GalleryCoreTest
+   7 failing /    7 tests  com.wasimaster.wmkeyboard.core.media.GifEncoderTest
+   7 failing /    9 tests  com.wasimaster.wmkeyboard.core.stickers.StickerKeywordsTest
+   7 failing /    8 tests  com.wasimaster.wmkeyboard.core.tools.CalendarSystemsTest
+   7 failing /    8 tests  com.wasimaster.wmkeyboard.core.tools.SmartSuggestVocabTest
+   6 failing /    7 tests  com.wasimaster.wmkeyboard.core.media.AnimatedWebpWriterTest
+   6 failing /    7 tests  com.wasimaster.wmkeyboard.core.stickers.signal.SignalPackManifestTest
+   6 failing /   69 tests  com.wasimaster.wmkeyboard.core.tools.SmartSuggestTest
+   4 failing /    4 tests  com.wasimaster.wmkeyboard.core.localllm.ChatReplayTest
+   4 failing /    4 tests  com.wasimaster.wmkeyboard.core.media.AnimatedWebpReaderTest
+   4 failing /   10 tests  com.wasimaster.wmkeyboard.core.notes.assist.NoteHighlightsTest
+   4 failing /    6 tests  com.wasimaster.wmkeyboard.core.tools.speedtest.SpeedTestServersTest
+   3 failing /    6 tests  com.wasimaster.wmkeyboard.app.BarRowListTest
+   3 failing /    7 tests  com.wasimaster.wmkeyboard.app.assistant.SettingsAssistantGateTest
+   3 failing /    6 tests  com.wasimaster.wmkeyboard.core.addons.AddonFilesTest
+   3 failing /    8 tests  com.wasimaster.wmkeyboard.core.localllm.LocalLlmCatalogTest
+   3 failing /    7 tests  com.wasimaster.wmkeyboard.core.localllm.LocalLlmStoreTest
+   3 failing /    3 tests  com.wasimaster.wmkeyboard.core.selection.DateTimesIcuTest
+   3 failing /   50 tests  com.wasimaster.wmkeyboard.core.settings.KeyboardModeTest
+   3 failing /    3 tests  com.wasimaster.wmkeyboard.core.shell.ShellRefusalTest
+   3 failing /    7 tests  com.wasimaster.wmkeyboard.core.stickers.CutoutMaskTest
+   3 failing /    5 tests  com.wasimaster.wmkeyboard.core.stickers.telegram.WebmVideoTest
+   2 failing /   29 tests  com.wasimaster.wmkeyboard.app.SettingsSearchIndexTest
+   2 failing /    7 tests  com.wasimaster.wmkeyboard.app.ToolShortcutsTest
+   2 failing /    2 tests  com.wasimaster.wmkeyboard.app.VocabImportSniffTest
+   2 failing /   25 tests  com.wasimaster.wmkeyboard.core.addons.AddonPreviewReaderTest
+   2 failing /    9 tests  com.wasimaster.wmkeyboard.core.selection.DateTimesTest
+   2 failing /    2 tests  com.wasimaster.wmkeyboard.core.settings.RimeUserLayerTest
+   2 failing /    5 tests  com.wasimaster.wmkeyboard.core.stickers.ApngFramesTest
+   2 failing /    4 tests  com.wasimaster.wmkeyboard.core.stickers.StickerOutlineTest
+   2 failing /    4 tests  com.wasimaster.wmkeyboard.core.stickers.StickerPackAdoptionTest
+   2 failing /    4 tests  com.wasimaster.wmkeyboard.core.stickers.telegram.TelegramStickerSetTest
+   1 failing /   14 tests  com.wasimaster.wmkeyboard.app.AddonDeepLinkTest
+   1 failing /   31 tests  com.wasimaster.wmkeyboard.app.FileImportSniffTest
+   1 failing /   13 tests  com.wasimaster.wmkeyboard.app.OnboardingGraphTest
+   1 failing /    5 tests  com.wasimaster.wmkeyboard.app.SettingsSearchKeywordsTest
+   1 failing /    8 tests  com.wasimaster.wmkeyboard.app.SettingsSearchRankingTest
+   1 failing /   14 tests  com.wasimaster.wmkeyboard.app.lock.AppLockTargetsTest
+   1 failing /    4 tests  com.wasimaster.wmkeyboard.core.layout.KeymanConversionParityTest
+   1 failing /   18 tests  com.wasimaster.wmkeyboard.core.media.gallery.edit.PhotoEditTest
+   1 failing /    3 tests  com.wasimaster.wmkeyboard.core.notes.assist.NoteComingUpTest
+   1 failing /    9 tests  com.wasimaster.wmkeyboard.core.notes.assist.NoteRemindersTest
+   1 failing /    6 tests  com.wasimaster.wmkeyboard.core.notes.assist.NoteStudyCardsTest
+   1 failing /    1 tests  com.wasimaster.wmkeyboard.core.vocab.VocabLanguageIdsTest
+   1 failing /    3 tests  com.wasimaster.wmkeyboard.ime.PanelFocusRegionsTest
+--- settings-ish detail
+== com.wasimaster.wmkeyboard.app.AddonDeepLinkTest (1 failing of 14)
+   FAIL a signal pack link opens that pack's preview
+     java.lang.AssertionError: expected:<signal_pack/fb535407d2f6497ec074df8b9c51dd1d/17e971c134035622781d2ee249e6473b774583750b68c11bb82b7509c68b6dfd> but was:<null>
+== com.wasimaster.wmkeyboard.app.SettingsSearchIndexTest (2 failing of 29)
+   FAIL every search-only string is used by the index
+     java.lang.AssertionError: search words no entry carries expected:<[]> but was:<[search_kw_ime_tool_weather, search_kw_tooldetail_weather_moon, search_kw_tooldetail_weather_auto_fetch]>
+   FAIL every string the index names is drawn by a settings screen
+     java.lang.AssertionError: indexed rows no longer drawn by any screen expected:<[]> but was:<[home_voice_title, typing_smart_contacts_subtitle, typing_smart_contact_message_subtitle, tooldetail_wiki_source_subtitle, tooldetail_wiki_files_add_subtitle, toolai_ai_builtin_calendar_mode_subtitle, toolai_
+== com.wasimaster.wmkeyboard.app.SettingsSearchKeywordsTest (1 failing of 5)
+   FAIL every keyword belongs to a row the index actually carries
+     java.lang.AssertionError: keywords for rows no longer in the index expected:<[]> but was:<[ime_tool_gif, ime_tool_sticker, ime_tool_camera, ime_tool_music_id, ime_tool_calendar, tooldetail_calendar_holidays_title, tooldetail_calendar_otd_title, tooldetail_camera_search_button_title, tooldetail_stick
+== com.wasimaster.wmkeyboard.app.SettingsSearchRankingTest (1 failing of 8)
+   FAIL the meant row is the first result
+     java.lang.AssertionError: expected:<[]> but was:<['tenor' → ime_tool_gif is at -1; first is null, 'clipboard' → screen clipboard is at -1; first is Clipboard, 'voice' → screen voice is at -1; first is Voice models, 'weather' → ime_tool_weather is at -1; first is Weather and location, 'gif' → ime_too
+== com.wasimaster.wmkeyboard.app.assistant.SettingsAssistantGateTest (3 failing of 7)
+   FAIL both AI screens show the assistant's row only while it is offered
+     java.lang.AssertionError: AiHubSettings and AiToolSettings each draw the row once expected:<2> but was:<1>
+   FAIL off, no search result leads to the assistant
+     java.lang.AssertionError: the index never offered the assistant
+   FAIL on, the search index and its results are what they were
+     java.lang.AssertionError
+== com.wasimaster.wmkeyboard.core.settings.KeyboardModeTest (3 failing of 50)
+   FAIL replace mode swaps the pins outright
+     java.lang.AssertionError: expected:<[GIF, STICKER]> but was:<[]>
+   FAIL append mode adds to the user's pins without duplicating them
+     java.lang.AssertionError: expected:<[EMOJI, GIF, STICKER]> but was:<[EMOJI, GIF]>
+   FAIL an appending mode enables only what it pins itself
+     java.lang.AssertionError: expected:<[EMOJI, GIF, STICKER]> but was:<[EMOJI]>
+== com.wasimaster.wmkeyboard.core.settings.RimeUserLayerTest (2 failing of 2)
+   FAIL the layer holds the user dictionaries and not the build cache
+     java.lang.AssertionError: expected:<[user/rime_ice.userdb/CURRENT, user/rime_ice.userdb/000003.log, user/installation.yaml]> but was:<[]>
+   FAIL a restore skips an older backup's build cache
+     java.lang.AssertionError
+core/tools tests=746 failing=160
+--- compile errors
+done
