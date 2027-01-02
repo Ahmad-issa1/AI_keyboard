@@ -104,7 +104,6 @@
     <string name="search_kw_ime_tool_notes">notebook memo jot scratchpad diary</string>
     <string name="search_kw_ime_tool_wm_pass">password manager login autofill wmpass code</string>
     <string name="search_kw_ime_tool_todo">todo tasks checklist chores opentasks</string>
-    <string name="search_kw_ime_tool_weather">forecast temperature rain</string>
     <string name="search_kw_ime_tool_home_assistant">hass googlehome tuya smartlife switch thermostat scene assist iot</string>
     <string name="search_kw_ime_tool_clock">alarm timer zone pomodoro countdown</string>
     <string name="search_kw_ime_tool_location">gps pin share whereabouts navigation</string>
@@ -233,8 +232,6 @@
     <string name="search_kw_tooldetail_calendar_holidays">festival national bank holiday religious eid christmas diwali easter</string>
     <string name="search_kw_tooldetail_wiki_source">kiwix zim encyclopedia fallback</string>
     <string name="search_kw_tooldetail_wiki_files">kiwix wikipedia encyclopedia wiktionary import download</string>
-    <string name="search_kw_tooldetail_weather_moon">lunar full new crescent night sky</string>
-    <string name="search_kw_tooldetail_weather_auto_fetch">offline automatic download</string>
     <string name="search_kw_tooldetail_camera_search_button">reverse image lens visual identify plant insect tineye yandex bing</string>
     <string name="search_kw_typing_auto_capitalize">autocaps autocapitalize autocapitalisation</string>
     <string name="search_kw_typing_fix_several_slips">sloppy typos wrong fat fingers fast blind eager careful</string>

@@ -295,7 +295,6 @@ private fun SearchStrings.providerListPath(tool: ProviderTool): List<String> {
     val host = providerHostTool(tool)
     return when {
         host != null -> crumb(R.string.home_tools_title, toolTitle(host))
-        tool == ProviderTool.VOICE -> crumb(R.string.home_voice_title)
         tool == ProviderTool.PHOTOS -> crumb(R.string.photo_services_title)
         tool == ProviderTool.IMAGE_GEN -> crumb(
             R.string.home_tools_title, toolTitle(ToolbarTool.STICKER), R.string.home_screen_sticker_packs_title, R.string.stickergen_title,
@@ -674,12 +673,12 @@ private fun SearchStrings.typingChipsRows(): List<SettingsSearchEntry> {
         row(R.string.typing_smart_gifs_title, R.string.typing_smart_gifs_subtitle),
         row(R.string.typing_smart_numbers_title, R.string.typing_smart_numbers_subtitle),
         row(R.string.typing_smart_colours_title, R.string.typing_smart_colours_subtitle),
-        row(R.string.typing_smart_contacts_title, R.string.typing_smart_contacts_subtitle),
+        row(R.string.typing_smart_contacts_title),
         row(R.string.typing_smart_apps_title, R.string.typing_smart_apps_subtitle),
         row(R.string.typing_smart_note_lines_title, R.string.typing_smart_note_lines_subtitle),
         row(R.string.typing_smart_note_line_join_title, R.string.typing_smart_note_line_join_subtitle),
         row(R.string.typing_smart_note_line_marks_title, R.string.typing_smart_note_line_marks_hint),
-        row(R.string.typing_smart_contact_message_title, R.string.typing_smart_contact_message_subtitle),
+        row(R.string.typing_smart_contact_message_title),
         row(R.string.typing_smart_repeats_title, R.string.typing_smart_repeats_subtitle),
         row(R.string.typing_smart_repeat_after_title, R.string.typing_smart_repeat_after_subtitle),
         row(R.string.typing_smart_keep_text_title, R.string.typing_smart_keep_text_subtitle),
@@ -2587,8 +2586,8 @@ private fun SearchStrings.toolPageRowsB(): List<SettingsSearchEntry> = listOfNot
         R.string.tooldetail_grammar_no_suggestions_title,
         R.string.tooldetail_grammar_no_suggestions_subtitle,
     ),
-    toolEntry(ToolbarTool.WIKIPEDIA, R.string.tooldetail_wiki_source_title, R.string.tooldetail_wiki_source_subtitle),
-    toolEntry(ToolbarTool.WIKIPEDIA, R.string.tooldetail_wiki_files_add_title, R.string.tooldetail_wiki_files_add_subtitle),
+    toolEntry(ToolbarTool.WIKIPEDIA, R.string.tooldetail_wiki_source_title),
+    toolEntry(ToolbarTool.WIKIPEDIA, R.string.tooldetail_wiki_files_add_title),
     toolEntry(ToolbarTool.WIKIPEDIA, R.string.tooldetail_wiki_language_label, R.string.tooldetail_wiki_language_hint),
     toolEntry(ToolbarTool.WIKIPEDIA, R.string.tooldetail_wiki_markdown_title, R.string.tooldetail_wiki_markdown_subtitle),
     toolEntry(ToolbarTool.QR_GEN, R.string.tooldetail_qr_gen_size_title, R.string.tooldetail_qr_gen_size_subtitle),
@@ -2693,9 +2692,8 @@ private fun SearchStrings.toolPageRowsB(): List<SettingsSearchEntry> = listOfNot
     }.toTypedArray(),
     entry(
         R.string.toolai_ai_builtin_calendar_mode_title,
-        R.string.toolai_ai_builtin_calendar_mode_subtitle,
-        R.string.toolai_ai_builtin_screen_title,
-        AI_BUILT_IN_TOOLS_ROUTE,
+        screen = R.string.toolai_ai_builtin_screen_title,
+        route = AI_BUILT_IN_TOOLS_ROUTE,
         screenParent = R.string.home_tools_title,
     ),
     toolEntry(ToolbarTool.AI, R.string.toolai_ai_mcp_title, R.string.toolai_ai_mcp_subtitle),
@@ -2704,13 +2702,11 @@ private fun SearchStrings.toolPageRowsB(): List<SettingsSearchEntry> = listOfNot
     // only draws the NavRow that opens it (above).
     entry(
         R.string.toolai_ai_mcp_import_title,
-        R.string.toolai_ai_mcp_import_subtitle,
-        R.string.toolai_ai_mcp_screen_title,
-        "ai_mcp",
+        screen = R.string.toolai_ai_mcp_screen_title,
+        route = "ai_mcp",
         screenParent = R.string.home_tools_title,
     ),
     toolEntry(ToolbarTool.AI, R.string.toolai_ai_chat_nav_title, R.string.toolai_ai_chat_nav_subtitle),
-    toolEntry(ToolbarTool.AI, R.string.settings_assistant_title, R.string.settings_assistant_nav_subtitle),
     toolEntry(ToolbarTool.AI, R.string.toolai_chat_enter_sends_title, R.string.toolai_chat_enter_sends_subtitle),
     toolEntry(ToolbarTool.AI, R.string.toolai_chat_auto_rename_title, R.string.toolai_chat_auto_rename_subtitle),
     toolEntry(ToolbarTool.AI, R.string.toolai_chat_follow_ups_title, R.string.toolai_chat_follow_ups_subtitle),
@@ -2840,7 +2836,7 @@ private fun SearchStrings.otherRows(): List<SettingsSearchEntry> {
         title, subtitle, R.string.backup_files_contents_title, "backup/contents",
         screenParent = R.string.home_backup_title, weight = EntryWeight.MIRROR,
     )
-    fun stickerPack(@StringRes title: Int, @StringRes subtitle: Int) = entry(
+    fun stickerPack(@StringRes title: Int, @StringRes subtitle: Int = 0) = entry(
         title, subtitle, R.string.home_screen_sticker_packs_title, "sticker_packs",
         screenParent = toolTitle(ToolbarTool.STICKER),
         screenRoot = R.string.home_tools_title,
@@ -2865,7 +2861,7 @@ private fun SearchStrings.otherRows(): List<SettingsSearchEntry> {
         title, subtitle, R.string.selection_macros_title, "selection_macros",
         screenParent = R.string.home_advanced_title,
     )
-    fun permission(@StringRes title: Int, @StringRes subtitle: Int) = entry(
+    fun permission(@StringRes title: Int, @StringRes subtitle: Int = 0) = entry(
         title, subtitle, R.string.privacy_permissions_title, "permissions", weight = EntryWeight.DETAIL,
         screenParent = R.string.home_privacy_title,
     )
@@ -2960,12 +2956,10 @@ private fun SearchStrings.otherRows(): List<SettingsSearchEntry> {
         backupContents(R.string.backup_section_wordlists_label, R.string.backup_include_wordlists_subtitle),
         backupContents(R.string.backup_section_addons_label, R.string.backup_include_addons_subtitle),
         backupContents(R.string.backup_section_emoji_label, R.string.backup_include_emoji_subtitle),
-        stickerPack(R.string.import_sticker_pack_new_title, 0),
-        stickerPack(R.string.import_sticker_pack_import_title, R.string.import_sticker_pack_import_subtitle),
-        stickerPack(R.string.stickergen_title, R.string.stickergen_entry_subtitle),
-        stickerPack(R.string.import_signal_row_title, R.string.import_signal_row_subtitle),
-        stickerPack(R.string.import_whatsapp_row_title, R.string.import_whatsapp_row_subtitle),
-        stickerPack(R.string.import_telegram_row_title, R.string.import_telegram_row_subtitle),
+        stickerPack(R.string.stickergen_title),
+        stickerPack(R.string.import_signal_row_title),
+        stickerPack(R.string.import_whatsapp_row_title),
+        stickerPack(R.string.import_telegram_row_title),
         // Lands on the pack list: the editor itself cannot open without an
         // image to edit, so there is nothing to deep-link to.
         stickerPack(R.string.import_sticker_editor_title, R.string.import_sticker_editor_subtitle),
@@ -3059,7 +3053,7 @@ private fun SearchStrings.otherRows(): List<SettingsSearchEntry> {
         selectionMacro(R.string.text_actions_settings_translate_title, R.string.text_actions_settings_translate_subtitle),
         // The Permissions screen's rows. The version-gated Storage row is left
         // out: on most devices a result would land on a screen without it.
-        permission(R.string.privacy_permissions_mic_title, R.string.privacy_permissions_mic_subtitle),
+        permission(R.string.privacy_permissions_mic_title),
         permission(R.string.privacy_permissions_camera_title, R.string.privacy_permissions_camera_subtitle),
         permission(R.string.privacy_permissions_contacts_title, R.string.privacy_permissions_contacts_subtitle),
         permission(R.string.privacy_permissions_calendar_title, R.string.privacy_permissions_calendar_subtitle),
@@ -3168,38 +3162,33 @@ private fun SearchStrings.otherRows(): List<SettingsSearchEntry> {
         access(R.string.picture_pick_apps_title, R.string.picture_pick_apps_subtitle),
         entry(
             R.string.toolai_hub_chat_button_everywhere_title,
-            R.string.toolai_hub_chat_button_everywhere_subtitle,
-            R.string.home_ai_title,
-            "ai",
+            screen = R.string.home_ai_title,
+            route = "ai",
         ),
         entry(
             R.string.toolai_hub_settings_assistant_title,
-            R.string.toolai_hub_settings_assistant_subtitle,
-            R.string.home_ai_title,
-            "ai",
+            screen = R.string.home_ai_title,
+            route = "ai",
         ),
-        entry(R.string.toolai_memory_screen_title, R.string.toolai_memory_nav_subtitle, R.string.home_ai_title, "ai"),
+        entry(R.string.toolai_memory_screen_title, screen = R.string.home_ai_title, route = "ai"),
         // The memory screen's own rows (Settings › AI › Memory).
         entry(
             R.string.toolai_memory_enabled_title,
-            R.string.toolai_memory_enabled_subtitle,
-            R.string.toolai_memory_screen_title,
-            "ai_memory",
+            screen = R.string.toolai_memory_screen_title,
+            route = "ai_memory",
             screenParent = R.string.home_ai_title,
             weight = EntryWeight.SECTION,
         ),
         entry(
             R.string.toolai_memory_cloud_title,
-            R.string.toolai_memory_cloud_subtitle,
-            R.string.toolai_memory_screen_title,
-            "ai_memory",
+            screen = R.string.toolai_memory_screen_title,
+            route = "ai_memory",
             screenParent = R.string.home_ai_title,
         ),
         entry(
             R.string.toolai_memory_delete_all_title,
-            R.string.toolai_memory_delete_all_subtitle,
-            R.string.toolai_memory_screen_title,
-            "ai_memory",
+            screen = R.string.toolai_memory_screen_title,
+            route = "ai_memory",
             screenParent = R.string.home_ai_title,
         ),
         entry(R.string.semantic_mode_title, R.string.semantic_mode_subtitle, R.string.home_ai_title, "ai")
@@ -3943,7 +3932,6 @@ private fun SearchStrings.storageRows(): List<SettingsSearchEntry> {
         entry(title, subtitle, R.string.about_storage_title, "storage", screenParent = R.string.home_about_title)
     return listOf(
         row(R.string.storage_wordlists_title, R.string.storage_wordlists_subtitle),
-        row(R.string.storage_voice_models_title, R.string.storage_voice_models_subtitle),
         row(R.string.storage_ai_models_title, R.string.storage_ai_models_subtitle),
         row(R.string.storage_themes_title, R.string.storage_themes_subtitle),
         row(R.string.storage_learned_title, R.string.storage_learned_subtitle),
