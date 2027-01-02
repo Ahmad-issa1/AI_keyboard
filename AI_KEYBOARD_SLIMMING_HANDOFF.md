@@ -1,9 +1,9 @@
 # AI_keyboard slimming: project state and handoff
 
 Repo: https://github.com/Ahmad-issa1/AI_keyboard (public fork, owner `Ahmad-issa1`)
-Main at the time of writing: `0abab12dd9ec36bfa9d6139c546b23bdb5148bc6` (re-read through the git refs API on Sat 2 Jan 2027, 09:54 +03)
-Document written: Sat 2 Jan 2027, 09:55 +03
-Status: RUNNING with two agents in parallel. Eight stages merged (#13 to #20), the calculator open as #21, and Instinct working isolated kept-feature repairs.
+Main at the time of writing: `f8b05bab498fed99d6ee2ecce80dabdc894589fa` (re-read through the git refs API on Sat 2 Jan 2027, 10:47 +03)
+Document written: Sat 2 Jan 2027, 10:52 +03
+Status: RUNNING with two agents in parallel. Nine stages merged (#13 to #20 and #22), the calculator open as #21, and Instinct working isolated kept-feature repairs: emoji done, shell-grants restore next.
 Supersedes: the 1 Jan 2027 20:45 version of this document and everything before it. Those are chronological logs; this is the current state.
 
 Rules live in `AGENTS.md` at the repo root, which every agent session reads. This document holds the state, the queue and the file maps.
@@ -20,28 +20,28 @@ Three things to hold onto: never write to `main` directly, never merge without h
 
 ## 2. Current state
 
-`main` is `0abab12dd9ec36bfa9d6139c546b23bdb5148bc6` ("Update AGENTS.md [skip ci]"), re-read through the git refs API on 2 Jan 2027 at 09:54 +03. It got there from `536de746` in three commits: the #20 squash merge (`b3c7c4f0`), then two direct commits that added and updated `AGENTS.md` (`2308f28f`, then `0abab12d`), both explicitly ordered by Ahmad, both carrying `[skip ci]` (11.16).
+`main` is `f8b05bab498fed99d6ee2ecce80dabdc894589fa` ("Fix the emoji suggester and emoji search tests (#22)"), re-read through the git refs API on 2 Jan 2027 at 10:47 +03. It got there from `536de746` in five commits: the #20 squash merge (`b3c7c4f0`), then three direct commits that added and updated `AGENTS.md` and published this page into the repo (`2308f28f`, `0abab12d`, then `b6e10860`), all explicitly ordered by Ahmad and all carrying `[skip ci]` (11.16), then the #22 squash merge.
 
-Eight stages are merged, #13 through #20, all squash-merged with the PR title only and their branches deleted.
+Nine stages are merged, #13 through #20 and #22, all squash-merged with the PR title only and their branches deleted.
 
-`core:tools` on main: 746 tests run, 160 failing, measured by the #20 check against 168 before it. The 160 are exactly the three groups still queued: clock and date 42, calendar 46, vocab 72. That is the baseline the next stage must not beat.
+`core:tools` on main: 746 tests run, 160 failing, measured by the #20 check against 168 before it. The 160 are exactly the three groups still queued: clock and date 42, calendar 46, vocab 72. That is the baseline the next stage must not beat. #22 touched no `core:tools` source, and its check read the same 746 / 160, name for name.
 
 The rest of the unit suite is red on main independently of this work; it was red before the voice stage. Compare failures per test name against a main baseline, never against "green" (11.14).
 
-**Two agents work here now.** Since 2 Jan the other agent owns the removal stages in queue order: it merged 8.1 as #20 and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs, emoji first. 7.1 is what keeps them apart.
+**Two agents work here now.** Since 2 Jan the other agent owns the removal stages in queue order: it merged 8.1 as #20 and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs: the emoji repair merged as #22 on 2 Jan at 10:47, and the shell-grants restore is next. 7.1 is what keeps them apart.
 
 **One open pull request: #21**, the calculator tool (92 files, +437 / -10,805 at head `7aeb28b3`). Nothing else is in flight. On 1 Jan at 20:29 the five stale drafts from the first round (#8 to #12) were closed unmerged; none of their work was lost.
 
 | | Name | Detail | Value |
 | --- | --- | --- | --- |
-|  | main | the only active line, 0abab12d | kept |
+|  | main | the only active line, f8b05bab | kept |
 |  | calculator-removal | #21's branch, head 7aeb28b3 | the other agent's, in flight |
 |  | calc-removal | #10's branch, closed 1 Jan 20:29 | reference only |
 |  | calc-2 | #11's branch, closed 1 Jan 20:29 | reference only |
 |  | batch1-rust-and-languages | #8's branch, closed 1 Jan 20:29 | reference for the Rust engines |
 |  | pr-check | #9's branch, closed 1 Jan 20:29 | reference for the CI fix |
 
-The branch list was read through the git refs API at 09:54 on 2 Jan (a 404 means gone), because the branches page lags deletions. `full-suite-baseline`, `v6-rust-calc-urlcleaner-snippets` and `badges` are deleted. The four closed branches are reference material, not work in progress, and `AGENTS.md` names them read-only: do not merge, revive or push to any of them. The converter stage that needed `calc-removal`'s and `calc-2`'s call-site maps has merged, so what is left in them is history.
+The branch list was read through the git refs API at 10:48 on 2 Jan (a 404 means gone), because the branches page lags deletions. #22's branch is already deleted and does not appear in it. `full-suite-baseline`, `v6-rust-calc-urlcleaner-snippets` and `badges` are deleted. The four closed branches are reference material, not work in progress, and `AGENTS.md` names them read-only: do not merge, revive or push to any of them. The converter stage that needed `calc-removal`'s and `calc-2`'s call-site maps has merged, so what is left in them is history.
 
 ## 3. Merged stages
 
@@ -57,12 +57,13 @@ Numbers are from the GitHub API (files, additions, deletions) and from each stag
 | 18 | Contact chip | 11 files, +23 / -536 · merged 12:46 · 15b37819 | 802 / 175 |
 | 19 | Weather tool | 54 files, +107 / -2,908 · merged 19:35 · 536de746 | 168 failing |
 | 20 | Converters and Numbat | 78 files, +44 / -6,656 · merged 2 Jan 04:14 · b3c7c4f0 | 746 / 160 |
+| 22 | Emoji suggester and emoji search tests | 4 files, +129 / -118 · merged 2 Jan 10:47 · f8b05bab | core:emoji 74 / 0 · core:tools 746 / 160 (unchanged) |
 
 Note on #18: the pipeline agent reported "9 files, +23 / -320" from its local dry run. GitHub says 11 files and -536. Record the API numbers, not the dry-run numbers; that gap is exactly what the verification rule in 7 exists for.
 
 Note on #20: the API reads 78 files, +44 / -6,656, and its check reported 746 tests run / 160 failing against the 168 baseline, with no new failures. It also repaired stale weather references in four test files (`NetLogViewTest`, `OnboardingGraphTest`, `DataSaverSettingsTest`) so the app unit-test source would compile, and it kept the calculator in full so that removal could be its own stage.
 
-Two direct commits to `main` happened on 1 Jan at 23:12, before #20: the other agent added and then deleted `.github/workflows/wmkb-check.yml`, net zero change but against the rule that every change is a branch and a PR (11.16). The `AGENTS.md` commits on 2 Jan are the different, owner-ordered case.
+Two direct commits to `main` happened on 1 Jan at 23:12, before #20: the other agent added and then deleted `.github/workflows/wmkb-check.yml`, net zero change but against the rule that every change is a branch and a PR (11.16). The `AGENTS.md` and handoff-doc commits on 2 Jan (`2308f28f`, `0abab12d`, `b6e10860`, and the docs commit that carries this update) are the different, owner-ordered case.
 
 ## 4. What has been removed so far
 
@@ -126,6 +127,16 @@ The first stage built by the other agent, merged 2 Jan at 04:14 +03. It cleared 
 - Kept at that point: the calculator in full (`CALCULATOR`, `CalcEngine`), which is what let #21 take it as a separate stage, and the `numbat` gate, `feature/numbat`, `native/numbat-jni` and its `FeatureLibraryInfo` row, which waited for the gates pass and are now #21's to remove.
 - Its own check: `:app` (both Kotlin tasks), `:feature:ime`, `:feature:tools`, `:core:settings` and `:core:common` compiles exited 0; `:core:tools:testDebugUnitTest --continue` gave 746 / 160 with no new failures.
 
+### 4.9 PR #22 - emoji suggester and emoji search tests (4 files, +129 / -118)
+
+The first Instinct-side repair, merged 2 Jan at 10:47 +03. All four files are in `core/emoji` and in `feature:ime`'s tests.
+
+- Root cause: the V6 upstream port moved the emoji suggester and the emoji search onto a drifted Rust path, so the Kotlin classes the tests exercise no longer matched the code that ran. Both were restored to the merge-base Kotlin: `EmojiSuggester.kt` (+11 / -34) and `EmojiSearch.kt` (+85 / -45).
+- The 5 search-switch tests in `EmojiSearchKeysDownTest` (+14 / -20) and `MediaTabsTest` (+19 / -19) now assert the emoji-only panel, which is Ahmad's decision: the search switch shows emoji results only, and GIF plus STICKER stay in `RemovedCustomTools`.
+- The `EmojiSearch.kt` restore also fixed the 3 `EmojiStemSearchTest` failures, which had the same root cause.
+- Its own check: `:core:emoji` 74 tests / 0 failing, `EmojiSuggesterTest` 16 / 0, `EmojiSearchKeysDownTest` plus `MediaTabsTest` 19 / 0, `:app` compile exit 0, and `:core:tools` 746 / 160 identical to the baseline name for name.
+- Scaffolding stripped before the PR; squash-merged with the title only, branch deleted.
+
 ## 5. Test-count trajectory
 
 `core:tools` is the only module this pipeline measures per stage, because it is where the classified failures live. The numbers come from each stage's check workflow, which runs `:core:tools:testDebugUnitTest --continue` and parses the JUnit XML.
@@ -140,8 +151,9 @@ The first stage built by the other agent, merged 2 Jan at 04:14 +03. It cleared 
 |  | after #18 | contact chip, 9 tests, 6 failing | 802 / 175 |
 |  | after #19 | weather, 7 tests deleted, 175 -> 168, no new failures; the run count was not parsed for this stage | — / 168 |
 |  | after #20 | converters + Numbat, 8 tests deleted, no new failures | 746 / 160 |
+|  | after #22 | emoji repair, no `core:tools` source touched | 746 / 160 |
 
-The expected delta for a stage is the sum of the failures of the classes it deletes. If a stage comes in higher than that, something it meant to delete survived, or it broke something new. That check is not optional; 11.2 is what happens without it. After #20 the arithmetic closes exactly: 160 failing on main is clock and date 42, calendar 46 and vocab 72, the three groups section 8 still lists.
+The expected delta for a stage is the sum of the failures of the classes it deletes. If a stage comes in higher than that, something it meant to delete survived, or it broke something new. That check is not optional; 11.2 is what happens without it. After #20 the arithmetic closes exactly: 160 failing on main is clock and date 42, calendar 46 and vocab 72, the three groups section 8 still lists. #22 left `core:tools` alone, so that split still holds.
 
 The app module and the other modules are measured differently: run the per-module matrix and compare failing test names against a main baseline. The last app measurement (stage #13, head `358625b7`) was 318 failing with zero names outside main's 412-name list.
 
@@ -200,12 +212,12 @@ Squash merge, commit message is the PR title only (clear the extended descriptio
 
 ### 7.1 Two agents work in parallel
 
-- The other agent owns the removal stages, in the queue's order. It merged 8.1 as #20 on 2 Jan and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs: emoji first, then the shell-grants restore and the dead weather-chip row in the data saver.
+- The other agent owns the removal stages, in the queue's order. It merged 8.1 as #20 on 2 Jan and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs. The emoji repair merged as #22 on 2 Jan; what is left on that list is the shell-grants restore (3 files from upstream, the only remaining restore), the dead weather-chip row in the data saver, the settings-table failures, and the one-failure classes `LanguageRegistry` 1, `AppLock` 1, `PanelFocus` 1 and `FileImportSniff` 1.
 - The split is by files, not by intention. Every removal stage edits the same shared wiring (`ToolbarTool`, `Extensions`, the settings-search tables, tool colours and icons, doc shots), so two removal stages at once collide whichever ones are picked. The repairs were chosen because they touch nothing a removal touches.
 - A removal stage must not start on a file a repair owns, and a repair must not touch a file a removal owns. Check this page's file maps and the live branch diff before starting, and say which files you will touch before you touch them.
 - Both sides cut their branch from current `main` and verify against current `main`, as `AGENTS.md` requires. Merges land one at a time with Ahmad's approval, and whichever lands second re-verifies against the new `main` and recomputes its numbers (11.2).
 - If a repair and a removal need the same file, the removal waits. Repairs are small and finish in a run or two; a removal rebuilt on top of a half-finished repair costs a whole afternoon.
-- Known footprints, so the next session can check instead of guess: the emoji repair touches `core/emoji` only (7 real failures there), the shell-grants restore is 3 files brought back from upstream, and the weather-chip cleanup is one row in the data saver screen. Later waves must re-check before they touch `core/emoji` or the shell-grant code.
+- Known footprints, so the next session can check instead of guess: the emoji repair touched `core/emoji` and two `feature:ime` test files and is merged as #22, the shell-grants restore is 3 files brought back from upstream, and the weather-chip cleanup is one row in the data saver screen. Later waves must re-check before they touch `core/emoji` or the shell-grant code.
 
 ### 7.2 Standing rules
 
@@ -291,7 +303,7 @@ One coupling to know before starting: the world clock's online search imports `G
 3. **GallerySaver and MediaPrep - decided 2 Jan.** No restore. The save button's fate belongs to the gallery stage, after the route check in 7.3.
 4. **Shell grants (Shizuku) - decided 2 Jan.** Restore required; screenshots and the system buttons depend on them (7.3).
 5. **`AGENTS.md`'s kept line - open, small.** It still lists "GallerySaver/MediaPrep image paths", which now covers only what a kept path uses. Needs a one-line edit from Ahmad when the gallery stage starts.
-6. **`AGENTS.md` points at a file that is not in the repo - open, small.** It tells every session to read `AI_KEYBOARD_SLIMMING_HANDOFF.md` first, and no such file exists at the repo root (checked 2 Jan at `0abab12d`). Either the page is published into the repo under that name, or the line points at the File link. Until then, a cold agent that follows the file will find nothing and this page is the only state document.
+6. **`AGENTS.md` points at the handoff file - resolved 2 Jan.** The page was published into the repo at `b6e10860`, so the line a cold agent follows now resolves to the repo copy of this page. That copy is what a cold start reads, so it has to be kept current after every stage (7.2, `AGENTS.md` "Current work mode").
 7. **RECORD_AUDIO - decided.** The `tools:node="remove"` strip stays in the manifest as a build-time guard; the code paths that requested the permission were removed with the voice stage.
 8. **The live-translation field guard - decided.** `geminiFieldKey()` was restored verbatim rather than weakened; keep it.
 9. **FUTO swipe and ExecuTorch - decided.** Both deleted with the voice stage; FUTO is restorable from `a2ca2494^` if he asks for it back (11.12).
@@ -336,14 +348,14 @@ These are the ones that cost hours, in the order they hurt.
 
 **11.14 The unit suite is red on main.** Before any of this work, main failed "Unit tests" while every other CI job was green. Compare per test name against a main baseline, never against a green run.
 
-**11.15 `AGENTS.md` changed the reading order.** Since 2 Jan the repo root carries `AGENTS.md`, which every session reads automatically, and it holds rules only. This page holds state, queue and file maps. When the two disagree, `AGENTS.md` wins on rules and a newer decision recorded here wins on state, but say so and ask Ahmad to update the file rather than letting them drift. Its kept list already carries one stale line (7.3), and its first paragraph points at a handoff file that is not in the repo (9).
+**11.15 `AGENTS.md` changed the reading order.** Since 2 Jan the repo root carries `AGENTS.md`, which every session reads automatically, and it holds rules only. This page holds state, queue and file maps. When the two disagree, `AGENTS.md` wins on rules and a newer decision recorded here wins on state, but say so and ask Ahmad to update the file rather than letting them drift. Its kept list is the line the gallery stage must ask about (7.3), and its first paragraph now points at the repo copy of this page, published at `b6e10860` (9).
 
-**11.16 A direct commit to main happened twice, and only one kind is allowed.** On 1 Jan at 23:12 the other agent added and then deleted `.github/workflows/wmkb-check.yml` on `main` with no PR: net zero change, still against the rule, and it moved main's head to `d0d91f7`, which then became the base #20 was measured from. The `AGENTS.md` commits on 2 Jan (`2308f28f`, `0abab12d`) are the allowed kind: Ahmad asked for that file on main by name, one file, `[skip ci]`. Expect main's head to move for reasons outside the queue, and read the commit before concluding that a stage landed.
+**11.16 A direct commit to main has happened more than once, and only one kind is allowed.** On 1 Jan at 23:12 the other agent added and then deleted `.github/workflows/wmkb-check.yml` on `main` with no PR: net zero change, still against the rule, and it moved main's head to `d0d91f7`, which then became the base #20 was measured from. The `AGENTS.md` and handoff-doc commits on 2 Jan (`2308f28f`, `0abab12d`, `b6e10860`, and the docs commit that carries this update) are the allowed kind: Ahmad asked for those files on main by name, docs only, `[skip ci]`. Expect main's head to move for reasons outside the queue, and read the commit before concluding that a stage landed.
 
 ## 12. Environment and artefacts
 
 - Repo: `https://github.com/Ahmad-issa1/AI_keyboard`. Android keyboard, Kotlin, Gradle. Modules that matter here: `app`, `feature:ime`, `core:tools`, `core:settings`, `core:common`, `core:language`, `core:content`, `core:intelligence`.
-- `AGENTS.md` at the repo root: the rules file, about 53 lines, read automatically by every session. It names `AI_KEYBOARD_SLIMMING_HANDOFF.md` as the state document, which is not in the repo; this File is the live one (9).
+- `AGENTS.md` at the repo root: the rules file, about 56 lines, read automatically by every session. It names `AI_KEYBOARD_SLIMMING_HANDOFF.md` as the state document, which is in the repo since `b6e10860`; that repo copy is the live one (9).
 - The other agent's live branch while #21 is open: `calculator-removal`, head `7aeb28b3`.
 - Local sparse clone used for reading and writing edit scripts: `/workspace/ak`. It may be behind main; refresh the files you need from the contents API rather than trusting it.
 - Stage builders (tar.gz + workflow YAML generators) from the dictionary and ZIM stages: `/workspace/stage2/*.py`. Copy the newest one.
@@ -354,8 +366,9 @@ These are the ones that cost hours, in the order they hurt.
 ## 13. First ten minutes of a cold start
 
 1. Read `AGENTS.md` at the repo root, then this page. The rules are in the file; the state, the queue and the file maps are here.
-2. Read `main`'s head through the refs API and confirm it is `0abab12d` or later. If it moved, find out why before anything else: #21 merged (read the PR and its check), a repair landed, or another direct commit (11.16).
-3. Confirm the baseline: `core:tools` on `main` is 746 tests / 160 failing after #20, and those 160 are the clock (42), calendar (46) and vocab (72) groups. The rest of the unit suite is red independently of this work (11.14).
+2. Read `main`'s head through the refs API and confirm it is `f8b05bab` or later. If it moved, find out why before anything else: #21 merged (read the PR and its check), a repair landed, or another direct commit (11.16).
+3. Confirm the baseline: `core:tools` on `main` is 746 tests / 160 failing after #20, unchanged by #22, and those 160 are the clock (42), calendar (46) and vocab (72) groups. The rest of the unit suite is red independently of this work (11.14).
 4. Find the other agent's position before choosing work: is #21 still open, and which stage is it on next? Do not start a removal stage on its files, and do not let it start on yours (7.1).
-5. If #21 is still open, take the repair list (emoji first, then the shell-grants restore) or wait; the removal queue starts at 8.3 the moment it merges. Before opening any PR: delete the scaffolding, verify the tree, verify the numbers against current `main`, and report to the main agent.
+5. If #21 is still open, take the repair list (shell-grants restore first, then the small classes in 7.1) or wait; the removal queue starts at 8.3 the moment it merges. Before opening any PR: delete the scaffolding, verify the tree, verify the numbers against current `main`, and report to the main agent.
+
 

@@ -25,6 +25,9 @@ This file holds rules only.
 - One stage = one branch = one PR, smallest first.
 - The repo-root `AI_KEYBOARD_SLIMMING_HANDOFF.md` is a snapshot of state and queue - check
   its Written timestamp and ask the owner for the latest if it predates your session.
+- After your PR merges, update AI_KEYBOARD_SLIMMING_HANDOFF.md in a separate docs-only commit
+  ([skip ci]): only your stage's section - stage-table row, new main SHA, Written timestamp.
+  Never mid-stage, never another stage's section.
 
 ## Execution & CI waiting
 
@@ -74,3 +77,4 @@ This file holds rules only.
 - Brief report at each meaningful step: what changed, check result, what is next.
 - A report is not a stop, EXCEPT when waiting on GitHub Actions/CI, blocked by an
   environment error, or waiting on the owner's decision.
+
