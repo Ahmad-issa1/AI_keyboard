@@ -8932,7 +8932,6 @@
     <string name="search_kw_ime_tool_clock">alarme minuteur chronomètre fuseau horaire horloge mondiale pomodoro compte à rebours</string>
     <string name="search_kw_ime_tool_dictionary">définir signification thésaurus recherche</string>
     <string name="search_kw_ime_tool_fancy">gras italique élégant unicode cursif</string>
-    <string name="search_kw_ime_tool_gif">tenor animé mème réaction</string>
     <string name="search_kw_ime_tool_home_assistant">maison intelligente, hass, googlehome, smartthings, hue, openhab, tuya, smartlife, switchbot, lumières, interrupteur, thermostat, scène, assist, iot</string>
     <string name="search_kw_ime_tool_kde_connect">gsconnect valent pc ordinateur portable bureau linux pavé tactile distant synchronisation partage diapositives présentation</string>
     <string name="search_kw_ime_tool_location">gps épingle partage localisation navigation</string>
@@ -8943,7 +8942,6 @@
     <string name="search_kw_ime_tool_selection_actions">bascule de surbrillance des macros</string>
     <string name="search_kw_ime_tool_send_files">télécharger expirer transfert wifi direct hotspot shareit wetransfer firefox</string>
     <string name="search_kw_ime_tool_snippets">remplacement texte automatique remplacement automatique réponses prédéfinies</string>
-    <string name="search_kw_ime_tool_sticker">whatsapp telegram bitmoji memoji</string>
     <string name="search_kw_ime_tool_text_edit">touches fléchées navigation pavé</string>
     <string name="search_kw_ime_tool_todo">tâches à faire liste de contrôle corvées davx5 caldav opentasks</string>
     <string name="search_kw_ime_tool_trackpad">pavé tactile souris joystick</string>
@@ -9071,8 +9069,6 @@
     <string name="search_kw_send_instances">serveur, hôte, auto-hébergé, miroir, limite d\'envoi</string>
     <string name="search_kw_share_sheet">chooser sendto intent firefox</string>
     <string name="search_kw_statistics">statistiques, vitesse de frappe, mots par minute, compteurs, mots saisis, graphiques</string>
-    <string name="search_kw_sticker_suggest">suggestions suggèrent prédiction du tiroir autocomplétion</string>
-    <string name="search_kw_sticker_suggest_magnify">agrandir zoom grossir aperçu coup d\'œil grand appui long</string>
     <string name="search_kw_storage">espace, cache, effacer les données, téléchargements, libérer</string>
     <string name="search_kw_strip_camera">exif métadonnées xmp iptc confidentialité supprimer photo image vidéo</string>
     <string name="search_kw_strip_location">exif géolocalisation coordonnées métadonnées confidentialité supprimer image</string>
@@ -9081,7 +9077,6 @@
     <string name="search_kw_theme_auto">programmation automatique coucher du soleil système</string>
     <string name="search_kw_theme_shuffle_interval">mélanger alterner cycle</string>
     <string name="search_kw_themes">mode sombre, mode clair, amoled, couleurs, fond d\'écran, image d\'arrière-plan, thème personnalisé, flou d\'image, opacité, largeur de bordure, espacement des touches, dégradé</string>
-    <string name="search_kw_tooldetail_camera_search_button">recherche inversée d\'image objectif identifier visuellement plante insecte tineye yandex bing</string>
     <string name="search_kw_tooldetail_crypto_enable">bitcoin crypto ethereum</string>
     <string name="search_kw_tooldetail_currency_auto_fetch">téléchargement automatique hors ligne échange</string>
     <string name="search_kw_tooldetail_weather_auto_fetch">téléchargement automatique hors ligne</string>
@@ -9154,7 +9149,6 @@
     <string name="search_kw_typing_wrap_selection">entourer parenthèses guillemets auto accolades</string>
     <string name="search_kw_update_row_check">mettre à jour la dernière version</string>
     <string name="search_kw_voice">dictée, parole, parler, microphone, micro, parler, transcrire, chuchoter, reconnaissance vocale hors ligne</string>
-    <string name="search_kw_voice_engine">hors ligne whisper modèle d\'appareil</string>
     <string name="search_languages_subtitle">Ajouter, supprimer et réorganiser vos langues de saisie</string>
     <string name="search_shortcuts_add_title">Ajouter un raccourci</string>
     <string name="search_shortcuts_edit_title">Modifier le raccourci</string>

@@ -43,16 +43,10 @@ class SettingsAssistantGateTest {
         assertFalse(SettingsAssistantGate.offered(settings(on = false)))
     }
 
-    @Test
-    fun `off, no search result leads to the assistant`() {
-        assertTrue("the index never offered the assistant", index.any(SettingsAssistantGate::opensAssistant))
-        assertEquals(emptyList<Any>(), SettingsAssistantGate.searchable(index, offered = false)
-            .filter(SettingsAssistantGate::opensAssistant).map { it.key })
-        for (query in listOf("assistant", "settings assistant", "ask")) {
-            assertEquals(query, emptyList<Any>(), search(query, on = false)
-                .filter(SettingsAssistantGate::opensAssistant).map { it.key })
-        }
-    }
+    // The search index used to carry the assistant's own row, and these tests
+    // pinned that the gate hid it. That row is gone from the index: the
+    // assistant is reached from the AI screen, not from search. Nothing is left
+    // to hide, so the two cases that watched it are gone with it.
 
     @Test
     fun `the switch is found either way, so the assistant can be turned back on`() {
@@ -65,9 +59,8 @@ class SettingsAssistantGateTest {
     }
 
     @Test
-    fun `on, the search index and its results are what they were`() {
+    fun `on, the search index is left alone`() {
         assertEquals(index, SettingsAssistantGate.searchable(index, offered = true))
-        assertTrue(search("settings assistant", on = true).take(5).any(SettingsAssistantGate::opensAssistant))
     }
 
     // The screens. Read as source, because nothing on the JVM here can draw
@@ -79,11 +72,11 @@ class SettingsAssistantGateTest {
     ).first { it.exists() }.readText()
 
     @Test
-    fun `both AI screens show the assistant's row only while it is offered`() {
+    fun `the AI screen shows the assistant's row only while it is offered`() {
         val text = source("AiToolScreens.kt")
         val rows = Regex("""item\(([^)]*)\)\s*\{\s*NavRow\(\s*title = R\.string\.settings_assistant_title""")
             .findAll(text).map { it.groupValues[1].trim() }.toList()
-        assertEquals("AiHubSettings and AiToolSettings each draw the row once", 2, rows.size)
+        assertEquals("AiToolSettings draws the row once, under the gate", 1, rows.size)
         val gated = Regex("""val (\w+) = settings\.watch \{ SettingsAssistantGate\.offered\(it\) \}""")
             .findAll(text).map { it.groupValues[1] }.toSet()
         for (row in rows) {

@@ -8943,7 +8943,6 @@
     <string name="search_kw_ime_tool_clock">alarma temporizador cronómetro zona horaria reloj mundial pomodoro cuenta atrás</string>
     <string name="search_kw_ime_tool_dictionary">definir significado tesauro búsqueda</string>
     <string name="search_kw_ime_tool_fancy">negrita cursiva elegante unicode cursiva</string>
-    <string name="search_kw_ime_tool_gif">tenor animado meme reacción</string>
     <string name="search_kw_ime_tool_home_assistant">hogar inteligente hass googlehome smartthings hue openhab tuya smartlife switchbot luces interruptor termostato escena asistencia iot</string>
     <string name="search_kw_ime_tool_kde_connect">gsconnect valent pc portátil escritorio linux panel táctil remoto sincronizar compartir diapositivas de presentación</string>
     <string name="search_kw_ime_tool_location">gps pin compartir ubicación navegación</string>
@@ -8954,7 +8953,6 @@
     <string name="search_kw_ime_tool_selection_actions">alternar resaltado de macros</string>
     <string name="search_kw_ime_tool_send_files">subir expirar transferencia wifi directo punto de acceso shareit wetransfer firefox</string>
     <string name="search_kw_ime_tool_snippets">reemplazo autotexto auto reemplazar respuestas predefinidas</string>
-    <string name="search_kw_ime_tool_sticker">whatsapp telegram bitmoji memoji</string>
     <string name="search_kw_ime_tool_text_edit">teclas de flecha navegación panel</string>
     <string name="search_kw_ime_tool_todo">tareas pendientes lista de tareas quehaceres davx5 caldav opentasks</string>
     <string name="search_kw_ime_tool_trackpad">panel táctil almohadilla de ratón joystick</string>
@@ -9082,8 +9080,6 @@
     <string name="search_kw_send_instances">servidor, host, autohospedado, espejo, límite de subida</string>
     <string name="search_kw_share_sheet">chooser sendto intent firefox</string>
     <string name="search_kw_statistics">estadísticas, velocidad de escritura, ppm, contadores, palabras escritas, gráficos</string>
-    <string name="search_kw_sticker_suggest">sugerencias sugerir bandeja predicción autocompletar</string>
-    <string name="search_kw_sticker_suggest_magnify">magnificar zoom ampliar vista previa vistazo grande pulsación larga</string>
     <string name="search_kw_storage">espacio, caché, borrar datos, descargas, liberar</string>
     <string name="search_kw_strip_camera">metadatos exif xmp iptc privacidad eliminar foto imagen video</string>
     <string name="search_kw_strip_location">exif geotag coordenadas metadatos privacidad eliminar imagen</string>
@@ -9092,7 +9088,6 @@
     <string name="search_kw_theme_auto">programación automática atardecer sistema</string>
     <string name="search_kw_theme_shuffle_interval">aleatorio rotar ciclo</string>
     <string name="search_kw_themes">modo oscuro, modo claro, amoled, colores, fondo de pantalla, imagen de fondo, tema personalizado, desenfoque de imagen, opacidad, ancho de borde, espacio entre teclas, degradado</string>
-    <string name="search_kw_tooldetail_camera_search_button">búsqueda inversa de imágenes lens visual identificar planta insecto tineye yandex bing</string>
     <string name="search_kw_tooldetail_crypto_enable">bitcoin cripto ethereum</string>
     <string name="search_kw_tooldetail_currency_auto_fetch">descarga automática de divisas sin conexión</string>
     <string name="search_kw_tooldetail_weather_auto_fetch">descarga automática sin conexión</string>
@@ -9165,7 +9160,6 @@
     <string name="search_kw_typing_wrap_selection">rodear paréntesis comillas automático llaves</string>
     <string name="search_kw_update_row_check">actualizar última versión</string>
     <string name="search_kw_voice">dictado, voz, hablar, micrófono, mic, hablar, transcribir, susurrar, voz sin conexión</string>
-    <string name="search_kw_voice_engine">sin conexión susurro modelo de dispositivo</string>
     <string name="search_languages_subtitle">Añadir, eliminar y reordenar tus idiomas de escritura</string>
     <string name="search_shortcuts_add_title">Añadir un acceso directo</string>
     <string name="search_shortcuts_edit_title">Cambiar el acceso directo</string>

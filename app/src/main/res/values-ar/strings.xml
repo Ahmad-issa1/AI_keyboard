@@ -8944,7 +8944,6 @@
     <string name="search_kw_ime_tool_clock">منبه مؤقت ساعة إيقاف منطقة زمنية ساعة عالمية بومودورو عد تنازلي</string>
     <string name="search_kw_ime_tool_dictionary">تعريف معنى قاموس المرادفات بحث</string>
     <string name="search_kw_ime_tool_fancy">عريض مائل أنيق يونيكود متصل</string>
-    <string name="search_kw_ime_tool_gif">تينور، متحرك، ميم، رد فعل</string>
     <string name="search_kw_ime_tool_home_assistant">منزل ذكي hass googlehome smartthings hue openhab tuya smartlife switchbot أضواء مفتاح منظم حرارة مشهد مساعدة iot</string>
     <string name="search_kw_ime_tool_kde_connect">gsconnect valent pc جهاز شخصي محمول مكتبي linux جهاز تحكم عن بعد لوحة لمس مزامنة مشاركة عرض تقديمي شرائح</string>
     <string name="search_kw_ime_tool_location">دبوس نظام تحديد المواقع مشاركة الموقع التنقل</string>
@@ -8955,7 +8954,6 @@
     <string name="search_kw_ime_tool_selection_actions">ماكرو تبديل التمييز</string>
     <string name="search_kw_ime_tool_send_files">رفع انتهاء صلاحية نقل واي فاي مباشر نقطة اتصال shareit wetransfer firefox</string>
     <string name="search_kw_ime_tool_snippets">استبدال نص تلقائي استبدال تلقائي ردود جاهزة</string>
-    <string name="search_kw_ime_tool_sticker">واتساب تليجرام بيت موجي ميموجي</string>
     <string name="search_kw_ime_tool_text_edit">لوحة تنقل مفاتيح الأسهم</string>
     <string name="search_kw_ime_tool_todo">قائمة المهام، الأعمال المنزلية، davx5، caldav، opentasks</string>
     <string name="search_kw_ime_tool_trackpad">لوحة لمس ماوس باد عصا تحكم</string>
@@ -9083,8 +9081,6 @@
     <string name="search_kw_send_instances">server, host, self hosted, mirror, upload limit</string>
     <string name="search_kw_share_sheet">محدد المشاركة إرسال إلى متصفح فايرفوكس</string>
     <string name="search_kw_statistics">إحصائيات، سرعة الكتابة، كلمات في الدقيقة، عدادات، كلمات مكتوبة، مخططات</string>
-    <string name="search_kw_sticker_suggest">اقتراحات يقترح شريط تنبؤ إكمال تلقائي</string>
-    <string name="search_kw_sticker_suggest_magnify">تكبير تصغير معاينة نظرة مطولة</string>
     <string name="search_kw_storage">مساحة، ذاكرة مؤقتة، مسح البيانات، التنزيلات، تحرير مساحة</string>
     <string name="search_kw_strip_camera">البيانات الوصفية exif xmp iptc الخصوصية تجريد صورة فوتوغرافية فيديو</string>
     <string name="search_kw_strip_location">إحداثيات علامات الجغرافية بيانات الوصفية خصوصية إزالة الصورة</string>
@@ -9093,7 +9089,6 @@
     <string name="search_kw_theme_auto">تلقائي، جدول زمني، غروب الشمس، النظام</string>
     <string name="search_kw_theme_shuffle_interval">تبديل تدوير دورة</string>
     <string name="search_kw_themes">الوضع الداكن، الوضع الفاتح، أموليد، ألوان، خلفية، صورة خلفية، سمة مخصصة، تمويه الصورة، الشفافية، عرض الحدود، تباعد المفاتيح، تدرج</string>
-    <string name="search_kw_tooldetail_camera_search_button">بحث عكسي عن الصور عدسة تحديد بصري نبات حشرة tineye yandex bing</string>
     <string name="search_kw_tooldetail_crypto_enable">بيتكوين عملات رقمية إيثيريوم</string>
     <string name="search_kw_tooldetail_currency_auto_fetch">تنزيل تلقائي لأسعار الصرف دون اتصال</string>
     <string name="search_kw_tooldetail_weather_auto_fetch">تنزيل تلقائي دون اتصال</string>
@@ -9166,7 +9161,6 @@
     <string name="search_kw_typing_wrap_selection">إحاطة الأقواس علامات الاقتباس تلقائي</string>
     <string name="search_kw_update_row_check">ترقية، أحدث إصدار</string>
     <string name="search_kw_voice">إملاء، صوت، تحدث، ميكروفون، مايك، كلام، نسخ، ويسبر، كلام دون اتصال</string>
-    <string name="search_kw_voice_engine">نموذج جهاز ويسبر (Whisper) دون اتصال</string>
     <string name="search_languages_subtitle">إضافة وحذف وإعادة ترتيب لغات الكتابة الخاصة بك</string>
     <string name="search_shortcuts_add_title">إضافة اختصار</string>
     <string name="search_shortcuts_edit_title">تغيير الاختصار</string>
