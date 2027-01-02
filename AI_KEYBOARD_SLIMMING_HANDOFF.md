@@ -28,7 +28,7 @@ Nine stages are merged, #13 through #20 and #22, all squash-merged with the PR t
 
 The rest of the unit suite is red on main independently of this work; it was red before the voice stage. Compare failures per test name against a main baseline, never against "green" (11.14).
 
-**Two agents work here now.** Since 2 Jan the other agent owns the removal stages in queue order: it merged 8.1 as #20 and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs: the emoji repair merged as #22 on 2 Jan at 10:47, and the shell-grants restore is next. 7.1 is what keeps them apart.
+**Two agents work here now.** Since 2 Jan the other agent owns the removal stages in queue order: it merged 8.1 as #20 and 8.2, the calculator, as #21 on 2 Jan at 12:36. Instinct owns isolated kept-feature repairs: the emoji repair merged as #22 at 10:47, the AppLock repair as #23 and the PanelFocus repair as #24, both at 12:43, and the FileImportSniff repair is in verification. 7.1 is what keeps them apart.
 
 **One open pull request: #21**, the calculator tool (92 files, +437 / -10,805 at head `7aeb28b3`). Nothing else is in flight. On 1 Jan at 20:29 the five stale drafts from the first round (#8 to #12) were closed unmerged; none of their work was lost.
 
@@ -58,6 +58,8 @@ Numbers are from the GitHub API (files, additions, deletions) and from each stag
 | 19 | Weather tool | 54 files, +107 / -2,908 · merged 19:35 · 536de746 | 168 failing |
 | 20 | Converters and Numbat | 78 files, +44 / -6,656 · merged 2 Jan 04:14 · b3c7c4f0 | 746 / 160 |
 | 22 | Emoji suggester and emoji search tests | 4 files, +129 / -118 · merged 2 Jan 10:47 · f8b05bab | core:emoji 74 / 0 · core:tools 746 / 160 (unchanged) |
+| 23 | AppLock: drop the dead AI memory lock target | 1 file, +0 / -4 · merged 2 Jan 12:43 · 8797adf | AppLockTargetsTest 14 / 0 · core:tools 746 / 160 (unchanged) |
+| 24 | PanelFocus: the Gallery panel's Tab ring | 1 file, +2 / -2 · merged 2 Jan 12:43 · 5784236 | PanelFocusRegionsTest 3 / 0 · core:tools 746 / 160 (unchanged) |
 
 Note on #18: the pipeline agent reported "9 files, +23 / -320" from its local dry run. GitHub says 11 files and -536. Record the API numbers, not the dry-run numbers; that gap is exactly what the verification rule in 7 exists for.
 
@@ -212,7 +214,7 @@ Squash merge, commit message is the PR title only (clear the extended descriptio
 
 ### 7.1 Two agents work in parallel
 
-- The other agent owns the removal stages, in the queue's order. It merged 8.1 as #20 on 2 Jan and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs. The emoji repair merged as #22 on 2 Jan; what is left on that list is the shell-grants restore (3 files from upstream, the only remaining restore), the dead weather-chip row in the data saver, the settings-table failures, and the one-failure classes `LanguageRegistry` 1, `AppLock` 1, `PanelFocus` 1 and `FileImportSniff` 1.
+- The other agent owns the removal stages, in the queue's order. It merged 8.1 as #20 on 2 Jan and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs. The emoji repair merged as #22 on 2 Jan, and the `AppLock` and `PanelFocus` repairs as #23 and #24 at 12:43. What is left on that list is the dead weather-chip row in the data saver, the settings cleanup (stale rows and strings, the assistant row deleted, the clipboard ranking regression), and the `FileImportSniff` repair, which is in verification. `LanguageRegistry` needs no repair after all: `core:language` is 821 tests with 0 failing on main, so the one-failure entry in the queue was stale. The shell-grants restore is cancelled: Ahmad decided he does not want the Shizuku features at all, and `core/shell` is deleted as its own removal stage.
 - The split is by files, not by intention. Every removal stage edits the same shared wiring (`ToolbarTool`, `Extensions`, the settings-search tables, tool colours and icons, doc shots), so two removal stages at once collide whichever ones are picked. The repairs were chosen because they touch nothing a removal touches.
 - A removal stage must not start on a file a repair owns, and a repair must not touch a file a removal owns. Check this page's file maps and the live branch diff before starting, and say which files you will touch before you touch them.
 - Both sides cut their branch from current `main` and verify against current `main`, as `AGENTS.md` requires. Merges land one at a time with Ahmad's approval, and whichever lands second re-verifies against the new `main` and recomputes its numbers (11.2).
