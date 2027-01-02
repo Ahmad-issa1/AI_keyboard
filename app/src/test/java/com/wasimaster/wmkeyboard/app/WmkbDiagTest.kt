@@ -1,5 +1,6 @@
 package com.wasimaster.wmkeyboard.app
 
+import com.wasimaster.wmkeyboard.R
 import org.junit.Test
 
 class WmkbDiagTest {
@@ -7,18 +8,15 @@ class WmkbDiagTest {
     fun dumpIndex() {
         val strings = XmlSearchStrings.forApp()
         val index = settingsSearchIndex(strings)
-        val vocabulary = settingsSearchVocabulary(strings)
-        fun top(q: String, n: Int) = rankSettings(q, index, vocabulary).all.take(n)
-            .joinToString("; ") { it.route + "|" + it.weight + "|" + it.title }
+        val roots = RootEntries.map { it.route }
+        val clip = index.filter { it.route == "clipboard" }
         val secs = index.filter { it.weight.toString() == "SECTION" }
-        val hub = secs.filter { it.route == "clipboard" || it.route == "voice" }
-            .joinToString("; ") { it.route + "|" + it.title + "|" + it.key }
         throw AssertionError(
-            "secs=" + secs.size + " hub=" + hub +
-                " clip=" + top("clipboard", 4) +
-                " voice=" + top("voice", 3) +
-                " gif=" + top("gif", 2) +
-                " whisper=" + top("whisper", 2),
+            "roots=" + roots.joinToString(",") +
+                " secs=" + secs.size +
+                " clipN=" + clip.size +
+                " homeInIndex=" + index.any { it.titleRes == R.string.home_clipboard_title } +
+                " clip=" + clip.joinToString("; ") { it.weight.toString() + "|" + it.title + "|" + it.titleRes },
         )
     }
 }

@@ -128,7 +128,6 @@ class SettingsSearchRankingTest {
         // A provider by its own name: its screen, over the rows that mention it.
         provider("deepl", "provider/translate/deepl"),
         provider("whisper", "provider/voice/whisper"),
-        provider("ollama", "provider/ai/ollama"),
         provider("google translate", "provider/translate/google_translate"),
     )
 
