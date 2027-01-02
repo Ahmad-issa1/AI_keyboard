@@ -16,6 +16,16 @@ This file holds rules only.
 - Reference branches are read-only - never modify or delete:
   `calc-removal`, `calc-2`, `batch1-rust-and-languages`, `pr-check`.
 
+## Execution & CI waiting
+
+- Never run `sleep`, polling loops, or watch commands to wait for GitHub Actions, remote
+  builds, or external checks.
+- After pushing commits or opening a PR that triggers CI, stop immediately, report the
+  branch/PR link and what was pushed, and let the owner check CI results.
+- If a local verification command fails due to missing SDK/NDK/toolchain in the cloud
+  runner, do not loop trying to rebuild the environment indefinitely; stop after one
+  failed check and report the exact error.
+
 ## Verify before opening any PR
 
 - Verify against CURRENT `main`, not the handoff's snapshot.
@@ -50,4 +60,5 @@ This file holds rules only.
 ## Reporting
 
 - Brief report at each meaningful step: what changed, check result, what is next.
-- A report is not a stop. Continue until blocked or waiting on the owner's decision.
+- A report is not a stop, EXCEPT when waiting on GitHub Actions/CI, blocked by an
+  environment error, or waiting on the owner's decision.
