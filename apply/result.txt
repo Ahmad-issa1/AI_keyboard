@@ -1,0 +1,330 @@
+WMKB-RESULT-BEGIN
+compile_exit=0 extra_exit=0 app_tests_exit=0 core_tools_exit=1
+== app: tests=30 failing=0
+== core/tools: tests=746 failing=160
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#citiesWithoutAZoneOfTheirOwnAreFoundByName
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#dayShiftAndDelta
+    failure: org.junit.ComparisonFailure: expected:<[+4:30]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#distanceBetweenDates
+    failure: java.lang.AssertionError: expected:<419> but was:<0>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#epochDaysRoundTrip
+    failure: java.lang.AssertionError: expected:<LocalDay(year=2024, month=2, day=29)> but was:<LocalDay(year=1970, month=1, day=1)>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#isoCarriesTheOffset
+    failure: org.junit.ComparisonFailure: expected:<[2026-10-14T14:05:00+05:30]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#isoWeekNumbers
+    failure: java.lang.AssertionError: expected:<53> but was:<1>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#jerusalemFollowsThePhonesRegion
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#offsetParsing
+    failure: java.lang.AssertionError: expected:<330> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#stopwatchAndCountdownReadouts
+    failure: org.junit.ComparisonFailure: expected:<[01:02.34]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#workdaysSkipWeekends
+    failure: java.lang.AssertionError: expected:<5> but was:<0>
+  FAIL com.wasimaster.wmkeyboard.core.clock.ClockLogicTest#zoneSearchMatchesWordStartsAndAccents
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.clock.LocalDayParseTest#dayFirstByDefault
+    failure: java.lang.AssertionError: expected:<LocalDay(year=2004, month=5, day=17)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.clock.LocalDayParseTest#twoDigitYearsAndNonDates
+    failure: java.lang.AssertionError: expected:<LocalDay(year=1998, month=1, day=2)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.clock.LocalDayParseTest#yearFirstAndMonthFirst
+    failure: java.lang.AssertionError: expected:<LocalDay(year=2004, month=5, day=17)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#Arabic, marks and digits of either kind
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#Bengali from ICU and the hand entries it lacks
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#Bengali is read on an English keyboard by its script
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#English hand rules stay first, and ICU adds counts
+    failure: java.lang.AssertionError: expected:<Tue 11 Aug> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#French
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#German relative days, weekdays, counts and dates
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#Hindi, where कल points both ways
+    failure: java.lang.AssertionError: expected:<4> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#Japanese runs on without spaces, and next Friday is next week's
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#Russian counts in every plural form
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#Spanish, and its morning
+    failure: java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#findAll reads a whole note, today included
+    failure: java.lang.AssertionError: expected:<[nächsten Freitag, 14. August, heute]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#matching ignores case and accents
+    failure: java.lang.AssertionError: expected:<2> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DatePhrasesTest#the chip speaks the phrase's language
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#bare weekday is the soonest future one
+    failure: java.lang.AssertionError: expected:<4> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#bengali weekday and relative words resolve
+    failure: java.lang.AssertionError: expected:<4> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#day after tomorrow wins over its tail
+    failure: java.lang.AssertionError: expected:<2> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#day-first and ordinal month forms parse
+    failure: java.lang.AssertionError: expected:<0> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#month day already past rolls to next year
+    failure: java.lang.AssertionError: expected:<0> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#month day still ahead stays this year
+    failure: java.lang.AssertionError: expected:<0> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#next friday keeps the phrase and resolves forward
+    failure: java.lang.AssertionError: expected:<4> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#next month clamps the day where the month is shorter
+    failure: java.lang.AssertionError: expected:<0> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#next week and next month move by their unit
+    failure: java.lang.AssertionError: expected:<7> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#short weekday forms need a prefix
+    failure: java.lang.AssertionError: expected:<4> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#start offset covers only the phrase
+    failure: java.lang.AssertionError: expected:<13> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#the 31st skips months that lack one
+    failure: java.lang.AssertionError: expected:<0> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#the ordinal picks this month while it is still ahead
+    failure: java.lang.AssertionError: expected:<0> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#todays own weekday means next week
+    failure: java.lang.AssertionError: expected:<7> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.DateSuggestTest#tomorrow resolves to the next day
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#a count carries over less what already happened
+    failure: java.lang.IndexOutOfBoundsException: Empty list doesn't contain element at index 1.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#a new time for all moves the series start, not its first day
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#a repeating event gets a duration instead of an end
+    failure: java.lang.AssertionError: expected null, but was:<1792382400000>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#an all-day event is stored at utc midnights
+    failure: java.lang.AssertionError: expected:<-210869913600000> but was:<1792454400000>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#deleting by scope
+    failure: java.lang.AssertionError: expected:<[Delete(eventId=4)]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#durations read and write
+    failure: java.lang.AssertionError: expected:<5400000> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#editing an occurrence that already is an exception updates it in place
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#editing one occurrence makes an exception without a rule
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#moving all occurrences a day later moves the rule's weekday too
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#moving the start keeps the length across midnight
+    failure: java.lang.AssertionError: expected:<EventDate(year=-4713, month=11, day=28)> but was:<EventDate(year=-4713, month=11, day=23)>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#this and following cuts the series and starts a new one
+    failure: java.lang.IndexOutOfBoundsException: Empty list doesn't contain element at index 0.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.EventWritesTest#this and following from the first occurrence is the whole series
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.HolidaysTest#29 February is only in the years that have one
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.HolidaysTest#a country's lines stop at the next country
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.HolidaysTest#a fixed date is there every year and a moving one where it is listed
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.HolidaysTest#it covers many countries once each
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.HolidaysTest#known days are where they should be
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.HolidaysTest#public holidays come first and the flags are read
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#a day is kept for its language and read back whole
+    failure: java.lang.AssertionError: expected:<OnThisDay(language=en, month=2, day=29, selected=true, events=[OnThisDayEvent(year=1999, text=Text, articles=[OnThisDayArticle(title=Title, url=https://en.wikipedia.org/wiki/Title)])], fetchedAt=1798886498580)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#a refusal is waited out for the time the server names, within limits
+    failure: java.lang.AssertionError: expected:<30000> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#an event keeps the articles that have a web address
+    failure: java.util.NoSuchElementException: Collection contains no element matching the predicate.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#days past their time are cleared out as another is kept
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#each list is credited to the page it is on
+    failure: org.junit.ComparisonFailure: expected:<[https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries/November_29]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#events are read newest first, and broken ones left out
+    failure: java.lang.AssertionError: expected:<[2012, 1901, -44]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#every language has a page for every month
+    failure: java.lang.AssertionError: ar has a page for two months expected:<12> but was:<1>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#the first of a month follows each French page's own spelling
+    failure: org.junit.ComparisonFailure: expected:<[https://fr.wikipedia.org/wiki/1er_avril]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#the language is the picked one, else the phone's, else English
+    failure: org.junit.ComparisonFailure: expected:<[fr]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#a bare weekly rule repeats on the start's weekday
+    failure: java.lang.AssertionError: expected:<Recurrence(frequency=WEEKLY, interval=1, weekdays=8, nth=null, end=Never, custom=null)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#count surgery
+    failure: org.junit.ComparisonFailure: expected:<[FREQ=DAILY;COUNT=7]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#ends by count and by date
+    failure: org.junit.ComparisonFailure: expected:<[FREQ=DAILY;COUNT=5]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#google's weekday rule reads as workdays
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#monthly on the nth and the last weekday
+    failure: org.junit.ComparisonFailure: expected:<[FREQ=MONTHLY;BYDAY=2TU]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#nth weekday of a date
+    failure: java.lang.AssertionError: expected:<NthWeekday(ordinal=4, weekday=2)> but was:<NthWeekday(ordinal=4, weekday=1)>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#rules this model cannot hold are kept verbatim
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#truncating replaces count or until with an until just before
+    failure: org.junit.ComparisonFailure: expected:<[FREQ=WEEKLY;BYDAY=MO;UNTIL=20261026T025959Z]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#weekly with interval and days
+    failure: org.junit.ComparisonFailure: expected:<[FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.RRuleTest#yearly and monthly parts that only restate the start are plain
+    failure: java.lang.AssertionError: expected:<Recurrence(frequency=YEARLY, interval=1, weekdays=0, nth=null, end=Never, custom=null)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#aDraftInAnotherZoneIsMovedIntoThePhonesZone
+    failure: java.lang.AssertionError: {"title":"Call","start":"","end":"","allDay":false,"reminders":[]}
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#aTimedDraftIsWrittenInThePhonesWallTime
+    failure: java.lang.AssertionError: {"title":"Lunch","start":"","end":"","allDay":false,"location":"Café","calendar":2,"reminders":[10]}
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#anAllDayDraftEndsTheDayAfterItsLast
+    failure: java.lang.AssertionError: {"title":"Trip","start":"2026-12-03T00:00","end":"-4713-11-25T00:00","allDay":true,"reminders":[]}
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#anAllDayEventIsHeldAtUtcMidnightsAsThePhonesProviderHoldsOne
+    failure: java.util.NoSuchElementException: Collection contains no element matching the predicate.
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#busyKeepsTheSpansInsideTheWindow
+    failure: java.lang.AssertionError: expected:<[BusySpan(start=1796270400000, end=1796274000000)]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#instancesBecomeTheDaysEventsWithoutTasks
+    failure: java.lang.AssertionError: expected:<[11, 12]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#parseReadsQuickAddsAnswer
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#savedIdAndBadAnswers
+    failure: java.lang.AssertionError: expected:<1796270400000> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.tools.calendar.WmCalendarWireTest#theMonthDotsCountWmCalendarEventsToo
+    failure: java.lang.AssertionError: expected:<[3, 4]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#a header row picks columns by name
+    failure: java.lang.IndexOutOfBoundsException: Empty list doesn't contain element at index 0.
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#a text names its word column only in a header
+    failure: java.lang.AssertionError: expected:<Spanish> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#an anki field's own name is handed on, a part of the card is not
+    failure: java.lang.AssertionError: expected:<[Spanish]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#anki notes map fields by name and skip cloze
+    failure: java.lang.AssertionError: expected:<[hablar, comer, vivir]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#anki plain text export honours its header lines
+    failure: java.lang.AssertionError: expected:<1> but was:<0>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#dash separated lines
+    failure: java.lang.AssertionError: expected:<[(perro, dog), (gato, cat - feline)]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#file names lose their extension, generic collection names are dropped
+    failure: java.lang.AssertionError: expected:<Spanish Verbs> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#html fields become plain text
+    failure: org.junit.ComparisonFailure: expected:<[to live; two & more]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#quizlet comma export keeps an unquoted comma inside the definition
+    failure: java.lang.IndexOutOfBoundsException: Empty list doesn't contain element at index 0.
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#quizlet tab export is term then definition
+    failure: java.lang.AssertionError: expected:<[(abhor, to hate), (benign, gentle; kind)]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#quoted csv cells hold commas, quotes and line breaks
+    failure: java.lang.AssertionError: expected:<1> but was:<0>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#repeated fronts merge into senses and long fronts are skipped
+    failure: java.lang.AssertionError: expected:<[bank, alone]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#the pack round-trips through the file format
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.FlashcardImportTest#the voice an anki template reads the word in states its language
+    failure: java.lang.AssertionError: expected:<[es_ES]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.OnlineSourcesTest#kaikki folds into a pack-shaped record
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.OnlineSourcesTest#sources are asked in turn and a dead one is skipped
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.OnlineSourcesTest#wiktionary rest strips its html
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabAutofillTest#dictionary entries fold into a record
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabAutofillTest#resolve prefers the index then the network
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabAutofillTest#word lists parse one per line
+    failure: java.lang.AssertionError: expected:<[abhor, alacrity, laconic]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabCardFieldsTest#defaults need no encoding
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabCardFieldsTest#overrides round trip and unknown keys are ignored
+    failure: org.junit.ComparisonFailure: expected:<examples=off[,rhymes=kb]> but was:<examples=off[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabIndexTest#fold keeps marks in other scripts and drops accents in Latin
+    failure: org.junit.ComparisonFailure: expected:<[viet]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabIndexTest#gap floor filters and hits are capped and ordered
+    failure: java.lang.AssertionError: expected:<4> but was:<0>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabIndexTest#glosses in the chosen languages are triggers, folded by script
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabIndexTest#matching form falls back to the lemma
+    failure: org.junit.ComparisonFailure: expected:<[terser]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabIndexTest#packs merge by lemma with source union and user overrides
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabIndexTest#triggers resolve with inflected replacements
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#a Banglish keyboard reads the Bangla gloss, romanisation first
+    failure: java.lang.AssertionError: expected:<VocabMeaning(code=bn, text=ghrina kora, bitrishna, trail=ঘৃণা করা, বিতৃষ্ণা)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#a record shows its wanted languages, else whatever it has
+    failure: java.lang.AssertionError: expected:<[bn]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#a word is read in its pack's language, and English in the chosen accent
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#fallbacks fetch only when the language itself is missing
+    failure: java.lang.AssertionError: expected:<[bn, sh]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#keyboard ids map to sidecar codes
+    failure: java.lang.AssertionError: expected:<[bn]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#names come from the registry then the table then the platform
+    failure: org.junit.ComparisonFailure: expected:<[Bangla]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#romanised layouts want the romanisation first
+    failure: java.util.NoSuchElementException: List is empty.
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#the line keeps to a few glosses
+    failure: java.lang.AssertionError: expected:<a, b> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#the one-line meaning takes the chosen language over the keyboard's
+    failure: java.lang.AssertionError: expected:<VocabMeaning(code=de, text=verabscheuen, trail=null)> but was:<null>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabLanguagesTest#wanted codes follow the keyboard languages unless chosen
+    failure: java.lang.AssertionError: expected:<[bn, cmn, hr, sh]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPackFileTest#file name is safe
+    failure: org.junit.ComparisonFailure: expected:<[GRE words.wmvocab.json]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPackFileTest#gzipped stream inflates
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPackFileTest#round trip keeps every field
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPackFileTest#unknown keys are ignored and lemmas normalised
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPackFileTest#word cap holds
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a My words list an older version put in an odd folder is still found
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a changed language keeps the id, the name, off and the sidecars
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a download of a catalogue pack is known by its name
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a language that is a path is refused
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a list that says it is a path is saved where it is
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a pack file says its language, and an answer changes what it says
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a pack in the wrong folder is put right where it is
+    failure: java.lang.AssertionError: expected:<DONE> but was:<FAILED>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a restore takes a pack's file name and nothing else
+    failure: java.lang.AssertionError: a.wmvocab.json
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a taken id leaves both packs as they were
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a word in another language joins the one My words
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#a word is kept when its dictionary's language isn't one
+    failure: java.lang.AssertionError: 
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#an add-on's pack is in the language its repository says
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$NotAPack cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$Imported (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$NotAPack and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$Imported are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#an id is used once over all languages
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#cards are saved under the chosen language, inside and out
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#files with no words or no cards are refused
+    failure: java.lang.AssertionError: expected:<Failed(why=Empty)> but was:<Failed(why=NotAPack)>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#new lists with no usable id don't replace each other
+    failure: java.lang.AssertionError: expected:<17> but was:<1>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#no path leaves its folder whatever it is made from
+    failure: java.lang.AssertionError: expected:<17> but was:<1>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#progress is by word, so a changed language keeps it
+    failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Failed and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ReadResult$Read are in unnamed module of loader 'app')
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabPacksTest#the longest name there can be is written with every ending
+    failure: java.lang.AssertionError: expected:<DONE> but was:<FAILED>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabProgressTest#dismissing the card holds for that day only
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabProgressTest#due words are ordered and filtered
+    failure: java.lang.AssertionError: expected:<[late, soon]> but was:<[]>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabProgressTest#reloadIfChanged notices the other process
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabProgressTest#review save reload
+    failure: java.lang.AssertionError
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabProgressTest#unlearning resets scheduling
+    failure: java.lang.AssertionError: expected:<4> but was:<0>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabProgressTest#word of the day is pinned for the day
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabProgressTest#word of the day skips what this user learnt but keeps the pin
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabSchedulerTest#slots divide the local day and daily slots are days
+    failure: java.lang.AssertionError: expected:<20700> but was:<0>
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabSchedulerTest#word of the day is deterministic and skips exclusions
+    failure: java.lang.NullPointerException
+  FAIL com.wasimaster.wmkeyboard.core.vocab.VocabSchedulerTest#word of the day walks every word once and ignores input order
+    failure: java.lang.NullPointerException
+== core/language: tests=0 failing=0
+== feature/ime: tests=0 failing=0
+--- compile errors
+--- extra log
+done
+WMKB-RESULT-END
