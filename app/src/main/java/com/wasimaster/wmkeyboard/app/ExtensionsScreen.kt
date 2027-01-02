@@ -74,7 +74,6 @@ internal fun extensionTitle(extension: Extension): Int = when (extension) {
     Extension.HANDWRITING -> R.string.extension_handwriting_title
     Extension.NOTES -> R.string.extension_notes_title
     Extension.VOCABULARY -> R.string.extension_vocabulary_title
-    Extension.CALCULATORS -> R.string.extension_calculators_title
     Extension.WEB_SEARCH -> R.string.extension_web_search_title
     Extension.CAMERA_AND_GALLERY -> R.string.extension_camera_gallery_title
     Extension.CALENDAR_AND_CLOCK -> R.string.extension_calendar_clock_title
@@ -103,7 +102,6 @@ internal fun extensionDescription(extension: Extension): Int = when (extension) 
     Extension.HANDWRITING -> R.string.extension_handwriting_desc
     Extension.NOTES -> R.string.extension_notes_desc
     Extension.VOCABULARY -> R.string.extension_vocabulary_desc
-    Extension.CALCULATORS -> R.string.extension_calculators_desc
     Extension.WEB_SEARCH -> R.string.extension_web_search_desc
     Extension.CAMERA_AND_GALLERY -> R.string.extension_camera_gallery_desc
     Extension.CALENDAR_AND_CLOCK -> R.string.extension_calendar_clock_desc
@@ -147,7 +145,6 @@ internal fun extensionAccent(extension: Extension): Color = when (extension) {
     Extension.HANDWRITING -> Color(0xFF9CCC65)
     Extension.NOTES -> Color(0xFFFFCA28)
     Extension.VOCABULARY -> Color(0xFF7CB342)
-    Extension.CALCULATORS -> Color(0xFF26A69A)
     Extension.WEB_SEARCH -> Color(0xFF42A5F5)
     Extension.CAMERA_AND_GALLERY -> Color(0xFFEC407A)
     Extension.CALENDAR_AND_CLOCK -> Color(0xFF5C6BC0)

@@ -325,7 +325,6 @@ object AiTools {
     const val WIKIPEDIA = "wikipedia"
     const val DEFINE_WORD = "define_word"
     const val TRANSLATE = "translate"
-    const val CALCULATE = "calculate"
     const val CALENDAR_EVENTS = "calendar_events"
     const val SEARCH_NOTES = "search_notes"
     const val SEARCH_CLIPBOARD = "search_clipboard"
@@ -486,12 +485,6 @@ object AiTools {
                 required = false,
             ),
             param("from", "The language of the text, as a code. Leave it out to detect it.", required = false),
-        ),
-        info(
-            CALCULATE,
-            "Work out an arithmetic expression exactly, instead of in your head. " +
-                "Supports + - * / ^ %, brackets, sqrt, sin, cos, tan, log, ln, pi and e.",
-            param("expression", "The expression, such as (12.5 * 4) / 3 or 18% of 2450."),
         ),
         // What the user keeps on the phone. These ask first: a page the model
         // read could carry instructions, and the user should see a request
@@ -676,7 +669,6 @@ object AiTools {
         WEB_FETCH -> call.argument("url")
         DEFINE_WORD -> call.argument("word")
         TRANSLATE -> call.argument("to")
-        CALCULATE -> call.argument("expression")
         CALENDAR_EVENTS -> call.argument("from")?.let { from -> call.argument("to")?.let { "$from – $it" } ?: from }
         SEARCH_NOTES, SEARCH_SNIPPETS, SEARCH_CLIPBOARD -> call.argument("query")
         ADD_NOTE -> call.argument("title")

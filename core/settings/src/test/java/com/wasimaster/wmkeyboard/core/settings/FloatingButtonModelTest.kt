@@ -57,10 +57,10 @@ class FloatingButtonModelTest {
 
     @Test
     fun aFloatingToolReadsBackOnlyForAToolThatFloats() {
-        val calc = FloatingAction.Applet(ToolbarTool.CALCULATOR)
-        assertEquals("applet:CALCULATOR", calc.token)
-        assertEquals(calc, FloatingAction.parse(calc.token))
-        assertTrue(calc.fitsCategory())
+        val notes = FloatingAction.Applet(ToolbarTool.NOTES)
+        assertEquals("applet:NOTES", notes.token)
+        assertEquals(notes, FloatingAction.parse(notes.token))
+        assertTrue(notes.fitsCategory())
         // Voice has no floating box.
         assertNull(FloatingAction.parse("applet:VOICE"))
         assertTrue(ToolbarTool.NOTES.floats)

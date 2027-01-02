@@ -11,7 +11,7 @@ class CustomButtonToolsTest {
 
     private val emoji = ToolbarTool.EMOJI.key
     private val clip = ToolbarTool.CLIPBOARD.key
-    private val calc = ToolbarTool.CALCULATOR.key
+    private val translate = ToolbarTool.TRANSLATE.key
 
     private val incognito = CustomButton("c1", CustomButtonKind.SHORTCUT, "intent:#Intent;end", packageName = "org.example")
     private val numberRow = CustomButton("c2", CustomButtonKind.SETTING, CustomToggle.NUMBER_ROW.name, onToolbar = false)
@@ -42,10 +42,10 @@ class CustomButtonToolsTest {
 
     @Test
     fun unplacedButtonsGoWhereTheirOldSwitchSaid() {
-        val placed = placedCustomButtons(listOf(incognito, numberRow, oldTile), listOf(emoji), listOf(clip, calc), emptyList())
+        val placed = placedCustomButtons(listOf(incognito, numberRow, oldTile), listOf(emoji), listOf(clip, translate), emptyList())
         // Pinned at the end of the bar, and ranked in the grid for when it is unpinned.
         assertEquals(listOf(emoji, customToolKey("c1")), placed.bar)
-        assertEquals(listOf(clip, calc, customToolKey("c1"), customToolKey("c2")), placed.order)
+        assertEquals(listOf(clip, translate, customToolKey("c1"), customToolKey("c2")), placed.order)
     }
 
     @Test
@@ -72,7 +72,7 @@ class CustomButtonToolsTest {
         assertEquals(listOf(clip, c2), placed.order)
 
         val ids = customToolIds(listOf(numberRow))
-        val folders = listOf(ToolboxFolder("f1", "Mine", listOf(clip, c1)), ToolboxFolder("f2", "Two", listOf(calc, c2, emoji)))
+        val folders = listOf(ToolboxFolder("f1", "Mine", listOf(clip, c1)), ToolboxFolder("f2", "Two", listOf(translate, c2, emoji)))
         // A folder left with one tool dissolves.
         assertEquals(listOf(folders[1]), folders.keepingCustom(ids))
         val mode = KeyboardMode(id = "m", name = "m", toolbarTools = listOf(c1, emoji), toolboxOrder = listOf(c2, c1))

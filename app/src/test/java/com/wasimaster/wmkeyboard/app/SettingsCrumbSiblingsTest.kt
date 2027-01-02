@@ -24,7 +24,7 @@ class SettingsCrumbSiblingsTest {
         section("Import from a file", "typing/suggestions", "Typing"),
         SettingsSearchEntry("Autocorrect", "", listOf("Typing", "Suggestions"), "typing/suggestions"),
         tool("Clipboard", "tool/CLIPBOARD"),
-        tool("Calculator", "tool/CALCULATOR"),
+        tool("Translate", "tool/TRANSLATE"),
         section("A language", "language/{langId}", "Typing"),
     )
 
@@ -47,7 +47,7 @@ class SettingsCrumbSiblingsTest {
 
     @Test
     fun `a tool's page lists the other tools`() {
-        assertEquals(listOf("tool/CLIPBOARD", "tool/CALCULATOR"), siblings("Home", "Tools", "Clipboard"))
+        assertEquals(listOf("tool/CLIPBOARD", "tool/TRANSLATE"), siblings("Home", "Tools", "Clipboard"))
     }
 
     @Test

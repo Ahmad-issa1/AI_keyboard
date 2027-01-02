@@ -359,12 +359,6 @@
               "actionAlternates": [
                 {
                   "action": {
-                    "type": "tool",
-                    "tool": "CALCULATOR"
-                  }
-                },
-                {
-                  "action": {
                     "type": "edit",
                     "op": "COPY"
                   }

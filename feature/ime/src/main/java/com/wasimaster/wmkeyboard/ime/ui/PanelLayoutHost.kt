@@ -129,7 +129,7 @@ internal fun KeyboardUiState.panelLayout(kind: PanelKind): PanelLayoutSpec {
                 appearance = number.appearance,
             )
         }
-        return BuiltInPanelLayouts.numpad(calculator = settings.numpadCalculatorLayout)
+        return BuiltInPanelLayouts.numpad(calculator = false)
     }
     // The shipped emoji panel with the switch to GIFs and stickers where the
     // setting puts it (issue #366), or left out while there is nowhere to switch.
@@ -161,7 +161,7 @@ internal fun KeyboardUiState.panelLayout(kind: PanelKind): PanelLayoutSpec {
  */
 internal fun KeyboardLayout.withNumpadActionKeys(state: KeyboardUiState): KeyboardLayout {
     val numpad = state.panelLayout(PanelKind.NUMPAD)
-    if (numpad == BuiltInPanelLayouts.numpad(calculator = state.settings.numpadCalculatorLayout)) return this
+    if (numpad == BuiltInPanelLayouts.numpad(calculator = false)) return this
     val grid = rows.map { it.toMutableList() }
     for (action in NumpadActionKeys) {
         val (row, col) = numpad.grid.rows.positionOf(action) ?: continue
@@ -189,7 +189,7 @@ private fun List<List<Key>>.positionOf(action: KeyAction): Pair<Int, Int>? {
 
 /**
  * The theme the grid on screen asks for (issue #61, and #63's panels): with
- * no panel open, the typing grid's — a layer's, else its layout's — else
+ * no panel open, the typing grid's â a layer's, else its layout's â else
  * null for whatever the settings say. With a panel open, the panel layout's
  * own theme, else the *layout's*, never the typing layer's: a panel with no
  * theme of its own draws in its layout's, so a themed layout's panels match
@@ -206,9 +206,9 @@ internal fun screenThemeId(state: KeyboardUiState, layout: KeyboardLayout? = nul
 }
 
 /**
- * The first row of a panel layout when it is nothing but [strip] components —
+ * The first row of a panel layout when it is nothing but [strip] components â
  * the emoji panel's tabs and search pill, the clipboard's search pill and view
- * switch — the row full-bleed lifts into its header; or null.
+ * switch â the row full-bleed lifts into its header; or null.
  */
 internal fun PanelLayoutSpec.leadingStrip(
     strip: Set<PanelFieldKind> = EmojiHeaderFields,
@@ -251,15 +251,15 @@ private fun Modifier.emojiHeaderCell(kind: PanelFieldKind, first: Boolean, last:
 private val ClipboardHeaderFields = setOf(PanelFieldKind.CLIPBOARD_SEARCH, PanelFieldKind.CLIPBOARD_VIEW)
 
 /**
- * The emoji panel. Search mode keeps its compact form — the key rows return
- * beneath it, they are how the query is typed — and the layout draws the rest
+ * The emoji panel. Search mode keeps its compact form â the key rows return
+ * beneath it, they are how the query is typed â and the layout draws the rest
  * of the time, inside the full-bleed chrome when that setting is on.
  */
 @Composable
 internal fun EmojiPanelHost(state: KeyboardUiState, callbacks: PanelLayoutCallbacks) {
     val kaomoji by callbacks.emoji.kaomoji.state.collectAsState()
     val session = rememberEmojiPanelSession(state, kaomoji)
-    // Toggling the open panel closes it — back to the keys.
+    // Toggling the open panel closes it â back to the keys.
     val onClose = { callbacks.onPanelChange(PanelMode.EMOJI) }
     // The search and the layout trade places at once, as the clipboard's do
     // (#612). A cross-fade held the outgoing layout's full height while the
@@ -674,7 +674,7 @@ internal fun TextEditPanelHost(state: KeyboardUiState, callbacks: PanelLayoutCal
 /**
  * The Numpad tool's pad, a keys-only panel layout like the text-editing pad
  * (issue #63): the layout's own tab, the shared pad, the layout's Number
- * layer or the shipped pad, in that order — see [panelLayout].
+ * layer or the shipped pad, in that order â see [panelLayout].
  */
 @Composable
 internal fun NumpadPanelHost(state: KeyboardUiState, callbacks: PanelLayoutCallbacks) {
