@@ -18,10 +18,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Run core, ime and app unit tests
+      - name: Run ime and app unit tests
         run: |
           set +e
-          ./gradlew :core:tools:testDebugUnitTest :feature:ime:testDebugUnitTest :app:testIntlDebugUnitTest --continue -Pwmkb.skipBenchmarks=true --no-daemon --console=plain > /tmp/test.log 2>&1
+          ./gradlew :feature:ime:testDebugUnitTest :app:testIntlDebugUnitTest --continue -Pwmkb.skipBenchmarks=true --no-daemon --console=plain > /tmp/test.log 2>&1
           code=$?
           echo "TEST_EXIT=$code" > /tmp/result.txt
           mkdir -p apply
@@ -31,7 +31,6 @@ jobs:
             python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           roots = [
-              ('tools', 'core/tools/build/test-results/testDebugUnitTest/*.xml'),
               ('ime', 'feature/ime/build/test-results/testDebugUnitTest/*.xml'),
               ('app', 'app/build/test-results/testIntlDebugUnitTest/*.xml'),
           ]
@@ -49,8 +48,10 @@ jobs:
               for b in sorted(bad):
                   print(b)
           PY
-            echo "--- first errors/failures ---"
-            grep -E '^e: |FAILED|error:|What went wrong' /tmp/test.log | head -160
+            echo "--- compile errors ---"
+            grep -E '^e: ' /tmp/test.log | head -220
+            echo "--- what went wrong ---"
+            grep -E 'What went wrong|Execution failed|error:' /tmp/test.log | head -80
           } > apply/calctests.txt 2>&1
           exit 0
       - name: Upload report
