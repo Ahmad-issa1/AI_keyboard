@@ -1,0 +1,53 @@
+# AGENTS.md - rules for AI_keyboard
+
+Android keyboard. Kotlin, ~10% Rust. Public fork of wmkeyboard.
+Modules: `app`, `core/{common,settings,tools,content,intelligence,language,input,emoji}`,
+`feature/{ime,tools}`.
+Project state and work queue live in `AI_KEYBOARD_SLIMMING_HANDOFF.md` - read it first.
+This file holds rules only.
+
+## Git
+
+- Never commit to `main`. Every change is a branch plus a PR.
+- Never force push.
+- Merge only after the owner's explicit approval for that PR.
+- Merge = squash, with the PR title as the ONLY commit message text (clear GitHub's
+  prefilled body), then delete the branch.
+- Reference branches are read-only - never modify or delete:
+  `calc-removal`, `calc-2`, `batch1-rust-and-languages`, `pr-check`.
+
+## Verify before opening any PR
+
+- Verify against CURRENT `main`, not the handoff's snapshot.
+- The Gradle tasks `:app:compileIntlDebugKotlin :app:compileIntlDebugUnitTestKotlin` must
+  exit 0.
+- `:core:tools` unit tests: zero new failures against current `main`'s baseline.
+- Read test results from JUnit XML, never from grepped or truncated log output.
+  Compare test lists name-for-name, not by job conclusion.
+- A check run's compile step must not be `continue-on-error`.
+
+## Removing features
+
+- A failure caused by a feature the owner does not want is fixed by deleting the feature
+  and everything tied to it. Never repair it.
+- If a removal touches code a kept feature uses, stop and ask before deleting anything
+  shared.
+- Kept - do not remove: plugins, translation (all its languages), emoji, clipboard images
+  and screenshots, Arabic and English paths and layouts, shell grants (Shizuku),
+  GallerySaver/MediaPrep image paths, the saved-place setting (compass, Location tool,
+  auto-theme).
+
+## GitHub gotchas
+
+- New workflow files: create from the directory page, not a file-named URL (otherwise
+  GitHub creates a directory named like the file).
+- A workflow added in a push does not run on that push. Trigger it with a follow-up commit.
+- The branches listing page lags deletions. Verify with `/git/ref/heads/<branch>`
+  (404 = gone).
+- `raw.githubusercontent` can serve stale content. Read committed bytes via the contents
+  API at the ref.
+
+## Reporting
+
+- Brief report at each meaningful step: what changed, check result, what is next.
+- A report is not a stop. Continue until blocked or waiting on the owner's decision.
