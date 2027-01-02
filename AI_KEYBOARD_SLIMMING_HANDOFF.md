@@ -24,7 +24,7 @@ Three things to hold onto: never write to `main` directly, never merge without h
 
 Nine stages are merged, #13 through #20 and #22, all squash-merged with the PR title only and their branches deleted.
 
-`core:tools` on main: 746 tests run, 160 failing, measured by the #20 check against 168 before it. The 160 are exactly the three groups still queued: clock and date 42, calendar 46, vocab 72. That is the baseline the next stage must not beat. #22 touched no `core:tools` source, and its check read the same 746 / 160, name for name.
+`core:tools` on main: 694 tests run, 160 failing, re-measured on 2 Jan after #21, #23 and #24 merged. The calculator removal took 52 tests with it, all of them passing ones, and left the failing set unchanged name for name. The 160 are the three groups still queued, grouped by class name: clock and date 51, calendar 37, vocab 72. That is the baseline the next stage must not beat. #22 touched no `core:tools` source, and its check read the same failing 160, name for name.
 
 The rest of the unit suite is red on main independently of this work; it was red before the voice stage. Compare failures per test name against a main baseline, never against "green" (11.14).
 
@@ -236,7 +236,7 @@ Squash merge, commit message is the PR title only (clear the extended descriptio
 ### 7.3 What is kept, and what gets restored
 
 - Kept, do not remove: plugins (Python), translation with all its languages, emoji, clipboard images and screenshots, the Arabic and English paths and layouts, the shell grants (Shizuku), the saved-place setting (compass, Location tool, auto-theme), and the image paths a kept feature actually uses (the narrowed form of the old GallerySaver/MediaPrep line, below).
-- Shell grants (Shizuku): **restore required, decided 2 Jan 2027**. Screenshots and the system buttons in the keyboard run on them, and Ahmad asked for those to keep working. Three files, isolated from every removal stage.
+- Shell grants (Shizuku): **restore cancelled, decided 2 Jan 2027** (7.1 records it). Ahmad decided he does not want the Shizuku features at all - no screenshots, no screen reading, no system buttons - so the three files stay deleted and `core/shell` is deleted as its own removal stage. This replaces the earlier "restore required" decision of the same day.
 - `GallerySaver.write()` and `MediaPrep`'s `sweep()`, `sweepSent()` and `copyTags()`: **restore cancelled, decided 2 Jan 2027 at about 09:53**. They stay deleted. His reasoning: the only image feature he cares about is clipboard images, which are untouched and working; saving an image from the keyboard is useless to him; and he accepts temporary-file accumulation and the loss of EXIF (date, location, camera settings) on saved images.
 - `MediaPrep` stays gutted. `decode()` already works, so nothing needs it back.
 - What the gallery stage must do about it (8.6 item 3): before deciding the fate of the "save image" button, check whether the camera, document-scan and QR save paths route through `GallerySaver.write()`. Delete the button and its path only if nothing kept needs it. If a kept path does route through it, restore only what that path needs and leave the rest deleted.
@@ -303,7 +303,7 @@ One coupling to know before starting: the world clock's online search imports `G
 1. **Keyman - deferred, not approved.** Ahmad deferred it on 1 Jan 03:01 to its own wave. The approved Indic removal overlaps 148 keyman layouts. The options when that wave starts: restore the 3 keyman files, or delete the module and its 862 `.kmn` layouts. Do not remove keyman before that decision.
 2. **The calculator - moved on.** The converter stage merged as #20, and the calculator is #21, open by the other agent and waiting for his approval. The two old drafts (#10, #11) stay closed; their branches are history only.
 3. **GallerySaver and MediaPrep - decided 2 Jan.** No restore. The save button's fate belongs to the gallery stage, after the route check in 7.3.
-4. **Shell grants (Shizuku) - decided 2 Jan.** Restore required; screenshots and the system buttons depend on them (7.3).
+4. **Shell grants (Shizuku) - decided 2 Jan, reversed the same day.** No restore: Ahmad does not want the Shizuku features at all, and `core/shell` goes as its own removal stage (7.1, 7.3).
 5. **`AGENTS.md`'s kept line - open, small.** It still lists "GallerySaver/MediaPrep image paths", which now covers only what a kept path uses. Needs a one-line edit from Ahmad when the gallery stage starts.
 6. **`AGENTS.md` points at the handoff file - resolved 2 Jan.** The page was published into the repo at `b6e10860`, so the line a cold agent follows now resolves to the repo copy of this page. That copy is what a cold start reads, so it has to be kept current after every stage (7.2, `AGENTS.md` "Current work mode").
 7. **RECORD_AUDIO - decided.** The `tools:node="remove"` strip stays in the manifest as a build-time guard; the code paths that requested the permission were removed with the voice stage.
