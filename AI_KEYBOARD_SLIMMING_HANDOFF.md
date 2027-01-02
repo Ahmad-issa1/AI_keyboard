@@ -1,7 +1,7 @@
 # AI_keyboard slimming: project state and handoff
 
 Repo: https://github.com/Ahmad-issa1/AI_keyboard (public fork, owner `Ahmad-issa1`)
-Main at the time of writing: `f8b05bab498fed99d6ee2ecce80dabdc894589fa` (re-read through the git refs API on Sat 2 Jan 2027, 10:47 +03)
+Main at the time of writing: `aaa72633a11c7a0131a34e31813293b71452ab30` (re-read through the git refs API on Sat 2 Jan 2027, 13:01 +03)
 Document written: Sat 2 Jan 2027, 10:52 +03
 Status: RUNNING with two agents in parallel. Nine stages merged (#13 to #20 and #22), the calculator open as #21, and Instinct working isolated kept-feature repairs: emoji done, shell-grants restore next.
 Supersedes: the 1 Jan 2027 20:45 version of this document and everything before it. Those are chronological logs; this is the current state.
@@ -250,9 +250,9 @@ The order is Ahmad's, and each entry is one stage and one PR unless stated other
 
 Merged 2 Jan 2027 at 04:14 +03: 78 files, +44 / -6,656, merge commit `b3c7c4f0`, branch deleted. What it removed is in 4.8. The two closed calculator branches it used for its call-site maps (`calc-removal`, `calc-2`) are history now.
 
-### 8.2 Calculator tool - in flight as #21
+### 8.2 Calculator tool - DONE, merged as #21
 
-The other agent's stage, open and waiting for Ahmad's approval. At head `7aeb28b3` (base `0abab12d`) the API reads 92 files, +437 / -10,805; the PR body's "90 files, +90" was its state at the rebase, so record the API numbers. It removes the calculator end to end:
+Merged 2 Jan 2027 at 12:36 +03: 92 files, +557 / -10,805, merge commit `f850798`, branch deleted. At head `111cb38af` (base `0abab12d`) the API reads 92 files, +557 / -10,805; the PR body's "90 files, +90 / -10805" was its state at the rebase, so record the API numbers. It removed the calculator end to end:
 
 - `ToolbarTool.CALCULATOR`, `PanelMode.CALCULATOR`, the calculator state and settings (`calcDegrees`, `calcPrecision`), the toolbar, extension and shortcut entries, settings search, icons, detail screens and doc shots.
 - The calculator UI files (`CalcSheetController`, `KeypadSum`, `MathToolPanels`, `MathSheetPanel`, `MathGraphPanels`, `PaperMath`), the math engine files in `core:tools` (`Math*.kt`) and their tests.
@@ -260,7 +260,7 @@ The other agent's stage, open and waiting for Ahmad's approval. At head `7aeb28b
 - The `numbat` gate, `feature/numbat`, `native/numbat-jni`, its bundled `.so` files and its `FeatureLibraryInfo` entry, which #20 left behind for this stage.
 - Kept: `CalcEngine.kt`, `SnippetMath.kt`, the Rust `calc_engine` and their tests, plus the solar times calculator and the periodic table.
 
-Its own run reported 694 tests and 160 failures on the branch, all baseline, with 52 calculator tests removed and no new failures. Its runner had no local Gradle, so the `:app` and `:feature:ime` compiles were unproven when it opened; the APK build and the emulator smoke test on the PR head were still running at 09:54 on 2 Jan. Treat its build gate as unproven until those jobs are green, and do not touch its files while it is open.
+Its own run reported 694 tests and 160 failures on the branch, all baseline, with 52 calculator tests removed and no new failures. The temporary IME and app compile run first caught compile errors in `KeyboardScreen.kt`; they were fixed in `543635256` and `7dc9202b9` (the smart-chip `open` action now returns `Unit`). Before merge, both checks on head `111cb38af` were green: "Build APK and smoke test on the emulator" (09:04 to 09:20 UTC: ARM64 fast APK built, keys typed text into the search field, no crash) and "Build Rust Engine & ARM64 Slim APK".
 
 ### 8.3 Clock and date (42 failures)
 
