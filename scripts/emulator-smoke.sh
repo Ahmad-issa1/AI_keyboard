@@ -5,10 +5,11 @@
 #   bash scripts/emulator-smoke.sh <apk-dir> [output-dir]
 #
 # Installs the APK, makes WM Keyboard the current keyboard, opens settings
-# search (a screen with a focused text field), taps a few keys on the keyboard
-# and writes screenshots and logs to the output directory (default
-# `emulator-shots`). Exits non-zero when a step fails, so the workflow job goes
-# red; screenshots taken before the failure stay behind for the artifact.
+# search (a screen with a focused text field), taps a few keys on the keyboard,
+# checks that the field text changed and writes screenshots and logs to the
+# output directory (default `emulator-shots`). Exits non-zero when a step fails,
+# so the workflow job goes red; screenshots taken before the failure stay behind
+# for the artifact.
 
 set -uo pipefail
 
@@ -83,6 +84,55 @@ for m in re.finditer(r"<node\b[^>]*>", xml):
 sys.exit(1)
 ' 2>/dev/null) || return 1
     adb shell input tap $center
+}
+
+# Prints the text of the focused text field (empty while the field is empty).
+# Returns 1 when no text field node is on screen, so an empty result from a
+# failed dump is not mistaken for an empty field.
+field_text() {
+    local xml
+    xml=$(ui_xml)
+    [ -n "$xml" ] || return 1
+    printf '%s' "$xml" | python3 -c '
+import html, re, sys
+xml = sys.stdin.read()
+fields = []
+focused_other = None
+for m in re.finditer(r"<node\b[^>]*>", xml):
+    tag = m.group(0)
+    cls = re.search(r"class=\"([^\"]*)\"", tag)
+    focused = re.search(r"focused=\"([^\"]*)\"", tag)
+    t = re.search(r"text=\"([^\"]*)\"", tag)
+    text = html.unescape(t.group(1)) if t else ""
+    if cls and "EditText" in cls.group(1):
+        fields.append((focused and focused.group(1) == "true", text))
+    elif focused and focused.group(1) == "true" and text and focused_other is None:
+        focused_other = text
+for is_focused, text in fields:
+    if is_focused:
+        print(text)
+        sys.exit(0)
+if fields:
+    print(fields[0][1])
+    sys.exit(0)
+if focused_other is not None:
+    print(focused_other)
+    sys.exit(0)
+sys.exit(1)
+' 2>/dev/null
+}
+
+# Waits up to 10 s for the text field text to settle and prints it.
+read_field_text() {
+    local i value
+    for i in 1 2 3 4 5; do
+        if value=$(field_text); then
+            printf '%s\n' "$value"
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
 }
 
 # Prints "left top right bottom" of the area the keyboard covers while it is
@@ -207,6 +257,12 @@ echo "Keyboard window bounds: $L $T $R $B" | tee "$OUT/keyboard-bounds.txt"
 
 shot 02-keyboard
 
+log "Reading the search field before typing"
+if ! before_text=$(read_field_text); then
+    before_text=""
+fi
+printf '%s\n' "$before_text" > "$OUT/text-before.txt"
+
 log "Tapping keys on the keyboard"
 W=$((R - L))
 H=$((B - T))
@@ -229,6 +285,26 @@ sleep 2
 tap_key 400 520
 sleep 2
 shot 03-typed
+
+log "Checking that the keys typed text into the search field"
+if ! after_text=$(read_field_text); then
+    echo "Could not read the search field text after tapping keys" >&2
+    exit 1
+fi
+printf '%s\n' "$after_text" > "$OUT/typed-text.txt"
+echo "Search field text after tapping keys: '$after_text'"
+if [ -z "${after_text//[[:space:]]/}" ]; then
+    echo "The search field is still empty after tapping keys: no text was typed" >&2
+    exit 1
+fi
+if [ "$after_text" = "$before_text" ]; then
+    echo "The search field text did not change after tapping keys" >&2
+    exit 1
+fi
+if [ "${#after_text}" -lt 3 ]; then
+    echo "The search field has too little text after tapping keys: '$after_text'" >&2
+    exit 1
+fi
 
 log "Checking that the app is still running and did not crash"
 adb shell dumpsys window windows > "$OUT/window.txt" 2>/dev/null || true
