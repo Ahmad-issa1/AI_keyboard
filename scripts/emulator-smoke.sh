@@ -25,7 +25,13 @@ shot() {
     adb exec-out screencap -p > "$OUT/$1.png" || echo "screencap failed: $1" >&2
 }
 
-trap 'status=$?; if [ "$status" -ne 0 ]; then shot 99-failure; fi' EXIT
+# Writes the crash buffer and the app's log lines, for debugging a failure.
+save_logs() {
+    adb logcat -d -b crash -v threadtime > "$OUT/$1-crash.txt" 2>/dev/null || true
+    adb logcat -d -v threadtime 2>/dev/null | grep -E "AndroidRuntime|FATAL EXCEPTION|$PKG|wmkeyboard" > "$OUT/$1-logcat.txt" || true
+}
+
+trap 'status=$?; if [ "$status" -ne 0 ]; then shot 99-failure; save_logs 99-failure; fi' EXIT
 
 # Prints the XML of the current screen (empty when the dump fails).
 ui_xml() {
@@ -146,10 +152,12 @@ adb shell wm dismiss-keyguard
 sleep 2
 
 log "Launching the app"
+adb logcat -c || true
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
 wait_focus || echo "The app did not take focus in time" >&2
 sleep 4
 shot 00-launch
+save_logs 00-launch
 
 log "Skipping the onboarding wizard"
 for i in 1 2 3 4 5 6 7 8; do
@@ -214,6 +222,11 @@ echo "App pid: $PID" | tee "$OUT/pid.txt"
 
 if grep -q "Process: $PKG" "$OUT/logcat-crash.txt"; then
     echo "Found a crash of $PKG in the crash log" >&2
+    exit 1
+fi
+
+if grep -qi "keeps stopping" "$OUT/window.txt"; then
+    echo "The system shows an 'app keeps stopping' dialog for $PKG" >&2
     exit 1
 fi
 
