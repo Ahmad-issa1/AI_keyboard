@@ -469,7 +469,6 @@ class AiToolRunner(
         AiTools.WIKIPEDIA -> wikipedia(call)
         AiTools.DEFINE_WORD -> defineWord(call)
         AiTools.TRANSLATE -> translate(call)
-        AiTools.CALCULATE -> calculate(call)
         AiTools.CALENDAR_EVENTS -> calendarEvents(call)
         AiTools.SEARCH_NOTES -> searchNotes(call)
         AiTools.SEARCH_SNIPPETS -> searchSnippets(call)
@@ -696,25 +695,6 @@ class AiToolRunner(
         context.getString(R.string.ftools_ai_tool_unknown_language, asked),
         context.getString(R.string.ftools_ai_tool_reason_unknown_language, asked),
     )
-
-    /** The calculator's own engine, with its degree and precision settings. */
-    private fun calculate(call: AiToolCall): AiToolResult {
-        val expression = call.argument("expression") ?: return missing(call, "expression")
-        // "18% of 2450" is how people write it and how a model copies it;
-        // the engine reads a percentage times a number.
-        val written = expression.replace(PERCENT_OF, "% *")
-        return try {
-            val value = CalcEngine.evaluate(written, settings.calcDegrees)
-            AiToolResult(call, "$expression = ${CalcEngine.format(value, settings.calcPrecision)}")
-        } catch (failure: CalcEngine.CalcException) {
-            val reason = if (failure.detail.isEmpty()) {
-                context.getString(failure.messageRes)
-            } else {
-                context.getString(failure.messageRes, failure.detail)
-            }
-            refused(call, context.getString(R.string.ftools_ai_tool_calc_failed, reason), reason)
-        }
-    }
 
     /** A refusal whose two texts are a model string and a user string, each taking [args]. */
     private fun refusedWith(call: AiToolCall, model: Int, user: Int, vararg args: Any) = refused(

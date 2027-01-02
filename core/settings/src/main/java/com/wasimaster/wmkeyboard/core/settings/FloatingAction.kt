@@ -239,7 +239,6 @@ sealed interface FloatingAction {
  * replace, which edits the app's field through the keyboard's own connection.
  */
 val AppletTools: List<ToolbarTool> = listOf(
-    ToolbarTool.CALCULATOR,
     ToolbarTool.CLOCK,
     ToolbarTool.TODO,
     ToolbarTool.NOTES,

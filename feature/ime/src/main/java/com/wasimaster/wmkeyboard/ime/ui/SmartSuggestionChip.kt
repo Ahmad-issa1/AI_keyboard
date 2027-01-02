@@ -240,38 +240,7 @@ internal fun SmartSuggestionChip(
                     }
                 }
             }
-            // The sum's other answer: "=6" keeps the sum in front of it.
-            hit.other?.let { other ->
-                val onOther = LocalAiSuggest.current.onSmartOther
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .padding(vertical = 7.dp)
-                        .background(tint.copy(alpha = 0.28f)),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .clickable {
-                            feedback()
-                            onOther()
-                        }
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = other.label,
-                        color = tint,
-                        fontSize = sized(14f),
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 96.dp),
-                    )
-                }
-            }
-            if (!keyword && canOpen) {
+            if (!keyword && canOpen && hit.tool != null) {
                 Box(
                     modifier = Modifier
                         .width(1.dp)
@@ -291,7 +260,7 @@ internal fun SmartSuggestionChip(
                 ) {
                     Icon(
                         Icons.Outlined.Tune,
-                        contentDescription = stringResource(R.string.ime_smart_open_tool, toolLabel(hit.tool)),
+                        contentDescription = stringResource(R.string.ime_smart_open_tool, hit.tool?.let { toolLabel(it) }.orEmpty()),
                         tint = tint.copy(alpha = 0.85f),
                         modifier = Modifier.size(m.close + 2.dp),
                     )
@@ -392,7 +361,7 @@ private fun narrowChipLabel(hit: SmartSuggest.SmartHit): String = when (hit.kind
             ToolbarTool.GIF, ToolbarTool.STICKER -> R.string.ime_smart_gif_offer
             else -> R.string.ime_smart_open_tool
         },
-        toolLabel(hit.tool),
+        hit.tool?.let { toolLabel(it) }.orEmpty(),
     )
     // "Open WhatsApp" (#656).
     SmartSuggest.Kind.APP -> stringResource(R.string.ime_smart_open_app, hit.query)
@@ -404,10 +373,10 @@ private fun narrowChipLabel(hit: SmartSuggest.SmartHit): String = when (hit.kind
     SmartSuggest.Kind.SEARCH -> stringResource(
         R.string.ime_smart_search_offer,
         // "@weather dhaka" names the plugin, not the Plugins tool.
-        (hit.prefill as? com.wasimaster.wmkeyboard.core.tools.ToolPrefill.Plugin)?.name ?: toolLabel(hit.tool),
+        (hit.prefill as? com.wasimaster.wmkeyboard.core.tools.ToolPrefill.Plugin)?.name ?: hit.tool?.let { toolLabel(it) }.orEmpty(),
         hit.query,
     )
-    else -> stringResource(R.string.ime_smart_open_tool, toolLabel(hit.tool))
+    else -> stringResource(R.string.ime_smart_open_tool, hit.tool?.let { toolLabel(it) }.orEmpty())
 }
 
 /**

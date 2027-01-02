@@ -69,9 +69,7 @@ import com.wasimaster.wmkeyboard.ime.PanelMode
 import com.wasimaster.wmkeyboard.ime.R
 import com.wasimaster.wmkeyboard.ime.clock.ClockCallbacks
 import com.wasimaster.wmkeyboard.ime.todo.TodoCallbacks
-import com.wasimaster.wmkeyboard.ime.ui.CalculatorBox
 import com.wasimaster.wmkeyboard.ime.ui.CaptureCaretHandle
-import com.wasimaster.wmkeyboard.ime.ui.ConverterCallbacks
 import com.wasimaster.wmkeyboard.ime.ui.KeyboardThemeProvider
 import com.wasimaster.wmkeyboard.ime.ui.LocalCaptureCaret
 import com.wasimaster.wmkeyboard.ime.ui.NotesCallbacks
@@ -113,7 +111,6 @@ import com.wasimaster.wmkeyboard.ime.ui.kit.PanelMetrics
  */
 @Immutable
 internal class AppletCallbacks(
-    val converter: ConverterCallbacks,
     val clock: ClockCallbacks,
     val todo: TodoCallbacks,
     val notes: NotesCallbacks,
@@ -586,7 +583,6 @@ private fun AppletTab(
 @Composable
 internal fun AppletPanel(panel: PanelMode, state: KeyboardUiState, callbacks: AppletCallbacks, onClose: () -> Unit) {
     when (panel) {
-        PanelMode.CALCULATOR -> CalculatorBox(state, callbacks.onInsert, callbacks.converter)
         PanelMode.CLOCK -> ClockPanel(state = state, callbacks = callbacks.clock, onClose = onClose)
         PanelMode.TODO -> TodoPanel(state = state, callbacks = callbacks.todo, onClose = onClose)
         PanelMode.NOTES -> NotesPanelHost(

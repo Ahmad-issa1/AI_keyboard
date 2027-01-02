@@ -307,7 +307,6 @@ internal fun panelForTool(tool: ToolbarTool): PanelMode? = when (tool) {
     ToolbarTool.GRAMMAR -> PanelMode.GRAMMAR
     ToolbarTool.WIKIPEDIA -> PanelMode.WIKIPEDIA
     ToolbarTool.SYMBOLS -> PanelMode.SYMBOLS
-    ToolbarTool.CALCULATOR -> PanelMode.CALCULATOR
     ToolbarTool.QR_GEN -> PanelMode.QR_GEN
     ToolbarTool.PASSWORD_GEN -> PanelMode.PASSWORD_GEN
     ToolbarTool.TEXT_REPEAT -> PanelMode.TEXT_REPEAT

@@ -622,11 +622,6 @@ private val builtInLabels: Map<String, ToolLabels> = mapOf(
         R.string.ime_ai_tool_translate_running,
         R.string.ime_ai_tool_translate_done,
     ),
-    AiTools.CALCULATE to ToolLabels(
-        R.string.ime_ai_tool_name_calculate,
-        R.string.ime_ai_tool_calculate_running,
-        R.string.ime_ai_tool_calculate_done,
-    ),
     AiTools.CALENDAR_EVENTS to ToolLabels(
         R.string.ime_ai_tool_name_calendar_events,
         R.string.ime_ai_tool_calendar_events_running,

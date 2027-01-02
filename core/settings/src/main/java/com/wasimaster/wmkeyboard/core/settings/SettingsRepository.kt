@@ -2965,13 +2965,6 @@ data class ToolboxSettings(
      * Per device, since a shortcut belongs to an app installed here.
      */
     val customButtons: List<CustomButton> = emptyList(),
-    /**
-     * The calculator's Scientific and Equations pages draw expressions and
-     * answers the way they are written on paper (#1574): fractions stacked,
-     * powers raised, roots under a bar. Off by default: one line of text, as
-     * typed.
-     */
-    val calcPaper: Boolean = false,
 ) {
     /** The caption size to draw at, resolving 0 against the toolbar's setting. */
     fun labelSizeOr(toolbarLabelSize: Int): Int =
@@ -4229,7 +4222,6 @@ data class HandwritingBehaviorSettings(
 /** Answers worked out from what is typed, and the words for each tool. */
 data class SmartAnswerSettings(
     /** Offer the result when an arithmetic expression is typed. */
-    val smartCalc: Boolean = true,
     /** Offer to open a tool when one of its keywords is typed. */
     val smartToolKeywords: Boolean = true,
     /**
@@ -4245,16 +4237,6 @@ data class SmartAnswerSettings(
      * matched case-insensitively, which is the default.
      */
     val toolKeywordCase: String = "",
-)
-
-/** The calculator tool. */
-data class CalculatorSettings(
-    /** Trig in degrees (off = radians) for the calculator tool. */
-    val calcDegrees: Boolean = true,
-    /** Calculator keypad with 1 2 3 on the top row, like a dialer (issue #294). */
-    val calcPhoneLayout: Boolean = false,
-    /** Decimal places in calculator/converter results. */
-    val calcPrecision: Int = 8,
 )
 
 data class KeyboardSettings(
@@ -5002,8 +4984,6 @@ data class KeyboardSettings(
     val smartChips: SmartChipSettings = SmartChipSettings(),
     /** One-tap actions for the current selection. Off until it is asked for. */
     val selectionMacros: SelectionMacroSettings = SelectionMacroSettings(),
-    /** The calculator tool. See [CalculatorSettings]; read through the getters below. */
-    val calculator: CalculatorSettings = CalculatorSettings(),
     /** Password/passphrase generator defaults (the panel tweaks these live). */
     val passwordGenerator: PasswordGeneratorSettings = PasswordGeneratorSettings(),
     /** The Text repeat tool's options; the panel edits them live, like the generator's. */
@@ -5046,13 +5026,9 @@ data class KeyboardSettings(
     val handwritingFullScreenMode: HandwritingFullScreenMode get() = handwritingBehavior.handwritingFullScreenMode
     val handwritingInk: HandwritingInkSettings get() = handwritingBehavior.handwritingInk
     val handwritingZinnia: Boolean get() = handwritingBehavior.handwritingZinnia
-    val smartCalc: Boolean get() = smartAnswers.smartCalc
     val smartToolKeywords: Boolean get() = smartAnswers.smartToolKeywords
     val toolKeywords: String get() = smartAnswers.toolKeywords
     val toolKeywordCase: String get() = smartAnswers.toolKeywordCase
-    val calcDegrees: Boolean get() = calculator.calcDegrees
-    val calcPhoneLayout: Boolean get() = calculator.calcPhoneLayout
-    val calcPrecision: Int get() = calculator.calcPrecision
 
     /**
      * The faint incognito mark behind the keys (#1177); kept in
@@ -14916,8 +14892,6 @@ class SettingsRepository(private val context: Context) {
         private val TOOLBOX_FOLDERS = stringPreferencesKey("toolbox_folders")
         private val TOOLBOX_SEARCH_BUTTON = booleanPreferencesKey("toolbox_search_button")
         private val TOOLBOX_SEARCH_AT_END = booleanPreferencesKey("toolbox_search_at_end")
-        private val CALC_PAPER = booleanPreferencesKey("calc_paper")
-        private val CALC_SHEET = stringPreferencesKey("calc_sheet")
         private val TOOLBOX_SORT = stringPreferencesKey("toolbox_sort")
         private val TOOLBOX_SEARCH_SORT = stringPreferencesKey("toolbox_search_sort")
         private val TOOLBOX_BACK_LOWERS_KEYS = booleanPreferencesKey("toolbox_back_lowers_keys")
@@ -15128,7 +15102,6 @@ class SettingsRepository(private val context: Context) {
         private val KDE_LAST_TAB = stringPreferencesKey("kde_last_tab")
         private val KDE_HOSTS = stringSetPreferencesKey("kde_hosts")
         private val SMART_SUGGESTIONS = booleanPreferencesKey("smart_suggestions")
-        private val SMART_CALC = booleanPreferencesKey("smart_calc")
         private val SMART_TOOL_KEYWORDS = booleanPreferencesKey("smart_tool_keywords")
         private val SMART_CHIP_DATES = booleanPreferencesKey("smart_chip_dates")
         private val SMART_CHIP_DATE_FORMATS = stringPreferencesKey("smart_chip_date_formats")
@@ -15194,9 +15167,6 @@ class SettingsRepository(private val context: Context) {
         private val SELECTION_MACROS_ICON_SIZE = floatPreferencesKey("selection_macros_icon_size")
         private val TOOL_KEYWORDS = stringPreferencesKey("tool_keywords")
         private val TOOL_KEYWORD_CASE = stringPreferencesKey("tool_keyword_case")
-        private val CALC_DEGREES = booleanPreferencesKey("calc_degrees")
-        private val CALC_PHONE_LAYOUT = booleanPreferencesKey("calc_phone_layout")
-        private val CALC_PRECISION = intPreferencesKey("calc_precision")
         private val PW_LENGTH = intPreferencesKey("pw_length")
         private val PW_UPPERCASE = booleanPreferencesKey("pw_uppercase")
         private val PW_DIGITS = booleanPreferencesKey("pw_digits")
@@ -15933,18 +15903,12 @@ class SettingsRepository(private val context: Context) {
                 ?: defaults.keyboardModes,
             smartSuggestions = p[SMART_SUGGESTIONS] ?: defaults.smartSuggestions,
             smartAnswers = SmartAnswerSettings(
-                smartCalc = p[SMART_CALC] ?: defaults.smartCalc,
                 smartToolKeywords = p[SMART_TOOL_KEYWORDS] ?: defaults.smartToolKeywords,
                 toolKeywords = p[TOOL_KEYWORDS] ?: defaults.toolKeywords,
                 toolKeywordCase = p[TOOL_KEYWORD_CASE] ?: defaults.toolKeywordCase,
             ),
             smartChips = readSmartChips(p, defaults),
             selectionMacros = readSelectionMacros(p, defaults),
-            calculator = CalculatorSettings(
-                calcDegrees = p[CALC_DEGREES] ?: defaults.calcDegrees,
-                calcPhoneLayout = p[CALC_PHONE_LAYOUT] ?: defaults.calcPhoneLayout,
-                calcPrecision = p[CALC_PRECISION] ?: defaults.calcPrecision,
-            ),
             // The keys stay flat across the grouping, so a user's stored
             // generator settings survive the refactor untouched.
             passwordGenerator = readPasswordGenerator(p, defaults),
@@ -17533,7 +17497,6 @@ class SettingsRepository(private val context: Context) {
             backLowersKeys = p[TOOLBOX_BACK_LOWERS_KEYS] ?: defaults.toolbox.backLowersKeys,
             buttonHold = p[TOOLBOX_BUTTON_HOLD]?.let(ToolHoldActions::decodeAction),
             customButtons = decodeCustomButtons(p[CUSTOM_BUTTONS]),
-            calcPaper = p[CALC_PAPER] ?: defaults.toolbox.calcPaper,
         )
 
     private fun readSensorTools(p: Preferences, defaults: KeyboardSettings) =
@@ -29171,9 +29134,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun setSmartSuggestions(value: Boolean) =
         editPrefs { it[SMART_SUGGESTIONS] = value }
 
-    suspend fun setSmartCalc(value: Boolean) =
-        editPrefs { it[SMART_CALC] = value }
-
     suspend fun setSmartToolKeywords(value: Boolean) =
         editPrefs { it[SMART_TOOL_KEYWORDS] = value }
 
@@ -29365,32 +29325,6 @@ class SettingsRepository(private val context: Context) {
             it[TOOL_KEYWORD_CASE] =
                 SmartSuggest.withCaseSensitive(it[TOOL_KEYWORD_CASE].orEmpty(), tool, sensitive)
         }
-
-    suspend fun setCalcDegrees(value: Boolean) =
-        editPrefs { it[CALC_DEGREES] = value }
-
-    suspend fun setCalcPhoneLayout(value: Boolean) =
-        editPrefs { it[CALC_PHONE_LAYOUT] = value }
-
-    suspend fun setCalcPaper(value: Boolean) =
-        editPrefs { it[CALC_PAPER] = value }
-
-    /**
-     * What the calculator's equation page holds (#1574), as the keyboard wrote
-     * it: "" where that is nothing, null before the first unlock after a
-     * restart, when it cannot be read. Not a field of [KeyboardSettings]: only
-     * the open page wants it. Kept here so that a backup carries it.
-     */
-    suspend fun calcSheet(): String? =
-        if (unlocked.value) context.dataStore.data.first()[CALC_SHEET].orEmpty() else null
-
-    suspend fun setCalcSheet(value: String) {
-        // A locked session's writes are thrown away, and would be a copy outside the encrypted store.
-        if (unlocked.value) editPrefs { it[CALC_SHEET] = value }
-    }
-
-    suspend fun setCalcPrecision(value: Int) =
-        editPrefs { it[CALC_PRECISION] = value.coerceIn(0, 12) }
 
     suspend fun setPwLength(value: Int) =
         editPrefs { it[PW_LENGTH] = value.coerceIn(4, 64) }

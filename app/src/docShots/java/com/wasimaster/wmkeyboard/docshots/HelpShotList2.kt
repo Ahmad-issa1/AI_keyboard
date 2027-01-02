@@ -233,7 +233,6 @@ val HELP_SHOTS_2: List<HelpShot> = listOf(
     toggle("typing_auto_capitalize_words_title", typed { type("hello world") }.copy(seed = { repo.setAutoCapitalizeAnyField(true) }), crop = HelpCrop.TEXT) { setAutoCapitalizeWords(it) },
     toggle("typing_autocorrect_on_punctuation_title", typed { type("teh.") }, crop = HelpCrop.TEXT) { setAutocorrectOnPunctuation(it) },
     toggle("typing_autocorrect_on_enter_title", KbShot("", mode = "chat", steps = { type("teh\n") }), crop = HelpCrop.TEXT) { setAutocorrectOnEnter(it) },
-    toggle("typing_smart_calc_title", typed { type("12*4") }) { setSmartCalc(it) },
     gallery(
         "typing_smart_number_grouping_title",
         "typing_smart_number_grouping_western" to typed { type("1234567") }.seededWith { repo.setSmartChipNumberGrouping(NumberGrouping.WESTERN) },

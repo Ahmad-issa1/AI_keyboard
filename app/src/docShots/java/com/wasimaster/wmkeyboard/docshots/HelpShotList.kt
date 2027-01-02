@@ -492,7 +492,6 @@ val HELP_SHOTS: List<HelpShot> = listOf(
     toggle("tooldetail_moon_arabic_title", docs("tools/moon-phase-panel"), crop = HelpCrop.KEYBOARD) { setMoonArabicNames(it) },
     toggle("tooldetail_weather_fahrenheit_title", docs("tools/weather-panel-ready"), crop = HelpCrop.KEYBOARD) { setWeatherFahrenheit(it) },
     compare("tooldetail_calendar_hijri_title", docs("tools/calendar-month-grid"), off = { repo.setHijriAdjustDays(-1) }, on = { repo.setHijriAdjustDays(1) }, crop = HelpCrop.KEYBOARD, labels = "=-1" to "=+1"),
-    toggle("tooldetail_calc_degrees_title", typed { panel(PanelMode.CALCULATOR); type("sin(90)") }, crop = HelpCrop.KEYBOARD) { setCalcDegrees(it) },
     toggle("tooldetail_password_uppercase_title", docs("tools/password-generator-panel"), crop = HelpCrop.KEYBOARD) { setPwUppercase(it) },
     toggle("tooldetail_password_digits_title", docs("tools/password-generator-panel"), crop = HelpCrop.KEYBOARD) { setPwDigits(it) },
     toggle("tooldetail_password_symbols_title", docs("tools/password-generator-panel"), crop = HelpCrop.KEYBOARD) { setPwSymbols(it) },
@@ -619,7 +618,6 @@ val HELP_SHOTS: List<HelpShot> = listOf(
     toggle("tooldetail_power_drop_suggestions_title", strip.copy(seed = { repo.setPowerSavingManual(true) })) { setPowerSavingDropSuggestions(it) },
     toggle("tooldetail_power_drop_chips_title", typed { type("1 ft") }.copy(seed = { repo.setPowerSavingManual(true) })) { setPowerSavingDropSmartChips(it) },
     toggle("tooldetail_power_drop_emoji_title", typed { type("birthday") }.copy(seed = { repo.setPowerSavingManual(true) })) { setPowerSavingDropEmojiPrediction(it) },
-    compare("tooldetail_calc_precision_title", typed { panel(PanelMode.CALCULATOR); type("1/3=") }, off = { repo.setCalcPrecision(2) }, on = { repo.setCalcPrecision(10) }, crop = HelpCrop.KEYBOARD, labels = "=2" to "=10"),
     toggle("toolai_typing_suggestions_title", docs("tools/typing-test-panel"), crop = HelpCrop.KEYBOARD) { setTypingTestSuggestions(it) },
     toggle("tooldetail_privacy_shade_on_title", KbShot("", mode = "chat"), crop = HelpCrop.SCREEN) { setPrivacyShadeOn(it) },
     compare("tooldetail_privacy_shade_opacity_title", KbShot("", mode = "chat", seed = { repo.setPrivacyShadeOn(true) }), off = { repo.setPrivacyShadeOpacity(0.5f) }, on = { repo.setPrivacyShadeOpacity(0.95f) }, crop = HelpCrop.SCREEN, labels = "=50%" to "=95%"),
@@ -632,7 +630,6 @@ val HELP_SHOTS: List<HelpShot> = listOf(
     ),
 
     // ------------------------------------------------------------ tools
-    toggle("tooldetail_calc_phone_layout_title", typed { panel(PanelMode.CALCULATOR) }, crop = HelpCrop.KEYBOARD) { setCalcPhoneLayout(it) },
     toggle("tooldetail_incognito_watermark_title", typed { tool(ToolbarTool.INCOGNITO) }, crop = HelpCrop.KEYBOARD) { setIncognitoWatermark(it) },
     toggle("tooldetail_incognito_badge_title", typed { tool(ToolbarTool.INCOGNITO) }) { setIncognitoBadge(it) },
 )

@@ -30,7 +30,6 @@ com.wasimaster.wmkeyboard.core.dictionaries.NgramPackCatalog.<clinit>  9100  384
 com.wasimaster.wmkeyboard.core.settings.KeyboardSettings.<init>  10700  4928  # the constructor with defaults, run for the shared defaults, the state's first value and a fallback; copy and the settings reader call the small one
 com.wasimaster.wmkeyboard.ime.KeyboardUiState.<init>  5000  4608  # the constructor with defaults, run for the state's first value and the settings app's previews; copy calls the small one
 com.wasimaster.wmkeyboard.core.dictionaries.DictionaryKeptCounts.<clinit>  10900  320  # class init: the kept word counts behind the dictionaries table, once per process
-com.wasimaster.wmkeyboard.core.tools.MathFormulaListKt.<clinit>  10000  512  # class init: the formula list, once per process
 com.wasimaster.wmkeyboard.core.theme.ExpressiveThemesKt.<clinit>  2300  3392  # class init: the Expressive themes, once per process
 com.wasimaster.wmkeyboard.core.icons.SymbolNames.byName  13300  256  # generated lookup by name, when a plugin icon is composed; its frame is 208 bytes
 com.wasimaster.wmkeyboard.core.theme.ThemeSpec.<init>  2300  3136  # a theme built or decoded, not per key
