@@ -1,9 +1,9 @@
 # AI_keyboard slimming: project state and handoff
 
 Repo: https://github.com/Ahmad-issa1/AI_keyboard (public fork, owner `Ahmad-issa1`)
-Main at the time of writing: `aaa72633a11c7a0131a34e31813293b71452ab30` (re-read through the git refs API on Sat 2 Jan 2027, 13:01 +03)
+Main at the time of writing: `26e134688e7176180673e0294f91a49f713457c5` (re-read through the git refs API on Sat 2 Jan 2027, 17:33 +03)
 Document written: Sat 2 Jan 2027, 10:52 +03
-Status: RUNNING with two agents in parallel. Nine stages merged (#13 to #20 and #22), the calculator open as #21, and Instinct working isolated kept-feature repairs: emoji done, shell-grants restore next.
+Status: RUNNING with two agents in parallel. The removal queue is through 8.2, the calculator merged as #21. Instinct works the isolated kept-feature repairs: the emoji repair (#22), `AppLock` (#23), `PanelFocus` (#24) and the `FileImportSniff` check (#25) are merged, the settings cleanup is in verification, and the `CalendarSystems` restore is next. The shell-grants restore is cancelled (7.1, 7.3).
 Supersedes: the 1 Jan 2027 20:45 version of this document and everything before it. Those are chronological logs; this is the current state.
 
 Rules live in `AGENTS.md` at the repo root, which every agent session reads. This document holds the state, the queue and the file maps.
@@ -24,7 +24,7 @@ Three things to hold onto: never write to `main` directly, never merge without h
 
 Nine stages are merged, #13 through #20 and #22, all squash-merged with the PR title only and their branches deleted.
 
-`core:tools` on main: 694 tests run, 160 failing, re-measured on 2 Jan after #21, #23 and #24 merged. The calculator removal took 52 tests with it, all of them passing ones, and left the failing set unchanged name for name. The 160 are the three groups still queued, grouped by class name: clock and date 51, calendar 37, vocab 72. That is the baseline the next stage must not beat. #22 touched no `core:tools` source, and its check read the same failing 160, name for name.
+`core:tools` on main: 694 tests run, 160 failing, re-measured on 2 Jan after #21, #23 and #24 merged. The calculator removal took 52 tests with it, all of them passing ones, and left the failing set unchanged name for name. The 160 are the three groups still queued, grouped by class name: clock and date 42, calendar 46, vocab 72. That is the baseline the next stage must not beat. #22 touched no `core:tools` source, and its check read the same failing 160, name for name.
 
 The rest of the unit suite is red on main independently of this work; it was red before the voice stage. Compare failures per test name against a main baseline, never against "green" (11.14).
 
@@ -60,6 +60,8 @@ Numbers are from the GitHub API (files, additions, deletions) and from each stag
 | 22 | Emoji suggester and emoji search tests | 4 files, +129 / -118 · merged 2 Jan 10:47 · f8b05bab | core:emoji 74 / 0 · core:tools 746 / 160 (unchanged) |
 | 23 | AppLock: drop the dead AI memory lock target | 1 file, +0 / -4 · merged 2 Jan 12:43 · 8797adf | AppLockTargetsTest 14 / 0 · core:tools 746 / 160 (unchanged) |
 | 24 | PanelFocus: the Gallery panel's Tab ring | 1 file, +2 / -2 · merged 2 Jan 12:43 · 5784236 | PanelFocusRegionsTest 3 / 0 · core:tools 746 / 160 (unchanged) |
+| 25 | FileImportSniff: the WhatsApp pack sniff check | 3 files, +457 / -11 (one source file: the test method and its import, -11) · merged 2 Jan 17:33 · 26e1346 | FileImportSniffTest 30 / 0 · core:tools 694 / 160 (unchanged) |
+| 26 | Remove the check scaffolding #25 carried in | 2 files deleted, no source touched · open 2 Jan 17:34 | removes `wmkb-sniff.yml` and `apply/result.txt` from `main` |
 
 Note on #18: the pipeline agent reported "9 files, +23 / -320" from its local dry run. GitHub says 11 files and -536. Record the API numbers, not the dry-run numbers; that gap is exactly what the verification rule in 7 exists for.
 
@@ -214,7 +216,7 @@ Squash merge, commit message is the PR title only (clear the extended descriptio
 
 ### 7.1 Two agents work in parallel
 
-- The other agent owns the removal stages, in the queue's order. It merged 8.1 as #20 on 2 Jan and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs. The emoji repair merged as #22 on 2 Jan, and the `AppLock` and `PanelFocus` repairs as #23 and #24 at 12:43. What is left on that list is the dead weather-chip row in the data saver, the settings cleanup (stale rows and strings, the assistant row deleted, the clipboard ranking regression), and the `FileImportSniff` repair, which is in verification. `LanguageRegistry` needs no repair after all: `core:language` is 821 tests with 0 failing on main, so the one-failure entry in the queue was stale. The shell-grants restore is cancelled: Ahmad decided he does not want the Shizuku features at all, and `core/shell` is deleted as its own removal stage.
+- The other agent owns the removal stages, in the queue's order. It merged 8.1 as #20 on 2 Jan and has 8.2, the calculator, open as #21. Instinct owns isolated kept-feature repairs. The emoji repair merged as #22 on 2 Jan, and the `AppLock` and `PanelFocus` repairs as #23 and #24 at 12:43. The `FileImportSniff` repair merged as #25 on 2 Jan at 17:33, and the scaffolding it carried is #26. What is left on that list is the dead weather-chip row in the data saver, the settings cleanup (stale rows and strings, the assistant row deleted, the clipboard ranking regression, in verification), and then the `CalendarSystems` restore, which the clock stage hands to this side (8.3). `LanguageRegistry` needs no repair after all: `core:language` is 821 tests with 0 failing on main, so the one-failure entry in the queue was stale. The shell-grants restore is cancelled: Ahmad decided he does not want the Shizuku features at all, and `core/shell` is deleted as its own removal stage.
 - The split is by files, not by intention. Every removal stage edits the same shared wiring (`ToolbarTool`, `Extensions`, the settings-search tables, tool colours and icons, doc shots), so two removal stages at once collide whichever ones are picked. The repairs were chosen because they touch nothing a removal touches.
 - A removal stage must not start on a file a repair owns, and a repair must not touch a file a removal owns. Check this page's file maps and the live branch diff before starting, and say which files you will touch before you touch them.
 - Both sides cut their branch from current `main` and verify against current `main`, as `AGENTS.md` requires. Merges land one at a time with Ahmad's approval, and whichever lands second re-verifies against the new `main` and recomputes its numbers (11.2).
@@ -267,6 +269,12 @@ Its own run reported 694 tests and 160 failures on the branch, all baseline, wit
 `DateSuggestTest` 15, `DatePhrasesTest` 13, `ClockLogicTest` 11, `LocalDayParseTest` 3.
 
 One coupling to know before starting: the world clock's online search imports `GeoPlace`, the type lifted out of the deleted weather client in #19. That search is already gutted upstream, so expect the type to go with this stage. Check who else imports it first; the saved place does not.
+
+**Scope, settled with Ahmad on 2 Jan 2027.** This stage deletes the clock stack and nothing else: the 21 files under `core/tools/src/main/java/com/wasimaster/wmkeyboard/core/clock/`, `app/ClockScreen.kt`, `app/ClockScreenPlanner.kt`, `feature/ime/.../clock/`, and with them `ClockLogicTest` (11) and `LocalDayParseTest` (3). Acceptance: `core:tools` goes from 694 run / 160 failing to 680 run / 146 failing. Every stub under those two test classes is clock-only - `DateMath` (`LocalDay.parse`, `civilToDays`, `workdays`), `ClockFormats` (`time`, `iso`, `deltaLabel`, `stopwatch`, `countdown`), `ZoneCatalog` (`search`, `isPlace`, `parseOffset`, `abbreviations`, `utcOffsetLabel`), `IcuZoneNames.region`, `OnlinePlaces` - and their only consumers are the clock screens and `feature/ime/.../clock/ClockController.kt`. No kept consumer of `core.clock` exists outside that UI.
+
+**The date tests are not this stage's to delete.** `DateSuggestTest` (15) and `DatePhrasesTest` (13) fail for one shared reason outside the clock package: in `core/tools/src/main/java/com/wasimaster/wmkeyboard/core/tools/CalendarSystems.kt`, `gregorianToJdn` returns `0L` and `bengaliMonthLengths` returns `IntArray(0)`. Both suites build their anchor day from `gregorianToJdn`, and both entry points bail out on a non-positive anchor (`DatePhrases.findAll` on `todayJdn <= 0`, `DateSuggest.find` likewise), so every case fails at once. `DatePhrases.kt` and `DateSuggest.kt` themselves are not gutted; their diff against upstream is upstream's own newer regex work.
+
+`CalendarSystems`, `DatePhrases` and `DateSuggest` all have kept consumers: `SmartSuggest` (the date chip in the suggestion strip), `core/content/.../selection/DateTimes` (the selection action that turns text into a date) and `core/content/.../notes/assist/NoteHighlights` (dates highlighted in notes). Restoring those two bodies is Instinct's next repair, cut from current `main`: it turns 28 tests green, fixes those three features, and takes the failing count from 146 to 118. The stage must not delete the classes or their tests.
 
 ### 8.4 Calendar (46 failures)
 
