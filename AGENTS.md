@@ -16,6 +16,16 @@ This file holds rules only.
 - Reference branches are read-only - never modify or delete:
   `calc-removal`, `calc-2`, `batch1-rust-and-languages`, `pr-check`.
 
+## Current work mode
+
+- Two executors work in parallel: the other agent owns removal stages in the handoff's
+  queue order; Instinct owns isolated kept-feature repairs.
+- Before starting any stage, check live branches and the handoff's file maps so the two
+  sides never touch the same files.
+- One stage = one branch = one PR, smallest first.
+- The repo-root `AI_KEYBOARD_SLIMMING_HANDOFF.md` is a snapshot of state and queue - check
+  its Written timestamp and ask the owner for the latest if it predates your session.
+
 ## Execution & CI waiting
 
 - Never run `sleep`, polling loops, or watch commands to wait for GitHub Actions, remote
@@ -44,8 +54,10 @@ This file holds rules only.
   shared.
 - Kept - do not remove: plugins, translation (all its languages), emoji, clipboard images
   and screenshots, Arabic and English paths and layouts, shell grants (Shizuku),
-  GallerySaver/MediaPrep image paths, the saved-place setting (compass, Location tool,
-  auto-theme).
+  the saved-place setting (compass, Location tool, auto-theme).
+- GallerySaver/MediaPrep stay gutted per the owner's Jan 2 decision (he uses clipboard
+  images only); the gallery stage must first check whether camera, doc-scan and QR saves
+  route through GallerySaver.write() before deleting that path.
 
 ## GitHub gotchas
 
