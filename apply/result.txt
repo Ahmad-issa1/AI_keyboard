@@ -1,6 +1,6 @@
 WMKB-RESULT-BEGIN
 compile_exit=0 extra_exit=0 app_tests_exit=1 core_tools_exit=1
-== app: tests=6825 failing=313
+== app: tests=6824 failing=311
   FAIL com.wasimaster.wmkeyboard.app.AddonDeepLinkTest#a signal pack link opens that pack's preview
     failure: java.lang.AssertionError: expected:<signal_pack/fb535407d2f6497ec074df8b9c51dd1d/17e971c134035622781d2ee249e6473b774583750b68c11bb82b7509c68b6dfd> but was:<null>
   FAIL com.wasimaster.wmkeyboard.app.BarRowListTest#a reorder of the filtered list keeps the hidden row where it was
@@ -13,8 +13,6 @@ compile_exit=0 extra_exit=0 app_tests_exit=1 core_tools_exit=1
     failure: java.lang.AssertionError
   FAIL com.wasimaster.wmkeyboard.app.ProviderSearchEntriesTest#a kind's result is its name, under its list's screen
     failure: java.lang.AssertionError: expected:<[Voice typing, Whisper]> but was:<[Typing, Suggestions, Whisper]>
-  FAIL com.wasimaster.wmkeyboard.app.SettingsSearchRankingTest#the meant row is the first result
-    failure: java.lang.AssertionError: expected:<[]> but was:<['clipboard' → screen clipboard is at -1; first is Clipboard]>
   FAIL com.wasimaster.wmkeyboard.app.ToolShortcutsTest#each alias is an app-list entry that starts off
     failure: java.lang.IllegalStateException: Required value was null.
   FAIL com.wasimaster.wmkeyboard.app.ToolShortcutsTest#every alias is a tool with a panel
@@ -23,8 +21,6 @@ compile_exit=0 extra_exit=0 app_tests_exit=1 core_tools_exit=1
     failure: java.lang.AssertionError
   FAIL com.wasimaster.wmkeyboard.app.VocabImportSniffTest#the tag beats a misleading theme name
     failure: java.lang.AssertionError
-  FAIL com.wasimaster.wmkeyboard.app.WmkbDiagTest#dumpIndex
-    failure: java.lang.AssertionError: roots=languages,typing,keypress,appearance,layout,rows,emoji,expander,ai,extensions,accessibility,privacy,backup,advanced,about secs=133 clipN=43 homeInIndex=false clip=PRIMARY|Clipboard history|2131822286; NORMAL|Shared board|2131822204; NORMAL|Panel layout|2131835472; NORMAL|Full-screen clipboard panel|2131822277; NORMAL|Panel height|2131822382; NORMAL|Height over the keys|2131822372; NORMAL|ABC, space and enter keys|2131822303; NORMAL|History layout|2131822506; NORMAL|Grid columns|2131822234; NORMAL|Clips in rows|2131822280; NORMAL|Keep a deleted clip's place|2131822297; NORMAL|Lines per clip|2131822312; NORMAL|Line spacing|2131822307; NORMAL|Time on each clip|2131822477; NORMAL|Number the clips|2131822362; NORMAL|Pinned and unpinned tabs|2131822401; NORMAL|Outline pinned clips|2131822368; NORMAL|Pin and delete buttons|2131822217; NORMAL|Clip shortcut button|2131822220; NORMAL|Order of a held clip's buttons|2131822287; NORMAL|Buttons on a held clip|2131822293; NORMAL|Paste button on a held clip|2131822290; NORMAL|Type out pasted clips|2131822495; NORMAL|Move a pasted clip to the top|2131822214; NORMAL|Backspace removes a paste|2131822200; NORMAL|Rich text tag|2131822498; NORMAL|Keep formatting|2131822300; NORMAL|Swipe to delete|2131822468; NORMAL|Swipe to pin|2131822471; NORMAL|Undo a deleted clip|2131822501; NORMAL|Ask before deleting a pinned clip|2131822240; NORMAL|Search bar|2131822436; NORMAL|Regular expressions|2131822434; NORMAL|Match the whole clip|2131822419; NORMAL|Search notes too|2131822431; NORMAL|Add a clipboard|2131822359; NORMAL|Import into a new clipboard|2131822353; NORMAL|Order of clipboards|2131822355; NORMAL|Search every clipboard|2131822427; NORMAL|Clear button|2131822231; NORMAL|Link previews|2131822322; NORMAL|Open links in their app|2131822365; NORMAL|Pop-up when you copy|2131822480
   FAIL com.wasimaster.wmkeyboard.core.addons.AddonFilesTest#a record made with the switched-off name finds its file
     failure: java.lang.ClassCastException: class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$NotAPack cannot be cast to class com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$Imported (com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$NotAPack and com.wasimaster.wmkeyboard.core.vocab.VocabPacks$ImportResult$Imported are in unnamed module of loader 'app')
   FAIL com.wasimaster.wmkeyboard.core.addons.AddonFilesTest#a vocabulary pack switched off and on keeps its record
@@ -74,9 +70,9 @@ compile_exit=0 extra_exit=0 app_tests_exit=1 core_tools_exit=1
   FAIL com.wasimaster.wmkeyboard.core.localllm.LocalLlmStoreTest#delete removes the whole model directory
     failure: java.lang.AssertionError
   FAIL com.wasimaster.wmkeyboard.core.localllm.LocalLlmStoreTest#selectedModelFile resolves catalog ids
-    failure: java.lang.AssertionError: expected:</tmp/junit14777937530636686380/models/gemma4-e2b/gemma-4-E2B-it.litertlm> but was:<null>
+    failure: java.lang.AssertionError: expected:</tmp/junit3026236333303921125/models/gemma4-e2b/gemma-4-E2B-it.litertlm> but was:<null>
   FAIL com.wasimaster.wmkeyboard.core.localllm.LocalLlmStoreTest#selectedModelFile resolves custom ids and rejects traversal
-    failure: java.lang.AssertionError: expected:</tmp/junit14069585640831988022/models/custom/mine.litertlm> but was:<null>
+    failure: java.lang.AssertionError: expected:</tmp/junit15454069321730744509/models/custom/mine.litertlm> but was:<null>
   FAIL com.wasimaster.wmkeyboard.core.media.AnimatedWebpReaderTest#a still, another format and a file cut short are not animations
     failure: java.lang.AssertionError
   FAIL com.wasimaster.wmkeyboard.core.media.AnimatedWebpReaderTest#each still is a whole WebP file of its own
@@ -749,7 +745,7 @@ compile_exit=0 extra_exit=0 app_tests_exit=1 core_tools_exit=1
   FAIL com.wasimaster.wmkeyboard.core.tools.calendar.HolidaysTest#public holidays come first and the flags are read
     failure: java.lang.NullPointerException
   FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#a day is kept for its language and read back whole
-    failure: java.lang.AssertionError: expected:<OnThisDay(language=en, month=2, day=29, selected=true, events=[OnThisDayEvent(year=1999, text=Text, articles=[OnThisDayArticle(title=Title, url=https://en.wikipedia.org/wiki/Title)])], fetchedAt=1798898447810)> but was:<null>
+    failure: java.lang.AssertionError: expected:<OnThisDay(language=en, month=2, day=29, selected=true, events=[OnThisDayEvent(year=1999, text=Text, articles=[OnThisDayArticle(title=Title, url=https://en.wikipedia.org/wiki/Title)])], fetchedAt=1798901590123)> but was:<null>
   FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#a refusal is waited out for the time the server names, within limits
     failure: java.lang.AssertionError: expected:<30000> but was:<null>
   FAIL com.wasimaster.wmkeyboard.core.tools.calendar.OnThisDayTest#an event keeps the articles that have a web address
@@ -972,10 +968,10 @@ VocabLanguageIdsTest > a pack can be saved, found and moved in every language FA
 PluginKeyOwnershipTest > the ladder names every buffer FAILED
     java.lang.AssertionError at PluginKeyOwnershipTest.kt:88
 
-6825 tests completed, 313 failed, 28 skipped
+6824 tests completed, 311 failed, 28 skipped
 
 > Task :app:testIntlDebugUnitTest FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798897679791.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798900317599.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/AI_keyboard/AI_keyboard/build/reports/problems/problems-report.html
 
@@ -994,7 +990,7 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 12m 18s
+BUILD FAILED in 20m 22s
 431 actionable tasks: 159 executed, 30 from cache, 242 up-to-date
 Configuration cache entry stored.
 
