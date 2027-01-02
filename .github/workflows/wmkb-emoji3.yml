@@ -1,0 +1,123 @@
+name: wmkb-emoji3
+on:
+  push:
+    paths:
+      - .github/workflows/wmkb-emoji3.yml
+      - apply/payload.b64
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  WMKB_ENABLE_PLAY_STORE: "false"
+  WMKB_ENABLE_GMS: "false"
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/emoji-suggester-search
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Cache the Rust engine host build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/wm-engine
+            native/wm-engine-jni
+      - name: Apply the payload
+        run: |
+          set -e
+          if [ ! -f apply/payload.b64 ]; then echo "no payload"; exit 0; fi
+          mkdir -p /tmp/p
+          base64 -d apply/payload.b64 > /tmp/p.tgz
+          tar xzf /tmp/p.tgz -C /tmp/p
+          if [ -f /tmp/p/delete.txt ]; then tr -d '\r' < /tmp/p/delete.txt | sed '/^$/d' | xargs -r git rm -q -r --ignore-unmatch; fi
+          if [ -f /tmp/p/files.tar.gz ]; then tar xzf /tmp/p/files.tar.gz -C .; fi
+          if [ -f /tmp/p/patch.diff ]; then git apply -p1 --whitespace=nowarn /tmp/p/patch.diff; fi
+          git rm -q --ignore-unmatch apply/payload.b64
+          git config user.name wmkb-apply
+          git config user.email actions@github.com
+          git add -A
+          git commit -m "$(cat /tmp/p/message)"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin fix/emoji-suggester-search || true
+            git rebase -q FETCH_HEAD || git rebase --abort || true
+            if git push -q origin HEAD:fix/emoji-suggester-search; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Checks
+        run: |
+          set +e
+          ./gradlew :core:emoji:testDebugUnitTest --continue > /tmp/emoji.log 2>&1; E=$?
+          ./gradlew :app:testIntlDebugUnitTest --tests 'com.wasimaster.wmkeyboard.core.emoji.EmojiSuggesterTest' > /tmp/app.log 2>&1; A=$?
+          ./gradlew :feature:ime:testDebugUnitTest --tests 'com.wasimaster.wmkeyboard.ime.ui.EmojiSearchKeysDownTest' --tests 'com.wasimaster.wmkeyboard.ime.ui.MediaTabsTest' > /tmp/ime.log 2>&1; I=$?
+          ./gradlew :app:compileIntlDebugKotlin > /tmp/compile.log 2>&1; C=$?
+          ./gradlew :core:tools:testDebugUnitTest --continue > /tmp/tools.log 2>&1; T=$?
+          mkdir -p apply
+          E=$E A=$A I=$I C=$C T=$T python3 - > apply/result.txt 2>&1 <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          print("core_emoji_exit=%s app_emoji_exit=%s ime_exit=%s compile_exit=%s core_tools_exit=%s" % (
+              os.environ["E"], os.environ["A"], os.environ["I"], os.environ["C"], os.environ["T"]))
+          targets = [
+              ("core/emoji", "core/emoji/build/test-results/testDebugUnitTest"),
+              ("app-emoji", "app/build/test-results/testIntlDebugUnitTest"),
+              ("ime", "feature/ime/build/test-results/testDebugUnitTest"),
+              ("core/tools", "core/tools/build/test-results/testDebugUnitTest"),
+          ]
+          for label, d in targets:
+              files = sorted(glob.glob(d + "/TEST-*.xml"))
+              tests = 0
+              fails = []
+              for f in files:
+                  try:
+                      root = ET.parse(f).getroot()
+                  except Exception as e:
+                      print("PARSE ERROR %s: %s" % (f, e))
+                      continue
+                  for s in ([root] if root.tag == "testsuite" else list(root)):
+                      if s.tag != "testsuite":
+                          continue
+                      tests += int(s.get("tests") or 0)
+                      for tc in s.iter("testcase"):
+                          bad = [c for c in tc if c.tag in ("failure", "error")]
+                          if not bad:
+                              continue
+                          name = "%s#%s" % (tc.get("classname") or "", tc.get("name") or "")
+                          fails.append((name, bad[0]))
+              print("== %s: suites=%d tests=%d failing=%d" % (label, len(files), tests, len(fails)))
+              for name, c in sorted(fails):
+                  msg = (c.get("message") or "").replace("\n", " | ")
+                  print("  FAIL %s" % name)
+                  print("    %s: %s" % (c.tag, msg[:500]))
+                  for line in (c.text or "").split("\n"):
+                      if ".kt:" in line and "Test" in line:
+                          print("    at %s" % line.strip()[:180])
+                          break
+          print("--- compile errors")
+          for line in open("/tmp/compile.log", errors="replace").read().split("\n"):
+              if line.startswith("e: "):
+                  print(line[:300])
+          print("done")
+          PY
+          grep -E "^e: " /tmp/compile.log | head -20
+          grep -E "FAILED" /tmp/ime.log | head -20
+          git config user.name wmkb-check
+          git config user.email actions@github.com
+          git add apply/result.txt
+          git commit -m "Emoji check result"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin fix/emoji-suggester-search || true
+            git rebase -q FETCH_HEAD || git rebase --abort || true
+            if git push -q origin HEAD:fix/emoji-suggester-search; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
