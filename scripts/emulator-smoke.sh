@@ -25,10 +25,12 @@ shot() {
     adb exec-out screencap -p > "$OUT/$1.png" || echo "screencap failed: $1" >&2
 }
 
-# Writes the crash buffer and the app's log lines, for debugging a failure.
+# Writes the crash buffer, window list and the app's log lines, for debugging
+# a failure.
 save_logs() {
     adb logcat -d -b crash -v threadtime > "$OUT/$1-crash.txt" 2>/dev/null || true
     adb logcat -d -v threadtime 2>/dev/null | grep -E "AndroidRuntime|FATAL EXCEPTION|$PKG|wmkeyboard" > "$OUT/$1-logcat.txt" || true
+    adb shell dumpsys window windows > "$OUT/$1-window.txt" 2>/dev/null || true
 }
 
 trap 'status=$?; if [ "$status" -ne 0 ]; then shot 99-failure; save_logs 99-failure; fi' EXIT
@@ -159,21 +161,23 @@ sleep 4
 shot 00-launch
 save_logs 00-launch
 
-log "Skipping the onboarding wizard"
+# The wizard has "Skip" on every page but the last, which has "Finish".
+log "Leaving the onboarding wizard"
 for i in 1 2 3 4 5 6 7 8; do
-    if tap_text "Skip"; then
+    if tap_text "Skip" || tap_text "Finish"; then
         sleep 3
     else
         # An empty dump is often a transient failure on a slow emulator, not
         # proof the button is gone: look again after a pause before giving up.
         sleep 2
-        if tap_text "Skip"; then
+        if tap_text "Skip" || tap_text "Finish"; then
             sleep 3
         else
             break
         fi
     fi
 done
+sleep 2
 
 log "Opening Settings search, which holds a focused text field"
 adb shell am start -a android.intent.action.VIEW -d "wmkeyboard://settings/search"
