@@ -164,7 +164,14 @@ for i in 1 2 3 4 5 6 7 8; do
     if tap_text "Skip"; then
         sleep 3
     else
-        break
+        # An empty dump is often a transient failure on a slow emulator, not
+        # proof the button is gone: look again after a pause before giving up.
+        sleep 2
+        if tap_text "Skip"; then
+            sleep 3
+        else
+            break
+        fi
     fi
 done
 

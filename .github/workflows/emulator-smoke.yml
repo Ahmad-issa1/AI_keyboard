@@ -71,6 +71,28 @@ jobs:
             echo "RELEASE_KEY_PASSWORD=wmcustom123" >> "$GITHUB_ENV"
           fi
 
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            native/wm-engine
+            native/wm-engine-jni
+
+      - name: Build libwm_engine_jni.so for arm64-v8a
+        run: |
+          NDK_PATH="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [ -z "$NDK_PATH" ] || [ ! -f "$NDK_PATH/build/cmake/android.toolchain.cmake" ]; then
+            NDK_PATH=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$NDK_PATH" ] || [ ! -f "$NDK_PATH/build/cmake/android.toolchain.cmake" ]; then
+            echo "Installing Android NDK r27c via sdkmanager..."
+            yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+            NDK_PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk/27.2.12479018"
+          fi
+          yes | "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          echo "Using Android NDK: $NDK_PATH"
+          ANDROID_NDK="$NDK_PATH" WMKB_ABIS="arm64-v8a" bash native/wm-engine-jni/build.sh
+
       - name: Build ARM64 fast APK
         run: |
           ./gradlew :app:assembleIntlFast \
