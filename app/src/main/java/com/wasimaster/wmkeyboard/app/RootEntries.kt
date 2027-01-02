@@ -160,7 +160,11 @@ internal val RootEntries: List<RootEntry> = listOf(
         R.string.home_about_title, R.string.home_about_subtitle,
         R.string.search_kw_about, RootGroup.ABOUT,
     ),
-).filterIndexed { _v7Idx, _ -> _v7Idx !in setOf(7, 10) }
+// The Tools hub's row is not drawn in this build. Named by route, not by
+// position: a filter on list indices silently drops whichever rows happen to
+// sit at those numbers, and it had taken the Clipboard hub with it - the row
+// kept the whole clipboard page out of settings search (#898 follow-up).
+).filterNot { it.route == "tools" }
 
 /**
  * The root rows left once the switched-off extensions have taken theirs: a
