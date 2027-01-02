@@ -99,7 +99,7 @@ class OnboardingGraphTest {
         val power = OnboardingSettings(personaDepth = PersonaDepth.POWER)
         assertTrue(
             OnboardingPage.TOOL_SETUP in
-                pages(persona = power, enabledTools = listOf(ToolbarTool.CALCULATOR)),
+                pages(persona = power, enabledTools = listOf(ToolbarTool.CALENDAR)),
         )
         assertFalse(
             OnboardingPage.TOOL_SETUP in

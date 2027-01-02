@@ -112,7 +112,6 @@
     <string name="search_kw_app_shortcuts">launcher pin drawer desktop long press</string>
     <string name="search_kw_app_icon_menu">long press icon launcher</string>
     <string name="search_kw_app_list">drawer launcher</string>
-    <string name="search_kw_ime_tool_calculator">calc math arithmetic sum</string>
     <string name="search_kw_ime_tool_flashlight">lamp led</string>
     <string name="search_kw_ime_tool_files">explorer documents downloads</string>
     <string name="search_kw_ime_tool_camera">picture selfie snapshot</string>

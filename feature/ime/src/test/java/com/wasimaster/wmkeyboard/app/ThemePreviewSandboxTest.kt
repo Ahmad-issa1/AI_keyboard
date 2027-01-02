@@ -177,7 +177,6 @@ class ThemePreviewSandboxTest {
         val opened = ThemePreviewSandbox().onTool(ToolbarTool.EMOJI)
         assertEquals(PanelMode.EMOJI, opened.panel)
         assertEquals(PanelMode.NONE, opened.onTool(ToolbarTool.EMOJI).panel)
-        assertEquals(PanelMode.CALCULATOR, opened.onTool(ToolbarTool.CALCULATOR).panel)
         val start = ThemePreviewSandbox()
         assertSame(start, start.onTool(ToolbarTool.UNDO))
     }

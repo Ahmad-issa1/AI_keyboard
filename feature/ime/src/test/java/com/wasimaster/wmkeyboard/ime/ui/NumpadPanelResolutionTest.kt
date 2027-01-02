@@ -26,19 +26,10 @@ class NumpadPanelResolutionTest {
     private fun firstLabel(spec: PanelLayoutSpec) = spec.grid.rows.first().first().label
 
     @Test
-    fun `the shipped pad follows the calculator setting`() {
-        val dialer = KeyboardUiState(layouts = base, panelLayouts = resolvePanelLayouts(emptyList()))
-        assertEquals("1", firstLabel(dialer.panelLayout(PanelKind.NUMPAD)))
-        val calculator = dialer.copy(settings = KeyboardSettings(numpadCalculatorLayout = true))
-        assertEquals("7", firstLabel(calculator.panelLayout(PanelKind.NUMPAD)))
-    }
-
-    @Test
     fun `an authored Number layer beats the shipped pad and the setting`() {
         val number = KeyboardLayout(name = "n", rows = listOf(listOf(Key("9"))))
         val state = KeyboardUiState(
             layouts = base.copy(number = number),
-            settings = KeyboardSettings(numpadCalculatorLayout = true),
             panelLayouts = resolvePanelLayouts(emptyList()),
         )
         assertEquals("9", firstLabel(state.panelLayout(PanelKind.NUMPAD)))

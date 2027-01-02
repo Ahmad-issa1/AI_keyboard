@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
-    // This module's jniLibs of on-demand gates, per channel (native/gates.json):
-    // Numbat's, in src/numbat/jniLibs.
+    // This module's jniLibs of on-demand gates, per channel (native/gates.json).
     id("wmkeyboard.native-libs")
     id("wmkeyboard.detekt")
     alias(libs.plugins.kotlin.compose)

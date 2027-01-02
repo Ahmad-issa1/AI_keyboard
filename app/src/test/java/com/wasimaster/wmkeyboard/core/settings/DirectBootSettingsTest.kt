@@ -24,12 +24,12 @@ class DirectBootSettingsTest {
         val settings = KeyboardSettings(
             enabledTools = listOf(
                 ToolbarTool.CLIPBOARD, ToolbarTool.SNIPPETS, ToolbarTool.AI, ToolbarTool.CALENDAR,
-                ToolbarTool.EMOJI, ToolbarTool.CALCULATOR, ToolbarTool.CURSOR_LEFT,
+                ToolbarTool.EMOJI, ToolbarTool.CURSOR_LEFT,
             ),
         ).restrictedToDirectBoot()
 
         assertEquals(
-            listOf(ToolbarTool.EMOJI, ToolbarTool.CALCULATOR, ToolbarTool.CURSOR_LEFT),
+            listOf(ToolbarTool.EMOJI, ToolbarTool.CURSOR_LEFT),
             settings.enabledTools,
         )
     }

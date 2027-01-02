@@ -68,10 +68,6 @@ internal val builtInToolText: Map<String, BuiltInToolText> = mapOf(
         R.string.toolai_ai_builtin_translate_title,
         R.string.toolai_ai_builtin_translate_subtitle,
     ),
-    AiTools.CALCULATE to BuiltInToolText(
-        R.string.toolai_ai_builtin_calculate_title,
-        R.string.toolai_ai_builtin_calculate_subtitle,
-    ),
     AiTools.CALENDAR_EVENTS to BuiltInToolText(
         R.string.toolai_ai_builtin_calendar_events_title,
         R.string.toolai_ai_builtin_calendar_events_subtitle,

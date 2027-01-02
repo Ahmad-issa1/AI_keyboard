@@ -789,7 +789,7 @@ val DefaultKeyboardModes: List<KeyboardMode> = listOf(
         name = "Coding",
         toolboxOrder = toolKeysOf(
             ToolbarTool.SNIPPETS, ToolbarTool.CLIPBOARD, ToolbarTool.TEXT_EDIT,
-            ToolbarTool.TRACKPAD, ToolbarTool.SYMBOLS, ToolbarTool.CALCULATOR, ToolbarTool.NUMPAD,
+            ToolbarTool.TRACKPAD, ToolbarTool.SYMBOLS, ToolbarTool.NUMPAD,
             ToolbarTool.UNDO, ToolbarTool.REDO,
             ToolbarTool.CURSOR_LEFT, ToolbarTool.CURSOR_RIGHT,
             ToolbarTool.CURSOR_HOME, ToolbarTool.CURSOR_END,

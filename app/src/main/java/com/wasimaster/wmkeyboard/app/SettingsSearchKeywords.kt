@@ -112,7 +112,6 @@ internal val SettingsSearchKeywords: Map<Int, Int> = buildMap {
     put(ImeR.string.ime_tool_home_assistant, R.string.search_kw_ime_tool_home_assistant)
     put(ImeR.string.ime_tool_send_files, R.string.search_kw_ime_tool_send_files)
     put(ImeR.string.ime_tool_wikipedia, R.string.search_kw_ime_tool_wikipedia)
-    put(ImeR.string.ime_tool_calculator, R.string.search_kw_ime_tool_calculator)
     put(ImeR.string.ime_tool_flashlight, R.string.search_kw_ime_tool_flashlight)
     put(ImeR.string.ime_tool_files, R.string.search_kw_ime_tool_files)
     put(ImeR.string.ime_tool_camera, R.string.search_kw_ime_tool_camera)

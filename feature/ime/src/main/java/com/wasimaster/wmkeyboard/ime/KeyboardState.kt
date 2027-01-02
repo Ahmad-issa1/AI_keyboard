@@ -812,7 +812,7 @@ enum class PanelMode {
     THEMES, SOUND_HAPTICS, NUMPAD, HANDWRITING, CAMERA, DICTIONARY, VOCABULARY,
     TRANSLATE, GIF, STICKER, WEB_SEARCH, IMAGE_SEARCH,
     OCR, QR_SCAN, VOICE, GRAMMAR,
-    WIKIPEDIA, SYMBOLS, CALCULATOR, QR_GEN, PASSWORD_GEN, AI,
+    WIKIPEDIA, SYMBOLS, QR_GEN, PASSWORD_GEN, AI,
     MODES, TYPING_TEST, MEDIA_CONTROL, PLUGINS, APP_LAUNCHER,
 
     /** A paired computer over KDE Connect (issue #285). See [KdeUi]. */
@@ -1110,10 +1110,6 @@ fun panelFocusRegions(panel: PanelMode): List<FocusRegion> = when (panel) {
     PanelMode.TRANSLATE -> listOf(
         FocusRegion.SEARCH, FocusRegion.CHIPS, FocusRegion.RESULTS, FocusRegion.ACTIONS,
     )
-    // The keypads have no region on purpose: physical keys type straight into
-    // the expression or amount, which beats arrow-driving a 5×4 grid. The
-    // ring covers only what typing cannot reach.
-    PanelMode.CALCULATOR -> listOf(FocusRegion.CHIPS, FocusRegion.ACTIONS)
     // The transport (or the grant button); typing already reaches QR's buffer,
     // so its ring only needs Send. The typing test's ACTIONS is the results
     // screen's Restart — during a run the keys are the test.
@@ -4354,12 +4350,6 @@ data class KeyboardUiState(
     val textRepeat: TextRepeatUi = TextRepeatUi(),
     /** The word-of-the-day chip, offered once on the first field of the day. */
     val vocabDaily: VocabDailyChip? = null,
-    /**
-     * The calculator's live expression. Service state, not panel-local, so a
-     * physical keyboard can type into it through the same routing every other
-     * keyboard-owned buffer uses. Cleared when the panel closes.
-     */
-    val calcExpression: String = "",
     val clipboardItems: List<ClipItem> = emptyList(),
     /** Whether the Retype button (#1189) has a word to take; it is drawn greyed while not. */
     val retypeReady: Boolean = true,
@@ -5091,13 +5081,6 @@ data class KeyboardUiState(
         get() = panel == PanelMode.TYPING_TEST && typingTest.result == null
 
     /**
-     * Keystrokes belong to the calculator's expression while its panel is up,
-     * except while its constants page is being searched (#1574).
-     */
-    val calcTypingActive: Boolean
-        get() = panel == PanelMode.CALCULATOR && unicodeQuery == null
-
-    /**
      * Whether keystrokes belong to the AI Custom-action instruction rather
      * than to the text field — true while its input box is up, so the key
      * rows compose the prompt instead of typing into the app behind.
@@ -5407,7 +5390,6 @@ data class KeyboardUiState(
             }
         sendTypingActive -> (sendText?.field ?: com.wasimaster.wmkeyboard.ime.send.SendTextField.LINK).captureTarget
         wmPassTypingActive -> (wmPassText?.field ?: com.wasimaster.wmkeyboard.ime.wmpass.WmPassTextField.SEARCH).captureTarget
-        calcTypingActive -> if (toolText.calcSheet != null) CaptureTarget.CALC_SHEET else CaptureTarget.CALC
         wordSpellActive -> CaptureTarget.WORD_SPELL
         clipEditActive -> CaptureTarget.CLIP_EDIT
         clipCombineActive -> when (clipCombine?.focused) {
@@ -5426,7 +5408,7 @@ data class KeyboardUiState(
         // in the floating box (#1155), as are web search's and Wikipedia's (#1265).
         mediaSearchActive && (panel.hasMediaSearch || boxSearchPanel?.let { toolUp(it) } == true) -> CaptureTarget.MEDIA_SEARCH
         dictionarySearchActive && !boxHolds(PanelMode.DICTIONARY) -> CaptureTarget.DICTIONARY_SEARCH
-        unicodeQuery != null && (panel == PanelMode.SYMBOLS || panel == PanelMode.CALCULATOR) ->
+        unicodeQuery != null && panel == PanelMode.SYMBOLS ->
             CaptureTarget.UNICODE_SEARCH
         clipboardSearchActive -> CaptureTarget.CLIPBOARD_SEARCH
         snippetSearchActive -> CaptureTarget.SNIPPET_SEARCH
@@ -5450,8 +5432,6 @@ data class KeyboardUiState(
         CaptureTarget.PLUGIN -> "PLUGIN:${pluginFocusedInput}"
         // Three of Combine's boxes share the target; each keeps its own caret.
         CaptureTarget.CLIP_BASE -> "CLIP_BASE:${clipCombine?.focused}"
-        // Each line of the equation page is a field of its own, and so is a formula's name.
-        CaptureTarget.CALC_SHEET -> "CALC_SHEET:${toolText.calcSheet?.fieldId}"
         else -> target.name
     }
 
@@ -5488,8 +5468,6 @@ data class KeyboardUiState(
         CaptureTarget.FIND_REPLACEMENT ->
             findReplace?.takeUnless { FindReplaceField.REPLACE in it.remembered }?.replacement.orEmpty()
         CaptureTarget.LEARN_EDIT -> learnFromText?.editText.orEmpty()
-        CaptureTarget.CALC -> calcExpression
-        CaptureTarget.CALC_SHEET -> toolText.calcSheet?.text.orEmpty()
         CaptureTarget.WORD_SPELL -> wordSpell?.draft.orEmpty()
         CaptureTarget.EMOJI_SEARCH -> emojiQuery
         CaptureTarget.MEDIA_SEARCH -> mediaQuery
@@ -5946,6 +5924,4 @@ data class ToolTextEntries(
      * is never touched; Enter or the tick copies it as a new clip.
      */
     val clipWrite: String? = null,
-    /** The calculator's equation page while it is open (#1574): its lines, and which one the keys are on. */
-    val calcSheet: com.wasimaster.wmkeyboard.ime.calc.CalcSheetEntry? = null,
 )

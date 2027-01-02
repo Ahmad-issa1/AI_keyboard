@@ -113,9 +113,8 @@ class SettingsSearchRankingTest {
         first("translate", "ime_tool_translate"),
         // A tool that opens on its own, by its name, over the screens and
         // switches that only carry the word: "Send files", "Weather chip",
-        // Personal dictionary, the Calculator and converters bundle.
+        // Personal dictionary, files, weather.
         first("files", "ime_tool_files"),
-        first("calculator", "ime_tool_calculator"),
         first("weather", "ime_tool_weather"),
         first("dictionary", "ime_tool_dictionary"),
         first("gif", "ime_tool_gif"),
@@ -159,7 +158,6 @@ class SettingsSearchRankingTest {
         first("clipboard", "ime_tool_clipboard"),
         // "to" is a stop word, and Double space starts with the "do" left over.
         first("to do", "ime_tool_todo"),
-        first("calc", "ime_tool_calculator"),
         first("timer", "ime_tool_clock"),
         first("qr", "fonts_tool_qr_scan_title"),
         first("qr", "fonts_tool_qr_gen_title"),

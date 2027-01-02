@@ -13,7 +13,7 @@ class PluginToolsTest {
     private val polls = pluginToolKey("org.example.polls")
     private val emoji = ToolbarTool.EMOJI.key
     private val clip = ToolbarTool.CLIPBOARD.key
-    private val calc = ToolbarTool.CALCULATOR.key
+    private val translate = ToolbarTool.TRANSLATE.key
 
     @Test
     fun tokensRoundTrip() {
@@ -83,17 +83,17 @@ class PluginToolsTest {
     @Test
     fun pinningAPluginPutsItAtTheEndOfTheBarAndKeepsItsCellInTheGrid() {
         val bar = listOf(emoji, clip)
-        val order = listOf(calc, clip)
+        val order = listOf(translate, clip)
         val (pinnedBar, pinnedOrder) = withPluginToolPlace(bar, order, grocy, PluginToolPlace.TOOLBAR)
         assertEquals(listOf(emoji, clip, grocy), pinnedBar)
-        assertEquals(listOf(calc, clip, grocy), pinnedOrder)
+        assertEquals(listOf(translate, clip, grocy), pinnedOrder)
         assertEquals(PluginToolPlace.TOOLBAR, pluginToolPlaceIn(pinnedBar, pinnedOrder, emptyList(), "com.example.grocy"))
     }
 
     @Test
     fun movingAPluginToTheToolboxUnpinsItWhereItWas() {
         val bar = listOf(emoji, grocy, clip)
-        val order = listOf(calc, grocy, clip)
+        val order = listOf(translate, grocy, clip)
         val (nextBar, nextOrder) = withPluginToolPlace(bar, order, grocy, PluginToolPlace.TOOLBOX)
         assertEquals(listOf(emoji, clip), nextBar)
         // Same cell in the grid as before it was pinned.
@@ -103,9 +103,9 @@ class PluginToolsTest {
 
     @Test
     fun noPlaceTakesThePluginOutOfBothLists() {
-        val (bar, order) = withPluginToolPlace(listOf(emoji, grocy), listOf(grocy, calc), grocy, PluginToolPlace.NONE)
+        val (bar, order) = withPluginToolPlace(listOf(emoji, grocy), listOf(grocy, translate), grocy, PluginToolPlace.NONE)
         assertEquals(listOf(emoji), bar)
-        assertEquals(listOf(calc), order)
+        assertEquals(listOf(translate), order)
         assertEquals(PluginToolPlace.NONE, pluginToolPlaceIn(bar, order, emptyList(), "com.example.grocy"))
     }
 
@@ -138,27 +138,27 @@ class PluginToolsTest {
         val migrated = migratedPluginTiles(
             buttons = listOf(shortcut, onBar, inBox, broken),
             bar = listOf(emoji, clip),
-            order = listOf(calc, clip),
+            order = listOf(translate, clip),
         )
         assertEquals(listOf(emoji, clip, grocy), migrated.bar)
-        assertEquals(listOf(calc, clip, grocy, polls), migrated.order)
+        assertEquals(listOf(translate, clip, grocy, polls), migrated.order)
         assertEquals(listOf(shortcut), migrated.buttons)
     }
 
     @Test
     fun migratingLeavesAPluginThatIsAlreadyAToolWhereItIs() {
         val tile = CustomButton("c2", CustomButtonKind.PLUGIN, "com.example.grocy", onToolbar = true)
-        val migrated = migratedPluginTiles(listOf(tile), bar = listOf(emoji), order = listOf(grocy, calc))
+        val migrated = migratedPluginTiles(listOf(tile), bar = listOf(emoji), order = listOf(grocy, translate))
         assertEquals(listOf(emoji), migrated.bar)
-        assertEquals(listOf(grocy, calc), migrated.order)
+        assertEquals(listOf(grocy, translate), migrated.order)
         assertTrue(migrated.buttons.isEmpty())
     }
 
     @Test
     fun migratingWithNoTilesChangesNothing() {
         val shortcut = CustomButton("c1", CustomButtonKind.SHORTCUT, "intent:#Intent;end")
-        val migrated = migratedPluginTiles(listOf(shortcut), bar = listOf(emoji), order = listOf(calc))
-        assertEquals(MigratedPluginTiles(listOf(emoji), listOf(calc), listOf(shortcut)), migrated)
+        val migrated = migratedPluginTiles(listOf(shortcut), bar = listOf(emoji), order = listOf(translate))
+        assertEquals(MigratedPluginTiles(listOf(emoji), listOf(translate), listOf(shortcut)), migrated)
     }
 
     @Test

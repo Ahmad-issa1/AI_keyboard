@@ -64,11 +64,6 @@ enum class Extension(
         ),
     ),
 
-    /** The calculator. */
-    CALCULATORS(
-        tools = setOf(ToolbarTool.CALCULATOR),
-    ),
-
     /** Web search, image search and Wikipedia, inside the keyboard. */
     WEB_SEARCH(
         tools = setOf(ToolbarTool.WEB_SEARCH, ToolbarTool.IMAGE_SEARCH, ToolbarTool.WIKIPEDIA),
@@ -181,7 +176,7 @@ enum class Extension(
          * phone's hardware, and modes, which are a system of their own.
          */
         val StandardDefaults: Set<Extension> = setOf(
-            STICKERS, SCANNERS, HANDWRITING, NOTES, VOCABULARY, CALCULATORS, WEB_SEARCH, CAMERA_AND_GALLERY,
+            STICKERS, SCANNERS, HANDWRITING, NOTES, VOCABULARY, WEB_SEARCH, CAMERA_AND_GALLERY,
             CALENDAR_AND_CLOCK, GENERATORS, TYPING_TEST, READ_BACK, LEARN_FROM_TEXT, FIND_REPLACE,
         )
 

@@ -33,11 +33,11 @@ class AiToolsCatalogTest {
 
     @Test
     fun `information tools start on run, and a user's choice wins`() {
-        val calculator = AiTools.builtIn(AiTools.CALCULATE)!!
-        assertEquals(McpToolPolicy.ALLOW, AiTools.policyOf(calculator, emptyMap()))
+        val dictionary = AiTools.builtIn(AiTools.DEFINE_WORD)!!
+        assertEquals(McpToolPolicy.ALLOW, AiTools.policyOf(dictionary, emptyMap()))
         assertEquals(
             McpToolPolicy.OFF,
-            AiTools.policyOf(calculator, mapOf(AiTools.CALCULATE to McpToolPolicy.OFF)),
+            AiTools.policyOf(dictionary, mapOf(AiTools.DEFINE_WORD to McpToolPolicy.OFF)),
         )
     }
 
@@ -50,7 +50,7 @@ class AiToolsCatalogTest {
 
     @Test
     fun `policies survive a round trip, and junk reads as nothing set`() {
-        val policies = mapOf(AiTools.WEB_FETCH to McpToolPolicy.ASK, AiTools.CALCULATE to McpToolPolicy.OFF)
+        val policies = mapOf(AiTools.WEB_FETCH to McpToolPolicy.ASK, AiTools.WIKIPEDIA to McpToolPolicy.OFF)
         assertEquals(policies, McpServerCodec.decodePolicies(McpServerCodec.encodePolicies(policies)))
         assertEquals(emptyMap<String, McpToolPolicy>(), McpServerCodec.decodePolicies("not json"))
     }
