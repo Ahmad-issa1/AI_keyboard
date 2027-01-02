@@ -41,13 +41,11 @@ class MediaTabsTest {
         grid.rows.map { row -> row.mapNotNull { (it.action as? KeyAction.Field)?.kind } }
 
     @Test
-    fun `the switch offers emoji always and GIFs and stickers while their tools are on`() {
-        // Emoji mixes are blocked until a source is added; nothing ships one.
-        assertEquals(MediaTabPanels - PanelMode.EMOJI_MIX, mediaTabs(settings()))
-        assertEquals(
-            listOf(PanelMode.EMOJI, PanelMode.STICKER),
-            mediaTabs(settings(tools = listOf(ToolbarTool.STICKER))),
-        )
+    fun `the switch offers the emoji panel alone in a build without GIFs and stickers`() {
+        // GIFs and stickers are out of this build (RemovedCustomTools), so the
+        // emoji panel is the only tab whatever the settings say.
+        assertEquals(listOf(PanelMode.EMOJI), mediaTabs(settings()))
+        assertEquals(listOf(PanelMode.EMOJI), mediaTabs(settings(tools = listOf(ToolbarTool.STICKER))))
         // The emoji tool off the toolbar still leaves the emoji key's panel.
         assertEquals(listOf(PanelMode.EMOJI), mediaTabs(settings(tools = emptyList())))
     }
@@ -60,7 +58,7 @@ class MediaTabsTest {
         val withSource = settings().let {
             it.copy(emoji = it.emoji.copy(mix = com.wasimaster.wmkeyboard.core.settings.EmojiMixSettings(sources = listOf(source))))
         }
-        assertEquals(MediaTabPanels, mediaTabs(withSource))
+        assertEquals(listOf(PanelMode.EMOJI, PanelMode.EMOJI_MIX), mediaTabs(withSource))
         val switchedOff = withSource.emoji.mix.copy(sources = listOf(source.copy(enabled = false)))
         val off = withSource.copy(emoji = withSource.emoji.copy(mix = switchedOff))
         assertFalse(PanelMode.EMOJI_MIX in mediaTabs(off))
@@ -68,8 +66,9 @@ class MediaTabsTest {
 
     @Test
     fun `a switch with nowhere to go is not drawn`() {
-        assertEquals(MediaSwitcher.BOTTOM, mediaSwitcherPlacement(KeyboardSettings()))
-        assertEquals(MediaSwitcher.TOP, mediaSwitcherPlacement(settings(MediaSwitcher.TOP)))
+        // One tab and nothing to switch to, whatever the setting says.
+        assertEquals(MediaSwitcher.OFF, mediaSwitcherPlacement(KeyboardSettings()))
+        assertEquals(MediaSwitcher.OFF, mediaSwitcherPlacement(settings(MediaSwitcher.TOP)))
         assertEquals(MediaSwitcher.OFF, mediaSwitcherPlacement(settings(tools = listOf(ToolbarTool.EMOJI))))
     }
 
@@ -78,14 +77,14 @@ class MediaTabsTest {
         fun state(settings: KeyboardSettings) =
             KeyboardUiState(layouts = base, settings = settings, panelLayouts = resolvePanelLayouts(emptyList()))
 
-        val bottom = state(settings()).panelLayout(PanelKind.EMOJI)
-        assertEquals(BuiltInPanelLayouts.EMOJI, bottom)
-        assertEquals(BuiltInPanelLayouts.mediaBottomRow, bottom.grid.rows.last())
-
-        val top = state(settings(MediaSwitcher.TOP)).panelLayout(PanelKind.EMOJI)
-        assertTrue(PanelFieldKind.MEDIA_TABS in top.fieldRows().first())
-        assertEquals(BuiltInPanelLayouts.bottomRow, top.grid.rows.last())
-
+        // There is no switch to place, so every setting draws the panel as if
+        // the switch were off.
+        for (placement in MediaSwitcher.entries) {
+            val spec = state(settings(placement)).panelLayout(PanelKind.EMOJI)
+            assertEquals(placement.name, BuiltInPanelLayouts.emoji(MediaSwitcher.OFF), spec)
+            assertFalse(placement.name, spec.fieldRows().flatten().contains(PanelFieldKind.MEDIA_TABS))
+            assertEquals(BuiltInPanelLayouts.bottomRow, spec.grid.rows.last())
+        }
         for (off in listOf(settings(MediaSwitcher.OFF), settings(tools = listOf(ToolbarTool.EMOJI)))) {
             val spec = state(off).panelLayout(PanelKind.EMOJI)
             assertFalse(spec.fieldRows().flatten().contains(PanelFieldKind.MEDIA_TABS))
@@ -187,7 +186,8 @@ class MediaTabsTest {
         assertEquals(PanelMode.EMOJI, mediaOpenerTarget(PanelMode.STICKER, PanelMode.STICKER, plain))
 
         val remember = settings(remember = true)
-        assertEquals(PanelMode.GIF, mediaOpenerTarget(PanelMode.NONE, PanelMode.GIF, remember))
+        // A last panel this build does not ship falls back to emoji.
+        assertEquals(PanelMode.EMOJI, mediaOpenerTarget(PanelMode.NONE, PanelMode.GIF, remember))
         assertEquals(PanelMode.EMOJI, mediaOpenerTarget(PanelMode.CLIPBOARD, PanelMode.EMOJI, remember))
         // With one of the three up, the key names it, and naming it closes it.
         assertEquals(PanelMode.STICKER, mediaOpenerTarget(PanelMode.STICKER, PanelMode.STICKER, remember))

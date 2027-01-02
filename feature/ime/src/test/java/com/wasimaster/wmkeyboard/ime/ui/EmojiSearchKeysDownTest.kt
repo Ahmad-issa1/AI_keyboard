@@ -17,7 +17,6 @@ import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.LayoutSet
 import com.wasimaster.wmkeyboard.ime.PanelMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -36,42 +35,37 @@ class EmojiSearchKeysDownTest {
         searchSwitch(BuiltInPanelLayouts.emoji(switcher), settings(switcher))
 
     @Test
-    fun `the switch in the bottom row comes back in that row, alone`() {
-        val switch = shipped(MediaSwitcher.BOTTOM)
-        assertEquals(listOf(BuiltInPanelLayouts.emoji(MediaSwitcher.BOTTOM).grid.rows.last()), switch.row?.grid?.rows)
-        assertEquals(listOf(1f), switch.row?.grid?.rowHeights)
-        assertEquals(false, switch.pill)
+    fun `a build without GIFs and stickers has no switch to come back to`() {
+        // GIFs and stickers are out of this build (RemovedCustomTools), so the
+        // emoji panel has one tab and there is nothing to switch to.
+        assertEquals(SearchSwitch(), shipped(MediaSwitcher.BOTTOM))
     }
 
     @Test
-    fun `it is the row the GIF panel ends in`() {
+    fun `a panel that still carries the switch field is offered no switch`() {
         val emoji = emoji(
             listOf(field(PanelFieldKind.EMOJI_GRID)),
             listOf(Key("abc", action = KeyAction.Letters), field(PanelFieldKind.MEDIA_TABS)),
             listOf(Key("x")),
             heights = listOf(3f, 0.8f, 1f),
         )
-        val gif = mediaPanelLayout(PanelKind.GIF, emoji, MediaSwitcher.BOTTOM).grid
-        val row = searchSwitch(emoji, settings(MediaSwitcher.BOTTOM)).row?.grid
-        assertEquals(gif.rows.takeLast(1), row?.rows)
-        assertEquals(gif.rowHeights?.takeLast(1), row?.rowHeights)
-        assertEquals(listOf(0.8f), row?.rowHeights)
+        assertEquals(SearchSwitch(), searchSwitch(emoji, settings(MediaSwitcher.BOTTOM)))
     }
 
     @Test
-    fun `the switch in the top row goes beside the search box`() {
-        assertEquals(SearchSwitch(pill = true), shipped(MediaSwitcher.TOP))
+    fun `the top row setting draws no switch either`() {
+        assertEquals(SearchSwitch(), shipped(MediaSwitcher.TOP))
     }
 
     @Test
-    fun `so does one that shares its row with the emoji`() {
+    fun `nor one that shares its row with the emoji`() {
         val shared = emoji(
             listOf(field(PanelFieldKind.EMOJI_GRID, 8f), field(PanelFieldKind.MEDIA_TABS, 2f)),
             listOf(Key("abc", action = KeyAction.Letters)),
         )
-        assertEquals(SearchSwitch(pill = true), searchSwitch(shared, settings(MediaSwitcher.BOTTOM)))
-        // Laid out by hand, so it is there whatever the setting says.
-        assertEquals(SearchSwitch(pill = true), searchSwitch(shared, settings(MediaSwitcher.OFF)))
+        assertEquals(SearchSwitch(), searchSwitch(shared, settings(MediaSwitcher.BOTTOM)))
+        // Laid out by hand, and still nothing to switch to.
+        assertEquals(SearchSwitch(), searchSwitch(shared, settings(MediaSwitcher.OFF)))
     }
 
     @Test
@@ -88,7 +82,7 @@ class EmojiSearchKeysDownTest {
     }
 
     @Test
-    fun `it is there only while the search's keys are down`() {
+    fun `putting the search's keys down brings back no switch`() {
         val typing = KeyboardUiState(
             layouts = LayoutSet(Layouts.QWERTY, Layouts.SYMBOLS, Layouts.SYMBOLS_SHIFTED),
             panelLayouts = resolvePanelLayouts(emptyList()),
@@ -97,7 +91,7 @@ class EmojiSearchKeysDownTest {
             settings = settings(MediaSwitcher.BOTTOM),
         )
         assertEquals(SearchSwitch(), searchSwitch(typing))
-        assertNotNull(searchSwitch(typing.copy(captureLowered = typing.panelFieldKey())).row)
+        assertEquals(SearchSwitch(), searchSwitch(typing.copy(captureLowered = typing.panelFieldKey())))
         // Put down for another box, which says nothing about this one.
         assertNull(searchSwitch(typing.copy(captureLowered = "CLIPBOARD_SEARCH")).row)
     }
