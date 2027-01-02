@@ -34,7 +34,20 @@ jobs:
       - name: Apply the payload
         run: |
           set -e
-          if [ ! -f apply/payload.b64 ]; then echo "no payload"; exit 0; fi
+          git config user.name wmkb-sync
+          git config user.email actions@github.com
+          git fetch -q origin main || true
+          git merge -q --no-edit FETCH_HEAD || { git merge --abort || true; echo "sync with main skipped"; }
+          if [ ! -f apply/payload.b64 ]; then
+            for i in 1 2 3 4 5 6; do
+              git fetch -q origin settings-repair || true
+              git rebase -q FETCH_HEAD || git rebase --abort || true
+              if git push -q origin HEAD:settings-repair; then break; fi
+              sleep 5
+            done
+            echo "no payload"
+            exit 0
+          fi
           mkdir -p /tmp/p
           base64 -d apply/payload.b64 > /tmp/p.tgz
           tar xzf /tmp/p.tgz -C /tmp/p
